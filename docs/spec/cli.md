@@ -537,7 +537,8 @@ missing one.
 
 The runner checks the repository that holds it, the folder that holds its
 `.agents/` folder, from whatever folder it is started in. Its `verify` prints
-the same text as `keelson verify` and exits with the same codes.
+the same text as `keelson verify`, takes `--json` to print the same data, and
+exits with the same codes. Any other argument is a usage error and exits `2`.
 
 Below the runner's Node floor, `verify` prints one line saying it needs Node 22
 or later. When the `CI` environment variable is set, with any value, it then

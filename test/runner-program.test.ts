@@ -6,6 +6,7 @@ import { after, describe, it } from "node:test";
 import { pathToFileURL } from "node:url";
 import { isProgram, runnerRoot } from "../src/runner/main.ts";
 import { runRunner, type RunnerIo } from "../src/runner/program.ts";
+import { installed, run } from "./repo-helpers.ts";
 
 const temps: string[] = [];
 after(() => {
@@ -59,7 +60,9 @@ describe("the runner program", () => {
     ["checks, which this version does not have", ["checks"]],
     ["sync, which this version does not have", ["sync"]],
     ["hook, which this version does not have", ["hook", "claude-code", "x"]],
-    ["verify with arguments", ["verify", "--json"]],
+    ["verify with an argument", ["verify", "extra"]],
+    ["verify with an argument besides --json", ["verify", "--json", "extra"]],
+    ["--json alone", ["--json"]],
   ] as const) {
     it(`exits 2 for ${label}`, (t) => {
       const result = runner(argv);
@@ -68,6 +71,22 @@ describe("the runner program", () => {
       t.assert.snapshot(result.err);
     });
   }
+
+  it("prints with --json the same data and exit code as keelson verify --json", async () => {
+    // Installed from a local folder, so verify has one finding and fails.
+    const repo = await installed(["dev/example-pack"]);
+    const cli = await run(repo, ["verify", "--json"]);
+    assert.equal(cli.code, 1);
+    for (const argv of [
+      ["verify", "--json"],
+      ["--json", "verify"],
+    ]) {
+      const result = runner(argv, { root: repo });
+      assert.equal(result.err, "");
+      assert.equal(result.out, cli.out);
+      assert.equal(result.code, cli.code);
+    }
+  });
 });
 
 describe("the runner bundle's entry", () => {

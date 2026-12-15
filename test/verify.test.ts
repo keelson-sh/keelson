@@ -346,17 +346,19 @@ describe("the runner's verify", () => {
 
   it("checks the repository that holds it, from another folder, as keelson verify does", async () => {
     for (const repo of [released, edited]) {
-      const cli = await run(repo, ["verify"]);
-      const env = { ...process.env };
-      delete env.CI;
-      const runner = spawnSync(
-        process.execPath,
-        [join(repo, RUNNER_PATH), "verify"],
-        { cwd: tmpdir(), encoding: "utf8", env },
-      );
-      assert.equal(runner.stderr, "");
-      assert.equal(runner.stdout, cli.out);
-      assert.equal(runner.status, cli.code);
+      for (const args of [["verify"], ["verify", "--json"]]) {
+        const cli = await run(repo, args);
+        const env = { ...process.env };
+        delete env.CI;
+        const runner = spawnSync(
+          process.execPath,
+          [join(repo, RUNNER_PATH), ...args],
+          { cwd: tmpdir(), encoding: "utf8", env },
+        );
+        assert.equal(runner.stderr, "");
+        assert.equal(runner.stdout, cli.out);
+        assert.equal(runner.status, cli.code);
+      }
     }
   });
 

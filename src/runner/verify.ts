@@ -373,3 +373,11 @@ export function formatVerifyReport(report: VerifyReport): string {
   );
   return `${lines.join("\n")}\n`;
 }
+
+/**
+ * The report as data: one JSON document, the report itself. `keelson verify
+ * --json` and the runner's `verify --json` print exactly this.
+ */
+export function formatVerifyJson(report: VerifyReport): string {
+  return `${JSON.stringify(report, null, 2)}\n`;
+}

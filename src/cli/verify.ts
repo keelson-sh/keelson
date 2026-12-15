@@ -2,7 +2,11 @@
 // the runner's verify code on the repository at `io.cwd`, so both print the
 // same text and exit with the same codes. It never writes.
 
-import { formatVerifyReport, verifyRepository } from "../runner/verify.ts";
+import {
+  formatVerifyJson,
+  formatVerifyReport,
+  verifyRepository,
+} from "../runner/verify.ts";
 import type { Command } from "./command.ts";
 
 export const verifyCommand: Command = {
@@ -16,9 +20,7 @@ export const verifyCommand: Command = {
     }
     const report = verifyRepository(io.cwd);
     io.out(
-      globals.json
-        ? `${JSON.stringify(report, null, 2)}\n`
-        : formatVerifyReport(report),
+      globals.json ? formatVerifyJson(report) : formatVerifyReport(report),
     );
     return report.errors > 0 ? 1 : 0;
   },

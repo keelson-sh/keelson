@@ -221,6 +221,13 @@ describe("runner bundle", () => {
       /^\.agents\/skills\/demo\/SKILL\.md {2}error {2}pack-file-edited$/m,
     );
     assert.equal(failed.status, 1);
+
+    const data = spawnRunner(join(root, RUNNER), ["verify", "--json"]);
+    assert.deepEqual(
+      JSON.parse(data.stdout).findings.map((f) => [f.rule, f.file]),
+      [["pack-file-edited", SKILL]],
+    );
+    assert.equal(data.status, 1);
   });
 
   it("exits 2 for an unknown command and for checks", () => {
