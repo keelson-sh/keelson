@@ -9,7 +9,8 @@
 //   2. no file was added inside a pack-owned skill folder;
 //   3. every `adapters` entry matches: a plain path is a generated file,
 //      `.gitattributes#keelson` is the keelson block (ADR 0041), and any
-//      other entry is one this version cannot check, which fails;
+//      other entry is one this version cannot check, which fails; and every
+//      copy of a project-owned skill matches its original;
 //   4. no locked pack or bundle comes from a local folder source (ADR 0038);
 //   5. warning only: a line of the facts file looks like a secret.
 
@@ -31,11 +32,15 @@ import {
   type ReadResult,
 } from "../formats/keelson-files.ts";
 import type { Lockfile } from "../formats/lockfile.ts";
+import { SKILLS_FOLDER } from "../formats/install-paths.ts";
 import { sourceKind } from "../formats/primitives.ts";
+import { skillCopyOf } from "../formats/skill-copies.ts";
 import { hashFile } from "../hash/content-hash.ts";
 import { secretIn } from "../validator/heuristics.ts";
 import {
+  filesUnder,
   lockedFileDifferences,
+  skillFolderOwners,
   skillFolders,
   unlistedInSkillFolders,
 } from "./installed-files.ts";
@@ -53,6 +58,7 @@ export type VerifyRule =
   | "block-edited"
   | "block-missing"
   | "adapter-unknown"
+  | "skill-copy-stale"
   | "source-local-folder"
   | "source-not-named"
   | "facts-secret";
@@ -232,6 +238,61 @@ function adapters(root: string, lockfile: Lockfile): VerifyFinding[] {
 }
 
 /**
+ * Check 3 for copies of project-owned skills: each skill folder under a
+ * second skills folder that `adapters` lists files of, for a skill no
+ * locked pack owns, holds the same files as its original under
+ * `.agents/skills/`, with the same file hashes. A file of the original
+ * that has no copy is named at the path its copy would have. A copy that
+ * was itself edited or deleted is the generated-file check's finding, not
+ * this one's.
+ */
+function projectSkillCopies(root: string, lockfile: Lockfile): VerifyFinding[] {
+  const packOwned = skillFolderOwners(lockfile.packs);
+  const copies = new Map<string, Map<string, string>>();
+  for (const [key, hash] of Object.entries(lockfile.adapters ?? {})) {
+    const copy = skillCopyOf(key);
+    if (copy === undefined) continue;
+    if (packOwned.has(`${SKILLS_FOLDER}/${copy.skill}`)) continue;
+    const folder = `${copy.folder}/${copy.skill}`;
+    const files = copies.get(folder) ?? new Map<string, string>();
+    files.set(copy.rest, hash);
+    copies.set(folder, files);
+  }
+  const found: VerifyFinding[] = [];
+  for (const [folder, files] of copies) {
+    const skill = folder.slice(folder.lastIndexOf("/") + 1);
+    const original = `${SKILLS_FOLDER}/${skill}`;
+    const rests = new Set([
+      ...files.keys(),
+      ...filesUnder(root, original).map((path) =>
+        path.slice(original.length + 1),
+      ),
+    ]);
+    for (const rest of rests) {
+      const copied = files.get(rest);
+      const bytes = readOrUndefined(join(root, original, rest));
+      const message =
+        bytes === undefined
+          ? `This copy's original, ${original}/${rest}, is gone.`
+          : copied === undefined
+            ? `The original ${original}/${rest} has no copy at this path.`
+            : hashFile(rest, bytes) !== copied
+              ? `This copy differs from its original, ${original}/${rest}.`
+              : undefined;
+      if (message === undefined) continue;
+      found.push({
+        rule: "skill-copy-stale",
+        severity: "error",
+        file: `${folder}/${rest}`,
+        message,
+        fix: "Copy the project's skills again with keelson sync.",
+      });
+    }
+  }
+  return found.sort((a, b) => (a.file < b.file ? -1 : 1));
+}
+
+/**
  * Check 4: the source of every locked pack and bundle, by its namespace's
  * `sources` value in the keelson file. `sources` is empty when the
  * repository has no keelson file.
@@ -328,7 +389,11 @@ export function verifyRepository(root: string): VerifyReport {
   );
   const lockfile = lockRead.state === "valid" ? lockRead.value : undefined;
   if (lockfile !== undefined) {
-    findings.push(...packFiles(root, lockfile), ...adapters(root, lockfile));
+    findings.push(
+      ...packFiles(root, lockfile),
+      ...adapters(root, lockfile),
+      ...projectSkillCopies(root, lockfile),
+    );
     if (configRead.state !== "invalid") {
       const named =
         configRead.state === "valid" ? configRead.value.sources : {};

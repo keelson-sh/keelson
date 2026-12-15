@@ -1,16 +1,21 @@
 // Skill copies through the writing commands (docs/spec/adapters.md#skills-folders):
-// add, update and remove regenerate the copies in the same plan.
+// add, update and remove regenerate the copies in the same plan, and verify
+// checks them.
 
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, rmSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { before, describe, it } from "node:test";
 import { CONFIG_PATH, LOCKFILE_PATH } from "../src/formats/keelson-files.ts";
+import type { VerifyReport } from "../src/runner/verify.ts";
 import {
+  copyRepo,
   copyWithCatalog,
+  editJson,
   filesIn,
   installed,
   run,
+  spawnRunner,
   text,
   write,
 } from "./repo-helpers.ts";
@@ -24,6 +29,14 @@ const projectSkill = {
   [PROJECT_SKILL]: "---\nname: team-notes\n---\n# Team notes\n",
   ".agents/skills/team-notes/notes/reference.md": "Reference.\n",
 };
+
+/** A released source's URL, so verify passes on what the tests install. */
+const GIT_SOURCE = "https://git.example.com/acme/packs.git";
+
+async function verify(repo: string): Promise<VerifyReport> {
+  const result = await run(repo, ["verify", "--json"]);
+  return JSON.parse(result.out) as VerifyReport;
+}
 
 interface PlanReport {
   readonly changes: readonly { action: string; path: string }[];
@@ -92,5 +105,96 @@ describe("add, update and remove keep the copies current", () => {
     assert.equal(result.code, 1);
     assert.ok(existsSync(join(copy, ".agents/skills/example-skill")));
     t.assert.snapshot(result.err);
+  });
+});
+
+describe("verify of skill copies", () => {
+  let synced = "";
+  before(async () => {
+    synced = await installed(
+      ["dev/example-pack", "dev/helper-pack"],
+      projectSkill,
+    );
+    editJson(synced, CONFIG_PATH, (config) => {
+      config.sources = { dev: GIT_SOURCE };
+    });
+  });
+
+  it("passes with every copy current, as the runner does", async () => {
+    assert.deepEqual((await verify(synced)).findings, []);
+    const runner = spawnRunner(synced, ["verify"]);
+    assert.equal(runner.status, 0, runner.stdout + runner.stderr);
+  });
+
+  const failures: [
+    label: string,
+    change: (repo: string) => void,
+    findings: [rule: string, file: string][],
+  ][] = [
+    [
+      "an edited copy",
+      (repo) => {
+        write(repo, ".claude/skills/example-skill/SKILL.md", "Edited.\n");
+      },
+      [["generated-file-edited", ".claude/skills/example-skill/SKILL.md"]],
+    ],
+    [
+      "a missing copy",
+      (repo) => {
+        unlinkSync(join(repo, ".claude/skills/team-notes/SKILL.md"));
+      },
+      [["generated-file-missing", ".claude/skills/team-notes/SKILL.md"]],
+    ],
+    [
+      "a project skill whose copy is stale",
+      (repo) => {
+        write(repo, PROJECT_SKILL, "---\nname: team-notes\n---\n# Changed\n");
+      },
+      [["skill-copy-stale", ".claude/skills/team-notes/SKILL.md"]],
+    ],
+    [
+      "a project skill with a file its copy lacks",
+      (repo) => {
+        write(repo, ".agents/skills/team-notes/more.md", "More.\n");
+      },
+      [["skill-copy-stale", ".claude/skills/team-notes/more.md"]],
+    ],
+    [
+      "a project skill that is gone",
+      (repo) => {
+        rmSync(join(repo, ".agents/skills/team-notes"), { recursive: true });
+      },
+      [
+        ["skill-copy-stale", ".claude/skills/team-notes/SKILL.md"],
+        ["skill-copy-stale", ".claude/skills/team-notes/notes/reference.md"],
+      ],
+    ],
+  ];
+  for (const [label, change, findings] of failures) {
+    it(`fails on ${label}, as the runner does`, async (t) => {
+      const repo = copyRepo(synced);
+      change(repo);
+      const report = await verify(repo);
+      assert.deepEqual(
+        report.findings.map((f) => [f.rule, f.file]),
+        findings,
+      );
+      const result = await run(repo, ["verify"]);
+      assert.equal(result.code, 1);
+      t.assert.snapshot(result.out);
+      const runner = spawnRunner(repo, ["verify"]);
+      assert.equal(runner.status, 1);
+      assert.equal(runner.stdout, result.out);
+    });
+  }
+
+  it("leaves a stale copy of a pack-owned skill to the pack file checks", async () => {
+    const repo = copyRepo(synced);
+    write(repo, ".agents/skills/example-skill/SKILL.md", "Edited.\n");
+    const report = await verify(repo);
+    assert.deepEqual(
+      report.findings.map((f) => f.rule),
+      ["pack-file-edited"],
+    );
   });
 });
