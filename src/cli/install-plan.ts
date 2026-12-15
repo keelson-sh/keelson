@@ -500,12 +500,6 @@ function notesOf(input: InstallInput): string[] {
       `${input.name} is unverified: it comes from a source that is not official, which the keelson project has not reviewed.`,
     );
   }
-  const mcp = (input.pack.manifest.mcp ?? []).map((entry) => entry.name);
-  if (mcp.length > 0) {
-    notes.push(
-      `${input.name}'s MCP entries (${mcp.join(", ")}) are not written to any agent's config yet; a later version of keelson writes them.`,
-    );
-  }
   return notes;
 }
 

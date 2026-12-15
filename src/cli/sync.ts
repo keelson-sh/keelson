@@ -35,7 +35,8 @@ function listed(items: readonly string[]): string {
  * runPlan. Refuses a repository without a keelson file, which names no
  * agents. The plan notes when the agent table's date differs from the
  * lockfile's `agentTable`, names the agents that may load a skill twice
- * (docs/spec/adapters.md#no-skill-loaded-twice), and says when
+ * (docs/spec/adapters.md#no-skill-loaded-twice) and each agent that reads
+ * the MCP servers from two files (C46), and says when
  * `AGENTS.override.md` exists, which hides the keelson block from Codex.
  */
 async function sync(globals: GlobalOptions, io: CommandIo): Promise<number> {
@@ -53,7 +54,7 @@ async function sync(globals: GlobalOptions, io: CommandIo): Promise<number> {
     packs: lockfile?.packs ?? {},
     changes: [],
   });
-  const { skillFolders, duplicates } = generated.adapters;
+  const { skillFolders, duplicates, mcp, mcpDuplicates } = generated.adapters;
   const notes: string[] = [...generated.notes];
   const date = generated.lockfile.agentTable;
   if (lockfile !== undefined && lockfile.agentTable !== date) {
@@ -69,6 +70,14 @@ async function sync(globals: GlobalOptions, io: CommandIo): Promise<number> {
   if (duplicates.length > 0) {
     notes.push(
       `Skills are in ${listed(skillFolders.map((folder) => `${folder}/`))}, and it is not known whether each of these agents loads a skill found in more than one of them once or twice: ${duplicates.join(", ")}.`,
+    );
+  }
+  for (const agent of mcpDuplicates) {
+    const files = mcp
+      .filter((file) => file.agents.includes(agent))
+      .map((file) => file.path);
+    notes.push(
+      `${agent} reads the MCP servers from both ${listed(files)}, which keelson writes for other agents, so it may start each server twice.`,
     );
   }
   const plan: Plan = {

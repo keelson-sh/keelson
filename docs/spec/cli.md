@@ -212,9 +212,10 @@ Hooks, checks and MCP entries from a local folder need a yes that names each
 one, and scripts from a non-official source need script consent. A run with
 `--yes`, without a terminal or in CI gives neither: when the plan needs one, it
 prints the plan, names the missing consent, and exits non-zero without writing.
-Installed hooks and checks are not run, and MCP entries are not written to any
-agent's config, until hooks, checks and adapters are built
-([Roadmap](../roadmap.md)).
+The pack's MCP entries are recorded in its lockfile entry and written into the
+agents' MCP config, as [`sync`](#sync) writes them
+([ADR 0051](../adr/0051-mcp-entries-in-the-lockfile.md)). Installed hooks and
+checks are not run until hooks and checks are built ([Roadmap](../roadmap.md)).
 
 Without a version, `add` installs the newest version of the pack that is not a
 pre-release, of any major. When the source has only pre-release versions of it,
@@ -516,31 +517,43 @@ What this version writes:
   except Claude Code's beside Cursor's terminal UI
   ([ADR 0050](../adr/0050-rule-copies-beside-terminal-ui.md)); copies of a rule
   or an agent that is gone are deleted;
+- the MCP entries of the installed packs, from their lockfile entries
+  ([ADR 0051](../adr/0051-mcp-entries-in-the-lockfile.md)), in each MCP file the
+  agents read, with every other setting in those files kept; entries of a pack
+  or an agent that is gone are taken out, and a file left empty is deleted
+  ([MCP config](adapters.md#mcp-config));
 - the runner and the keelson block in `.gitattributes`;
 - the lockfile, created with no packs when the repository has none. Its pack
   entries stay as they are: rebuilding them needs the packs' sources.
 
 `add`, `update` and `remove` write the same files in the same plan as their own
-changes. MCP config and the agent report are not written yet
-([Roadmap](../roadmap.md)).
+changes. The agent report is not written yet ([Roadmap](../roadmap.md)).
 
 The plan says when the agent table's date differs from the lockfile's
 `agentTable`, so the change came from the agent table and not from a pack. It
 names each agent that may load a skill twice
-([No skill loaded twice](adapters.md#no-skill-loaded-twice)). It says when a
-keelson block is added at the end of `AGENTS.md` or of a pointer's file, when a
-pointer file keelson created is left because it holds more than the pointer, and
-when `AGENTS.override.md` exists, which Codex reads in place of `AGENTS.md`. It
-warns about each rule it cannot read, which the index and the copies leave out.
-With nothing to change, it says so. With `--json`, its report also holds
+([No skill loaded twice](adapters.md#no-skill-loaded-twice)), and each agent
+that reads the MCP servers from two files keelson writes
+([MCP config](adapters.md#mcp-config)). It says when a keelson block is added at
+the end of `AGENTS.md` or of a pointer's file, when a pointer file keelson
+created is left because it holds more than the pointer, and when
+`AGENTS.override.md` exists, which Codex reads in place of `AGENTS.md`. It warns
+about each rule it cannot read, which the index and the copies leave out. With
+nothing to change, it says so. With `--json`, its report also holds
 `skillFolders`, the skills folders written, and `duplicateSkills`, the agents
 that may load a skill twice.
 
 `sync` refuses, and writes nothing, when the repository has no keelson file,
 when the keelson file names an agent the agent table does not have, when a
 second skills folder holds a file keelson did not write, when a file keelson did
-not write holds the path of a native rule copy, and when a skill or scoped rule
-it copies has a path that is not plain.
+not write holds the path of a native rule copy, when a skill or scoped rule it
+copies has a path that is not plain, when an agent's MCP file holds a server
+keelson did not write under the name of one it writes, when such a file is not
+plain JSON (for `opencode.jsonc`, it has comments or trailing commas), is not
+TOML as keelson reads it, or writes the servers' key as a value, and when two
+installed packs have MCP servers of the same name
+([MCP config](adapters.md#mcp-config)). `add`, `update` and `remove` refuse in
+the same cases, writing nothing.
 
 **Exit codes:** non-zero when it refuses, and when a non-interactive run without
 `--yes` only showed the plan. `2` when given an argument.

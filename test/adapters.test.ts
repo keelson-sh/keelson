@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   duplicateRisks,
+  mcpFiles,
   planAdapters,
   skillFolders,
 } from "../src/cli/adapters.ts";
@@ -222,4 +223,92 @@ describe("a skill copy's path", () => {
       assert.equal(skillCopyOf(path), undefined);
     });
   }
+});
+
+describe("MCP files (C46)", () => {
+  const files = (ids: string[]) => {
+    const { files: found, duplicates } = mcpFiles(shipped(ids));
+    return {
+      files: found.map((file) => [file.path, file.agents, file.entry.type]),
+      duplicates,
+    };
+  };
+
+  it("give each agent its own file, and one file read by two agents once", () => {
+    assert.deepEqual(files(["claude-code", "codex", "copilot", "opencode"]), {
+      files: [
+        [".codex/config.toml", ["codex"], undefined],
+        [".mcp.json", ["claude-code", "copilot"], "stdio"],
+        ["opencode.json", ["opencode"], "local"],
+      ],
+      duplicates: [],
+    });
+  });
+
+  it("write the type of the row that requires one in a shared file, and none for Claude Code alone", () => {
+    assert.deepEqual(files(["claude-code"]).files, [
+      [".mcp.json", ["claude-code"], undefined],
+    ]);
+    assert.deepEqual(files(["copilot"]).files, [
+      [".mcp.json", ["copilot"], "stdio"],
+    ]);
+  });
+
+  it("give Cursor's terminal UI another agent's file it reads, so it reads each server once", () => {
+    assert.deepEqual(files(["cursor-terminal-ui"]).files, [
+      [".grok/config.toml", ["cursor-terminal-ui"], undefined],
+    ]);
+    assert.deepEqual(files(["cursor-terminal-ui", "claude-code"]), {
+      files: [[".mcp.json", ["cursor-terminal-ui", "claude-code"], undefined]],
+      duplicates: [],
+    });
+    assert.deepEqual(files(["cursor", "cursor-terminal-ui"]).files, [
+      [".cursor/mcp.json", ["cursor", "cursor-terminal-ui"], "stdio"],
+    ]);
+  });
+
+  it("name an agent that must read the servers from two files", () => {
+    assert.deepEqual(files(["claude-code", "cursor", "cursor-terminal-ui"]), {
+      files: [
+        [".cursor/mcp.json", ["cursor", "cursor-terminal-ui"], "stdio"],
+        [".mcp.json", ["claude-code", "cursor-terminal-ui"], undefined],
+      ],
+      duplicates: ["cursor-terminal-ui"],
+    });
+  });
+
+  it("carry OpenCode's other file name", () => {
+    const [opencode] = mcpFiles(shipped(["opencode"])).files;
+    assert.equal(opencode?.alternative, "opencode.jsonc");
+  });
+
+  it("are written only for verified and checked rows", () => {
+    const seeded = {
+      ...shipped(["claude-code"])[0],
+      state: "seeded",
+    } as AgentRow;
+    const adapters = planAdapters([seeded], table(seeded), {
+      skills: new Map(),
+      rules: [],
+    });
+    assert.deepEqual(adapters.mcp, []);
+  });
+
+  it("throw when the rows that share a file give it different shapes or types", () => {
+    const [claude, copilot] = shipped(["claude-code", "copilot"]) as [
+      AgentRow,
+      AgentRow,
+    ];
+    const mcp = claude.mcp as NonNullable<AgentRow["mcp"]>;
+    const other = (entry: Partial<typeof mcp.entry>): AgentRow => ({
+      ...row("other", [".agents/skills"]),
+      mcp: { ...mcp, entry: { ...mcp.entry, ...entry } },
+    });
+    assert.throws(() => mcpFiles([claude, other({ command: "list" })]), {
+      message: /write \.mcp\.json in different shapes/,
+    });
+    assert.throws(() => mcpFiles([copilot, other({ type: "local" })]), {
+      message: /require different types: stdio, local/,
+    });
+  });
 });

@@ -98,13 +98,8 @@ describe("keelson sync", () => {
       const { code, report } = await sync(repo);
       assert.equal(code, 0);
       const second = folders.slice(1);
-      const ruleCopies = agents.some((agent) =>
-        ["claude-code", "cursor", "copilot"].includes(agent),
-      );
-      assert.equal(
-        report.outcome,
-        second.length > 0 || ruleCopies ? "applied" : "unchanged",
-      );
+      // helper-pack's MCP entry goes to every stage 4 agent's MCP file.
+      assert.equal(report.outcome, agents.length > 0 ? "applied" : "unchanged");
       assert.deepEqual(report.skillFolders, folders);
       assert.deepEqual(report.duplicateSkills, duplicates);
 

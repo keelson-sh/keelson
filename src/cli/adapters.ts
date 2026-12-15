@@ -3,8 +3,8 @@
 // files. Each kind of adapter file is one function of the rows and the
 // content, and states which row states get it
 // (docs/spec/adapters.md#row-states). This version writes skill copies and
-// native rule copies, and says which entry pointers are needed; MCP and hook
-// config plug in as more kinds.
+// native rule copies, and says which entry pointers and MCP files are
+// needed; hook config plugs in as one more kind.
 
 import { Buffer } from "node:buffer";
 import type { AgentRow, AgentTable, RowState } from "../formats/agent-table.ts";
@@ -65,6 +65,33 @@ export interface Adapters {
    * {@link duplicateRisks}.
    */
   readonly duplicates: readonly string[];
+  /** The MCP files to write, sorted by path: see {@link mcpFiles}. */
+  readonly mcp: readonly McpFile[];
+  /**
+   * The agents that read the MCP servers from two of the files written,
+   * by id, in the order given.
+   */
+  readonly mcpDuplicates: readonly string[];
+}
+
+type McpRow = NonNullable<AgentRow["mcp"]>;
+
+/** One MCP config file keelson writes, and the agents it serves. */
+export interface McpFile {
+  /** The file, from the rows that name it as theirs. */
+  readonly path: string;
+  /** Another name of the same file that the agents also read (C47). */
+  readonly alternative?: string;
+  readonly format: McpRow["format"];
+  /** The path of keys the servers sit under. */
+  readonly keys: readonly string[];
+  /**
+   * The shape of one entry: the rows' shared shape, with the `type` of the
+   * row that requires one (C46).
+   */
+  readonly entry: McpRow["entry"];
+  /** The agents that read the file, by id, in the order given. */
+  readonly agents: readonly string[];
 }
 
 /**
@@ -74,11 +101,15 @@ export interface Adapters {
  * agent's own settings, only to `verified` and `checked` rows.
  */
 const KIND_STATES: Readonly<
-  Record<"skills-copy" | "entry-pointer" | "rule-copy", readonly RowState[]>
+  Record<
+    "skills-copy" | "entry-pointer" | "rule-copy" | "mcp-config",
+    readonly RowState[]
+  >
 > = {
   "skills-copy": ["verified", "checked", "seeded"],
   "entry-pointer": ["verified", "checked", "seeded"],
   "rule-copy": ["verified", "checked"],
+  "mcp-config": ["verified", "checked"],
 };
 
 /**
@@ -275,6 +306,99 @@ function pointers(rows: readonly AgentRow[]): Pointer[] {
 }
 
 /**
+ * The MCP files for `rows`, each a row with `mcp` whose state gets MCP
+ * config (C46): every row's own file, the file in its `mcp.path`, except
+ * for a row that also reads another agent's file (`mcp.alsoReads`) that is
+ * the own file of a row that reads nothing else: that row uses those files
+ * and gets none of its own, so it reads each server once where it can.
+ * One file is written once for all the rows that read it, in the shape the
+ * rows that name it as theirs share, with the `type` one of them requires.
+ * `duplicates` lists each row that reads two of the files written. Throws
+ * an Error when the rows that name one file give it different formats,
+ * keys, commands, environment forms or types, which the agent table must
+ * not do.
+ */
+export function mcpFiles(rows: readonly AgentRow[]): {
+  files: McpFile[];
+  duplicates: string[];
+} {
+  const owners = new Map<string, AgentRow[]>();
+  const own = (row: AgentRow): void => {
+    const path = (row.mcp as McpRow).path;
+    owners.set(path, [...(owners.get(path) ?? []), row]);
+  };
+  const fixed = rows.filter((row) => row.mcp?.alsoReads === undefined);
+  for (const row of fixed) own(row);
+  const required = new Set(owners.keys());
+  const readers = new Map<string, string[]>();
+  const reads = (path: string, row: AgentRow): void => {
+    readers.set(path, [...(readers.get(path) ?? []), row.id]);
+  };
+  const duplicates: string[] = [];
+  for (const row of rows) {
+    const mcp = row.mcp as McpRow;
+    if (mcp.alsoReads === undefined) {
+      reads(mcp.path, row);
+      continue;
+    }
+    const shared = mcp.alsoReads.filter((path) => required.has(path));
+    if (shared.length === 0) {
+      own(row);
+      reads(mcp.path, row);
+    } else {
+      for (const path of shared) reads(path, row);
+      if (shared.length > 1) duplicates.push(row.id);
+    }
+  }
+  const files = [...owners]
+    .map(([path, named]): McpFile => {
+      const first = named[0] as AgentRow;
+      const shape = first.mcp as McpRow;
+      for (const row of named) {
+        const other = row.mcp as McpRow;
+        const same =
+          other.format === shape.format &&
+          other.alternative === shape.alternative &&
+          JSON.stringify(other.key) === JSON.stringify(shape.key) &&
+          other.entry.command === shape.entry.command &&
+          JSON.stringify(other.entry.env) === JSON.stringify(shape.entry.env);
+        if (!same) {
+          throw new Error(
+            `The agent table's rows ${first.id} and ${row.id} write ${path} in different shapes.`,
+          );
+        }
+      }
+      const types = [
+        ...new Set(
+          named
+            .map((row) => row.mcp?.entry.type)
+            .filter((t) => t !== undefined),
+        ),
+      ];
+      if (types.length > 1) {
+        throw new Error(
+          `The agent table's rows for ${path} require different types: ${types.join(", ")}.`,
+        );
+      }
+      return {
+        path,
+        ...(shape.alternative === undefined
+          ? {}
+          : { alternative: shape.alternative }),
+        format: shape.format,
+        keys: shape.key,
+        entry: {
+          ...shape.entry,
+          ...(types[0] === undefined ? {} : { type: types[0] }),
+        },
+        agents: readers.get(path) ?? [],
+      };
+    })
+    .sort((a, b) => byBytes(a.path, b.path));
+  return { files, duplicates };
+}
+
+/**
  * The adapter files for the agents `rows`, rows of `table`, from
  * `canonical`, each kind for the rows whose state gets it.
  */
@@ -290,6 +414,12 @@ export function planAdapters(
   const copies = skillCopies(folders, canonical);
   const ruleRows = ruleCopyRows(rows);
   const rules = ruleCopies(ruleRows, canonical.rules);
+  const mcp = mcpFiles(
+    rows.filter(
+      (row) =>
+        row.mcp !== undefined && KIND_STATES["mcp-config"].includes(row.state),
+    ),
+  );
   const files = new Map(
     [...copies, ...rules].sort(([a], [b]) => byBytes(a, b)),
   );
@@ -302,5 +432,7 @@ export function planAdapters(
     nativeRules: ruleRows.map((row) => row.id),
     ownedFolders: folders.filter((folder) => folder !== SKILLS_FOLDER),
     duplicates: duplicateRisks(skillRows, folders),
+    mcp: mcp.files,
+    mcpDuplicates: mcp.duplicates,
   };
 }

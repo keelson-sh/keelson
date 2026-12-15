@@ -223,15 +223,6 @@ describe("an install plan", () => {
       ".agents/skills/review-diff/SKILL.md",
     ]);
   });
-
-  it("says in a note that MCP entries are not written yet", async (t) => {
-    const plan = planOf(
-      planInstall(
-        input(await fixture("helper-pack"), "official", { root: repository() }),
-      ),
-    );
-    t.assert.snapshot(plan.notes);
-  });
 });
 
 describe("what each kind of source may supply", () => {

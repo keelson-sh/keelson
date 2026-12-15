@@ -210,6 +210,7 @@
       },
       "mcp": {
         "path": ".grok/config.toml",
+        "alsoReads": [".cursor/mcp.json", ".mcp.json"],
         "format": "toml",
         "key": ["mcp_servers"],
         "entry": {
@@ -368,6 +369,7 @@
       },
       "mcp": {
         "path": "opencode.json",
+        "alternative": "opencode.jsonc",
         "format": "json",
         "key": ["mcp", "servers"],
         "entry": {

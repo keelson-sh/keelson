@@ -115,6 +115,17 @@ export interface AgentRow {
   };
   readonly mcp?: {
     readonly path: string;
+    /**
+     * Another name the agent reads the same file under, such as
+     * `opencode.jsonc` beside `opencode.json`: keelson writes it only when
+     * the project has it and not `path` (C47).
+     */
+    readonly alternative?: string;
+    /**
+     * Other agents' MCP files the agent also reads, which keelson uses for
+     * it when it writes one of them for another agent (C46).
+     */
+    readonly alsoReads?: readonly string[];
     readonly format: "json" | "toml";
     /** The path of keys the servers sit under, from the file's root. */
     readonly key: readonly string[];
@@ -317,6 +328,8 @@ const rowSchema: Schema = object({
         unknown: "error",
         fields: {
           path: { required: true, schema: path },
+          alternative: { schema: path },
+          alsoReads: { schema: pathList("a list of MCP files") },
           format: {
             required: true,
             schema: oneOf(["json", "toml"], { hint: "json or toml" }),

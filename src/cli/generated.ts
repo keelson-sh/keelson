@@ -34,6 +34,7 @@ import { filesUnder } from "../runner/installed-files.ts";
 import { agentRows, planAdapters, type Adapters } from "./adapters.ts";
 import { CommandError } from "./command.ts";
 import { entryFiles } from "./entry-files.ts";
+import { mcpConfig } from "./mcp-config.ts";
 import { CLI_WRITTEN_BY } from "./version.ts";
 import { writeChange, type FileChange } from "./writer.ts";
 
@@ -294,6 +295,9 @@ function emptiedFolders(
  *   command's changes leave them: skill copies and native rule copies;
  * - the keelson block in `AGENTS.md`, and each entry pointer as a file of
  *   its own or a block (entryFiles); a pointer file is an adapter file;
+ * - the MCP entries of the packs in each MCP file the agents read
+ *   (mcpConfig), the entries keelson wrote before that are no longer
+ *   written removed, and a file left empty deleted;
  * - deletes of the adapter files the lockfile's earlier `adapters` lists
  *   that are no longer generated, with the folders that leaves empty, and
  *   the pointers of agents that are gone taken away;
@@ -306,12 +310,14 @@ function emptiedFolders(
  * - the lockfile: `writtenBy` this CLI, `agentTable` the table's date, the
  *   given packs, the given bundles or else the earlier ones, the earlier
  *   forks and notInstalled, and `adapters` rebuilt: the file hash of the
- *   runner and of each adapter file, and the block hash of
- *   `.gitattributes#keelson`, `AGENTS.md#keelson` and each pointer block.
+ *   runner and of each adapter file, the block hash of
+ *   `.gitattributes#keelson`, `AGENTS.md#keelson` and each pointer block,
+ *   and the hash of each MCP entry written.
  * Throws a CommandError when a folder keelson owns as a whole, one it
  * writes or one it wrote before, holds a file the earlier `adapters` does
  * not list; when a native rule copy's path is held by a file it does not
- * list; and when an agent is not in the table. A rule whose frontmatter
+ * list; when an agent is not in the table; and when the MCP config cannot
+ * be written (mcpConfig). A rule whose frontmatter
  * cannot be read is left out, with a warning.
  */
 export function generatedFiles(input: GeneratedInput): Generated {
@@ -367,6 +373,12 @@ export function generatedFiles(input: GeneratedInput): Generated {
         .map((row) => [row.entry.reads[0] as string, IMPORT_POINTER]),
     ),
   });
+  const mcp = mcpConfig({
+    files: adapters.mcp,
+    packs: input.packs,
+    earlier,
+    read,
+  });
   const files = new Map<string, Uint8Array>(
     [
       ...adapters.files,
@@ -381,7 +393,10 @@ export function generatedFiles(input: GeneratedInput): Generated {
     .filter((key) => key !== RUNNER_PATH && !key.includes("#"))
     .filter((key) => !files.has(key) && !entry.settled.has(key))
     .filter((key) => existsSync(join(input.root, key)));
-  const deletes = [...stale, ...entry.deletes].sort(byBytes);
+  const mcpDeletes = [...mcp.texts]
+    .filter(([path, text]) => text === undefined && read(path) !== undefined)
+    .map(([path]) => path);
+  const deletes = [...stale, ...entry.deletes, ...mcpDeletes].sort(byBytes);
   const emptied = emptiedFolders(input.root, new Set(deletes), [
     ...written.keys(),
     ...files.keys(),
@@ -424,6 +439,7 @@ export function generatedFiles(input: GeneratedInput): Generated {
         GITATTRIBUTES_MARKERS,
       ) as string,
       ...entry.blocks,
+      ...mcp.hashes,
       ...Object.fromEntries(
         [...files].map(([path, content]) => [path, hashFile(path, content)]),
       ),
@@ -440,6 +456,9 @@ export function generatedFiles(input: GeneratedInput): Generated {
     ...[...entry.texts]
       .sort(([a], [b]) => byBytes(a, b))
       .map(([path, text]) => writeChange(input.root, path, text)),
+    ...[...mcp.texts]
+      .filter(([, text]) => text !== undefined)
+      .map(([path, text]) => writeChange(input.root, path, text as string)),
     ...deletes.map((path): FileChange => ({ action: "delete", path })),
     ...emptied.map((path): FileChange => ({ action: "remove-folder", path })),
     writeChange(input.root, RUNNER_PATH, runner),

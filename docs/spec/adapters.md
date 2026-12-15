@@ -210,6 +210,8 @@ documentation's own name for that surface, Terminal UI.
 | `skills.manualMarker` | How the agent expresses a `manual` skill: the file in the skill folder, the path of keys in it, and the value.                                                                                                                                                                                                                                                           |
 | `rules`               | Native scoped rules, if the agent has them: the folder, the file extension, the scope key, whether its value is a YAML `list` or one `comma-separated` string, and any fixed frontmatter keys.                                                                                                                                                                           |
 | `mcp`                 | The MCP config file, its format, the path of keys the servers sit under, and the shape of one entry: the `type` value when one is written, whether the command and its arguments are `separate` or one `list`, and `env`.                                                                                                                                                |
+| `mcp.alternative`     | Another name the agent reads the same file under, such as `opencode.jsonc` beside `opencode.json`. keelson writes it only when the project has it and not `path` ([MCP config](#mcp-config)).                                                                                                                                                                            |
+| `mcp.alsoReads`       | Other agents' MCP files the agent also reads, such as `.mcp.json` for Cursor's terminal UI. keelson uses one for the agent when it writes that file for another agent ([MCP config](#mcp-config)).                                                                                                                                                                       |
 | `mcp.entry.env`       | The key that holds environment variables, and its form: a `map` from each variable name to `reference`, in which `NAME` stands for the name, or a list of `names` the agent forwards from its own environment.                                                                                                                                                           |
 | `hooks`               | The hook config file, glob of files or folder of modules, its format and its layout (`config`). For each canonical event: the agent's event name, the `matcher` written in its config or the agent's `tools` names where the config has none, where the command (`command`), the file path (`files`) or patch text (`patch`) sits in the payload, and the `reply` shape. |
 | `toVerify`            | What the documentation did not settle, as a field and one sentence each. Such a field is left out of the row, or holds only what is settled.                                                                                                                                                                                                                             |
@@ -467,15 +469,34 @@ keeps such an agent from reading the rule a second time.
 keelson composes the pack-owned MCP entries (official packs only,
 [ADR 0017](../adr/0017-executable-content-official-only.md)) with the
 project-owned ones in `.agents/project/mcp.json`, and writes the result in each
-agent's file and format.
+agent's file and format. This version writes the pack-owned entries only; the
+project-owned ones follow with the project layer in roadmap stage 6
+([ADR 0049](../adr/0049-project-owned-skills-and-rules-in-stage-4.md),
+[Roadmap](../roadmap.md)).
 
-- These files usually hold other settings too. keelson changes only the entries
-  it wrote and keeps everything else. The lockfile records which entries are
-  keelson's, so no marker is needed inside a JSON or TOML file. An entry that is
-  no longer installed is removed.
-- Verify hashes keelson's entries, not the whole file.
-- The row gives the file, its format, the keys the servers sit under, and how
-  one entry is shaped. The stage 4 rows differ in three ways:
+- **Where the entries come from.** Each installed pack's lockfile entry records
+  its MCP entries as `mcp`, so `sync` writes the config offline
+  ([ADR 0051](../adr/0051-mcp-entries-in-the-lockfile.md)). Only a pack from the
+  official catalog, or from a local folder after its yes, has them: install
+  refuses MCP entries from any other source
+  ([Sources and trust](sources-and-trust.md#what-each-kind-of-source-may-supply)).
+  Two installed packs may not use one server name: the command refuses, naming
+  the name and both packs, and writes nothing
+  ([Open questions](#open-questions)).
+- **Which agents.** Only `verified` and `checked` rows with `mcp`
+  ([Row states](#row-states)).
+- **Which files.** MCP files are chosen like skills folders. Each agent needs
+  one file it reads: the file in its row's `mcp.path`. A row whose `alsoReads`
+  names another agent's file, which keelson writes because that agent is listed
+  and reads nothing else, uses that file and gets none of its own, so the agent
+  reads each server once. Cursor's terminal UI reads `.cursor/mcp.json` and
+  `.mcp.json`: beside Cursor's Agents window or Claude Code it uses their file,
+  and alone it gets `.grok/config.toml`. When it must read two such files, as
+  beside both, keelson writes both and `sync` names it in a note, as for
+  duplicate skills. A file read by several agents is written once: `.mcp.json`
+  once for Claude Code and Copilot.
+- **The entry's shape.** Each file gets every server, in the shape its rows
+  give, keys in the order `type`, `command`, `args`, then the environment key:
   - **Command.** OpenCode wants the command and its arguments as one list. The
     others take `command` and `args`.
   - **Type.** OpenCode wants `"type": "local"` and Cursor's Agents window
@@ -487,9 +508,54 @@ agent's file and format.
     values refer to a variable as `${NAME}` (Claude Code, Copilot, Cursor's
     terminal UI), `${env:NAME}` (Cursor's Agents window) or `{env:NAME}`
     (OpenCode).
-- One file can serve two agents. `.mcp.json` is read by both Claude Code and
-  Copilot, and keelson writes it once. The `type` its entries carry is to be
-  verified ([To be verified](#to-be-verified)).
+  - **A shared file.** When the rows whose `mcp.path` is the same file document
+    different shapes, keelson writes the field the stricter row requires:
+    `.mcp.json` gets Copilot's `"type": "stdio"` when Copilot is listed, and no
+    `type` for Claude Code alone. Whether both agents accept it is on the
+    real-session checklist ([To be verified](#to-be-verified)).
+- **OpenCode's two file names.** keelson writes `opencode.json`. When the
+  project has only `opencode.jsonc`, keelson edits it if it parses as plain
+  JSON, with no comments and no trailing commas; otherwise it refuses, names the
+  file, and says to rename it or remove the comments. When both exist, keelson
+  writes `opencode.json` ([Open questions](#open-questions)).
+- **Everything else in the file is kept.** These files usually hold other
+  settings. keelson changes only the entries it wrote. The lockfile records
+  which entries are keelson's, so no marker is needed inside a JSON or TOML
+  file.
+  - **JSON.** The file is rewritten with keelson's entries changed and every
+    other key and value kept, in their order. keelson writes two-space
+    indentation and a final newline, so a file whose layout differs may be
+    reformatted outside keelson's entries; its content is kept. Only plain JSON
+    is read: a file with comments or trailing commas is refused, naming it.
+  - **TOML.** keelson reads and rewrites only the tables it owns, one
+    `[<key>.<name>]` table per entry, and keeps the rest of the file byte for
+    byte, without a TOML dependency
+    ([ADR 0032](../adr/0032-build-and-test-foundations.md)). A new table goes at
+    the end of the file after a blank line; a table keelson rewrites stays in
+    its place. Anything else written under keelson's entry, such as a subtable,
+    is part of the entry: verify counts it as an edit, and keelson removes it
+    when it writes the entry again. A file that writes the servers' key as a
+    value, such as an inline table, is refused, because no table can be added
+    under it.
+  - **An entry keelson did not write.** When the file already holds a server
+    under a name keelson writes, and the lockfile's `adapters` does not list it,
+    the command refuses, names the file and the entry, and writes nothing.
+    [`adopt`](cli.md#adopt) settles those in stage 6.
+- **Removing entries.** An entry keelson wrote whose pack or agent is gone is
+  removed, with a JSON object that its removal leaves empty, and a TOML table
+  with the blank line before it. A file in which nothing is left, an empty JSON
+  object or only white space in TOML, is deleted, with the folders that leaves
+  empty. A file that holds anything else keeps it
+  ([Open questions](#open-questions)).
+- **Hashes.** Each entry keelson wrote is recorded in the lockfile's `adapters`
+  under a key that names the file, the keys the servers sit under and the
+  server, such as `.mcp.json#mcp/mcpServers/playwright`, with the hash of the
+  entry's canonical form
+  ([Lockfile and updates](lockfile-and-updates.md#the-lockfile)). Verify hashes
+  keelson's entries, not the whole file, and finds them from the key alone. An
+  edited entry fails verify, and `sync` writes it again. An MCP file is the
+  project's file with keelson's entries in it, so it gets no `.gitattributes`
+  line.
 
 ## Hook translation
 
@@ -590,7 +656,8 @@ shows up as a failing fixture at the next refresh.
 1. Each skill is listed once.
 2. A `manual` skill is not loaded unprompted.
 3. The agent follows the rule index.
-4. An MCP server from a pack starts.
+4. An MCP server from a pack starts, also from a file the agent shares with
+   another agent, in the shape keelson writes there.
 5. The git guard hook blocks a destructive command.
 6. Feedback from an edit hook reaches the agent.
 
@@ -610,7 +677,7 @@ read. None has been run yet. The agent table lists the same items per row, under
 | Quoted globs in Cursor's rules             | The Agents window's examples write `globs` unquoted, with a comma and a space between patterns; keelson writes one double-quoted string joined with commas. See whether the Agents window attaches a rule from such a copy.                                                       | Cursor Agents window rules                                        |
 | Copilot hook payload fields                | Its hooks reference types `toolArgs` as unknown. Find the fields that hold the command and the edited file's path.                                                                                                                                                                | Copilot hook row                                                  |
 | Copilot's `manual` marker outside VS Code  | The CLI and cloud agent skill pages name no marker. Test whether they honor `disable-model-invocation`.                                                                                                                                                                           | Copilot skills row                                                |
-| The `type` of a shared `.mcp.json` entry   | Claude Code documents no explicit `type` for a local server, and Copilot's examples use `local` (CLI) and `stdio` (VS Code). Test which value both agents accept.                                                                                                                 | MCP config for Claude Code and Copilot                            |
+| The `type` of a shared `.mcp.json` entry   | Claude Code documents no explicit `type` for a local server, and Copilot's examples use `local` (CLI) and `stdio` (VS Code). keelson writes `"type": "stdio"` when both are listed. Test that both agents start such a server; an agent that rejects it is a finding.             | MCP config for Claude Code and Copilot                            |
 | Hooks read across agents                   | VS Code and Cursor's terminal UI also read Claude Code's hooks. See whether a hook runs twice when keelson writes both agents' configs.                                                                                                                                           | Hook translation                                                  |
 | OpenCode's plugin hooks                    | The `execute.before` and `execute.after` tool hooks are documented. Find the shell and edit tools' names, how a hook blocks a call, and how feedback reaches the model.                                                                                                           | OpenCode hook row                                                 |
 | Gemini CLI's hook reply shape              | Read its hooks reference.                                                                                                                                                                                                                                                         | Hook translation                                                  |
@@ -624,6 +691,19 @@ read. None has been run yet. The agent table lists the same items per row, under
   indexed or copied. Until this is settled, writing commands leave it out of the
   index and the copies and warn, naming it. The other option is to refuse, as a
   skill copy with a path that is not plain does.
+- **OpenCode's two file names.** keelson writes `opencode.json`, edits an
+  `opencode.jsonc` that is the only one and parses as plain JSON, and refuses
+  one with comments or trailing commas. Whether keelson should edit JSON with
+  comments, keeping them, is not settled.
+- **Two packs with one MCP server name.** An agent's config holds one server per
+  name. Until this is settled, a command that would install the second pack, or
+  sync with both installed, refuses and names both packs. The other option is to
+  let one pack's entry win.
+- **An MCP file that keelson did not create and that becomes empty.** keelson
+  does not record which MCP files it created. It deletes a file in which nothing
+  is left once its entries go, so a file the project made that held only an
+  empty object is deleted too. The other option is to record in the lockfile
+  which files keelson created and keep every other file.
 - **An edited pointer file when its agent goes.** A pointer file keelson created
   that now holds more than the pointer is left as it is, with a note. The other
   options are to delete it, as a file keelson created, or to refuse until the
