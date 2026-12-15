@@ -85,3 +85,4 @@ rejected options, not who proposed what.
 | [0044](0044-verify-below-the-node-floor.md)              | Verify below the Node floor                                                   | Accepted |
 | [0045](0045-required-packs-in-the-lockfile-and-packs.md) | Required packs are recorded in the lockfile and added to `packs`              | Accepted |
 | [0046](0046-add-on-an-installed-pack-and-unpinning.md)   | Add on an installed pack, and unpinning                                       | Accepted |
+| [0047](0047-remove-a-bundle.md)                          | Removing a bundle removes the packs that came through it                      | Accepted |

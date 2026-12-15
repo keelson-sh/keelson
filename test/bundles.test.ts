@@ -4,6 +4,8 @@
 // file names by an https URL, built release by release.
 
 import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import { CONFIG_PATH, LOCKFILE_PATH } from "../src/formats/keelson-files.ts";
 import type { KeelsonConfig } from "../src/formats/config.ts";
@@ -294,5 +296,69 @@ describe("keelson add <bundle>", () => {
       const { repo, env } = consumer(repository);
       t.assert.snapshot(await refused(repo, env, "acme/basics"));
     });
+  });
+});
+
+describe("keelson remove", () => {
+  it("removes a pack that came through a bundle and records it as declined, and verify passes", async (t) => {
+    const { repo, env } = await subscribed();
+    const result = await runIn(repo, env, ["remove", "--yes", "acme/p2"]);
+    assert.equal(result.code, 0, result.err);
+    t.assert.snapshot(result.out);
+    assert.deepEqual(installed(repo), [["acme/p1", "1.0.0", "acme/basics"]]);
+    assert.deepEqual(configOf(repo).bundles, {
+      "acme/basics": { declined: ["acme/p2"] },
+    });
+    await verifies(repo);
+  });
+
+  it("removes a bundle with every pack that came through it, leaves direct packs, and verify passes", async (t) => {
+    const { repo, env } = await subscribed();
+    await yes(repo, env, "add", "acme/p3");
+    const result = await runIn(repo, env, ["remove", "--yes", "acme/basics"]);
+    assert.equal(result.code, 0, result.err);
+    t.assert.snapshot(result.out);
+    assert.deepEqual(installed(repo), [["acme/p3", "1.0.0", undefined]]);
+    assert.equal(lockfileOf(repo).bundles, undefined);
+    assert.deepEqual(configOf(repo), {
+      schema: 1,
+      agents: [],
+      sources: { acme: URL },
+      packs: ["acme/p3"],
+    });
+    await verifies(repo);
+  });
+
+  it("removes a subscription the lockfile does not have from the keelson file only", async () => {
+    const repo = setup({
+      [CONFIG_PATH]: `${JSON.stringify({ schema: 1, agents: [], sources: { acme: URL }, bundles: { "acme/basics": { declined: ["acme/p2"] } } }, null, 2)}\n`,
+    });
+    const result = await run(repo, ["remove", "--yes", "acme/basics"]);
+    assert.equal(result.code, 0, result.err);
+    assert.deepEqual(configOf(repo), {
+      schema: 1,
+      agents: [],
+      sources: { acme: URL },
+    });
+    assert.deepEqual(tree(repo).has(LOCKFILE_PATH), false);
+  });
+
+  it("refuses a bundle as a whole, writing nothing, when a pack that stays requires one of its packs or one has an edited file", async (t) => {
+    const repository = release(sourceRepository(), {
+      ...rulePack("p1"),
+      ...rulePack("p2"),
+      ...rulePack("p3", { requires: ["p1"] }),
+      ...bundleFiles("basics", "1.0.0", ["p1", "p2"]),
+    });
+    const { repo, env } = consumer(repository);
+    await yes(repo, env, "add", "acme/basics");
+    await yes(repo, env, "add", "acme/p3");
+    writeFileSync(join(repo, ".agents/rules/p2.md"), "Edited.\n");
+    const before = tree(repo);
+    const result = await runIn(repo, env, ["remove", "--yes", "acme/basics"]);
+    assert.equal(result.code, 1);
+    assert.equal(result.out, "");
+    assert.deepEqual(tree(repo), before);
+    t.assert.snapshot(result.err);
   });
 });

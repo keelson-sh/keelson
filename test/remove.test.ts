@@ -219,23 +219,6 @@ describe("keelson remove", () => {
     assert.deepEqual(tree(repo), before);
   });
 
-  it("refuses a pack that came through a bundle", async () => {
-    const repo = await installed(["dev/example-pack"]);
-    const lock = JSON.parse(text(repo, LOCKFILE_PATH)) as {
-      packs: Record<string, object>;
-    };
-    lock.packs["dev/example-pack"] = {
-      ...lock.packs["dev/example-pack"],
-      via: "dev/starter",
-    };
-    writeFileSync(join(repo, LOCKFILE_PATH), JSON.stringify(lock));
-    const before = tree(repo);
-    const result = await run(repo, ["remove", "--yes", "dev/example-pack"]);
-    assert.equal(result.code, 1);
-    assert.match(result.err, /dev\/starter/);
-    assert.deepEqual(tree(repo), before);
-  });
-
   describe("a pack another installed pack requires", () => {
     /** example-pack, made to require helper-pack, added with both packs. */
     async function requiring(): Promise<string> {
@@ -286,18 +269,6 @@ describe("keelson remove", () => {
         "a pack that is not installed",
         "dev/example-pack",
         { [CONFIG_PATH]: devConfig },
-      ],
-      [
-        "a subscribed bundle",
-        "dev/starter",
-        {
-          [CONFIG_PATH]: JSON.stringify({
-            schema: 1,
-            agents: [],
-            sources: { dev: "../catalog" },
-            bundles: { "dev/starter": {} },
-          }),
-        },
       ],
     ];
     for (const [label, name, files] of cases) {

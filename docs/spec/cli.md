@@ -14,7 +14,7 @@ design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
 or a local folder, and `add` reads packs from both
 ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). `add`
 installs one pack, with the packs it requires, or subscribes to one bundle.
-`remove` and `update` have the limits their sections list.
+`update` has the limits its section lists.
 
 ## Common behavior
 
@@ -243,8 +243,17 @@ Refuses while another installed pack requires it, and names each dependant
 ([ADR 0022](../adr/0022-dependencies-by-name.md)). It reads that from the
 `requires` of each pack's lockfile entry, so it needs no access to the sources
 ([ADR 0045](../adr/0045-required-packs-in-the-lockfile-and-packs.md)). Removing
-a pack that came through a bundle records it as declined for that bundle
+a pack that came through a bundle records it under `declined` for that bundle in
+the keelson file, so `update` does not offer it again
 ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)).
+
+`remove <bundle>` ends the subscription: it takes the bundle out of `bundles` in
+the keelson file, with its `declined` list, and out of the lockfile, and removes
+every pack that came through it (its `via`), as `remove <pack>` does. Packs
+added directly stay, also when the bundle lists them. When a pack that came
+through the bundle is required by a pack that stays, or has an edited file,
+`remove` refuses as a whole, names each such pack with its dependant or file,
+and writes nothing ([ADR 0047](../adr/0047-remove-a-bundle.md)).
 
 Besides deleting the pack's files, `remove` removes the folders the deletes
 leave empty inside the pack's skill folders and its folders under
@@ -260,17 +269,13 @@ file, and writes nothing. The ways out are restoring the file, or deleting the
 pack's files by hand and running `remove` again; an edit is never lost by a
 command ([ADR 0043](../adr/0043-remove-refuses-edited-files.md)).
 
-For now, `remove` refuses a bundle and a pack that came through a bundle. They
-arrive with bundles in a later version
-([ADR 0038](../adr/0038-resolve-apart-from-install.md)).
-
 **Exit codes:** non-zero when another pack requires it, when a file it would
-delete was edited, when the pack is not installed, for a bundle or a pack that
-came through one, or when a non-interactive run without `--yes` only showed the
-plan.
+delete was edited, when the pack or bundle is not installed, or when a
+non-interactive run without `--yes` only showed the plan.
 
 ```
 npx keelson remove official/tdd
+npx keelson remove official/software-engineering
 ```
 
 ### update

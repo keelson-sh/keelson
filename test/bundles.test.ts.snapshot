@@ -25,3 +25,15 @@ exports[`keelson add <bundle> > subscribes and installs each listed pack through
 exports[`keelson add <bundle> > writes a pack a bundle's pack requires into packs, saying which requires it 1`] = `
 "Plan:\\n  create  .agents/rules/p1.md\\n  create  .agents/rules/p2.md\\n  create  .agents/rules/p4.md\\n  change  .agents/keelson/config.json\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNote: This subscribes the repository to the bundle acme/basics 1.0.0.\\nNote: acme/p1 is added through the bundle acme/basics.\\nNote: acme/p1 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: acme/p2 is added through the bundle acme/basics.\\nNote: acme/p2 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: acme/p4 is added too, required by acme/p1.\\nNote: acme/p4 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
 `;
+
+exports[`keelson remove > refuses a bundle as a whole, writing nothing, when a pack that stays requires one of its packs or one has an edited file 1`] = `
+"keelson remove: The bundle acme/basics cannot be removed, because packs that came through it are required by packs that stay or have edited files.\\nacme/p1 is required by acme/p3\\nacme/p2: edited: .agents/rules/p2.md\\nRemove each pack that requires one of them, and restore each edited file or delete its pack's files by hand, then run keelson remove acme/basics again.\\n"
+`;
+
+exports[`keelson remove > removes a bundle with every pack that came through it, leaves direct packs, and verify passes 1`] = `
+"Plan:\\n  delete  .agents/rules/p1.md\\n  delete  .agents/rules/p2.md\\n  change  .agents/keelson/config.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: This ends the subscription to the bundle acme/basics, and removes the packs that came through it.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson remove > removes a pack that came through a bundle and records it as declined, and verify passes 1`] = `
+"Plan:\\n  delete  .agents/rules/p2.md\\n  change  .agents/keelson/config.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: acme/p2 is recorded as declined for the bundle acme/basics, so update does not offer it again.\\nDone. Review the diff, then commit it.\\n"
+`;

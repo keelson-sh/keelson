@@ -300,6 +300,10 @@ Installing a bundle subscribes the repository to it
   added by itself.
 - A pack the user says no to, or removes with `keelson remove`, is recorded
   under `declined` for that bundle in the keelson file.
+- `keelson remove <bundle>` ends the subscription and removes every pack that
+  came through the bundle; packs added directly stay. It refuses as a whole when
+  one of those packs is required by a pack that stays or has an edited file
+  ([ADR 0047](../adr/0047-remove-a-bundle.md)).
 - In a non-interactive run, a newly offered pack is reported, not installed.
 
 ## Conflicts
