@@ -13,7 +13,11 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { hashFiles, normalizeLineEndings } from "../src/hash/content-hash.ts";
+import {
+  hashFile,
+  hashFiles,
+  normalizeLineEndings,
+} from "../src/hash/content-hash.ts";
 
 interface Vector {
   name: string;
@@ -146,5 +150,24 @@ describe("hashFiles: paths and order", () => {
         ]),
       /duplicate path a\/b\.md/,
     );
+  });
+});
+
+describe("hashFile", () => {
+  it("is the content hash of the file alone, under its base name", () => {
+    // The lockfile example in the spec: SKILL.md = "# hi\n" hashes to 93c3....
+    assert.equal(
+      hashFile(".agents/skills/grilling/SKILL.md", "# hi\n"),
+      vectors[1]?.hash,
+    );
+    assert.equal(hashFile("SKILL.md", "# hi\r\n"), vectors[1]?.hash);
+    assert.equal(
+      hashFile(".claude\\skills\\x\\SKILL.md", "# hi\n"),
+      vectors[1]?.hash,
+    );
+  });
+
+  it("changes when the file is renamed", () => {
+    assert.notEqual(hashFile("README.md", "# hi\n"), vectors[1]?.hash);
   });
 });

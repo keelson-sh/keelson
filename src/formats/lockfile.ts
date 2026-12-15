@@ -36,6 +36,11 @@ export interface LockedPack {
   readonly hash: string;
   readonly via?: string;
   readonly files: Readonly<Record<string, string>>;
+  /** Script consent for a pack from a non-official source (ADR 0035). */
+  readonly consent?: {
+    readonly date: string;
+    readonly scripts: Readonly<Record<string, string>>;
+  };
 }
 
 export interface Lockfile {
@@ -100,6 +105,28 @@ export const lockfileSchema: Schema = object({
             commit: { required: true, schema: commit },
             hash: { required: true, schema: hash },
             via: { schema: namespaced },
+            consent: {
+              schema: object({
+                hint: "a consent object with the date and the agreed scripts",
+                unknown: "error",
+                fields: {
+                  date: {
+                    required: true,
+                    schema: string({
+                      hint: "a date such as 2026-12-15",
+                      pattern: DATE,
+                    }),
+                  },
+                  scripts: {
+                    required: true,
+                    schema: record(hash, {
+                      hint: "a map of installed script paths to file hashes",
+                      key: { hint: RELATIVE_PATH_HINT, pattern: RELATIVE_PATH },
+                    }),
+                  },
+                },
+              }),
+            },
             files: {
               required: true,
               schema: record(hash, {

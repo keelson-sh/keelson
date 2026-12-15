@@ -31,6 +31,10 @@ exports[`keelson, lock and facts files > reports findings with lines, messages a
   "lock/invalid/lock-field-commit.json": [
     "error lock-field line 8: packs[\\"official/grilling\\"].commit is \\"9f2c1e\\"; it must be a full git commit id: 40 or 64 lowercase hex characters. Fix: Change packs[\\"official/grilling\\"].commit to a full git commit id: 40 or 64 lowercase hex characters."
   ],
+  "lock/invalid/lock-field-consent.json": [
+    "error lock-field line 23: packs[\\"acme/release-notes\\"].consent.date is missing; it is required. Fix: Add the \`date\` field.",
+    "error lock-field line 27: packs[\\"acme/release-notes\\"].consent.by is not a known field (known: date, scripts). Fix: Remove \`by\` or correct its spelling."
+  ],
   "lock/invalid/lock-field-content-type.json": [
     "error lock-field line 37: notInstalled.aider[1] is \\"agents\\"; it must be a content type (skills, rules, hooks, mcp, checks). Fix: Change notInstalled.aider[1] to a content type (skills, rules, hooks, mcp, checks)."
   ],
@@ -100,7 +104,7 @@ exports[`pack manifest > reports field problems with stable rule ids 1`] = `
   "mcp-env-value /mcp/0/env/0: mcp[0].env[0] is \\"API_KEY=abc123\\"; it must be an environment variable name, not a value. Fix: Replace the value with the variable's name; values come from each user's environment.",
   "manifest-field /checks/0/script: checks[0].script is \\"../c.mjs\\"; it must be a .mjs file under checks/, such as \\"checks/name.mjs\\". Fix: Change checks[0].script to a .mjs file under checks/, such as \\"checks/name.mjs\\".",
   "manifest-field /checks/0: checks[0].description is missing; it is required. Fix: Add the \`description\` field.",
-  "manifest-field /facts/requires/0: facts.requires[0] is \\"commands.e2e\\"; it must be one of the short fact keys (project.name, project.kind, language.prose, language.ui, stack.packageManager, stack.manifests, commands.install, commands.dev, commands.build, commands.test, commands.lint, commands.format, tracker.type, tracker.cli). Fix: Use a key from the fixed set in the project layer, or move the need to facts.reads as a long fact.",
+  "manifest-field /facts/requires/0: facts.requires[0] is \\"commands.e2e\\"; it must be one of the short fact keys (project.name, project.kind, language.prose, language.ui, stack.packageManager, stack.manifests, commands.install, commands.dev, commands.build, commands.test, commands.lint, commands.format, tracker.type, tracker.cli). Fix: Use a key from the fixed set in the project layer, or name the need as a long fact in facts.reads.",
   "dependency-name /requires/0: requires[0] is \\"acme/other\\"; it must be a pack name from the same source (\\"grilling\\") or from the official catalog (\\"official/grilling\\"). Fix: Name a pack from the same source (\\"grilling\\") or from the official catalog (\\"official/grilling\\").",
   "manifest-field /detect/0: detect[0].anyFile is missing; it is required. Fix: Add the \`anyFile\` field.",
   "manifest-field /detect/0/allFiles: detect[0].allFiles is not a known field (known: anyFile). Fix: Remove \`allFiles\` or correct its spelling.",

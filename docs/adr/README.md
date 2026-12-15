@@ -73,3 +73,4 @@ rejected options, not who proposed what.
 | [0032](0032-build-and-test-foundations.md)          | Build and test foundations for the CLI                                        | Accepted |
 | [0033](0033-file-format-details.md)                 | File format details for format 1                                              | Accepted |
 | [0034](0034-validator-rules.md)                     | Validator rule ids and the details of its checks                              | Accepted |
+| [0035](0035-hash-inputs-consent-optional-facts.md)  | Hash inputs, script consent in the lockfile, and optional short facts         | Accepted |

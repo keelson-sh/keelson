@@ -51,6 +51,14 @@ describe("runner bundle", () => {
     }
   });
 
+  it("hashes one file the way the lockfile records it", async () => {
+    const { hashFile } = await import(bundleUrl.href);
+    assert.equal(
+      hashFile(".agents/skills/x/SKILL.md", "# hi\r\n"),
+      vectors[1].hash,
+    );
+  });
+
   it("normalises CRLF the same way", async () => {
     const { hashFiles } = await import(bundleUrl.href);
     assert.equal(

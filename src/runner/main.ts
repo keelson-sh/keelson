@@ -5,4 +5,8 @@
 // with the CLI, so the build and its tests (only `node:*` imports, runs on the
 // runner's Node floor) are in place before the runner grows.
 
-export { hashFiles, normalizeLineEndings } from "../hash/content-hash.ts";
+export {
+  hashFile,
+  hashFiles,
+  normalizeLineEndings,
+} from "../hash/content-hash.ts";

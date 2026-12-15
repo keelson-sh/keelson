@@ -150,14 +150,14 @@ export function checkContent(
           message: `\`${span.value}\` is not one of keelson's short fact keys.`,
           fix: `Use a key from the fixed set (${SHORT_FACT_KEYS.join(", ")}), or a long fact as \`docs.<name>\`.`,
         });
-      } else if (!requires.has(span.value)) {
+      } else if (!requires.has(span.value) && !reads.has(span.value)) {
         report({
           rule: "fact-unlisted",
           severity: "error",
           file,
           line: span.line,
-          message: `The text names the fact \`${span.value}\`, which facts.requires does not list.`,
-          fix: `Add "${span.value}" to facts.requires in the manifest.`,
+          message: `The text names the fact \`${span.value}\`, which neither facts.requires nor facts.reads lists.`,
+          fix: `Add "${span.value}" to facts.requires if the pack cannot work without it, or to facts.reads if it uses it when present.`,
         });
       }
     }
@@ -186,14 +186,17 @@ export function checkContent(
     });
   });
   (manifest.facts?.reads ?? []).forEach((name, i) => {
-    if (named.has(`docs.${name}`) || scriptText.includes(name)) return;
+    // A dotted entry is a short key, named as itself; otherwise a long fact,
+    // named as docs.<name>.
+    const asNamed = name.includes(".") ? name : `docs.${name}`;
+    if (named.has(asNamed) || scriptText.includes(name)) return;
     report({
       rule: "fact-unused",
       severity: "error",
       file: doc.file,
       line: doc.lineOf(`/facts/reads/${i}`),
-      message: `facts.reads lists ${name}, but no skill or rule names \`docs.${name}\`.`,
-      fix: `Name \`docs.${name}\` where a skill reads it, or remove it from facts.reads.`,
+      message: `facts.reads lists ${name}, but nothing in the pack names \`${asNamed}\`.`,
+      fix: `Name \`${asNamed}\` where the pack uses it, or remove it from facts.reads.`,
     });
   });
 }

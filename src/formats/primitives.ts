@@ -91,6 +91,11 @@ export const SHORT_FACT_KEYS = [
 
 export type ShortFactKey = (typeof SHORT_FACT_KEYS)[number];
 
+/** An entry of a manifest's facts.reads: a long-fact name or a short key. */
+export const READS_ENTRY = new RegExp(
+  `^(?:${NAME_SOURCE}|${SHORT_FACT_KEYS.map((key) => key.replace(".", "\\.")).join("|")})$`,
+);
+
 /** The content types a pack can carry, as named in the lockfile. */
 export const CONTENT_TYPES = [
   "skills",

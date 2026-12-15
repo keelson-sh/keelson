@@ -34,7 +34,7 @@ exports[`failing fixtures > report findings with file, line, message and fix 1`]
     "error fact-unknown skills/example-skill/SKILL.md:8: \`commands.e2e\` is not one of keelson's short fact keys. Fix: Use a key from the fixed set (project.name, project.kind, language.prose, language.ui, stack.packageManager, stack.manifests, commands.install, commands.dev, commands.build, commands.test, commands.lint, commands.format, tracker.type, tracker.cli), or a long fact as \`docs.<name>\`."
   ],
   "fact-unlisted": [
-    "error fact-unlisted skills/example-skill/SKILL.md:8: The text names the fact \`commands.test\`, which facts.requires does not list. Fix: Add \\"commands.test\\" to facts.requires in the manifest."
+    "error fact-unlisted skills/example-skill/SKILL.md:8: The text names the fact \`commands.test\`, which neither facts.requires nor facts.reads lists. Fix: Add \\"commands.test\\" to facts.requires if the pack cannot work without it, or to facts.reads if it uses it when present."
   ],
   "fact-unused": [
     "error fact-unused pack.json:15: facts.requires lists commands.test, but no skill, rule, hook or check names it. Fix: Name \`commands.test\` where the pack needs it, or remove it from facts.requires."

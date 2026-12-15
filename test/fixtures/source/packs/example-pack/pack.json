@@ -18,7 +18,8 @@
       "commands.test"
     ],
     "reads": [
-      "glossary"
+      "glossary",
+      "commands.lint"
     ]
   },
   "suggests": [

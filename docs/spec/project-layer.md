@@ -69,7 +69,10 @@ skill that needs a version reads it from the manifest.
 ### Long facts
 
 A long fact is a Markdown file. The `docs` map gives each one a name and a path.
-Names are free. A pack's `facts.reads` lists the names its skills use.
+Names are free. A pack's `facts.reads` lists the names its skills use, next to
+any short fact keys it reads only when present
+([Pack format](pack-format.md#fields),
+[ADR 0035](../adr/0035-hash-inputs-consent-optional-facts.md)).
 
 These names are shared by convention, so that official packs agree on them:
 
@@ -196,6 +199,8 @@ facts file:
 - A missing fact does not stop the install. The skill asks for it at run time
   anyway.
 - A missing long fact is only reported.
+- A short fact listed in `facts.reads` is optional: the pack works without it,
+  so a missing one is not reported.
 
 `keelson facts` shows the facts file against what installed packs need at any
 time ([CLI](cli.md#facts)).

@@ -59,8 +59,14 @@ exports[`secondary cases > report these messages 1`] = `
     "rule-frontmatter rules/unknown.md:4: The rule frontmatter field \\"globs\\" is not known."
   ],
   "long facts: unlisted, unused, and named by a check script": [
-    "fact-unused pack.json:19: facts.reads lists decisions, but no skill or rule names \`docs.decisions\`.",
+    "fact-unused pack.json:19: facts.reads lists decisions, but nothing in the pack names \`docs.decisions\`.",
     "fact-unlisted skills/example-skill/SKILL.md:6: The text names the long fact \`docs.brief\`, which facts.reads does not list."
+  ],
+  "optional short facts in facts.reads: one named, one unused": [
+    "fact-unused pack.json:16: facts.reads lists commands.format, but nothing in the pack names \`commands.format\`."
+  ],
+  "a fact in both facts.requires and facts.reads": [
+    "manifest-field pack.json:18: commands.lint is in both facts.requires and facts.reads."
   ],
   "links: absolute, leaving skills and rules, missing own rule; others ignored": [
     "link-unresolved skills/example-skill/SKILL.md:6: The link /etc/x.md is absolute; links must be relative.",

@@ -16,6 +16,7 @@ import {
   NAME_MAX_LENGTH,
   RELATIVE_PATH,
   RELATIVE_PATH_HINT,
+  READS_ENTRY,
   RULE_FILE,
   SEMVER,
   SEMVER_HINT,
@@ -30,6 +31,7 @@ import {
   object,
   oneOf,
   string,
+  type Issue,
   type Schema,
 } from "./schema.ts";
 
@@ -86,6 +88,7 @@ export interface Manifest {
   readonly checks?: readonly CheckEntry[];
   readonly facts?: {
     readonly requires?: readonly ShortFactKey[];
+    /** Facts read when present: long-fact names, and short keys (ADR 0035). */
     readonly reads?: readonly string[];
   };
   readonly requires?: readonly string[];
@@ -312,14 +315,19 @@ export const manifestSchema: Schema = object({
               "a list of short fact keys",
               oneOf(SHORT_FACT_KEYS, {
                 hint: `one of the short fact keys (${SHORT_FACT_KEYS.join(", ")})`,
-                fix: "Use a key from the fixed set in the project layer, or move the need to facts.reads as a long fact.",
+                fix: "Use a key from the fixed set in the project layer, or name the need as a long fact in facts.reads.",
               }),
             ),
           },
           reads: {
             schema: strings(
-              "a list of long fact names",
-              nameSchema("long fact"),
+              "a list of facts read when present: long-fact names and short fact keys",
+              string({
+                hint: "a long-fact name, or a short fact key such as commands.lint",
+                pattern: READS_ENTRY,
+                maxLength: NAME_MAX_LENGTH,
+                fix: "Write a long-fact name in lowercase letters and digits joined by hyphens, or a short fact key from the fixed set.",
+              }),
             ),
           },
         },
@@ -353,8 +361,27 @@ export const manifestSchema: Schema = object({
   },
 });
 
+/** A fact listed in both facts.requires and facts.reads. */
+function semantic(value: Record<string, unknown>): Issue[] {
+  const facts = (value as unknown as Manifest).facts;
+  const requires = new Set<string>(facts?.requires ?? []);
+  const issues: Issue[] = [];
+  (facts?.reads ?? []).forEach((key, i) => {
+    if (!requires.has(key)) return;
+    issues.push({
+      rule: "manifest-field",
+      severity: "error",
+      pointer: `/facts/reads/${i}`,
+      message: `${key} is in both facts.requires and facts.reads.`,
+      fix: "Keep it in requires if the pack cannot work without it, or in reads if it only reads it when present.",
+    });
+  });
+  return issues;
+}
+
 export const manifestKind: DocumentKind = {
   label: "pack manifest",
   rule: "manifest-field",
   schema: manifestSchema,
+  semantic,
 };

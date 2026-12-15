@@ -82,7 +82,7 @@ which the agent runs when the skill tells it to.
 | When     | What happens                                                                                                                                                                                                    |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Install  | keelson lists every script file in the pack, with its path, size and language, and asks for a yes for the pack as a whole. Without it the pack is not installed, because a skill without its scripts is broken. |
-| Lockfile | The pack's entry records the consent: the date and the hash of each script agreed to.                                                                                                                           |
+| Lockfile | The pack's entry records the consent: the date and the hash of each script agreed to, as `consent` ([Lockfile and updates](lockfile-and-updates.md#the-lockfile)).                                              |
 | Update   | A script that is new, or whose hash changed, needs a new yes. The update plan shows its diff.                                                                                                                   |
 | Run time | The keelson block in the entry file names the unverified packs and tells the agent to ask the user before running a script from one.                                                                            |
 

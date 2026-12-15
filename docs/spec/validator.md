@@ -136,9 +136,10 @@ files of each skill and each rule.
 
 - **How a fact is named.** A short fact is named as its key in inline code, such
   as `` `commands.test` ``. A long fact is named as `` `docs.<name>` ``, as in
-  `` `docs.glossary` ``, and `facts.reads` lists the bare name. A hook or check
-  script that contains a key also counts as naming it
-  ([Project layer](project-layer.md#how-a-skill-uses-a-fact)).
+  `` `docs.glossary` ``, and `facts.reads` lists the bare name. A short fact the
+  pack can work without goes in `facts.reads` too, by its key. A fact may not be
+  in both lists. A hook or check script that contains a key also counts as
+  naming it ([Project layer](project-layer.md#how-a-skill-uses-a-fact)).
 - **Pattern lists.** Commands, stack and tool names and company and product
   names are matched against curated lists, whole words, ignoring case. The lists
   and every threshold on this page live in one place in the CLI, to be tuned

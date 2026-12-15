@@ -295,6 +295,34 @@ const cases: Case[] = [
       ),
     expect: ["fact-unlisted:error", "fact-unused:error"],
   },
+  {
+    name: "optional short facts in facts.reads: one named, one unused",
+    dir: () =>
+      pack(
+        {
+          "skills/example-skill/SKILL.md": skill(
+            "name: example-skill\ndescription: Does an example task.\n",
+            "If the project has a lint command (`commands.lint`), run it.\n",
+          ),
+        },
+        { facts: { reads: ["commands.lint", "commands.format"] } },
+      ),
+    expect: ["fact-unused:error"],
+  },
+  {
+    name: "a fact in both facts.requires and facts.reads",
+    dir: () =>
+      pack(
+        {
+          "skills/example-skill/SKILL.md": skill(
+            "name: example-skill\ndescription: Does an example task.\n",
+            "Run the lint command (`commands.lint`).\n",
+          ),
+        },
+        { facts: { requires: ["commands.lint"], reads: ["commands.lint"] } },
+      ),
+    expect: ["manifest-field:error"],
+  },
   // Links
   {
     name: "links: absolute, leaving skills and rules, missing own rule; others ignored",

@@ -79,3 +79,13 @@ export function hashFiles(files: readonly HashInput[]): string {
   }
   return hash.digest("hex");
 }
+
+/**
+ * The hash of one file, as the lockfile records it for an installed or
+ * generated file: the content hash of a one-file set named by the file's base
+ * name (ADR 0035). This is also the skills CLI's single-file hash.
+ */
+export function hashFile(path: string, content: Uint8Array | string): string {
+  const name = path.split(/[\\/]/).at(-1) ?? path;
+  return hashFiles([{ path: name, content }]);
+}
