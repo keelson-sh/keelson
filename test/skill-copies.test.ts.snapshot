@@ -1,0 +1,3 @@
+exports[`add, update and remove keep the copies current > refuses a file keelson did not write in a copy folder, and writes nothing 1`] = `
+"keelson remove: .claude/skills must hold only the skill copies keelson writes, and holds files keelson did not write, which it never replaces or deletes.\\nnot written by keelson: .claude/skills/own-skill/SKILL.md\\nMove each skill you want to keep into .agents/skills/ and delete these files, then run the command again.\\n"
+`;

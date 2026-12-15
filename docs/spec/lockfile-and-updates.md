@@ -143,18 +143,23 @@ it. Nothing in keelson depends on it: hooks and checks are started with `node`.
 keelson writes a marked block into the repository's `.gitattributes`. It marks
 adapter copies as generated, so review tools collapse them, and asks git to keep
 pack-owned files with LF endings. For that it holds one line per pack-owned file
-in the lockfile, across all installed packs, and one for the runner, sorted by
-path: `<path> text eol=lf` for a text file, and `<path> -text` for a binary
-file, by the same test the hash uses (a file with a NUL byte is binary). Each
-path is written as it is, with no quoting or escaping, because every file a pack
-installs has a path of ASCII letters, digits, `.`, `_`, `-` and `/` only
-([ADR 0042](../adr/0042-installed-path-names.md)). Its markers copy those of the
-entry file's block ([ADR 0041](../adr/0041-keelsons-generated-files.md)):
+in the lockfile, across all installed packs, one for the runner, and one per
+adapter copy, sorted by path: `<path> text eol=lf` for a text file, and
+`<path> -text` for a binary file, by the same test the hash uses (a file with a
+NUL byte is binary). An adapter copy's line adds
+`linguist-generated=true gitlab-generated=true`, which GitHub and GitLab read as
+generated. Each path is written as it is, with no quoting or escaping, because
+every file a pack installs has a path of ASCII letters, digits, `.`, `_`, `-`
+and `/` only ([ADR 0042](../adr/0042-installed-path-names.md)). A skill keelson
+copies must have such paths too, project-owned ones included
+([Open questions](#open-questions)). Its markers copy those of the entry file's
+block ([ADR 0041](../adr/0041-keelsons-generated-files.md)):
 
 ```
 # keelson:begin — generated, edit outside this block
 .agents/keelson/runner.mjs text eol=lf
 .agents/skills/grilling/SKILL.md text eol=lf
+.claude/skills/grilling/SKILL.md text eol=lf linguist-generated=true gitlab-generated=true
 # keelson:end
 ```
 
@@ -432,6 +437,12 @@ and Linux is to be fixed by test ([Roadmap](../roadmap.md)).
   ([ADR 0045](../adr/0045-required-packs-in-the-lockfile-and-packs.md)). The
   runner's `hook` and `checks`, and `sync`, need them, in roadmap stages 4 and 5
   ([Roadmap](../roadmap.md)). Where keelson records them is not settled.
+- **Project-owned skill files whose paths are not plain.** A copied file needs
+  an exact `.gitattributes` line, and a path with a space or a non-ASCII letter
+  would need quoting that not every git version reads. A pack's paths are always
+  plain ([ADR 0042](../adr/0042-installed-path-names.md)); a project's own
+  skills may not be. What keelson does with such a file is not settled. Until it
+  is, a command that would copy one refuses, names the file, and writes nothing.
 - **Bytes in `.gitattributes` that are not UTF-8.** keelson reads and rewrites
   `.gitattributes` as UTF-8 to replace its block. Bytes outside the block that
   are not valid UTF-8 would not survive the rewrite. What keelson does with such

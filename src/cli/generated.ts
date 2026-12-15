@@ -1,19 +1,23 @@
 // keelson's generated files (ADR 0041): after a command changes the
-// installed packs, it writes the lockfile, the runner
+// installed packs or the agents, it writes the adapter files
+// (docs/spec/adapters.md), the lockfile, the runner
 // (`.agents/keelson/runner.mjs`) and the keelson block in `.gitattributes`
-// together, and records the hashes of the runner and of the block in the
-// lockfile's `adapters`.
+// together, and records the hashes of the adapter files, the runner and the
+// block in the lockfile's `adapters`. Every writing command produces the
+// same adapter files through this one place.
 
 import { Buffer } from "node:buffer";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { loadAgentTable } from "../formats/agent-table.ts";
+import { loadAgentTable, type AgentTable } from "../formats/agent-table.ts";
+import type { KeelsonConfig } from "../formats/config.ts";
 import {
   GITATTRIBUTES_KEY,
   GITATTRIBUTES_MARKERS,
   GITATTRIBUTES_PATH,
   gitattributesBlock,
 } from "../formats/gitattributes.ts";
+import { SKILLS_FOLDER } from "../formats/install-paths.ts";
 import { hashBlock, replaceBlock } from "../formats/keelson-block.ts";
 import {
   LOCKFILE_PATH,
@@ -21,13 +25,19 @@ import {
   RUNNER_PATH,
 } from "../formats/keelson-files.ts";
 import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
+import { skillCopyOf } from "../formats/skill-copies.ts";
 import { hashFile } from "../hash/content-hash.ts";
+import { filesUnder } from "../runner/installed-files.ts";
+import { agentRows, planAdapters, type Adapters } from "./adapters.ts";
 import { CommandError } from "./command.ts";
 import { CLI_WRITTEN_BY } from "./version.ts";
 import { writeChange, type FileChange } from "./writer.ts";
 
+/** The agent table keelson ships (docs/spec/adapters.md#the-agent-table). */
+export const SHIPPED_TABLE: AgentTable = loadAgentTable();
+
 /** The lockfile's `agentTable`: the agent table's own date (ADR 0041). */
-export const AGENT_TABLE: string = loadAgentTable().date;
+export const AGENT_TABLE: string = SHIPPED_TABLE.date;
 
 /**
  * The CLI package's built runner. Two folders up from `src/cli/` and from
@@ -68,14 +78,20 @@ export interface GeneratedInput {
   readonly root: string;
   /** The lockfile before the command, or undefined when there is none. */
   readonly lockfile: Lockfile | undefined;
+  /**
+   * The keelson file once the command's changes are applied, or undefined
+   * when there is none. Its agents decide the adapter files; none without it.
+   */
+  readonly config: KeelsonConfig | undefined;
   /** Every installed pack once the command's changes are applied. */
   readonly packs: Readonly<Record<string, LockedPack>>;
   /**
-   * The content of pack-owned files the command writes, by installed path.
-   * Every other pack-owned file is read from the repository; one that is
+   * The command's own file changes, applied before these. The files they
+   * create, change and delete are read as the changes leave them; every
+   * other file is read from the repository, and a pack-owned file that is
    * missing counts as text.
    */
-  readonly written: ReadonlyMap<string, Uint8Array>;
+  readonly changes: readonly FileChange[];
   /**
    * Every subscribed bundle once the command's changes are applied; the
    * lockfile's earlier bundles when not given.
@@ -83,70 +99,218 @@ export interface GeneratedInput {
   readonly bundles?: Lockfile["bundles"];
   /** The runner's bytes; {@link builtRunner} when not given. */
   readonly runner?: Uint8Array;
+  /** The agent table; the one keelson ships when not given. */
+  readonly table?: AgentTable;
 }
 
 export interface Generated {
   /** The lockfile the command writes. */
   readonly lockfile: Lockfile;
   /**
-   * The changes to the runner, `.gitattributes` and the lockfile, in that
-   * order, each present only when the file's bytes change.
+   * The changes to the adapter files, the runner, `.gitattributes` and the
+   * lockfile, each present only when the file's bytes change.
    */
   readonly changes: readonly FileChange[];
+  /** The adapter files written, with the skills folders behind them. */
+  readonly adapters: Adapters;
+}
+
+const byBytes = (a: string, b: string): number =>
+  Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
+
+/** The files the changes create or change, with their new bytes. */
+function writtenBy(changes: readonly FileChange[]): Map<string, Uint8Array> {
+  const written = new Map<string, Uint8Array>();
+  for (const change of changes) {
+    if (change.action === "create" || change.action === "change")
+      written.set(
+        change.path,
+        typeof change.content === "string"
+          ? Buffer.from(change.content, "utf8")
+          : change.content,
+      );
+  }
+  return written;
 }
 
 /**
- * Keelson's generated files for `input.packs` (ADR 0041):
+ * Every file inside a skill folder under `.agents/skills/` once `written`
+ * is written and `deleted` deleted, with its bytes, sorted by path.
+ */
+function canonicalSkills(
+  root: string,
+  written: ReadonlyMap<string, Uint8Array>,
+  deleted: ReadonlySet<string>,
+): Map<string, Uint8Array> {
+  const paths = new Set(filesUnder(root, SKILLS_FOLDER));
+  for (const path of written.keys()) {
+    if (path.startsWith(`${SKILLS_FOLDER}/`)) paths.add(path);
+  }
+  const skills = new Map<string, Uint8Array>();
+  for (const path of [...paths].sort(byBytes)) {
+    if (deleted.has(path) || path.split("/").length < 4) continue;
+    skills.set(path, written.get(path) ?? readFileSync(join(root, path)));
+  }
+  return skills;
+}
+
+/**
+ * Throws a CommandError naming every file under `folders` that `previous`
+ * (the lockfile's earlier `adapters`) does not list: keelson did not write
+ * it, so it never replaces or deletes it.
+ */
+function refuseForeignFiles(
+  root: string,
+  folders: readonly string[],
+  previous: Readonly<Record<string, string>>,
+): void {
+  const foreign = folders
+    .flatMap((folder) => filesUnder(root, folder))
+    .filter((path) => !Object.hasOwn(previous, path))
+    .sort(byBytes);
+  if (foreign.length === 0) return;
+  throw new CommandError(
+    `${folders.join(", ")} must hold only the skill copies keelson writes, and holds files keelson did not write, which it never replaces or deletes.`,
+    `Move each skill you want to keep into ${SKILLS_FOLDER}/ and delete these files, then run the command again.`,
+    foreign.map((path) => `not written by keelson: ${path}`),
+  );
+}
+
+/**
+ * The folders that deleting `deleted` leaves empty, deepest first: each
+ * folder above a deleted file, below the root, that holds only deleted
+ * files and such folders, and that no path of `kept` sits in.
+ */
+function emptiedFolders(
+  root: string,
+  deleted: ReadonlySet<string>,
+  kept: Iterable<string>,
+): string[] {
+  const keptPaths = [...kept];
+  const candidates = new Set<string>();
+  for (const path of deleted) {
+    const parts = path.split("/");
+    for (let end = parts.length - 1; end > 0; end--)
+      candidates.add(parts.slice(0, end).join("/"));
+  }
+  const depth = (path: string): number => path.split("/").length;
+  const ordered = [...candidates].sort(
+    (a, b) => depth(b) - depth(a) || byBytes(a, b),
+  );
+  const removed = new Set<string>();
+  for (const folder of ordered) {
+    const absolute = join(root, folder);
+    if (!existsSync(absolute)) continue;
+    if (keptPaths.some((path) => path.startsWith(`${folder}/`))) continue;
+    const empty = readdirSync(absolute, { withFileTypes: true }).every(
+      (entry) => {
+        const path = `${folder}/${entry.name}`;
+        return entry.isDirectory() ? removed.has(path) : deleted.has(path);
+      },
+    );
+    if (empty) removed.add(folder);
+  }
+  return ordered.filter((folder) => removed.has(folder));
+}
+
+/**
+ * Keelson's generated files for `input.packs` and the agents of
+ * `input.config` (ADR 0041, docs/spec/adapters.md):
+ * - the adapter files of the generic writer (planAdapters), from the skills
+ *   under `.agents/skills/` as the command's changes leave them;
+ * - deletes of the adapter files the lockfile's earlier `adapters` lists
+ *   that are no longer generated, with the folders that leaves empty;
  * - the runner, the CLI's built copy;
  * - `.gitattributes`, with its keelson block holding one line per
- *   pack-owned file of every pack and one for the runner, created when
- *   missing, replaced in place, or added at the end when its markers are
- *   missing; the rest of the file is kept byte for byte;
- * - the lockfile: `writtenBy` this CLI, `agentTable` {@link AGENT_TABLE},
- *   the given packs, the given bundles or else the earlier ones, the
- *   earlier forks, adapters and notInstalled,
- *   and in `adapters` the file hash of the runner and the block hash of
+ *   pack-owned file of every pack, one for the runner and one per adapter
+ *   file, marked as generated, created when missing, replaced in place, or
+ *   added at the end when its markers are missing; the rest of the file is
+ *   kept byte for byte;
+ * - the lockfile: `writtenBy` this CLI, `agentTable` the table's date, the
+ *   given packs, the given bundles or else the earlier ones, the earlier
+ *   forks and notInstalled, and `adapters` rebuilt: the file hash of the
+ *   runner and of each adapter file, and the block hash of
  *   `.gitattributes#keelson`.
+ * Throws a CommandError when a folder keelson owns as a whole, one it
+ * writes or one it wrote before, holds a file the earlier `adapters` does
+ * not list, and when an agent is not in the table.
  */
 export function generatedFiles(input: GeneratedInput): Generated {
+  const table = input.table ?? SHIPPED_TABLE;
   const runner = input.runner ?? builtRunner();
+  const previous = input.lockfile;
+  const earlier = previous?.adapters ?? {};
+  const written = writtenBy(input.changes);
+  const deleted = new Set(
+    input.changes
+      .filter((change) => change.action === "delete")
+      .map((change) => change.path),
+  );
+
+  const rows = agentRows(input.config?.agents ?? [], table);
+  const adapters = planAdapters(rows, table, {
+    skills: canonicalSkills(input.root, written, deleted),
+  });
+  const copyFolders = Object.keys(earlier)
+    .map((key) => skillCopyOf(key)?.folder)
+    .filter((folder) => folder !== undefined);
+  refuseForeignFiles(
+    input.root,
+    [...new Set([...adapters.ownedFolders, ...copyFolders])].sort(byBytes),
+    earlier,
+  );
+  const stale = Object.keys(earlier)
+    .filter((key) => key !== RUNNER_PATH && !key.includes("#"))
+    .filter((key) => !adapters.files.has(key))
+    .filter((key) => existsSync(join(input.root, key)))
+    .sort(byBytes);
+  const emptied = emptiedFolders(input.root, new Set(stale), [
+    ...written.keys(),
+    ...adapters.files.keys(),
+  ]);
+
   const owned = new Map<string, Uint8Array>([[RUNNER_PATH, runner]]);
   for (const locked of Object.values(input.packs)) {
     for (const path of Object.keys(locked.files)) {
       owned.set(
         path,
-        input.written.get(path) ??
+        written.get(path) ??
           readOrUndefined(join(input.root, path)) ??
           new Uint8Array(),
       );
     }
   }
+  for (const [path, content] of adapters.files) owned.set(path, content);
   const current = readOrUndefined(join(input.root, GITATTRIBUTES_PATH));
   const attributes = replaceBlock(
     current?.toString("utf8"),
-    gitattributesBlock(owned),
+    gitattributesBlock(owned, new Set(adapters.files.keys())),
     GITATTRIBUTES_MARKERS,
   );
 
-  const previous = input.lockfile;
   const bundles = input.bundles ?? previous?.bundles;
   const lockfile: Lockfile = {
     schema: 1,
     writtenBy: CLI_WRITTEN_BY,
-    agentTable: AGENT_TABLE,
+    agentTable: table.date,
     packs: input.packs,
     ...(bundles === undefined || Object.keys(bundles).length === 0
       ? {}
       : { bundles }),
     ...(previous?.forks === undefined ? {} : { forks: previous.forks }),
     adapters: {
-      ...previous?.adapters,
       [RUNNER_PATH]: hashFile(RUNNER_PATH, runner),
       [GITATTRIBUTES_KEY]: hashBlock(
         GITATTRIBUTES_PATH,
         attributes,
         GITATTRIBUTES_MARKERS,
       ) as string,
+      ...Object.fromEntries(
+        [...adapters.files].map(([path, content]) => [
+          path,
+          hashFile(path, content),
+        ]),
+      ),
     },
     ...(previous?.notInstalled === undefined
       ? {}
@@ -154,9 +318,14 @@ export function generatedFiles(input: GeneratedInput): Generated {
   };
 
   const changes = [
+    ...[...adapters.files].map(([path, content]) =>
+      writeChange(input.root, path, content),
+    ),
+    ...stale.map((path): FileChange => ({ action: "delete", path })),
+    ...emptied.map((path): FileChange => ({ action: "remove-folder", path })),
     writeChange(input.root, RUNNER_PATH, runner),
     writeChange(input.root, GITATTRIBUTES_PATH, attributes),
     writeChange(input.root, LOCKFILE_PATH, renderLockfile(lockfile)),
   ].filter((change) => change !== undefined);
-  return { lockfile, changes };
+  return { lockfile, changes, adapters };
 }

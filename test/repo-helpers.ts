@@ -7,6 +7,7 @@ import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import {
   chmodSync,
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -196,4 +197,36 @@ export function tree(dir: string, prefix = ""): Map<string, string> {
 
 export function text(repo: string, path: string): string {
   return readFileSync(join(repo, path), "utf8");
+}
+
+/** Changes the JSON file at `path` in `repo` with `change`, and writes it back. */
+export function editJson(
+  repo: string,
+  path: string,
+  change: (value: Record<string, unknown>) => void,
+): void {
+  const value = JSON.parse(text(repo, path)) as Record<string, unknown>;
+  change(value);
+  write(repo, path, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+/**
+ * The files under `folder` in `repo`, relative to `folder`, with their
+ * bytes as hex; none when the folder is missing.
+ */
+export function filesIn(repo: string, folder: string): Map<string, string> {
+  if (!existsSync(join(repo, folder))) return new Map();
+  return new Map(
+    [...tree(join(repo, folder))].filter(([path]) => !path.endsWith("/")),
+  );
+}
+
+/**
+ * A copy of the repository `repo` from {@link setup} with the catalog next
+ * to it, so its `../catalog` source still resolves.
+ */
+export function copyWithCatalog(repo: string): string {
+  const dir = tempDir("keelson-copy-");
+  cpSync(dirname(repo), dir, { recursive: true });
+  return join(dir, "repo");
 }

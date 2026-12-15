@@ -42,7 +42,7 @@ const earlier: Lockfile = {
 };
 
 describe("keelson's generated files", () => {
-  it("keep the earlier bundles, forks, adapters and notInstalled, and record the runner and block hashes", () => {
+  it("keep the earlier bundles, forks and notInstalled, and rebuild adapters with the runner and block hashes", () => {
     const root = mkdtempSync(join(tmpdir(), "keelson-generated-"));
     temps.push(root);
     writeFileSync(join(root, "logo.png"), Buffer.from([1, 0, 2]));
@@ -59,8 +59,9 @@ describe("keelson's generated files", () => {
     const { lockfile, changes } = generatedFiles({
       root,
       lockfile: earlier,
+      config: undefined,
       packs,
-      written: new Map([["new.md", Buffer.from("new\n")]]),
+      changes: [{ action: "create", path: "new.md", content: "new\n" }],
       runner,
     });
     const block = [
@@ -79,7 +80,6 @@ describe("keelson's generated files", () => {
       bundles: earlier.bundles,
       forks: earlier.forks,
       adapters: {
-        "AGENTS.md#keelson": H("3"),
         [RUNNER_PATH]: hashFile(RUNNER_PATH, runner),
         ".gitattributes#keelson": hashFile(".gitattributes", block),
       },

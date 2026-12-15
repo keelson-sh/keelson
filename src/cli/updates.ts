@@ -44,7 +44,6 @@ import {
   questionOf,
   reasonText,
   refusalError,
-  writtenFiles,
   type Member,
   type Reason,
 } from "./install-members.ts";
@@ -916,21 +915,22 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
     removals.length > 0 ||
     bundled.keeping.length > 0 ||
     bundled.choices.some(({ next }) => next !== undefined);
-  const generated = changed
-    ? generatedFiles({
-        root: io.cwd,
-        lockfile,
-        packs: remaining,
-        bundles: lockedBundles,
-        written: writtenFiles(installs),
-      }).changes
-    : [];
+  const own: FileChange[] = [
+    ...installs.flatMap((install) => install.changes),
+    ...removals.flatMap((removal) => removal.changes),
+    ...(configChange === undefined ? [] : [configChange]),
+  ];
   const changes: FileChange[] = changed
     ? [
-        ...installs.flatMap((install) => install.changes),
-        ...removals.flatMap((removal) => removal.changes),
-        ...(configChange === undefined ? [] : [configChange]),
-        ...generated,
+        ...own,
+        ...generatedFiles({
+          root: io.cwd,
+          lockfile,
+          config: written,
+          packs: remaining,
+          bundles: lockedBundles,
+          changes: own,
+        }).changes,
       ]
     : [];
 

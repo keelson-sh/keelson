@@ -33,7 +33,6 @@ import {
   memberNotes,
   questionOf,
   refusalError,
-  writtenFiles,
   type Member,
   type Wanted,
 } from "./install-members.ts";
@@ -163,25 +162,27 @@ function addPlan(
         ? { ...entry, via: member.reason.by }
         : entry;
   });
+  const nextConfig = addedConfig(config, members, added);
+  const configChange = writeChange(
+    io.cwd,
+    CONFIG_PATH,
+    renderConfig(nextConfig),
+  );
+  const own: FileChange[] = [
+    ...installs.flatMap((install) => install.changes),
+    ...(configChange === undefined ? [] : [configChange]),
+  ];
   const generated = generatedFiles({
     root: io.cwd,
     lockfile,
+    config: nextConfig,
     packs,
-    written: writtenFiles(installs),
+    changes: own,
     ...(added.kind === "bundle"
       ? { bundles: { ...lockfile?.bundles, [added.name]: added.entry } }
       : {}),
   });
-  const configChange = writeChange(
-    io.cwd,
-    CONFIG_PATH,
-    renderConfig(addedConfig(config, members, added)),
-  );
-  const changes: FileChange[] = [
-    ...installs.flatMap((install) => install.changes),
-    ...(configChange === undefined ? [] : [configChange]),
-    ...generated.changes,
-  ];
+  const changes: FileChange[] = [...own, ...generated.changes];
   const changed = members.map((member, i) => ({
     member,
     install: installs[i] as InstallPlan,

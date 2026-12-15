@@ -1,7 +1,8 @@
 // The keelson block in the repository's `.gitattributes` (ADR 0041;
 // docs/spec/lockfile-and-updates.md#content-hash): one line per pack-owned
-// file and for the runner, asking git to keep text files with LF endings
-// and to leave binary files alone.
+// file, for the runner and per adapter copy, asking git to keep text files
+// with LF endings and to leave binary files alone, and marking adapter
+// copies as generated so GitHub and GitLab collapse them in review.
 //
 // Only `node:*` modules are used, so the runner's verify can use it.
 
@@ -21,21 +22,34 @@ export const GITATTRIBUTES_MARKERS: BlockMarkers = {
   end: "# keelson:end",
 };
 
+/** The attributes that mark a file as generated on GitHub and GitLab. */
+export const GENERATED_ATTRIBUTES =
+  "linguist-generated=true gitlab-generated=true";
+
 /**
  * The block's line for one file: `<path> -text` when the content is binary
- * by the content hash's test, otherwise `<path> text eol=lf`.
+ * by the content hash's test, otherwise `<path> text eol=lf`; for a
+ * `generated` file, such as an adapter copy, followed by
+ * {@link GENERATED_ATTRIBUTES}.
  */
-export function gitattributesLine(path: string, content: Uint8Array): string {
-  return isBinary(content) ? `${path} -text` : `${path} text eol=lf`;
+export function gitattributesLine(
+  path: string,
+  content: Uint8Array,
+  generated = false,
+): string {
+  const line = isBinary(content) ? `${path} -text` : `${path} text eol=lf`;
+  return generated ? `${line} ${GENERATED_ATTRIBUTES}` : line;
 }
 
 /**
  * The block for the given files (path relative to the root, with `/`, to
  * content): the begin marker, one line per file sorted by the UTF-8 bytes of
- * its path, and the end marker, joined with LF, with no final line break.
+ * its path, the paths in `generated` marked as generated, and the end
+ * marker, joined with LF, with no final line break.
  */
 export function gitattributesBlock(
   files: ReadonlyMap<string, Uint8Array>,
+  generated: ReadonlySet<string> = new Set(),
 ): string {
   const paths = [...files.keys()].sort((a, b) =>
     Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8")),
@@ -43,7 +57,11 @@ export function gitattributesBlock(
   return [
     GITATTRIBUTES_MARKERS.begin,
     ...paths.map((path) =>
-      gitattributesLine(path, files.get(path) as Uint8Array),
+      gitattributesLine(
+        path,
+        files.get(path) as Uint8Array,
+        generated.has(path),
+      ),
     ),
     GITATTRIBUTES_MARKERS.end,
   ].join("\n");

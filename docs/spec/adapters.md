@@ -30,8 +30,12 @@ the names Cursor and Codex CLI.
 
 Every adapter file is generated, committed and hash-checked
 ([ADR 0011](../adr/0011-generated-copies-not-symlinks.md)). `keelson sync`
-regenerates them. A marked block in `.gitattributes` marks them as generated, so
-GitHub and GitLab collapse them in review.
+regenerates them, and so do `add`, `update` and `remove` in the same plan as
+their other changes, so every writing command leaves the same adapter files. A
+marked block in `.gitattributes` marks them as generated, with
+`linguist-generated=true gitlab-generated=true` on each adapter copy's line, so
+GitHub and GitLab collapse them in review
+([Lockfile and updates](lockfile-and-updates.md#content-hash)).
 
 ## Support matrix
 
@@ -277,9 +281,27 @@ one:
 - `.claude/skills/` is written only when the project uses an agent that reads
   nothing else. Today that means Claude Code or Cursor's terminal UI.
 
+Every row gets skills, whatever its state ([Row states](#row-states)), so a
+seeded row counts here too.
+
 The `.claude/skills/` copy is a generated copy, not a symlink
-([ADR 0011](../adr/0011-generated-copies-not-symlinks.md)). Project-owned skills
-are copied the same way as pack-owned ones.
+([ADR 0011](../adr/0011-generated-copies-not-symlinks.md)):
+
+- **Every skill is copied.** Each skill folder under `.agents/skills/`,
+  pack-owned or project-owned, is copied byte for byte to each second folder
+  ([ADR 0049](../adr/0049-project-owned-skills-and-rules-in-stage-4.md)). Each
+  copied file's hash is in the lockfile's `adapters` under its path.
+- **Copies that are no longer needed are deleted:** the copies of a skill that
+  is gone, and every copy in a folder no agent needs any more, with the folders
+  that leaves empty.
+- **A second folder holds only keelson's copies.** A file in it that the
+  lockfile's `adapters` does not list was not written by keelson. keelson never
+  replaces or deletes such a file: the command refuses, names each file, and
+  writes nothing. That includes a second folder that held the project's own
+  skills before keelson wrote there; [`adopt`](cli.md#adopt) settles those.
+- **Verify checks the copies.** Each copy must match its hash, and each copy of
+  a project-owned skill its original
+  ([Lockfile and updates](lockfile-and-updates.md#what-verify-checks)).
 
 ### No skill loaded twice
 
@@ -298,7 +320,10 @@ agents then read both:
 Until Copilot and Cursor are tested:
 
 - keelson writes both folders and says, at sync and in the agent report, that
-  duplicate handling for those agents is unknown.
+  duplicate handling for those agents is unknown. It names each agent whose row
+  does not say that the later folder wins and that reads two of the folders
+  written, or whose full list of skill folders is not known: a seeded row, or
+  one with `skills.reads` under `toVerify`.
 - The two copies are byte-identical, so a double load costs context but cannot
   give an agent two different sets of instructions.
 - If either agent loads a skill twice, a fix is chosen before v1 is done. Layout

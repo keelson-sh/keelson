@@ -145,10 +145,11 @@ scripts, needs script consent
 Adding a pack that was forked asks, then replaces the fork.
 
 Besides the pack's files, `add` writes the pack into `packs` in the keelson
-file, its entry into the lockfile, the runner, and the keelson block in
+file, its entry into the lockfile, the runner, the keelson block in
 `.gitattributes` ([Lockfile and updates](lockfile-and-updates.md#content-hash),
-[ADR 0041](../adr/0041-keelsons-generated-files.md)). The keelson file must
-exist and name the pack's source; `source add` creates it.
+[ADR 0041](../adr/0041-keelsons-generated-files.md)), and the adapter files, as
+[`sync`](#sync) writes them, in the same plan. The keelson file must exist and
+name the pack's source; `source add` creates it.
 
 On a pack that is installed, `add <pack>` removes any pin, then does exactly
 what [`update <pack>`](#update) does: the newest newer version of the same major
@@ -262,9 +263,10 @@ leave empty inside the pack's skill folders and its folders under
 `.agents/keelson/hooks/`, `checks/` and `licenses/`. A folder that still holds
 something, such as a file added by hand to a skill folder, stays, and the plan
 names it. It takes the pack out of `packs` and `pinned` in the keelson file, and
-writes the lockfile, the runner and the keelson block in `.gitattributes`
-without it ([ADR 0041](../adr/0041-keelsons-generated-files.md)). A locked file
-that is already missing is not an error.
+writes the lockfile, the runner, the keelson block in `.gitattributes` and the
+adapter files without it ([ADR 0041](../adr/0041-keelsons-generated-files.md)):
+the copies of its skills are deleted, with the folders that leaves empty. A
+locked file that is already missing is not an error.
 
 When a file the pack installed was edited, `remove` refuses, names each such
 file, and writes nothing. The ways out are restoring the file, or deleting the
@@ -340,8 +342,9 @@ installed:
 The plan shows, per pack, the old and new version, the files it creates, changes
 and deletes, and every executable change by name: a hook, a check, or a script
 in a skill folder that is new or changed. Files a new version no longer has are
-deleted, with the folders that leaves empty, as `remove` does. A new version
-that requires a pack that is not installed installs it as part of the plan, into
+deleted, with the folders that leaves empty, as `remove` does. The adapter files
+are written as [`sync`](#sync) writes them, in the same plan. A new version that
+requires a pack that is not installed installs it as part of the plan, into
 `packs`, and the plan names it with "required by"
 ([ADR 0045](../adr/0045-required-packs-in-the-lockfile-and-packs.md)). Each
 updated pack's lockfile entry gets its new version, commit, hash, files,

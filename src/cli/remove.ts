@@ -66,7 +66,8 @@ function requiredBy(
  * The plan that removes the packs `names` from the repository at `root`,
  * whose files `changes` deletes, and writes `config` when there is one:
  * the lockfile without those packs, with `bundles` when given, and the
- * runner and `.gitattributes` block, when there is a lockfile.
+ * adapter files, runner and `.gitattributes` block, when there is a
+ * lockfile.
  */
 function removalPlan(
   root: string,
@@ -76,32 +77,33 @@ function removalPlan(
   notes: readonly string[],
 ): Plan {
   const { config, lockfile } = files;
+  const configChange =
+    config === undefined
+      ? undefined
+      : writeChange(root, CONFIG_PATH, renderConfig(config));
+  const own = [
+    ...changes,
+    ...(configChange === undefined ? [] : [configChange]),
+  ];
   const generated =
     lockfile === undefined
       ? []
       : generatedFiles({
           root,
           lockfile,
+          config,
           packs: Object.fromEntries(
             Object.entries(lockfile.packs).filter(
               ([pack]) => !removed.names.includes(pack),
             ),
           ),
-          written: new Map(),
+          changes: own,
           ...(removed.bundles === undefined
             ? {}
             : { bundles: removed.bundles }),
         }).changes;
-  const configChange =
-    config === undefined
-      ? undefined
-      : writeChange(root, CONFIG_PATH, renderConfig(config));
   return {
-    changes: [
-      ...changes,
-      ...(configChange === undefined ? [] : [configChange]),
-      ...generated,
-    ],
+    changes: [...own, ...generated],
     notes,
     warnings: [],
   };
