@@ -1,0 +1,18 @@
+exports[`the agent table > reports its problems with messages and fixes 1`] = `
+[
+  {
+    "rule": "agent-table-field",
+    "severity": "error",
+    "pointer": "/agents/0/state",
+    "message": "agents[0].state is \\"tested\\"; it must be verified, checked or seeded.",
+    "fix": "Change agents[0].state to verified, checked or seeded."
+  },
+  {
+    "rule": "agent-table-checked",
+    "severity": "error",
+    "pointer": "/agents/0",
+    "message": "The checked row example-agent does not say where it was read.",
+    "fix": "Add \`checked\` with the date and the URL of each page read."
+  }
+]
+`;

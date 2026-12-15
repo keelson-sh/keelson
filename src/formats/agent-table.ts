@@ -1,0 +1,498 @@
+// The agent table (docs/spec/adapters.md#the-agent-table): what keelson knows
+// about each agent, as data. The rows live in agent-table.json next to this
+// module, which ships in the build; this module types and validates them.
+
+import tableJson from "./agent-table.json" with { type: "json" };
+import { checkValue, type DocumentKind } from "./document.ts";
+import { nameSchema } from "./manifest.ts";
+import { DATE, RELATIVE_PATH, RELATIVE_PATH_HINT } from "./primitives.ts";
+import {
+  array,
+  boolean,
+  object,
+  oneOf,
+  record,
+  string,
+  type Issue,
+  type Schema,
+} from "./schema.ts";
+
+/** How far a row is confirmed (docs/spec/adapters.md#row-states). */
+export type RowState = "verified" | "checked" | "seeded";
+
+/**
+ * How a hook answers the agent, by the shape of its output:
+ * - `hook-specific-permission-decision`: `hookSpecificOutput` with
+ *   `permissionDecision: "deny"` and `permissionDecisionReason`;
+ * - `hook-specific-additional-context`: `hookSpecificOutput` with
+ *   `additionalContext`;
+ * - `decision-block`: `decision: "block"` with `reason`;
+ * - `decision-deny`: `decision: "deny"` with `reason`;
+ * - `permission-with-messages`: `permission: "deny"` with `user_message`
+ *   and `agent_message`;
+ * - `top-level-permission-decision`: `permissionDecision: "deny"` with
+ *   `permissionDecisionReason`, at the top level;
+ * - `top-level-additional-context`: `additionalContext` at the top level.
+ */
+export type HookReply =
+  | "hook-specific-permission-decision"
+  | "hook-specific-additional-context"
+  | "decision-block"
+  | "decision-deny"
+  | "permission-with-messages"
+  | "top-level-permission-decision"
+  | "top-level-additional-context";
+
+const HOOK_REPLIES: readonly HookReply[] = [
+  "hook-specific-permission-decision",
+  "hook-specific-additional-context",
+  "decision-block",
+  "decision-deny",
+  "permission-with-messages",
+  "top-level-permission-decision",
+  "top-level-additional-context",
+];
+
+/** One canonical event as an agent names and delivers it. */
+export interface HookEvent {
+  /** The agent's own event name. */
+  readonly name: string;
+  /** The matcher written in the agent's hook config, a pattern of tool names. */
+  readonly matcher?: string;
+  /** The agent's tool names for the event, where its config has no matcher. */
+  readonly tools?: readonly string[];
+  /** Where the shell command sits in the payload, as a dotted path. */
+  readonly command?: string;
+  /** Where the edited file's path sits in the payload, as a dotted path. */
+  readonly files?: string;
+  /** Where patch text sits in the payload; the edited paths are parsed from it. */
+  readonly patch?: string;
+  readonly reply?: HookReply;
+}
+
+export interface AgentRow {
+  readonly id: string;
+  readonly state: RowState;
+  /** The date and pages the row was read from; required unless seeded. */
+  readonly checked?: {
+    readonly date: string;
+    readonly sources: readonly string[];
+  };
+  readonly entry: {
+    /** The root entry files the agent reads, as its documentation lists them. */
+    readonly reads: readonly string[];
+    /**
+     * How to point the agent at `AGENTS.md` in the first file of `reads`;
+     * absent when the agent reads `AGENTS.md` whatever else exists.
+     */
+    readonly pointer?: "import" | "sentence";
+  };
+  readonly skills: {
+    /** Every project folder the agent reads skills from. */
+    readonly reads: readonly string[];
+    /**
+     * Which copy loads when two folders in `reads` hold a skill of the same
+     * name: `later-wins` (the later folder in `reads`) or `all-listed`.
+     * Absent when the documentation does not say.
+     */
+    readonly duplicates?: "later-wins" | "all-listed";
+    /** The key, in a file of the skill folder, that makes a skill `manual`. */
+    readonly manualMarker?: {
+      readonly file: string;
+      readonly key: readonly string[];
+      readonly value: boolean;
+    };
+  };
+  /** Native scoped rules, when the agent has them. */
+  readonly rules?: {
+    readonly path: string;
+    readonly extension: string;
+    readonly scopeKey: string;
+    /** A YAML list of globs, or one string of comma-separated globs. */
+    readonly scopeValue: "list" | "comma-separated";
+    /** Fixed frontmatter keys every scoped rule also carries. */
+    readonly frontmatter?: Readonly<Record<string, boolean>>;
+  };
+  readonly mcp?: {
+    readonly path: string;
+    readonly format: "json" | "toml";
+    /** The path of keys the servers sit under, from the file's root. */
+    readonly key: readonly string[];
+    readonly entry: {
+      /** The value of the entry's `type` field; absent when none is written. */
+      readonly type?: string;
+      /**
+       * `separate`: `command` is the program and `args` its arguments;
+       * `list`: `command` is one list of the program and its arguments.
+       */
+      readonly command: "separate" | "list";
+      /**
+       * How a pack's environment variable names are passed: as a `map`
+       * from each name to `reference`, with `NAME` standing for the name,
+       * or as a list of `names` the agent forwards.
+       */
+      readonly env: {
+        readonly key: string;
+        readonly form: "map" | "names";
+        readonly reference?: string;
+      };
+    };
+  };
+  readonly hooks?: {
+    /** The hook config file, or a glob of files, or a folder of modules. */
+    readonly path: string;
+    readonly format: "json" | "toml" | "module";
+    /**
+     * The config's layout: `matcher-groups` (event, matcher, handlers),
+     * `event-list` (event, commands), `event-list-per-shell` (event, one
+     * command per shell) or `plugin-module` (code).
+     */
+    readonly config:
+      | "matcher-groups"
+      | "event-list"
+      | "event-list-per-shell"
+      | "plugin-module";
+    readonly events: {
+      readonly "before-shell-command"?: HookEvent;
+      readonly "after-file-edit"?: HookEvent;
+    };
+  };
+  /** What the documentation did not settle, by field. */
+  readonly toVerify?: readonly {
+    readonly field: string;
+    readonly what: string;
+  }[];
+}
+
+export interface AgentTable {
+  /** The date the table was last compared with the agents' documentation. */
+  readonly date: string;
+  readonly agents: readonly AgentRow[];
+}
+
+const path = string({ hint: RELATIVE_PATH_HINT, pattern: RELATIVE_PATH });
+const text = string({ hint: "one line of text", oneLine: true });
+const date = string({ hint: "a date as YYYY-MM-DD", pattern: DATE });
+const keyPath = array(string({ hint: "a key name" }), {
+  hint: "a non-empty list of key names",
+  minItems: 1,
+});
+const dottedPath = string({
+  hint: 'a dotted path such as "tool_input.command"',
+  pattern: /^[A-Za-z_][\w-]*(?:\.[A-Za-z_][\w-]*)*$/,
+});
+const pathList = (hint: string): Schema =>
+  array(path, { hint, minItems: 1, uniqueBy: true });
+
+const hookEvent: Schema = object({
+  hint: "a hook event mapping",
+  unknown: "error",
+  fields: {
+    name: { required: true, schema: text },
+    matcher: { schema: text },
+    tools: {
+      schema: array(text, {
+        hint: "a list of tool names",
+        minItems: 1,
+        uniqueBy: true,
+      }),
+    },
+    command: { schema: dottedPath },
+    files: { schema: dottedPath },
+    patch: { schema: dottedPath },
+    reply: {
+      schema: oneOf(HOOK_REPLIES, {
+        hint: `one of ${HOOK_REPLIES.join(", ")}`,
+      }),
+    },
+  },
+});
+
+const rowSchema: Schema = object({
+  hint: "an agent row",
+  unknown: "error",
+  fields: {
+    id: { required: true, schema: nameSchema("agent") },
+    state: {
+      required: true,
+      schema: oneOf(["verified", "checked", "seeded"], {
+        hint: "verified, checked or seeded",
+      }),
+    },
+    checked: {
+      schema: object({
+        hint: "the date and pages the row was read from",
+        unknown: "error",
+        fields: {
+          date: { required: true, schema: date },
+          sources: {
+            required: true,
+            schema: array(
+              string({ hint: "an https URL", pattern: /^https:\/\/\S+$/ }),
+              { hint: "a list of page URLs", minItems: 1, uniqueBy: true },
+            ),
+          },
+        },
+      }),
+    },
+    entry: {
+      required: true,
+      schema: object({
+        hint: "the entry files and pointer",
+        unknown: "error",
+        fields: {
+          reads: { required: true, schema: pathList("a list of entry files") },
+          pointer: {
+            schema: oneOf(["import", "sentence"], {
+              hint: "import or sentence",
+            }),
+          },
+        },
+      }),
+    },
+    skills: {
+      required: true,
+      schema: object({
+        hint: "the skill folders and manual marker",
+        unknown: "error",
+        fields: {
+          reads: {
+            required: true,
+            schema: pathList("a list of skill folders"),
+          },
+          duplicates: {
+            schema: oneOf(["later-wins", "all-listed"], {
+              hint: "later-wins or all-listed",
+            }),
+          },
+          manualMarker: {
+            schema: object({
+              hint: "a file, key and value",
+              unknown: "error",
+              fields: {
+                file: { required: true, schema: path },
+                key: { required: true, schema: keyPath },
+                value: {
+                  required: true,
+                  schema: boolean({ hint: "a boolean" }),
+                },
+              },
+            }),
+          },
+        },
+      }),
+    },
+    rules: {
+      schema: object({
+        hint: "the native scoped-rule format",
+        unknown: "error",
+        fields: {
+          path: { required: true, schema: path },
+          extension: {
+            required: true,
+            schema: string({
+              hint: 'a file extension such as ".md"',
+              pattern: /^(?:\.[a-z0-9]+)+$/,
+            }),
+          },
+          scopeKey: { required: true, schema: text },
+          scopeValue: {
+            required: true,
+            schema: oneOf(["list", "comma-separated"], {
+              hint: "list or comma-separated",
+            }),
+          },
+          frontmatter: {
+            schema: record(boolean({ hint: "a boolean" }), {
+              hint: "a map of frontmatter keys to values",
+              key: { hint: "a key name", pattern: /^[A-Za-z][\w-]*$/ },
+            }),
+          },
+        },
+      }),
+    },
+    mcp: {
+      schema: object({
+        hint: "the MCP config file and entry shape",
+        unknown: "error",
+        fields: {
+          path: { required: true, schema: path },
+          format: {
+            required: true,
+            schema: oneOf(["json", "toml"], { hint: "json or toml" }),
+          },
+          key: { required: true, schema: keyPath },
+          entry: {
+            required: true,
+            schema: object({
+              hint: "the shape of one server entry",
+              unknown: "error",
+              fields: {
+                type: { schema: text },
+                command: {
+                  required: true,
+                  schema: oneOf(["separate", "list"], {
+                    hint: "separate or list",
+                  }),
+                },
+                env: {
+                  required: true,
+                  schema: object({
+                    hint: "how environment variables are passed",
+                    unknown: "error",
+                    fields: {
+                      key: { required: true, schema: text },
+                      form: {
+                        required: true,
+                        schema: oneOf(["map", "names"], {
+                          hint: "map or names",
+                        }),
+                      },
+                      reference: { schema: text },
+                    },
+                  }),
+                },
+              },
+            }),
+          },
+        },
+      }),
+    },
+    hooks: {
+      schema: object({
+        hint: "the hook config and event mapping",
+        unknown: "error",
+        fields: {
+          path: { required: true, schema: path },
+          format: {
+            required: true,
+            schema: oneOf(["json", "toml", "module"], {
+              hint: "json, toml or module",
+            }),
+          },
+          config: {
+            required: true,
+            schema: oneOf(
+              [
+                "matcher-groups",
+                "event-list",
+                "event-list-per-shell",
+                "plugin-module",
+              ],
+              {
+                hint: "matcher-groups, event-list, event-list-per-shell or plugin-module",
+              },
+            ),
+          },
+          events: {
+            required: true,
+            schema: object({
+              hint: "the canonical events",
+              unknown: "error",
+              fields: {
+                "before-shell-command": { schema: hookEvent },
+                "after-file-edit": { schema: hookEvent },
+              },
+            }),
+          },
+        },
+      }),
+    },
+    toVerify: {
+      schema: array(
+        object({
+          hint: "a field and what is not settled",
+          unknown: "error",
+          fields: {
+            field: { required: true, schema: dottedPath },
+            what: { required: true, schema: text },
+          },
+        }),
+        { hint: "a list of open items", minItems: 1 },
+      ),
+    },
+  },
+});
+
+export const agentTableSchema: Schema = object({
+  hint: "an agent table object",
+  unknown: "error",
+  description: "keelson's agent table.",
+  fields: {
+    date: { required: true, schema: date },
+    agents: {
+      required: true,
+      schema: array(rowSchema, {
+        hint: "a list of agent rows",
+        minItems: 1,
+        uniqueBy: "id",
+      }),
+    },
+  },
+});
+
+/**
+ * Checks across fields: a `checked` or `verified` row says where it was read,
+ * and an environment `map` has a reference with `NAME` in it while a `names`
+ * list has none.
+ */
+function semantic(value: Record<string, unknown>): Issue[] {
+  const table = value as unknown as AgentTable;
+  const issues: Issue[] = [];
+  table.agents.forEach((row, index) => {
+    if (row.state !== "seeded" && row.checked === undefined) {
+      issues.push({
+        rule: "agent-table-checked",
+        severity: "error",
+        pointer: `/agents/${index}`,
+        message: `The ${row.state} row ${row.id} does not say where it was read.`,
+        fix: "Add `checked` with the date and the URL of each page read.",
+      });
+    }
+    const env = row.mcp?.entry.env;
+    if (env === undefined) return;
+    const bad =
+      env.form === "map"
+        ? env.reference?.includes("NAME") !== true
+        : env.reference !== undefined;
+    if (bad) {
+      issues.push({
+        rule: "agent-table-env",
+        severity: "error",
+        pointer: `/agents/${index}/mcp/entry/env`,
+        message:
+          env.form === "map"
+            ? `The row ${row.id} passes environment variables as a map without a reference that contains NAME.`
+            : `The row ${row.id} passes environment variable names, which take no reference.`,
+        fix:
+          env.form === "map"
+            ? 'Set `reference` to how a value refers to a variable, such as "${NAME}".'
+            : "Remove `reference`.",
+      });
+    }
+  });
+  return issues;
+}
+
+export const agentTableKind: DocumentKind = {
+  label: "agent table",
+  rule: "agent-table-field",
+  schema: agentTableSchema,
+  semantic,
+};
+
+/**
+ * The agent table, validated. Takes the shipped agent-table.json unless
+ * given another value. Throws when the value is not a valid table, which
+ * for the shipped file means keelson itself is broken.
+ */
+export function loadAgentTable(value: unknown = tableJson): AgentTable {
+  const errors = checkValue(agentTableKind, value).filter(
+    (issue) => issue.severity === "error",
+  );
+  if (errors.length > 0) {
+    const lines = errors.map((issue) => `${issue.pointer}: ${issue.message}`);
+    throw new Error(`keelson's agent table is not valid:\n${lines.join("\n")}`);
+  }
+  return value as AgentTable;
+}
