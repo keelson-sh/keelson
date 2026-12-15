@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "name": "sample-pack",
+  "version": "1.0.0",
+  "description": "A sample pack for the adapter fixtures and the real-session checklist: an auto and a manual skill, an always and a scoped rule, and an MCP server.",
+  "license": "MIT",
+  "skills": [
+    {
+      "name": "haiku-writer",
+      "invocation": "auto"
+    },
+    {
+      "name": "limerick-writer",
+      "invocation": "manual"
+    }
+  ],
+  "rules": [
+    "rules/answer-marker.md",
+    "rules/source-marker.md"
+  ],
+  "mcp": [
+    {
+      "name": "keelson-echo",
+      "command": "node",
+      "args": [
+        "mcp/keelson-echo.mjs"
+      ],
+      "env": [
+        "KEELSON_ECHO_PREFIX"
+      ]
+    }
+  ]
+}
