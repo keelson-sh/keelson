@@ -1,0 +1,53 @@
+{
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  },
+  "prettier.requireConfig": true,
+  "eslint.useFlatConfig": true,
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "files.eol": "\n",
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true,
+  "files.exclude": {
+    "coverage": true
+  },
+  "search.exclude": {
+    "dist": true,
+    "coverage": true,
+    "package-lock.json": true
+  },
+  "json.schemas": [
+    {
+      "fileMatch": ["**/packs/*/pack.json"],
+      "url": "./schemas/pack.schema.json"
+    },
+    {
+      "fileMatch": ["**/bundles/*/bundle.json"],
+      "url": "./schemas/bundle.schema.json"
+    },
+    {
+      "fileMatch": [
+        "**/.agents/keelson/config.json",
+        "test/fixtures/files/config/**/*.json"
+      ],
+      "url": "./schemas/config.schema.json"
+    },
+    {
+      "fileMatch": [
+        "**/.agents/keelson/lock.json",
+        "test/fixtures/files/lock/**/*.json"
+      ],
+      "url": "./schemas/lock.schema.json"
+    },
+    {
+      "fileMatch": [
+        "**/.agents/project/facts.json",
+        "test/fixtures/files/facts/**/*.json"
+      ],
+      "url": "./schemas/facts.schema.json"
+    }
+  ]
+}
