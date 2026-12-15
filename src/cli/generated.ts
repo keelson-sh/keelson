@@ -7,6 +7,7 @@
 import { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { loadAgentTable } from "../formats/agent-table.ts";
 import {
   GITATTRIBUTES_KEY,
   GITATTRIBUTES_MARKERS,
@@ -25,12 +26,8 @@ import { CommandError } from "./command.ts";
 import { CLI_WRITTEN_BY } from "./version.ts";
 import { writeChange, type FileChange } from "./writer.ts";
 
-/**
- * The lockfile's `agentTable`: the date of the agent facts in
- * docs/spec/adapters.md. It becomes the agent table's own date when the
- * agent table exists (ADR 0041).
- */
-export const AGENT_TABLE = "2026-12-15";
+/** The lockfile's `agentTable`: the agent table's own date (ADR 0041). */
+export const AGENT_TABLE: string = loadAgentTable().date;
 
 /**
  * The CLI package's built runner. Two folders up from `src/cli/` and from
