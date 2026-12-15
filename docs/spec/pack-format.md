@@ -97,7 +97,11 @@ These rules hold for every keelson file
   This is also the Agent Skills format's rule for a skill's name. Hook ids,
   check ids, MCP names and skill names are unique within a pack.
 - **File names.** A rule is `rules/<name>.md`. A hook module and a check script
-  are `.mjs` files under `hooks/` and `checks/`.
+  are `.mjs` files under `hooks/` and `checks/`. Every file a pack installs has
+  a path of ASCII letters, digits, `.`, `_`, `-` and `/` only; the validator
+  fails any other, and install refuses it
+  ([ADR 0042](../adr/0042-installed-path-names.md)). A third-party file with
+  another name is renamed when it is adapted.
 - **Unknown fields.** A field this format does not define is an error, in the
   manifest, a bundle, the keelson file and the lockfile. In the facts file it is
   a warning ([Project layer](project-layer.md#short-fact-keys)).

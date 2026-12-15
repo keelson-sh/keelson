@@ -56,6 +56,15 @@ export const RELATIVE_PATH = new RegExp(`^${SEGMENT}(?:/${SEGMENT})*$`);
 export const RELATIVE_PATH_HINT =
   'a relative path with "/" separators and no "." or ".." parts';
 
+/**
+ * A path a pack may install a file at: ASCII letters, digits, `.`, `_`, `-`
+ * and `/` only (ADR 0042). Such a path is written as is in a
+ * `.gitattributes` line, with no quoting or escaping, on every git version.
+ */
+export const PLAIN_PATH = /^[A-Za-z0-9._/-]+$/;
+export const PLAIN_PATH_HINT =
+  'ASCII letters, digits, ".", "_", "-" and "/" only';
+
 /** A file inside one of a pack's folders, such as `hooks/name.mjs`. */
 function packFile(folder: string, extension: string): RegExp {
   const part = "[A-Za-z0-9_][A-Za-z0-9._-]*";

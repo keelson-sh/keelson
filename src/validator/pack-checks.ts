@@ -6,6 +6,7 @@ import { extname } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { parseFrontmatter, type Frontmatter } from "../formats/frontmatter.ts";
 import type { Manifest } from "../formats/manifest.ts";
+import { PLAIN_PATH, PLAIN_PATH_HINT } from "../formats/primitives.ts";
 import type { Finding, Report } from "./finding.ts";
 import {
   estimateTokens,
@@ -16,7 +17,11 @@ import {
   TEXT_EXTENSIONS,
 } from "./heuristics.ts";
 import { findImports } from "./js-imports.ts";
-import { IMPLICIT_FILES, isListedFile } from "./listed-files.ts";
+import {
+  IMPLICIT_FILES,
+  installedFiles,
+  isListedFile,
+} from "./listed-files.ts";
 import { packFilePath, type LoadedPack } from "./load.ts";
 import { splitLines } from "./text.ts";
 
@@ -225,6 +230,19 @@ export function checkPackContent(
       fix: unlistedSkill
         ? `Add { "name": "${parts[1] ?? ""}", "invocation": "auto" or "manual" } to skills, or remove the folder.`
         : "List the file in the manifest (skills, rules, hooks, checks or origin), or remove it.",
+    });
+  }
+
+  // Every installed file has a plain path (ADR 0042).
+  for (const path of installedFiles(manifest, pack.files).keys()) {
+    if (PLAIN_PATH.test(path)) continue;
+    report({
+      rule: "file-path-invalid",
+      severity: "error",
+      file: file(path),
+      line: 1,
+      message: `The path ${JSON.stringify(path)} has a character other than ${PLAIN_PATH_HINT}, so keelson cannot write it plainly in .gitattributes.`,
+      fix: "Rename the file or folder to use only those characters.",
     });
   }
 

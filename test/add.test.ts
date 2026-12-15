@@ -433,6 +433,15 @@ describe("keelson add", () => {
         },
       ],
       [
+        "a file whose path is not plain",
+        "dev/example-pack",
+        {
+          [CONFIG_PATH]: devConfig,
+          "../catalog/packs/example-pack/skills/example-skill/step one.md":
+            "Step.\n",
+        },
+      ],
+      [
         "a skill name project-owned content already uses",
         "dev/example-pack",
         {

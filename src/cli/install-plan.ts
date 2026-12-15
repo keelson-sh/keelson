@@ -10,6 +10,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
+import { PLAIN_PATH, PLAIN_PATH_HINT } from "../formats/primitives.ts";
 import { hashFile } from "../hash/content-hash.ts";
 import type { Finding } from "../validator/finding.ts";
 import { scriptLanguages } from "../validator/pack-checks.ts";
@@ -51,10 +52,15 @@ export interface InstallInput {
  * - `path-collision`: another path the pack installs to is used by another
  *   installed pack, or exists without belonging to the pack (ADR 0040);
  * - `local-edit`: the pack is installed and one of its files was edited,
- *   deleted, or added to one of its skill folders.
+ *   deleted, or added to one of its skill folders;
+ * - `path-invalid`: a file would install at a path that is not plain
+ *   (`PLAIN_PATH`, ADR 0042), so its `.gitattributes` line would not be
+ *   exact. Checked for every source, official included, whose validator
+ *   findings are report-only.
  */
 export type RefusalCode =
   | "requires"
+  | "path-invalid"
   | "invalid-pack"
   | "executable-content"
   | "name-collision"
@@ -217,6 +223,23 @@ function packRefusals(input: InstallInput): Refusal[] {
     });
   }
   return refusals;
+}
+
+/** The refusal for installed paths that are not plain (ADR 0042). */
+function pathRefusal(
+  input: InstallInput,
+  targets: ReadonlyMap<string, Target>,
+): Refusal | undefined {
+  const invalid = [...targets.keys()]
+    .filter((path) => !PLAIN_PATH.test(path))
+    .sort();
+  if (invalid.length === 0) return undefined;
+  return {
+    code: "path-invalid",
+    message: `${input.name} has files whose installed paths use characters other than ${PLAIN_PATH_HINT}.`,
+    fix: "Rename the files in the pack's source, then add the pack again.",
+    details: invalid.map((path) => JSON.stringify(path)),
+  };
 }
 
 /** The files under `folder` (relative to `root`), as relative paths with `/`. */
@@ -460,7 +483,8 @@ function warningsOf(input: InstallInput): string[] {
  * nothing.
  *
  * It is refused when the pack requires other packs; when a pack from a
- * non-official source has validator errors; when a pack from a non-official
+ * non-official source has validator errors; when a file would install at a
+ * path that is not plain (ADR 0042), whatever the source; when a pack from a non-official
  * git source has hooks, checks or MCP entries; when one of its skill or rule
  * names, or another path it installs to, is used by another installed pack
  * or by content that is not the pack's (ADR 0040); or when the pack is
@@ -481,6 +505,8 @@ export function planInstall(input: InstallInput): InstallResult {
     ...packRefusals(input),
     ...collisions(input, targets, previous),
   ];
+  const paths = pathRefusal(input, targets);
+  if (paths !== undefined) refusals.push(paths);
   const edits =
     previous === undefined ? undefined : localEdits(input, previous);
   if (edits !== undefined) refusals.push(edits);

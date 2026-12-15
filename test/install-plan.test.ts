@@ -255,6 +255,20 @@ describe("what each kind of source may supply", () => {
     t.assert.snapshot(plan.warnings);
   });
 
+  it("refuses a file whose installed path is not plain, even from the official catalog", async (t) => {
+    const pack = variant(await fixture("example-pack"), {
+      files: { "skills/example-skill/step one.md": "Step.\n" },
+    });
+    const refusals = refusalsOf(
+      planInstall(input(pack, "official", { root: repository() })),
+    );
+    assert.deepEqual(
+      refusals.map((r) => r.code),
+      ["path-invalid"],
+    );
+    t.assert.snapshot(refusals);
+  });
+
   it("refuses a pack with validator errors from any other source", async (t) => {
     for (const kind of ["git", "local"] as const) {
       const refusals = refusalsOf(

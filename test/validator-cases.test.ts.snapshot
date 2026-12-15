@@ -47,6 +47,14 @@ exports[`secondary cases > report these messages 1`] = `
   "origin naming README.md as its NOTICE file": [
     "origin-file-name pack.json:20: origin.noticeFile names README.md, which a pack never installs, so the upstream text would not reach the repository."
   ],
+  "a space in a skill file's name, a bracket in an origin file's name": [
+    "file-path-invalid UPSTREAM[LICENSE]:1: The path \\"UPSTREAM[LICENSE]\\" has a character other than ASCII letters, digits, \\".\\", \\"_\\", \\"-\\" and \\"/\\" only, so keelson cannot write it plainly in .gitattributes.",
+    "file-path-invalid skills/example-skill/step one.txt:1: The path \\"skills/example-skill/step one.txt\\" has a character other than ASCII letters, digits, \\".\\", \\"_\\", \\"-\\" and \\"/\\" only, so keelson cannot write it plainly in .gitattributes."
+  ],
+  "a non-ASCII folder name in a skill, and an unlisted file not checked": [
+    "file-path-invalid skills/example-skill/réf/notes.txt:1: The path \\"skills/example-skill/réf/notes.txt\\" has a character other than ASCII letters, digits, \\".\\", \\"_\\", \\"-\\" and \\"/\\" only, so keelson cannot write it plainly in .gitattributes.",
+    "unlisted-file stray file.txt:1: stray file.txt is not listed in the manifest."
+  ],
   "a hook with a dynamic import and a require": [
     "script-import hooks/h.mjs:3: hooks/h.mjs imports a module named at run time, which cannot be checked."
   ],
@@ -74,7 +82,8 @@ exports[`secondary cases > report these messages 1`] = `
   "links: absolute, leaving skills and rules, missing own rule; others ignored": [
     "link-unresolved skills/example-skill/SKILL.md:6: The link /etc/x.md is absolute; links must be relative.",
     "link-unresolved skills/example-skill/SKILL.md:6: The link ../../pack.json points outside skills/ and rules/, so it will not resolve once installed.",
-    "link-unresolved skills/example-skill/SKILL.md:8: The link 100%.md points to skills/example-skill/100%.md, which does not exist in this pack."
+    "link-unresolved skills/example-skill/SKILL.md:8: The link 100%.md points to skills/example-skill/100%.md, which does not exist in this pack.",
+    "file-path-invalid skills/example-skill/ref one.md:1: The path \\"skills/example-skill/ref one.md\\" has a character other than ASCII letters, digits, \\".\\", \\"_\\", \\"-\\" and \\"/\\" only, so keelson cannot write it plainly in .gitattributes."
   ],
   "a link outside the pack when the pack depends on nothing": [
     "link-not-a-dependency skills/example-skill/SKILL.md:6: The link ../other-skill/SKILL.md points outside this pack, and the pack requires and suggests nothing."

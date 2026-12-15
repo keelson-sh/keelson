@@ -229,6 +229,37 @@ const cases: Case[] = [
       ),
     expect: ["origin-file-name:error"],
   },
+  // Installed paths
+  {
+    name: "a space in a skill file's name, a bracket in an origin file's name",
+    dir: () =>
+      pack(
+        {
+          "skills/example-skill/step one.txt": "Step.\n",
+          "UPSTREAM[LICENSE]": "License.\n",
+        },
+        {
+          origin: {
+            repository: "https://github.com/acme/upstream",
+            path: "skills/x",
+            commit: "b".repeat(40),
+            license: "MIT",
+            modified: true,
+            licenseFile: "UPSTREAM[LICENSE]",
+          },
+        },
+      ),
+    expect: ["file-path-invalid:error"],
+  },
+  {
+    name: "a non-ASCII folder name in a skill, and an unlisted file not checked",
+    dir: () =>
+      pack({
+        "skills/example-skill/réf/notes.txt": "Notes.\n",
+        "stray file.txt": "Not listed.\n",
+      }),
+    expect: ["file-path-invalid:error", "unlisted-file:error"],
+  },
   // Scripts
   {
     name: "a hook with a dynamic import and a require",
@@ -359,12 +390,13 @@ const cases: Case[] = [
               "[encoded](ref%20one.md) [bad%](100%.md)",
             ].join("\n"),
           ),
+          // Its name fails file-path-invalid; the encoded link still resolves.
           "skills/example-skill/ref one.md": "Reference.\n",
           "rules/a.md": RULE,
         },
         { rules: ["rules/a.md"] },
       ),
-    expect: ["link-unresolved:error"],
+    expect: ["file-path-invalid:error", "link-unresolved:error"],
   },
   {
     name: "a link outside the pack when the pack depends on nothing",

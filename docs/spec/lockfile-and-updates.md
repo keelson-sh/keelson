@@ -144,9 +144,11 @@ adapter copies as generated, so review tools collapse them, and asks git to keep
 pack-owned files with LF endings. For that it holds one line per pack-owned file
 in the lockfile, across all installed packs, and one for the runner, sorted by
 path: `<path> text eol=lf` for a text file, and `<path> -text` for a binary
-file, by the same test the hash uses (a file with a NUL byte is binary). Its
-markers copy those of the entry file's block
-([ADR 0041](../adr/0041-keelsons-generated-files.md)):
+file, by the same test the hash uses (a file with a NUL byte is binary). Each
+path is written as it is, with no quoting or escaping, because every file a pack
+installs has a path of ASCII letters, digits, `.`, `_`, `-` and `/` only
+([ADR 0042](../adr/0042-installed-path-names.md)). Its markers copy those of the
+entry file's block ([ADR 0041](../adr/0041-keelsons-generated-files.md)):
 
 ```
 # keelson:begin — generated, edit outside this block

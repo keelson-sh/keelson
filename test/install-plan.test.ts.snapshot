@@ -100,6 +100,19 @@ exports[`what each kind of source may supply > installs an official pack with va
 ]
 `;
 
+exports[`what each kind of source may supply > refuses a file whose installed path is not plain, even from the official catalog 1`] = `
+[
+  {
+    "code": "path-invalid",
+    "message": "official/example-pack has files whose installed paths use characters other than ASCII letters, digits, \\".\\", \\"_\\", \\"-\\" and \\"/\\" only.",
+    "fix": "Rename the files in the pack's source, then add the pack again.",
+    "details": [
+      "\\".agents/skills/example-skill/step one.md\\""
+    ]
+  }
+]
+`;
+
 exports[`what each kind of source may supply > refuses a pack that requires other packs, from any source 1`] = `
 [
   {

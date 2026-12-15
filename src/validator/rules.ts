@@ -138,6 +138,12 @@ export const RULES: readonly RuleInfo[] = [
     "origin names pack.json, README.md or NOTICE.md, which a pack never installs.",
   ),
   rule(
+    "file-path-invalid",
+    "structure",
+    "error",
+    "A file the pack installs has a character other than letters, digits, ., _, - and / in its path.",
+  ),
+  rule(
     "script-compatibility",
     "structure",
     "warning",

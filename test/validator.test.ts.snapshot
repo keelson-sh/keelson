@@ -39,6 +39,9 @@ exports[`failing fixtures > report findings with file, line, message and fix 1`]
   "fact-unused": [
     "error fact-unused pack.json:15: facts.requires lists commands.test, but no skill, rule, hook or check names it. Fix: Name \`commands.test\` where the pack needs it, or remove it from facts.requires."
   ],
+  "file-path-invalid": [
+    "error file-path-invalid skills/example-skill/steps+draft.txt:1: The path \\"skills/example-skill/steps+draft.txt\\" has a character other than ASCII letters, digits, \\".\\", \\"_\\", \\"-\\" and \\"/\\" only, so keelson cannot write it plainly in .gitattributes. Fix: Rename the file or folder to use only those characters."
+  ],
   "json-duplicate-key": [
     "error json-duplicate-key pack.json:5: The key \\"version\\" appears more than once in the same object. Fix: Keep one of the duplicate keys."
   ],
