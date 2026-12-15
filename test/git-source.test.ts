@@ -186,7 +186,7 @@ describe("listing a git source", () => {
     repository
       .tag("example-pack", "1.1.0", { annotated: true })
       .rawTag("keelson/example-pack/1.2.0")
-      .rawTag("keelson/Example-Pack/v1.3.0")
+      .rawTag("keelson/Other-Pack/v1.3.0")
       .rawTag("v2.0.0")
       .publish();
     const listing = await resolverOf(repository).list(source);
