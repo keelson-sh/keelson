@@ -4,6 +4,74 @@ exports[`an install plan > says in a note that MCP entries are not written yet 1
 ]
 `;
 
+exports[`name and path collisions > refuses a hooks folder a pack of the same name from another source uses 1`] = `
+[
+  {
+    "code": "path-collision",
+    "message": "dev/helper-pack installs to .agents/keelson/hooks/helper-pack/, which is already used by official/helper-pack.",
+    "fix": "Remove the other side if the pack should have the path, then add the pack again; keelson replaces neither.",
+    "details": [
+      ".agents/keelson/hooks/helper-pack/"
+    ]
+  }
+]
+`;
+
+exports[`name and path collisions > refuses a skill and a rule name another installed pack uses, naming both 1`] = `
+[
+  {
+    "code": "name-collision",
+    "message": "The skill example-skill of acme/example-pack is already used by official/example-pack, at .agents/skills/example-skill/.",
+    "fix": "Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.",
+    "details": [
+      ".agents/skills/example-skill/"
+    ]
+  },
+  {
+    "code": "name-collision",
+    "message": "The rule example-rule of acme/example-pack is already used by official/example-pack, at .agents/rules/example-rule.md.",
+    "fix": "Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.",
+    "details": [
+      ".agents/rules/example-rule.md"
+    ]
+  }
+]
+`;
+
+exports[`name and path collisions > refuses a skill or rule name project-owned content uses, naming both 1`] = `
+[
+  {
+    "code": "name-collision",
+    "message": "The skill example-skill of dev/example-pack is already used by project-owned content, at .agents/skills/example-skill/.",
+    "fix": "Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.",
+    "details": [
+      ".agents/skills/example-skill/"
+    ]
+  },
+  {
+    "code": "name-collision",
+    "message": "The rule example-rule of dev/example-pack is already used by project-owned content, at .agents/rules/example-rule.md.",
+    "fix": "Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.",
+    "details": [
+      ".agents/rules/example-rule.md"
+    ]
+  }
+]
+`;
+
+exports[`name and path collisions > refuses any other path that exists without belonging to the pack 1`] = `
+[
+  {
+    "code": "path-collision",
+    "message": "official/adapted-pack installs to .agents/keelson/licenses/adapted-pack/UPSTREAM-LICENSE, which is already used by a file that is not the pack's.",
+    "fix": "Remove the other side if the pack should have the path, then add the pack again; keelson replaces neither.",
+    "details": [
+      ".agents/keelson/licenses/adapted-pack/UPSTREAM-LICENSE"
+    ]
+  }
+]
+`;
+
 exports[`re-adding an installed pack > refuses after an edit, a deleted file and a file added in a skill folder 1`] = `
 [
   {

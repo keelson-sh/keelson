@@ -13,7 +13,12 @@ import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
 import { hashFile } from "../hash/content-hash.ts";
 import type { Finding } from "../validator/finding.ts";
 import { scriptLanguages } from "../validator/pack-checks.ts";
-import { bareName, installedPath, SKILLS_FOLDER } from "./install-paths.ts";
+import {
+  bareName,
+  installedPath,
+  RULES_FOLDER,
+  SKILLS_FOLDER,
+} from "./install-paths.ts";
 import type { Plan } from "./plan.ts";
 import type { ResolvedPack, SourceKind } from "./resolver.ts";
 import type { FileChange } from "./writer.ts";
@@ -41,11 +46,20 @@ export interface InstallInput {
  * - `invalid-pack`: a pack from a non-official source has validator errors;
  * - `executable-content`: a pack from a non-official git source has hooks,
  *   MCP entries or checks (ADR 0017);
+ * - `name-collision`: a skill or rule name of the pack is used by another
+ *   installed pack, or by project-owned content (ADR 0040);
+ * - `path-collision`: another path the pack installs to is used by another
+ *   installed pack, or exists without belonging to the pack (ADR 0040);
  * - `local-edit`: the pack is installed and one of its files was edited,
  *   deleted, or added to one of its skill folders.
  */
 export type RefusalCode =
-  "requires" | "invalid-pack" | "executable-content" | "local-edit";
+  | "requires"
+  | "invalid-pack"
+  | "executable-content"
+  | "name-collision"
+  | "path-collision"
+  | "local-edit";
 
 /** One reason the install cannot go ahead. Nothing is written. */
 export interface Refusal {
@@ -261,6 +275,98 @@ function localEdits(
   };
 }
 
+/** The installed packs other than this one that own a path `inside` accepts. */
+function ownersOf(
+  input: InstallInput,
+  inside: (path: string) => boolean,
+): string[] {
+  const owners: string[] = [];
+  for (const [pack, locked] of Object.entries(input.lockfile?.packs ?? {})) {
+    if (pack !== input.name && Object.keys(locked.files).some(inside))
+      owners.push(pack);
+  }
+  return owners.sort();
+}
+
+/**
+ * The refusals for names and paths the pack would take from someone else
+ * (ADR 0040): a skill folder or rule file that another installed pack owns,
+ * or that exists as project-owned content; and the pack's own folders under
+ * `.agents/keelson/` when another installed pack owns a file in them, or any
+ * other path it installs to that exists without belonging to this pack.
+ */
+function collisions(
+  input: InstallInput,
+  targets: ReadonlyMap<string, Target>,
+  previous: LockedPack | undefined,
+): Refusal[] {
+  const ours = (path: string): boolean =>
+    Object.hasOwn(previous?.files ?? {}, path);
+  const refusals: Refusal[] = [];
+  const nameTaken = (what: string, shown: string, by: string): void => {
+    refusals.push({
+      code: "name-collision",
+      message: `The ${what} of ${input.name} is already used by ${by}, at ${shown}.`,
+      fix: "Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.",
+      details: [shown],
+    });
+  };
+  const pathTaken = (shown: string, by: string): void => {
+    refusals.push({
+      code: "path-collision",
+      message: `${input.name} installs to ${shown}, which is already used by ${by}.`,
+      fix: "Remove the other side if the pack should have the path, then add the pack again; keelson replaces neither.",
+      details: [shown],
+    });
+  };
+
+  const named = new Set<string>();
+  for (const skill of input.pack.manifest.skills ?? []) {
+    const folder = `${SKILLS_FOLDER}/${skill.name}`;
+    const inside = (path: string): boolean => path.startsWith(`${folder}/`);
+    for (const path of targets.keys()) if (inside(path)) named.add(path);
+    const owners = ownersOf(input, inside);
+    if (owners.length > 0) {
+      nameTaken(`skill ${skill.name}`, `${folder}/`, owners.join(", "));
+    } else if (
+      !Object.keys(previous?.files ?? {}).some(inside) &&
+      filesUnder(input.root, folder).length > 0
+    ) {
+      nameTaken(`skill ${skill.name}`, `${folder}/`, "project-owned content");
+    }
+  }
+  for (const rule of input.pack.manifest.rules ?? []) {
+    const name = rule.slice("rules/".length, -".md".length);
+    const path = `${RULES_FOLDER}/${name}.md`;
+    named.add(path);
+    const owners = ownersOf(input, (owned) => owned === path);
+    if (owners.length > 0) {
+      nameTaken(`rule ${name}`, path, owners.join(", "));
+    } else if (!ours(path) && existsSync(join(input.root, path))) {
+      nameTaken(`rule ${name}`, path, "project-owned content");
+    }
+  }
+
+  // Hooks, checks and license files sit in .agents/keelson/<kind>/<pack>/.
+  const others = [...targets.keys()].filter((path) => !named.has(path)).sort();
+  const folders = new Set(
+    others.map((path) => path.split("/").slice(0, 4).join("/")),
+  );
+  for (const folder of folders) {
+    const inside = (path: string): boolean => path.startsWith(`${folder}/`);
+    const owners = ownersOf(input, inside);
+    if (owners.length > 0) {
+      pathTaken(`${folder}/`, owners.join(", "));
+      continue;
+    }
+    for (const path of others.filter(inside)) {
+      if (!ours(path) && existsSync(join(input.root, path)))
+        pathTaken(path, "a file that is not the pack's");
+    }
+  }
+  return refusals;
+}
+
 /** Every script in the pack's skill folders, marked when recorded consent covers it. */
 function scriptsOf(
   targets: ReadonlyMap<string, Target>,
@@ -354,9 +460,11 @@ function warningsOf(input: InstallInput): string[] {
  *
  * It is refused when the pack requires other packs; when a pack from a
  * non-official source has validator errors; when a pack from a non-official
- * git source has hooks, checks or MCP entries; or when the pack is installed
- * and one of its files was edited, deleted, or added to one of its skill
- * folders. Every refusal found is returned.
+ * git source has hooks, checks or MCP entries; when one of its skill or rule
+ * names, or another path it installs to, is used by another installed pack
+ * or by content that is not the pack's (ADR 0040); or when the pack is
+ * installed and one of its files was edited, deleted, or added to one of its
+ * skill folders. Every refusal found is returned, and nothing is replaced.
  *
  * Otherwise the plan creates, changes and deletes the pack's files (nothing
  * when it is up to date), carries the lockfile entry, and lists the prompts
@@ -367,13 +475,16 @@ function warningsOf(input: InstallInput): string[] {
  */
 export function planInstall(input: InstallInput): InstallResult {
   const previous = input.lockfile?.packs[input.name];
-  const refusals = packRefusals(input);
+  const targets = targetsOf(input);
+  const refusals = [
+    ...packRefusals(input),
+    ...collisions(input, targets, previous),
+  ];
   const edits =
     previous === undefined ? undefined : localEdits(input, previous);
   if (edits !== undefined) refusals.push(edits);
   if (refusals.length > 0) return { kind: "refused", refusals };
 
-  const targets = targetsOf(input);
   const prompts: InstallPrompt[] = [];
   if (input.sourceKind === "local") {
     const entries = executableEntries(input);

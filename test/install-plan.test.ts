@@ -527,3 +527,122 @@ describe("re-adding an installed pack", () => {
     t.assert.snapshot(refusals);
   });
 });
+
+describe("name and path collisions", () => {
+  function codes(refusals: readonly Refusal[]): string[] {
+    return refusals.map((r) => `${r.code} ${r.details.join(" ")}`);
+  }
+
+  it("refuses a skill and a rule name another installed pack uses, naming both", async (t) => {
+    const pack = await fixture("example-pack");
+    const repo = { root: repository() };
+    const installed = install(
+      repo,
+      planOf(planInstall(input(pack, "official", repo))),
+    );
+    const refusals = refusalsOf(planInstall(input(pack, "git", installed)));
+    assert.deepEqual(codes(refusals), [
+      "name-collision .agents/skills/example-skill/",
+      "name-collision .agents/rules/example-rule.md",
+    ]);
+    t.assert.snapshot(refusals);
+  });
+
+  it("refuses a skill or rule name project-owned content uses, naming both", async (t) => {
+    const repo = { root: repository() };
+    writeIn(repo.root, ".agents/skills/example-skill/SKILL.md", "# Ours\n");
+    writeIn(repo.root, ".agents/rules/example-rule.md", "# Ours\n");
+    const refusals = refusalsOf(
+      planInstall(input(await fixture("example-pack"), "local", repo)),
+    );
+    assert.deepEqual(codes(refusals), [
+      "name-collision .agents/skills/example-skill/",
+      "name-collision .agents/rules/example-rule.md",
+    ]);
+    t.assert.snapshot(refusals);
+  });
+
+  it("refuses a hooks folder a pack of the same name from another source uses", async (t) => {
+    const repo = { root: repository() };
+    const old = ".agents/keelson/hooks/helper-pack/old-hook.mjs";
+    writeIn(repo.root, old, "export default () => ({ decision: 'allow' });\n");
+    const lockfile: Lockfile = {
+      schema: 1,
+      writtenBy: "keelson 0.0.0",
+      agentTable: DATE,
+      packs: {
+        "official/helper-pack": {
+          version: "1.0.0",
+          commit: "a".repeat(40),
+          hash: "b".repeat(64),
+          files: { [old]: "c".repeat(64) },
+        },
+      },
+    };
+    const refusals = refusalsOf(
+      planInstall(
+        input(await fixture("helper-pack"), "local", { ...repo, lockfile }),
+      ),
+    );
+    assert.deepEqual(codes(refusals), [
+      "path-collision .agents/keelson/hooks/helper-pack/",
+    ]);
+    t.assert.snapshot(refusals);
+  });
+
+  it("refuses any other path that exists without belonging to the pack", async (t) => {
+    const repo = { root: repository() };
+    const license = ".agents/keelson/licenses/adapted-pack/UPSTREAM-LICENSE";
+    writeIn(repo.root, license, "Someone else's license.\n");
+    const refusals = refusalsOf(
+      planInstall(input(await adapted(), "official", repo)),
+    );
+    assert.deepEqual(codes(refusals), [`path-collision ${license}`]);
+    t.assert.snapshot(refusals);
+  });
+
+  it("tells a pack's folders from another pack's, whatever the pack is called", async () => {
+    const repo = { root: repository() };
+    const other = ".agents/keelson/hooks/other-pack/other-hook.mjs";
+    writeIn(
+      repo.root,
+      other,
+      "export default () => ({ decision: 'allow' });\n",
+    );
+    const lockfile: Lockfile = {
+      schema: 1,
+      writtenBy: "keelson 0.0.0",
+      agentTable: DATE,
+      packs: {
+        "official/other-pack": {
+          version: "1.0.0",
+          commit: "a".repeat(40),
+          hash: "b".repeat(64),
+          files: {
+            [other]: hashFile(
+              other,
+              "export default () => ({ decision: 'allow' });\n",
+            ),
+          },
+        },
+      },
+    };
+    const pack = variant(await fixture("helper-pack"), {
+      manifest: { name: "keelson" },
+    });
+    planOf(planInstall(input(pack, "local", { ...repo, lockfile })));
+  });
+
+  it("lets a re-add keep its own names and paths", async () => {
+    const pack = await fixture("helper-pack");
+    const repo = { root: repository() };
+    const installed = install(
+      repo,
+      planOf(planInstall(input(pack, "official", repo))),
+    );
+    assert.equal(
+      planOf(planInstall(input(pack, "official", installed))).upToDate,
+      true,
+    );
+  });
+});

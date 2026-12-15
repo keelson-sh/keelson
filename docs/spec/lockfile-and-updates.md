@@ -235,7 +235,7 @@ Installing a bundle subscribes the repository to it
 
 | Situation                                                                       | What keelson does                                                                                                                                   |
 | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Two packs, or a pack and project-owned content, use the same skill or rule name | Stops and asks which to keep. Nothing is replaced without confirmation.                                                                             |
+| Two packs, or a pack and project-owned content, use the same skill or rule name | Refuses and names both sides; nothing is replaced ([ADR 0040](../adr/0040-name-collisions.md)). Asking which to keep is [open](#open-questions).    |
 | A pack-owned file was edited, and an update would change it                     | Refuses that pack and names the file. The ways out are repair or fork. Local edits are never overwritten silently.                                  |
 | A fork exists and the original pack is installed again                          | Asks, then replaces the fork. Git still has the fork's content.                                                                                     |
 | A pack is removed while another requires it                                     | Refuses and names the dependant ([ADR 0022](../adr/0022-dependencies-by-name.md)).                                                                  |
@@ -308,3 +308,12 @@ and Linux is to be fixed by test ([Roadmap](../roadmap.md)).
 | A teammate who only works in the repository | git. Node, to run hooks and checks locally; without it, or with a Node older than the runner's floor, those are skipped with a warning. |
 | CI                                          | Node, for verify and checks.                                                                                                            |
 | Whoever adds, updates or forks packs        | Node and npm to run keelson, git, and access to the sources.                                                                            |
+
+## Open questions
+
+- **Asking which to keep on a name collision.** When a pack's skill or rule name
+  is already used by another pack or by project-owned content, v1's install
+  refuses ([ADR 0040](../adr/0040-name-collisions.md)). Asking which to keep,
+  with what choices and in what words, is settled together with adopt in roadmap
+  stage 6 ([Roadmap](../roadmap.md)), which meets the same question for the
+  skills a repository already has.
