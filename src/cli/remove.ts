@@ -12,8 +12,7 @@ import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
 import { NAMESPACED } from "../formats/primitives.ts";
 import { CommandError, type Command, type CommandIo } from "./command.ts";
 import { generatedFiles } from "./generated.ts";
-import { lockedFileDifferences } from "../runner/installed-files.ts";
-import { emptiedFolders, keptFolderNotes } from "./pack-folders.ts";
+import { packRemoval } from "./pack-folders.ts";
 import { runPlan, type Plan } from "./plan.ts";
 import { loadForWriting } from "./repository.ts";
 import { writeChange, type FileChange } from "./writer.ts";
@@ -106,20 +105,14 @@ async function removePack(
   const locked = lockedEntry(name, config, lockfile);
   const required = requiredBy(name, lockfile);
   if (required !== undefined) throw required;
-  const differences = lockedFileDifferences(io.cwd, locked.files);
-  const edited = differences.filter((file) => file.state === "edited");
-  if (edited.length > 0) {
+  const removal = packRemoval(io.cwd, name, locked);
+  if (removal.edited.length > 0) {
     throw new CommandError(
       `${name} cannot be removed, because files it installed were edited, and keelson never deletes an edit.`,
       `Restore each file, or delete the pack's files by hand, then run keelson remove ${name} again.`,
-      edited.map((file) => `edited: ${file.path}`),
+      removal.edited.map((path) => `edited: ${path}`),
     );
   }
-  const missing = new Set(differences.map((file) => file.path));
-  const deleted = new Set(
-    Object.keys(locked.files).filter((path) => !missing.has(path)),
-  );
-  const folders = emptiedFolders(io.cwd, name, locked, deleted);
 
   const packs = Object.fromEntries(
     Object.entries(lockfile?.packs ?? {}).filter(([pack]) => pack !== name),
@@ -139,19 +132,13 @@ async function removePack(
           renderConfig(withoutPack(config, name)),
         );
   const changes: FileChange[] = [
-    ...[...deleted]
-      .sort()
-      .map((path): FileChange => ({ action: "delete", path })),
-    ...folders.removed.map((path): FileChange => ({
-      action: "remove-folder",
-      path,
-    })),
+    ...removal.changes,
     ...(configChange === undefined ? [] : [configChange]),
     ...generated.changes,
   ];
   const plan: Plan = {
     changes,
-    notes: keptFolderNotes(name, folders.kept),
+    notes: removal.notes,
     warnings: [],
   };
   return (await runPlan(plan, globals, io)).exitCode;

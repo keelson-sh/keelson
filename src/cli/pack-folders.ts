@@ -2,6 +2,8 @@
 // (docs/spec/cli.md#remove): remove deletes a whole pack, and an update
 // deletes the files a new version no longer has; both remove the folders
 // that leaves empty and keep those that still hold something.
+// packRemoval plans the deletes of a whole pack, as remove does for a pack,
+// for a bundle's packs, and update for a pack a bundle no longer lists.
 
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -13,7 +15,11 @@ import {
   SKILLS_FOLDER,
 } from "../formats/install-paths.ts";
 import type { LockedPack } from "../formats/lockfile.ts";
-import { filesUnder } from "../runner/installed-files.ts";
+import {
+  filesUnder,
+  lockedFileDifferences,
+} from "../runner/installed-files.ts";
+import type { FileChange } from "./writer.ts";
 
 /**
  * The pack's own folder that `path`, one of its installed paths, sits in:
@@ -100,4 +106,49 @@ export function keptFolderNotes(
     ({ folder, files }) =>
       `${folder}/ stays, because it holds files ${name} did not install${files.length === 0 ? "" : `: ${files.join(", ")}`}.`,
   );
+}
+
+/** What deleting the files of one installed pack does. */
+export interface PackRemoval {
+  /** The installed files that were edited; keelson never deletes an edit (ADR 0043). */
+  readonly edited: readonly string[];
+  /** The deletes of its files that exist, sorted, then the folders that leaves empty. */
+  readonly changes: readonly FileChange[];
+  /** A note for each of its folders that stays because it holds other files. */
+  readonly notes: readonly string[];
+}
+
+/**
+ * The removal of the installed pack `name`, as `locked` records it, under
+ * `root` (docs/spec/cli.md#remove): its edited files, which refuse it; the
+ * deletes of its files, leaving out those already missing; the removal of
+ * the folders that leaves empty; and the notes about folders that stay.
+ */
+export function packRemoval(
+  root: string,
+  name: string,
+  locked: LockedPack,
+): PackRemoval {
+  const differences = lockedFileDifferences(root, locked.files);
+  const edited = differences
+    .filter((file) => file.state === "edited")
+    .map((file) => file.path);
+  const missing = new Set(differences.map((file) => file.path));
+  const deleted = new Set(
+    Object.keys(locked.files).filter((path) => !missing.has(path)),
+  );
+  const folders = emptiedFolders(root, name, locked, deleted);
+  return {
+    edited,
+    changes: [
+      ...[...deleted]
+        .sort()
+        .map((path): FileChange => ({ action: "delete", path })),
+      ...folders.removed.map((path): FileChange => ({
+        action: "remove-folder",
+        path,
+      })),
+    ],
+    notes: keptFolderNotes(name, folders.kept),
+  };
 }

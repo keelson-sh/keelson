@@ -40,7 +40,7 @@ import {
   type Refusal,
   type RefusalCode,
 } from "./install-plan.ts";
-import { packReader, type PackReader, type ReadPack } from "./pack-reader.ts";
+import { packReader, type PackReader } from "./pack-reader.ts";
 import { runPlan, type Plan } from "./plan.ts";
 import type { ResolvedPack } from "./resolver.ts";
 import { unifiedDiff } from "./unified-diff.ts";
@@ -179,23 +179,6 @@ interface Choice {
   readonly missing: boolean;
   /** The version to install and the pack read at it; absent when none. */
   readonly next?: { readonly version: string; readonly pack: ResolvedPack };
-}
-
-/** A reader that reads each pack at each version once. */
-function memoized(reader: PackReader): PackReader {
-  const read = new Map<string, Promise<ReadPack>>();
-  return {
-    versions: (name) => reader.versions(name),
-    read(name, wanted) {
-      const key = `${name}@${wanted ?? ""}`;
-      let reading = read.get(key);
-      if (reading === undefined) {
-        reading = reader.read(name, wanted);
-        read.set(key, reading);
-      }
-      return reading;
-    },
-  };
 }
 
 /**
@@ -646,7 +629,7 @@ function infoNotes(choices: readonly Choice[], named: boolean): string[] {
  */
 export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
   const { config, lockfile, io } = input;
-  const reader = memoized(packReader(config, lockfile, io));
+  const reader = packReader(config, lockfile, io);
   const choices: Choice[] = [];
   for (const target of input.targets)
     choices.push(await choose(target, input, reader));
