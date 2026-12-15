@@ -724,7 +724,7 @@ describe("keelson update", () => {
       t.assert.snapshot(result.err);
     });
 
-    it("a bundle", async (t) => {
+    it("a bundle the lockfile does not record", async (t) => {
       const repo = setup({
         [CONFIG_PATH]: `${JSON.stringify({ schema: 1, agents: [], sources: { acme: URL }, bundles: { "acme/starter": {} } }, null, 2)}\n`,
       });

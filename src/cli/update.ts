@@ -1,8 +1,8 @@
-// The update and outdated commands: `keelson update [<source>/<pack>]` and
+// The update and outdated commands: `keelson update [<source>/<name>]` and
 // `keelson outdated` (docs/spec/cli.md#update, docs/spec/cli.md#outdated).
-// Both build the same plan (updates.ts); update shows and applies it, and
-// outdated shows it and writes nothing. Bundle versions arrive in a later
-// part of roadmap stage 3.
+// Both build the same plan (updates.ts) for installed packs and subscribed
+// bundles; update shows and applies it, and outdated shows it and writes
+// nothing.
 
 import type { KeelsonConfig } from "../formats/config.ts";
 import type { Lockfile } from "../formats/lockfile.ts";
@@ -19,32 +19,39 @@ import { loadForWriting, loadKeelsonFiles } from "./repository.ts";
 import { applyUpdates, planUpdates, type UpdateInput } from "./updates.ts";
 
 /**
- * The packs to update: the one `name` names, or every installed pack,
- * sorted. Throws a CommandError for a bundle and for a pack that is not
- * installed.
+ * The packs and bundles to update: every installed pack and subscribed
+ * bundle, sorted; the bundle `name` names, with each pack that came
+ * through it; or the pack it names. Throws a CommandError for a name that
+ * is neither installed nor a subscribed bundle in the lockfile.
  */
 function targetsOf(
   name: string | undefined,
-  config: KeelsonConfig | undefined,
   lockfile: Lockfile | undefined,
-): string[] {
-  if (name === undefined) return Object.keys(lockfile?.packs ?? {}).sort();
-  if (
-    Object.hasOwn(config?.bundles ?? {}, name) ||
-    Object.hasOwn(lockfile?.bundles ?? {}, name)
-  ) {
-    throw new CommandError(
-      `${name} is a bundle, and this version of keelson cannot update bundles yet.`,
-      "Update the bundle's packs by name for now; updating bundles arrives in a later version of keelson.",
-    );
+): { packs: string[]; bundles: string[] } {
+  const packs = Object.entries(lockfile?.packs ?? {});
+  const bundles = Object.keys(lockfile?.bundles ?? {});
+  if (name === undefined) {
+    return {
+      packs: packs.map(([pack]) => pack).sort(),
+      bundles: bundles.sort(),
+    };
+  }
+  if (bundles.includes(name)) {
+    return {
+      packs: packs
+        .filter(([, entry]) => entry.via === name)
+        .map(([pack]) => pack)
+        .sort(),
+      bundles: [name],
+    };
   }
   if (lockfile?.packs[name] === undefined) {
     throw new CommandError(
       `${name} is not installed in this repository.`,
-      `Give the name of a pack the lockfile lists, or install it with keelson add ${name}.`,
+      `Give the name of a pack or bundle the lockfile lists, or install it with keelson add ${name}.`,
     );
   }
-  return [name];
+  return { packs: [name], bundles: [] };
 }
 
 /** The keelson file, or a CommandError when the repository has none. */
@@ -57,10 +64,11 @@ function requireConfig(config: KeelsonConfig | undefined): KeelsonConfig {
 }
 
 /**
- * The update input for the packs `name` selects in the repository, or
- * undefined when no pack is installed.
+ * The update input for the packs and bundles `name` selects in the
+ * repository (targetsOf), or undefined when nothing is installed. `add`
+ * on a subscribed bundle uses it too, as `update <bundle>`.
  */
-function inputOf(
+export function updateInputOf(
   name: string | undefined,
   files: { config: KeelsonConfig | undefined; lockfile: Lockfile | undefined },
   interactive: boolean,
@@ -68,12 +76,17 @@ function inputOf(
   io: CommandIo,
 ): UpdateInput | undefined {
   const { config, lockfile } = files;
-  const targets = targetsOf(name, config, lockfile);
-  if (lockfile === undefined || targets.length === 0) return undefined;
+  const targets = targetsOf(name, lockfile);
+  if (
+    lockfile === undefined ||
+    targets.packs.length + targets.bundles.length === 0
+  )
+    return undefined;
   return {
     config: requireConfig(config),
     lockfile,
-    targets: targets.map((target) => ({ name: target })),
+    targets: targets.packs.map((target) => ({ name: target })),
+    bundles: targets.bundles,
     interactive,
     json,
     named: name !== undefined,
@@ -92,7 +105,7 @@ function packArgument(
   const [name] = args;
   if (args.length > 1 || (name !== undefined && !NAMESPACED.test(name))) {
     io.err(
-      `keelson ${command}: give at most one pack name, as <source>/<pack>, such as dev/example-pack.\n\n${usage}`,
+      `keelson ${command}: give at most one pack or bundle name, as <source>/<name>, such as dev/example-pack.\n\n${usage}`,
     );
     return undefined;
   }
@@ -100,8 +113,8 @@ function packArgument(
 }
 
 /**
- * Updates the installed pack `name`, or every installed pack: refuses a
- * newer lockfile, a bundle, a pack that is not installed and a repository
+ * Updates the installed pack or subscribed bundle `name`, or every one:
+ * refuses a newer lockfile, a name that is not installed and a repository
  * with packs but no keelson file, writing nothing; otherwise plans the
  * update and applies it through runPlan (applyUpdates).
  */
@@ -112,7 +125,7 @@ async function updatePacks(
 ): Promise<number> {
   const files = loadForWriting(io.cwd);
   const interactive = runMode(globals, io) === "interactive";
-  const input = inputOf(name, files, interactive, globals.json, io);
+  const input = updateInputOf(name, files, interactive, globals.json, io);
   if (input === undefined) {
     return (
       await runPlan({ changes: [], notes: [], warnings: [] }, globals, io)
@@ -123,8 +136,9 @@ async function updatePacks(
 
 export const updateCommand: Command = {
   name: "update",
-  args: "[<source>/<pack>]",
-  summary: "Update every installed pack, or one, to its newest version.",
+  args: "[<source>/<name>]",
+  summary:
+    "Update every installed pack and bundle, or one, to its newest version.",
   run({ args, globals, usage }, io) {
     const parsed = packArgument("update", args, usage, io);
     if (parsed === undefined) return 2;
@@ -133,8 +147,8 @@ export const updateCommand: Command = {
 };
 
 /**
- * Shows the plan update would show for every installed pack, asking
- * nothing and writing nothing. Exits 1 when the repository is behind
+ * Shows the plan update would show for every installed pack and subscribed
+ * bundle, asking nothing and writing nothing. Exits 1 when the repository is behind
  * (UpdatePlan.behind), otherwise 0. With `--json`, prints the report as
  * data.
  */
@@ -143,7 +157,7 @@ async function showOutdated(
   io: CommandIo,
 ): Promise<number> {
   const files = loadKeelsonFiles(io.cwd);
-  const input = inputOf(undefined, files, false, globals.json, io);
+  const input = updateInputOf(undefined, files, false, globals.json, io);
   const update =
     input === undefined
       ? undefined
@@ -157,6 +171,7 @@ async function showOutdated(
       notes: plan.notes,
       warnings: plan.warnings,
       packs: update?.packs ?? [],
+      bundles: update?.bundles ?? [],
     };
     io.out(`${JSON.stringify(data, null, 2)}\n`);
   } else {
@@ -164,7 +179,7 @@ async function showOutdated(
     io.out(
       behind
         ? "The repository is behind; keelson update applies this plan.\n"
-        : "Every pack is up to date.\n",
+        : "Every pack and bundle is up to date.\n",
     );
   }
   return behind ? 1 : 0;

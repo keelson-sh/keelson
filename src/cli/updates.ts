@@ -1,11 +1,14 @@
-// Updating installed packs (docs/spec/lockfile-and-updates.md, "Version
-// selection", "Update flow", "Conflicts"): which version each pack moves
-// to, the plan that installs those versions with the packs they newly
-// require, and what is left undone and why. `update` and `outdated` show
-// this plan; `add` on an installed pack runs it for that pack (ADR 0046).
+// Updating installed packs and subscribed bundles
+// (docs/spec/lockfile-and-updates.md, "Version selection", "Update flow",
+// "Bundles as subscriptions", "Conflicts"): which version each pack and
+// bundle moves to, the plan that installs those versions with the packs
+// they newly require, the packs a bundle newly lists or no longer lists,
+// and what is left undone and why. `update` and `outdated` show this plan;
+// `add` on an installed pack runs it for that pack (ADR 0046).
 //
 // Each pack is planned as a unit with the packs its new version requires
-// (ADR 0045). A unit refused for a local edit or a collision, or one that
+// (ADR 0045), and so is each pack a bundle newly lists that the person
+// accepts. A unit refused for a local edit or a collision, or one that
 // needs a yes that a run without questions cannot give, is left undone and
 // the rest applies. A validation error, or any other refusal, stops the
 // whole update.
@@ -22,7 +25,17 @@ import { CONFIG_PATH, renderConfig } from "../formats/keelson-files.ts";
 import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
 import type { SourceKind } from "../formats/primitives.ts";
 import { scriptLanguages } from "../validator/pack-checks.ts";
+import {
+  chooseBundle,
+  decideBundle,
+  settleRemovals,
+  type BundleChoice,
+  type BundleDecisions,
+  type LeftUndone,
+  type UndoneCode,
+} from "./bundle-updates.ts";
 import type { CommandIo, GlobalOptions } from "./command.ts";
+import { withDeclined, withPacks, withoutPacks } from "./config-edits.ts";
 import { generatedFiles } from "./generated.ts";
 import {
   collect,
@@ -33,6 +46,7 @@ import {
   refusalError,
   writtenFiles,
   type Member,
+  type Reason,
 } from "./install-members.ts";
 import {
   planInstall,
@@ -66,10 +80,16 @@ export interface UpdateInput {
   /** The packs to update, in the order to show them. */
   readonly targets: readonly UpdateTarget[];
   /**
-   * True when the run may ask: a new major version, script consent and a
-   * local folder's hooks, checks and MCP entries are asked about before the
-   * plan is shown. False for a run that is not interactive, and for
-   * `outdated`, which asks nothing.
+   * The subscribed bundles to update, keys of the lockfile's `bundles`, in
+   * the order to show them; none when absent.
+   */
+  readonly bundles?: readonly string[];
+  /**
+   * True when the run may ask: a new major version, a pack a bundle newly
+   * lists or no longer lists, script consent and a local folder's hooks,
+   * checks and MCP entries are asked about before the plan is shown. False
+   * for a run that is not interactive, and for `outdated`, which asks
+   * nothing.
    */
   readonly interactive: boolean;
   /** True with `--json`: what a question is about is then shown on stderr. */
@@ -85,36 +105,7 @@ export interface UpdateInput {
   readonly io: CommandIo;
 }
 
-/**
- * Why a pack is left undone (docs/spec/cli.md#update):
- * - `major-version`: a newer major version was not accepted;
- * - `consent`: the new version needs a yes that was not asked for;
- * - `declined`: the person said no to a yes the new version needs, a
- *   decision that does not make the exit non-zero;
- * - `local-edit`, `name-collision`, `path-collision`: the install planner
- *   refused the pack, or a pack its new version requires.
- */
-export type UndoneCode =
-  | "major-version"
-  | "consent"
-  | "declined"
-  | Extract<RefusalCode, "local-edit" | "name-collision" | "path-collision">;
-
-/** One thing left undone for a pack. */
-export interface LeftUndone {
-  readonly code: UndoneCode;
-  /** One sentence saying what was not done and why. */
-  readonly message: string;
-  /** One line per file, name or script it is about. */
-  readonly details: readonly string[];
-  /** One sentence saying the way out. */
-  readonly fix: string;
-  /**
-   * For a yes to scripts: the unified diff of each script that needs it,
-   * new or changed, as text (docs/spec/sources-and-trust.md#script-consent).
-   */
-  readonly diff?: string;
-}
+export type { LeftUndone, UndoneCode };
 
 /** What the update does, or leaves, for one pack. */
 export interface PackUpdate {
@@ -129,6 +120,8 @@ export interface PackUpdate {
   readonly version?: string;
   /** For a pack the update newly installs: the pack whose new version requires it. */
   readonly requiredBy?: string;
+  /** For a pack the update newly installs: the bundle it comes through. */
+  readonly via?: string;
   /** The version the pack is pinned at, when it is pinned. */
   readonly pinned?: string;
   /** For a pinned pack: the newest newer version, shown as information. */
@@ -150,11 +143,41 @@ export interface PackUpdate {
   readonly undone: readonly LeftUndone[];
 }
 
+/** What the update does, or leaves, for one subscribed bundle. */
+export interface BundleUpdate {
+  readonly name: string;
+  /** The locked version. */
+  readonly installed: string;
+  /** The version the update moves it to; absent when it stays. */
+  readonly version?: string;
+  /** A newer major version that is not applied. */
+  readonly major?: string;
+  /** True when the locked version is no longer offered by its source. */
+  readonly missing?: boolean;
+  /** The packs it newly lists that are not installed or declined. */
+  readonly offered: readonly string[];
+  /** The offered packs said no to, recorded under `declined`. */
+  readonly declined: readonly string[];
+  /**
+   * The packs that came through it that it no longer lists and that the
+   * update removes, with the files it deletes, or keeps as direct packs.
+   */
+  readonly dropped: readonly {
+    readonly name: string;
+    readonly outcome: "removed" | "kept";
+    readonly changes: readonly { action: string; path: string }[];
+  }[];
+  /** What is left undone for this bundle and its packs, and why. */
+  readonly undone: readonly LeftUndone[];
+}
+
 export interface UpdatePlan {
   /** The plan to show and apply. */
   readonly plan: Plan;
   /** Every target and every pack newly installed, in plan order. */
   readonly packs: readonly PackUpdate[];
+  /** Every bundle updated, in plan order. */
+  readonly bundles: readonly BundleUpdate[];
   /**
    * True when something is left undone that makes the exit non-zero: a
    * refused pack, or a major version or a yes that a run without
@@ -163,8 +186,8 @@ export interface UpdatePlan {
    */
   readonly failed: boolean;
   /**
-   * True when a pack that is not pinned has a newer version the update
-   * applies or asks about (docs/spec/cli.md#outdated).
+   * True when a pack that is not pinned, or a bundle, has a newer version
+   * the update applies or asks about (docs/spec/cli.md#outdated).
    */
   readonly behind: boolean;
 }
@@ -244,17 +267,33 @@ function againFor(target: UpdateTarget, command: "add" | "update"): string {
   return `keelson add ${target.name}${target.version === undefined ? "" : `@${target.version}`}`;
 }
 
-/** A refusal of `member`, in the unit of `target`, as an item left undone. */
+/** A refusal of `member`, in its unit, as an item left undone. */
 function undoneOf(member: Member, refusal: Refusal): LeftUndone {
   return {
     code: refusal.code as UndoneCode,
     message:
-      member.reason === undefined
-        ? refusal.message
-        : `${member.name}, ${reasonText(member.reason)}: ${refusal.message}`,
+      member.reason?.kind === "required"
+        ? `${member.name}, ${reasonText(member.reason)}: ${refusal.message}`
+        : refusal.message,
     details: refusal.details,
     fix: refusal.fix,
   };
+}
+
+/**
+ * One unit to plan: a pack the update installs, with the packs it requires.
+ * Either an installed pack at its new version, or a pack a bundle newly
+ * lists that the person accepted, at its newest version.
+ */
+interface Unit {
+  /** The pack's namespaced name; the unit is named by it. */
+  readonly name: string;
+  /** The version to read; the reader's choice when absent. */
+  readonly version?: string;
+  /** For a pack a bundle newly lists: the bundle, as its reason. */
+  readonly reason?: Reason;
+  /** The command that gives a yes the run did not get. */
+  readonly again: string;
 }
 
 /** The planned units: each member's install, in plan order, with its unit. */
@@ -330,19 +369,19 @@ async function askYes(
 }
 
 /**
- * Plans the units of `choices`, each target with the packs its new version
- * requires that are not installed, as one plan. Returns the plans; per
- * target, what is left undone; and per pack, the diff of its scripts that
- * need a new yes. A unit is left undone when any of its members is refused
- * for a local edit or a collision, or needs a yes: while `interactive` is
- * false always, otherwise when the person says no (C26). Each yes is asked
- * once, with what it covers and the diff shown first. Units left undone
- * are dropped and the rest planned again, until none is dropped, so no
- * plan counts a dropped pack as taken. Any other refusal throws, with
- * every such refusal, and nothing is written.
+ * Plans `units`, each with the packs it requires that are not installed,
+ * as one plan. Returns the plans; per unit, what is left undone; and per
+ * pack, the diff of its scripts that need a new yes. A unit is left
+ * undone when any of its members is refused for a local edit or a
+ * collision, or needs a yes: while `interactive` is false always,
+ * otherwise when the person says no (C26). Each yes is asked once, with
+ * what it covers and the diff shown first. Units left undone are dropped
+ * and the rest planned again, until none is dropped, so no plan counts a
+ * dropped pack as taken. Any other refusal throws, with every such
+ * refusal, and nothing is written.
  */
 async function planUnits(
-  choices: readonly Choice[],
+  units: readonly Unit[],
   input: UpdateInput,
   reader: PackReader,
 ): Promise<{
@@ -359,20 +398,25 @@ async function planUnits(
   const undone = new Map<string, LeftUndone[]>();
   const answers = new Map<string, boolean>();
   const diffs = new Map<string, string>();
-  let active = choices.filter((choice) => choice.next !== undefined);
+  let active = [...units];
   for (;;) {
     const members = new Map<string, Member>();
     const unitOf = new Map<string, string>();
-    for (const { target, next } of active) {
-      const version = next?.version;
+    for (const { name: start, version, reason } of active) {
       await collect(
-        [{ name: target.name, ...(version === undefined ? {} : { version }) }],
+        [
+          {
+            name: start,
+            ...(version === undefined ? {} : { version }),
+            ...(reason === undefined ? {} : { reason }),
+          },
+        ],
         members,
         reader,
         files,
       );
       for (const name of members.keys())
-        if (!unitOf.has(name)) unitOf.set(name, target.name);
+        if (!unitOf.has(name)) unitOf.set(name, start);
     }
     const planned: Planned[] = [];
     const taken: Record<string, LockedPack> = {};
@@ -406,8 +450,7 @@ async function planUnits(
       taken[member.name] = plan.entry;
       planned.push({ member, unit, install: plan });
       if (plan.upToDate || plan.prompts.length === 0) continue;
-      const choice = active.find(({ target }) => target.name === unit);
-      const again = againFor(choice?.target ?? { name: unit }, input.command);
+      const again = (active.find(({ name }) => name === unit) as Unit).again;
       const diff = scriptDiff(context.root, plan);
       if (diff.length > 0) diffs.set(member.name, diff.join("\n"));
       for (const [i, prompt] of plan.prompts.entries()) {
@@ -462,7 +505,7 @@ async function planUnits(
     }
     if (dropped.size === 0) return { planned, undone, diffs };
     for (const [unit, items] of dropped) undone.set(unit, items);
-    active = active.filter((choice) => !dropped.has(choice.target.name));
+    active = active.filter(({ name }) => !dropped.has(name));
   }
 }
 
@@ -497,13 +540,43 @@ function listed(changes: readonly FileChange[]): PackUpdate["changes"] {
   return changes.map(({ action, path }) => ({ action, path }));
 }
 
-/** The report of every target and every newly installed pack, in plan order. */
+/** The report entries of the packs `unit` newly installs because they are required. */
+function requiredOf(
+  unit: string,
+  planned: readonly Planned[],
+  diffOf: (name: string) => { diff?: string },
+): PackUpdate[] {
+  return planned
+    .filter(
+      ({ member, unit: of }) =>
+        of === unit && member.reason?.kind === "required",
+    )
+    .map(({ member, install }) => ({
+      name: member.name,
+      version: member.pack.version,
+      requiredBy: (member.reason as Reason).by,
+      changes: listed(install.changes),
+      executable: executableChanges(install.changes),
+      ...diffOf(member.name),
+      undone: [],
+    }));
+}
+
+/**
+ * The report of every target, then of every pack a bundle newly lists that
+ * the person accepted, each followed by the packs it newly requires, in
+ * plan order.
+ */
 function reportOf(
   choices: readonly Choice[],
-  planned: readonly Planned[],
-  undone: ReadonlyMap<string, readonly LeftUndone[]>,
-  diffs: ReadonlyMap<string, string>,
+  offered: readonly Unit[],
+  units: {
+    planned: readonly Planned[];
+    undone: ReadonlyMap<string, readonly LeftUndone[]>;
+    diffs: ReadonlyMap<string, string>;
+  },
 ): PackUpdate[] {
+  const { planned, undone, diffs } = units;
   const diffOf = (name: string): { diff?: string } => {
     const diff = diffs.get(name);
     return diff === undefined ? {} : { diff };
@@ -534,34 +607,85 @@ function reportOf(
       ...(own === undefined ? {} : diffOf(name)),
       undone: items,
     });
-    for (const { member, unit, install } of planned) {
-      if (member.reason === undefined || unit !== name) continue;
-      packs.push({
-        name: member.name,
-        version: member.pack.version,
-        requiredBy: member.reason.by,
-        changes: listed(install.changes),
-        executable: executableChanges(install.changes),
-        ...diffOf(member.name),
-        undone: [],
-      });
-    }
+    packs.push(...requiredOf(name, planned, diffOf));
+  }
+  for (const unit of offered) {
+    const own = planned.find(
+      (entry) => entry.member.name === unit.name && entry.unit === unit.name,
+    );
+    packs.push({
+      name: unit.name,
+      ...(own === undefined ? {} : { version: own.member.pack.version }),
+      via: (unit.reason as Reason).by,
+      changes: listed(own?.install.changes ?? []),
+      executable: executableChanges(own?.install.changes ?? []),
+      ...(own === undefined ? {} : diffOf(unit.name)),
+      undone: undone.get(unit.name) ?? [],
+    });
+    packs.push(...requiredOf(unit.name, planned, diffOf));
   }
   return packs;
 }
 
-/** The summary lines: what each pack changes, then what is left undone. */
-function summaryOf(packs: readonly PackUpdate[]): string[] {
-  const updates: string[] = [];
-  const left: string[] = [];
+/** The line that names what the update does with a pack it applies. */
+function updateLine(pack: PackUpdate): string {
+  if (pack.requiredBy !== undefined)
+    return `  ${pack.name} ${pack.version}, new, required by ${pack.requiredBy}`;
+  if (pack.via !== undefined)
+    return `  ${pack.name} ${pack.version}, new, through the bundle ${pack.via}`;
+  if (pack.version === pack.installed)
+    return `  ${pack.name} ${pack.version} again: its source holds other content at the same version`;
+  return `  ${pack.name} ${pack.installed} -> ${pack.version}`;
+}
+
+/** The lines of one item left undone for `subject`. */
+function undoneLines(subject: string, item: LeftUndone): string[] {
+  return [
+    `  ${subject}: ${item.message}`,
+    ...item.details.map((detail) => `    ${detail}`),
+    ...indented(item.diff),
+    `    Fix: ${item.fix}`,
+  ];
+}
+
+/** The lines that say what the update does with one bundle; none when nothing. */
+function bundleLines(bundle: BundleUpdate): string[] {
+  const lines = [
+    ...bundle.dropped.flatMap(({ name, outcome, changes }) =>
+      outcome === "removed"
+        ? [
+            `    ${name} is removed: the bundle no longer lists it`,
+            ...changes.map(({ action, path }) => `      ${action}  ${path}`),
+          ]
+        : [
+            `    ${name} stays, as a direct pack: the bundle no longer lists it`,
+          ],
+    ),
+    ...bundle.declined.map(
+      (name) => `    ${name} is declined, and not offered again`,
+    ),
+  ];
+  if (bundle.version === undefined && lines.length === 0) return [];
+  const moving = bundle.version === undefined ? "" : ` -> ${bundle.version}`;
+  return [`  bundle ${bundle.name} ${bundle.installed}${moving}`, ...lines];
+}
+
+/**
+ * The summary lines: what each bundle and each pack changes, then what is
+ * left undone.
+ */
+function summaryOf(
+  bundles: readonly BundleUpdate[],
+  packs: readonly PackUpdate[],
+): string[] {
+  const updates: string[] = bundles.flatMap(bundleLines);
+  const left: string[] = bundles.flatMap((bundle) =>
+    bundle.undone.flatMap((item) => undoneLines(`bundle ${bundle.name}`, item)),
+  );
   for (const pack of packs) {
     if (pack.version !== undefined && pack.undone.every(isMajor)) {
       updates.push(
-        pack.requiredBy !== undefined
-          ? `  ${pack.name} ${pack.version}, new, required by ${pack.requiredBy}`
-          : pack.version === pack.installed
-            ? `  ${pack.name} ${pack.version} again: its source holds other content at the same version`
-            : `  ${pack.name} ${pack.installed} -> ${pack.version}`,
+        updateLine(pack),
         ...pack.changes.map(({ action, path }) => `    ${action}  ${path}`),
         ...pack.executable.map((line) => `    executable change: ${line}`),
         ...indented(pack.diff),
@@ -569,15 +693,12 @@ function summaryOf(packs: readonly PackUpdate[]): string[] {
     }
     for (const item of pack.undone) {
       const moving =
-        pack.version === undefined || item.code === "major-version"
+        pack.version === undefined ||
+        pack.installed === undefined ||
+        item.code === "major-version"
           ? ""
           : ` ${pack.installed} -> ${pack.version}`;
-      left.push(
-        `  ${pack.name}${moving}: ${item.message}`,
-        ...item.details.map((detail) => `    ${detail}`),
-        ...indented(item.diff),
-        `    Fix: ${item.fix}`,
-      );
+      left.push(...undoneLines(`${pack.name}${moving}`, item));
     }
   }
   return [
@@ -598,7 +719,11 @@ function isMajor(item: LeftUndone): boolean {
 }
 
 /** The notes about pinned packs and versions gone from their source. */
-function infoNotes(choices: readonly Choice[], named: boolean): string[] {
+function infoNotes(
+  choices: readonly Choice[],
+  bundles: readonly BundleChoice[],
+  named: boolean,
+): string[] {
   const notes: string[] = [];
   for (const { target, locked, pinned, newer, missing } of choices) {
     if (pinned !== undefined && (named || newer !== undefined)) {
@@ -612,101 +737,280 @@ function infoNotes(choices: readonly Choice[], named: boolean): string[] {
       );
     }
   }
+  for (const { name, locked, missing } of bundles) {
+    if (missing) {
+      notes.push(
+        `The bundle ${name} ${locked.version} is no longer offered by its source; its packs stay installed.`,
+      );
+    }
+  }
   return notes;
 }
 
+/** The bundles' choices and decisions, and what they add up to. */
+interface BundlePlan {
+  readonly choices: readonly BundleChoice[];
+  readonly decisions: readonly BundleDecisions[];
+  /** Each pack said yes to removing, with the bundle that dropped it. */
+  readonly removing: ReadonlyMap<string, string>;
+  /** The packs kept as direct packs. */
+  readonly keeping: readonly string[];
+  /** The offered packs said yes to, as units. */
+  readonly units: readonly Unit[];
+}
+
 /**
- * The update of `input.targets` as one plan (docs/spec/lockfile-and-updates.md#update-flow).
- * Lists each source once and checks it for moved tags, chooses each
- * target's version ({@link choose}), reads and validates each chosen
- * version, and plans the units ({@link planUnits}). The plan writes each
- * applied pack's files, deleting those its new version no longer has with
- * the folders that leaves empty; the keelson file, with each newly required
- * pack added to `packs` (ADR 0045) and each target `add` names pinned at
- * its version; and the lockfile, the runner and the `.gitattributes`
- * block, each pack keeping its `via`. A plan that changes no pack and not
- * the keelson file changes nothing. Throws a CommandError when a step
- * fails; nothing is written then.
+ * Chooses each bundle's version and asks about its packs, bundle by bundle
+ * ({@link chooseBundle}, {@link decideBundle}).
+ */
+async function planBundles(
+  input: UpdateInput,
+  reader: PackReader,
+): Promise<BundlePlan> {
+  const choices: BundleChoice[] = [];
+  const decisions: BundleDecisions[] = [];
+  const seen = new Set<string>();
+  for (const name of input.bundles ?? []) {
+    const choice = await chooseBundle(name, input, reader);
+    choices.push(choice);
+    decisions.push(await decideBundle(choice, input, seen));
+  }
+  const removing = new Map<string, string>();
+  const units: Unit[] = [];
+  choices.forEach(({ name }, i) => {
+    const decided = decisions[i] as BundleDecisions;
+    for (const pack of decided.remove) removing.set(pack, name);
+    for (const pack of decided.accepted) {
+      units.push({
+        name: pack,
+        reason: { kind: "bundle", by: name },
+        again: `keelson update ${name}`,
+      });
+    }
+  });
+  return {
+    choices,
+    decisions,
+    removing,
+    keeping: decisions.flatMap((decided) => decided.keep),
+    units,
+  };
+}
+
+/**
+ * The update of `input.targets` and `input.bundles` as one plan
+ * (docs/spec/lockfile-and-updates.md#update-flow). Lists each source once
+ * and checks it for moved tags; chooses each bundle's version and asks
+ * about the packs it newly lists or no longer lists ({@link planBundles});
+ * chooses each target's version ({@link choose}), leaving out a pack to be
+ * removed; reads and validates each chosen version; and plans the units
+ * ({@link planUnits}). A pack the bundle no longer lists is removed only
+ * when no pack that stays requires it and none of its files was edited
+ * (settleRemovals).
+ *
+ * The plan writes each applied pack's files, deleting those its new
+ * version no longer has with the folders that leaves empty; deletes each
+ * removed pack's files; the keelson file, with each newly required pack
+ * and each kept pack added to `packs` (ADR 0045), each removed pack taken
+ * out, each offered pack said no to recorded under `declined`, and each
+ * target `add` names pinned at its version; and the lockfile, with each
+ * bundle's new version and commit, each newly offered pack with its bundle
+ * as `via`, each kept pack without one, and every other pack keeping its
+ * `via`; and the runner and the `.gitattributes` block. A plan that changes
+ * nothing changes no file. Throws a CommandError when a step fails;
+ * nothing is written then.
  */
 export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
   const { config, lockfile, io } = input;
   const reader = packReader(config, lockfile, io);
+  const bundled = await planBundles(input, reader);
   const choices: Choice[] = [];
-  for (const target of input.targets)
-    choices.push(await choose(target, input, reader));
-  const { planned, undone, diffs } = await planUnits(choices, input, reader);
-  const packs = reportOf(choices, planned, undone, diffs);
+  for (const target of input.targets) {
+    if (!bundled.removing.has(target.name))
+      choices.push(await choose(target, input, reader));
+  }
+  const units: Unit[] = [
+    ...choices
+      .filter((choice) => choice.next !== undefined)
+      .map((choice) => ({
+        name: choice.target.name,
+        version: (choice.next as { version: string }).version,
+        again: againFor(choice.target, input.command),
+      })),
+    ...bundled.units,
+  ];
+  const { planned, undone, diffs } = await planUnits(units, input, reader);
+  const packs = reportOf(choices, bundled.units, { planned, undone, diffs });
 
   const locked: Record<string, LockedPack> = { ...lockfile.packs };
-  for (const { install } of planned) {
-    const via = install.previous?.via;
+  for (const { member, install } of planned) {
+    const via =
+      member.reason?.kind === "bundle"
+        ? member.reason.by
+        : install.previous?.via;
     locked[install.name] =
       via === undefined ? install.entry : { ...install.entry, via };
   }
+  for (const name of bundled.keeping) {
+    const { version, commit, hash, requires, files, consent } = locked[
+      name
+    ] as LockedPack;
+    locked[name] = {
+      version,
+      commit,
+      hash,
+      ...(requires === undefined ? {} : { requires }),
+      files,
+      ...(consent === undefined ? {} : { consent }),
+    };
+  }
+  const settled = settleRemovals(
+    io.cwd,
+    [...bundled.removing.keys()],
+    lockfile.packs,
+    locked,
+    bundled.removing,
+  );
+  const remaining = Object.fromEntries(
+    Object.entries(locked).filter(([name]) => !settled.removed.has(name)),
+  );
+
+  const bundles = bundleReport(bundled, settled);
+  const lockedBundles = { ...lockfile.bundles };
+  for (const { name, next } of bundled.choices) {
+    if (next !== undefined) lockedBundles[name] = next;
+  }
+
   const added = planned
-    .filter(({ member }) => member.reason !== undefined)
+    .filter(({ member }) => member.reason?.kind === "required")
     .map(({ member }) => member.name);
   const pins = choices
     .filter(({ target }) => target.version !== undefined)
     .filter(({ target }) => !undone.has(target.name))
     .map(({ target }) => [target.name, target.version as string] as const);
-  const configChange = writeChange(
-    io.cwd,
-    CONFIG_PATH,
-    renderConfig({
-      ...config,
-      ...(added.length === 0
-        ? {}
-        : { packs: [...(config.packs ?? []), ...added] }),
-      ...(pins.length === 0
-        ? {}
-        : { pinned: { ...config.pinned, ...Object.fromEntries(pins) } }),
-    }),
+  let written = withoutPacks(
+    withPacks(config, [...added, ...bundled.keeping]),
+    [...settled.removed.keys()],
   );
+  bundled.choices.forEach(({ name }, i) => {
+    written = withDeclined(
+      written,
+      name,
+      (bundled.decisions[i] as BundleDecisions).declined,
+    );
+  });
+  if (pins.length > 0) {
+    written = {
+      ...written,
+      pinned: { ...written.pinned, ...Object.fromEntries(pins) },
+    };
+  }
+  const configChange = writeChange(io.cwd, CONFIG_PATH, renderConfig(written));
   const installs = planned.map(({ install }) => install);
+  const removals = [...settled.removed.values()];
   const changed =
-    configChange !== undefined || installs.some((install) => !install.upToDate);
+    configChange !== undefined ||
+    installs.some((install) => !install.upToDate) ||
+    removals.length > 0 ||
+    bundled.keeping.length > 0 ||
+    bundled.choices.some(({ next }) => next !== undefined);
   const generated = changed
     ? generatedFiles({
         root: io.cwd,
         lockfile,
-        packs: locked,
+        packs: remaining,
+        bundles: lockedBundles,
         written: writtenFiles(installs),
       }).changes
     : [];
   const changes: FileChange[] = changed
     ? [
         ...installs.flatMap((install) => install.changes),
+        ...removals.flatMap((removal) => removal.changes),
         ...(configChange === undefined ? [] : [configChange]),
         ...generated,
       ]
     : [];
 
   const plan: Plan = {
-    summary: summaryOf(packs),
+    summary: summaryOf(bundles, packs),
     changes,
     notes: [
-      ...infoNotes(choices, input.named),
+      ...infoNotes(choices, bundled.choices, input.named),
       ...planned.flatMap(({ member, install }) => memberNotes(member, install)),
+      ...removals.flatMap((removal) => removal.notes),
     ],
     warnings: installs.flatMap((install) => install.warnings),
-    data: { packs },
+    data: { packs, bundles },
   };
   return {
     plan,
     packs,
+    bundles,
     failed:
       [...undone.values()].some((items) =>
         items.some((item) => item.code !== "declined"),
       ) ||
-      (!input.interactive && choices.some((c) => c.major !== undefined)),
-    behind: packs.some(
-      (pack) =>
-        pack.installed !== undefined &&
-        pack.pinned === undefined &&
-        (pack.version !== undefined || pack.major !== undefined),
-    ),
+      bundles.some((bundle) => bundle.undone.some((item) => !isMajor(item))) ||
+      (!input.interactive &&
+        [...choices, ...bundled.choices].some((c) => c.major !== undefined)),
+    behind:
+      bundles.some(
+        (bundle) => bundle.version !== undefined || bundle.major !== undefined,
+      ) ||
+      packs.some(
+        (pack) =>
+          pack.installed !== undefined &&
+          pack.pinned === undefined &&
+          (pack.version !== undefined || pack.major !== undefined),
+      ),
   };
+}
+
+/** The report of every bundle, in plan order. */
+function bundleReport(
+  bundled: BundlePlan,
+  settled: ReturnType<typeof settleRemovals>,
+): BundleUpdate[] {
+  return bundled.choices.map((choice, i) => {
+    const decided = bundled.decisions[i] as BundleDecisions;
+    const undone: LeftUndone[] = [];
+    if (choice.major !== undefined) {
+      undone.push({
+        code: "major-version",
+        message: `${choice.major}, a new major version, is not applied.`,
+        details: [],
+        fix: "Run keelson update in a terminal and answer yes to apply it.",
+      });
+    }
+    undone.push(...decided.undone);
+    for (const name of decided.remove)
+      undone.push(...(settled.refused.get(name) ?? []));
+    return {
+      name: choice.name,
+      installed: choice.locked.version,
+      ...(choice.next === undefined ? {} : { version: choice.next.version }),
+      ...(choice.major === undefined ? {} : { major: choice.major }),
+      ...(choice.missing ? { missing: true } : {}),
+      offered: decided.offered,
+      declined: decided.declined,
+      dropped: [
+        ...decided.remove
+          .filter((name) => settled.removed.has(name))
+          .map((name) => ({
+            name,
+            outcome: "removed" as const,
+            changes: listed(settled.removed.get(name)?.changes ?? []),
+          })),
+        ...decided.keep.map((name) => ({
+          name,
+          outcome: "kept" as const,
+          changes: [],
+        })),
+      ],
+      undone,
+    };
+  });
 }
 
 /**

@@ -15,7 +15,7 @@ exports[`keelson update > a pinned pack > is left alone by update, also when nam
 `;
 
 exports[`keelson update > changes nothing and exits 0 when every pack is up to date 1`] = `
-"Nothing to change.\\nEvery pack is up to date.\\n"
+"Nothing to change.\\nEvery pack and bundle is up to date.\\n"
 `;
 
 exports[`keelson update > exits 2 for [\"outdated\",\"acme/notes\"] 1`] = `
@@ -23,11 +23,11 @@ exports[`keelson update > exits 2 for [\"outdated\",\"acme/notes\"] 1`] = `
 `;
 
 exports[`keelson update > exits 2 for [\"update\",\"a/b\",\"c/d\"] 1`] = `
-"keelson update: give at most one pack name, as <source>/<pack>, such as dev/example-pack."
+"keelson update: give at most one pack or bundle name, as <source>/<name>, such as dev/example-pack."
 `;
 
 exports[`keelson update > exits 2 for [\"update\",\"notes\"] 1`] = `
-"keelson update: give at most one pack name, as <source>/<pack>, such as dev/example-pack."
+"keelson update: give at most one pack or bundle name, as <source>/<name>, such as dev/example-pack."
 `;
 
 exports[`keelson update > installs a pack a new version requires into packs, and records the new requires 1`] = `
@@ -42,12 +42,12 @@ exports[`keelson update > refuses a pack whose new version collides with project
 "Updates:\\n  acme/plans 1.0.0 -> 1.1.0\\nLeft undone:\\n  acme/drafts 1.0.0 -> 1.1.0: The rule ours of acme/drafts is already used by project-owned content, at .agents/rules/ours.md.\\n    .agents/rules/ours.md\\n    Fix: Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.\\nPlan:\\n  change  .agents/keelson/lock.json\\nNote: acme/plans is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
 `;
 
-exports[`keelson update > refuses, exits 1 and writes nothing for > a bundle 1`] = `
-"keelson update: acme/starter is a bundle, and this version of keelson cannot update bundles yet.\\nUpdate the bundle's packs by name for now; updating bundles arrives in a later version of keelson.\\n"
+exports[`keelson update > refuses, exits 1 and writes nothing for > a bundle the lockfile does not record 1`] = `
+"keelson update: acme/starter is not installed in this repository.\\nGive the name of a pack or bundle the lockfile lists, or install it with keelson add acme/starter.\\n"
 `;
 
 exports[`keelson update > refuses, exits 1 and writes nothing for > a pack that is not installed 1`] = `
-"keelson update: acme/notes is not installed in this repository.\\nGive the name of a pack the lockfile lists, or install it with keelson add acme/notes.\\n"
+"keelson update: acme/notes is not installed in this repository.\\nGive the name of a pack or bundle the lockfile lists, or install it with keelson add acme/notes.\\n"
 `;
 
 exports[`keelson update > refuses, exits 1 and writes nothing for > installed packs without a keelson file 1`] = `

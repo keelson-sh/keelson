@@ -10,7 +10,8 @@
 // otherwise. On an installed pack, add unpins and updates it, or moves it to
 // the version named and pins it (ADR 0046). On a bundle, add subscribes the
 // repository to it and installs each pack it lists that is not declined or
-// installed, through the bundle, in the same way and in one plan (ADR 0021).
+// installed, through the bundle, in the same way and in one plan, and on a
+// subscribed bundle it does what `update <bundle>` does (ADR 0021).
 
 import type { KeelsonConfig } from "../formats/config.ts";
 import { CONFIG_PATH, renderConfig } from "../formats/keelson-files.ts";
@@ -39,7 +40,8 @@ import {
 import { planInstall, type InstallPlan, type Refusal } from "./install-plan.ts";
 import { packReader, type PackReader, type ReadBundle } from "./pack-reader.ts";
 import { runPlan, type Plan } from "./plan.ts";
-import { applyUpdates, type UpdatePlan } from "./updates.ts";
+import { updateInputOf } from "./update.ts";
+import { applyUpdates, type UpdateInput, type UpdatePlan } from "./updates.ts";
 import { loadForWriting } from "./repository.ts";
 import { writeChange, type FileChange } from "./writer.ts";
 
@@ -411,7 +413,8 @@ async function addBundle(
  * When the pack's update is left undone for any reason but a newer major in
  * a run without questions, it writes nothing (refuseUndone).
  *
- * On a bundle it subscribes (addBundle); a version named for a bundle is
+ * On a bundle it subscribes (addBundle), and on a subscribed bundle it
+ * does what `update <bundle>` does; a version named for a bundle is
  * refused.
  *
  * Otherwise it installs the pack with every pack it requires that is not
@@ -435,6 +438,16 @@ async function addPack(
     Object.hasOwn(config.bundles ?? {}, name) ||
     Object.hasOwn(loaded.lockfile?.bundles ?? {}, name);
   if (subscribed && version !== undefined) throw bundleVersion(name);
+  if (loaded.lockfile?.bundles?.[name] !== undefined) {
+    const input = updateInputOf(
+      name,
+      loaded,
+      runMode(globals, io) === "interactive",
+      globals.json,
+      io,
+    ) as UpdateInput;
+    return applyUpdates(input, globals);
+  }
   if (loaded.lockfile?.packs[name] !== undefined) {
     return applyUpdates(
       {

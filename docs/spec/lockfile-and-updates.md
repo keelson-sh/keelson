@@ -297,9 +297,17 @@ Installing a bundle subscribes the repository to it
   with the bundle as its `via`. A listed pack that is already installed keeps
   its version and its `via`, or stays direct ([CLI](cli.md#add)).
 - A pack that joins the bundle in a later version is offered at update, never
-  added by itself.
+  added by itself. A yes installs it with the bundle as its `via`. A pack that
+  is already installed directly stays direct and is not offered.
 - A pack the user says no to, or removes with `keelson remove`, is recorded
-  under `declined` for that bundle in the keelson file.
+  under `declined` for that bundle in the keelson file, and is never offered
+  again.
+- A pack dropped from a bundle arrives only with a major version of the bundle.
+  When the person accepts that version, update asks whether to remove each
+  dropped pack; a no keeps it and moves it into `packs`, without `via`.
+- `keelson update <bundle>`, and `keelson add <bundle>` on a subscribed bundle,
+  update that bundle and the packs that came through it, as `keelson update`
+  does for it. Declined packs stay declined ([CLI](cli.md#update)).
 - `keelson remove <bundle>` ends the subscription and removes every pack that
   came through the bundle; packs added directly stay. It refuses as a whole when
   one of those packs is required by a pack that stays or has an edited file

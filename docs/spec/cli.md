@@ -281,13 +281,14 @@ npx keelson remove official/software-engineering
 ### update
 
 ```
-keelson update [pack]
+keelson update [pack | bundle]
 ```
 
-Updates all installed packs and bundles, or one pack. It shows the plan and
-applies it: newer minor and patch versions apply; a new major version, and a
-pack newly added to a subscribed bundle, are asked about. Pinned packs are left
-alone. See [Lockfile and updates](lockfile-and-updates.md#update-flow).
+Updates all installed packs and subscribed bundles, or the one pack or bundle
+named. It shows the plan and applies it: newer minor and patch versions apply; a
+new major version, a pack newly added to a subscribed bundle, and a pack a
+bundle no longer lists, are asked about. Pinned packs are left alone. See
+[Lockfile and updates](lockfile-and-updates.md#update-flow).
 
 For each pack, `update` lists its source's versions, each source once, and stops
 when a tag of a locked version moved
@@ -307,6 +308,32 @@ at the installed version with the same content hash the pack is up to date, at
 the installed version with other content it is installed again, and another
 version follows the rules above. A pack that came through a bundle is updated
 like any other and keeps its bundle.
+
+A subscribed bundle follows the same version rules as a pack, and is never
+pinned: its newest newer version of the same major is applied, and a newer major
+version is asked about, or reported as left undone
+([ADR 0021](../adr/0021-bundles-are-subscriptions.md)). The bundle's new version
+and commit go into the lockfile's `bundles`, and a locked bundle version that
+its source no longer offers is reported, as for a pack. `update <bundle>`
+updates the bundle and every pack that came through it, and `add <bundle>` on a
+subscribed bundle does exactly the same. Update reads each bundle at the version
+it moves to, or at its locked version, and compares its list with what is
+installed:
+
+- A pack the bundle lists that is not installed and not declined for it is
+  offered. An interactive run asks whether to install it. A yes installs it at
+  its newest version that is not a pre-release, with the bundle as its `via` and
+  with the packs it requires, as part of the plan. A no records it under
+  `declined` for the bundle in the keelson file, and a declined pack is never
+  offered again. A run with `--yes`, without a terminal or in CI reports it and
+  leaves it undone. A listed pack that is installed directly stays direct and is
+  not offered.
+- A pack that came through the bundle and that the bundle no longer lists, which
+  arrives only with a new major version of the bundle
+  ([Pack format](pack-format.md#version-numbers)), is asked about in an
+  interactive run. A yes removes it as `remove` does; a no keeps it and moves it
+  into `packs`, without `via`. A run without questions reports it and leaves it
+  as it is.
 
 The plan shows, per pack, the old and new version, the files it creates, changes
 and deletes, and every executable change by name: a hook, a check, or a script
@@ -346,9 +373,13 @@ each, with the reason and the way out:
 - a pack whose new version, or a pack it newly requires, uses a name or path
   that another pack or project-owned content uses
   ([ADR 0040](../adr/0040-name-collisions.md));
-- in a run with `--yes`, without a terminal or in CI: a newer major version, and
-  a pack whose new version needs script consent or a yes for a local folder's
-  hooks, checks or MCP entries;
+- a pack a bundle no longer lists that the person said yes to removing, while a
+  pack that stays requires it or one of its files was edited; it stays as it is,
+  with its `via`;
+- in a run with `--yes`, without a terminal or in CI: a newer major version of a
+  pack or bundle, a pack whose new version needs script consent or a yes for a
+  local folder's hooks, checks or MCP entries, a pack a bundle newly lists, and
+  a pack a bundle no longer lists;
 - in an interactive run: a pack whose new version needs a yes that the person
   says no to. It stays at its installed version, and the plan names it as
   declined.
@@ -356,20 +387,19 @@ each, with the reason and the way out:
 A validation error, or any other step that fails, stops the whole update, and
 nothing is written.
 
-For now, `update` refuses a bundle, does not update bundle versions and offers
-no pack newly added to a bundle. They arrive later in roadmap stage 3
-([Roadmap](../roadmap.md)).
-
 **Exit codes:** non-zero if any step fails (nothing is written), if a pack-owned
 file was edited and the update would change it, if a new version collides, if a
-non-interactive run left a major version, consent or offered pack undone, or
-when a non-interactive run without `--yes` only showed the plan. An interactive
-no to a major version or to a yes is a decision and exits 0, and so do a pinned
-pack and a version gone from its source.
+pack a bundle no longer lists could not be removed, if a non-interactive run
+left a major version, consent, an offered pack or a pack a bundle no longer
+lists undone, or when a non-interactive run without `--yes` only showed the
+plan. An interactive no to a major version, to a yes, to an offered pack or to
+removing a pack is a decision and exits 0, and so do a pinned pack and a version
+gone from its source.
 
 ```
 npx keelson update
 npx keelson update official/grilling
+npx keelson update official/software-engineering
 ```
 
 ### outdated
@@ -379,17 +409,20 @@ keelson outdated
 ```
 
 Shows the same plan as `update` and changes nothing. It asks nothing: a newer
-major version is shown as left undone, as in a run with `--yes`. A pinned pack's
-newer version is shown as information. With `--json` it prints the plan as data:
-whether the repository is behind, the files, notes and warnings, and per pack
-the installed version, the version update would install, a newer major version,
-the pin and a pinned pack's newer version, a version gone from its source, the
-files, the executable changes and what is left undone.
+major version, and a pack a bundle newly lists or no longer lists, are shown as
+left undone, as in a run with `--yes`. A pinned pack's newer version is shown as
+information. With `--json` it prints the plan as data: whether the repository is
+behind, the files, notes and warnings; per pack the installed version, the
+version update would install, a newer major version, the pin and a pinned pack's
+newer version, a version gone from its source, the files, the executable changes
+and what is left undone; and per bundle the locked version, the version update
+would move it to, a newer major version, a version gone from its source, the
+packs it offers and what is left undone.
 
 **Exit codes:** non-zero when the repository is behind: a pack that is not
-pinned has a newer version that `update` would apply or ask about. A pinned
-pack's newer version and a version gone from its source do not count. Also
-non-zero when a step fails, as for `update`.
+pinned, or a bundle, has a newer version that `update` would apply or ask about.
+A pinned pack's newer version and a version gone from its source do not count.
+Also non-zero when a step fails, as for `update`.
 
 ```
 npx keelson outdated --json
