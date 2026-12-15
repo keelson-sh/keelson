@@ -1,0 +1,26 @@
+{
+  "source": "skills CLI README, section 'Lock File Content Hash'",
+  "url": "https://github.com/vercel-labs/skills/blob/589a5553fa12fdb489a2b551c3a289f4db7ad4c4/README.md#lock-file-content-hash",
+  "package": "skills@1.11.0",
+  "commit": "589a5553fa12fdb489a2b551c3a289f4db7ad4c4",
+  "vectors": [
+    {
+      "name": "none",
+      "files": [],
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "SKILL.md = '# hi\\n'",
+      "files": [{ "path": "SKILL.md", "content": "# hi\n" }],
+      "hash": "93c36952d8843b33e68ae970ebabcc03e1687c9bb0dd1ecaf357060318952f55"
+    },
+    {
+      "name": "SKILL.md = 'a\\n', docs/b.md = 'b\\n'",
+      "files": [
+        { "path": "SKILL.md", "content": "a\n" },
+        { "path": "docs/b.md", "content": "b\n" }
+      ],
+      "hash": "b22c4d22aa319d2924312fa18fcbfedc88fa89c74dbd8f298c683e1caf7b7f24"
+    }
+  ]
+}
