@@ -466,7 +466,7 @@ describe("keelson update", () => {
       assert.deepEqual(tree(repo), before);
     });
 
-    it("asks again for a changed script, and not for an unchanged one", async () => {
+    it("asks again for a changed script, showing its diff, and not for an unchanged one", async (t) => {
       const repository = release(
         sourceRepository(),
         notes("1.0.0", { script: "print(1)\n" }),
@@ -496,6 +496,55 @@ describe("keelson update", () => {
         "Apply this plan?",
       ]);
       assert.match(changed.out, /executable change: changed script/);
+      t.assert.snapshot(changed.out);
+    });
+
+    it("leaves only the pack undone after a no in a terminal, applies the rest and exits 0", async (t) => {
+      const repository = release(sourceRepository(), {
+        ...notes("1.0.0"),
+        ...rulePack("drafts"),
+      });
+      const { repo, env } = consumer(repository);
+      await add(repo, env, "acme/notes", "acme/drafts");
+      release(repository, {
+        ...notes("1.1.0", { script: "print(1)\n" }),
+        ...rulePack("drafts", { version: "1.1.0" }),
+      });
+      const result = await runIn(repo, env, ["update"], [false, true]);
+      assert.equal(result.code, 0, result.err);
+      assert.deepEqual(result.questions, [
+        "Do you consent to the scripts of acme/notes?",
+        "Apply this plan?",
+      ]);
+      t.assert.snapshot(result.out);
+      const { packs } = lockfileOf(repo);
+      assert.equal(packs["acme/notes"]?.version, "1.0.0");
+      assert.equal(packs["acme/drafts"]?.version, "1.1.0");
+      assert.equal(existsSync(join(repo, SCRIPT)), false);
+    });
+
+    it("puts each script's diff in the --json report as text", async () => {
+      const repository = release(sourceRepository(), notes("1.0.0"));
+      const { repo, env } = consumer(repository);
+      await add(repo, env, "acme/notes");
+      release(repository, notes("1.1.0", { script: "print(1)\n" }));
+      const result = await runIn(repo, env, ["outdated", "--json"]);
+      assert.equal(result.code, 1, result.err);
+      const report = JSON.parse(result.out) as {
+        packs: { undone: { code: string; diff: string }[] }[];
+      };
+      assert.deepEqual(report.packs[0]?.undone, [
+        {
+          ...report.packs[0]?.undone[0],
+          code: "consent",
+          diff: [
+            `--- ${SCRIPT} (1.0.0)`,
+            `+++ ${SCRIPT} (1.1.0)`,
+            "@@ -0,0 +1 @@",
+            "+print(1)",
+          ].join("\n"),
+        },
+      ]);
     });
   });
 

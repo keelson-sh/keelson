@@ -64,6 +64,7 @@ function inputOf(
   name: string | undefined,
   files: { config: KeelsonConfig | undefined; lockfile: Lockfile | undefined },
   interactive: boolean,
+  json: boolean,
   io: CommandIo,
 ): UpdateInput | undefined {
   const { config, lockfile } = files;
@@ -74,6 +75,7 @@ function inputOf(
     lockfile,
     targets: targets.map((target) => ({ name: target })),
     interactive,
+    json,
     named: name !== undefined,
     io,
   };
@@ -109,7 +111,7 @@ async function updatePacks(
 ): Promise<number> {
   const files = loadForWriting(io.cwd);
   const interactive = runMode(globals, io) === "interactive";
-  const input = inputOf(name, files, interactive, io);
+  const input = inputOf(name, files, interactive, globals.json, io);
   if (input === undefined) {
     return (
       await runPlan({ changes: [], notes: [], warnings: [] }, globals, io)
@@ -140,7 +142,7 @@ async function showOutdated(
   io: CommandIo,
 ): Promise<number> {
   const files = loadKeelsonFiles(io.cwd);
-  const input = inputOf(undefined, files, false, io);
+  const input = inputOf(undefined, files, false, globals.json, io);
   const update =
     input === undefined
       ? undefined

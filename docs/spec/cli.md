@@ -303,7 +303,17 @@ A new version from a non-official source is validated, and its scripts need
 script consent when a script is new or its hash changed; scripts already
 consented to are not asked about again
 ([Sources and trust](sources-and-trust.md#script-consent)). Hooks, checks and
-MCP entries from a local folder need their yes as at [`add`](#add).
+MCP entries from a local folder need their yes as at [`add`](#add). An
+interactive run asks for each yes before it shows the plan, with what it covers.
+
+For each script that needs a new yes, the question and the plan show a unified
+diff against the installed script, with three lines of context, headed
+`--- <installed path> (<old version>)` and
+`+++ <installed path> (<new version>)`. Lines are compared after the content
+hash's line-ending rule
+([Lockfile and updates](lockfile-and-updates.md#content-hash)). A new script is
+shown as all added lines, and a binary script, one with a NUL byte, as one line
+saying that it changed. With `--json`, each diff is in the report as text.
 
 Some items are left undone while the rest of the plan applies. The plan names
 each, with the reason and the way out:
@@ -317,7 +327,10 @@ each, with the reason and the way out:
   ([ADR 0040](../adr/0040-name-collisions.md));
 - in a run with `--yes`, without a terminal or in CI: a newer major version, and
   a pack whose new version needs script consent or a yes for a local folder's
-  hooks, checks or MCP entries.
+  hooks, checks or MCP entries;
+- in an interactive run: a pack whose new version needs a yes that the person
+  says no to. It stays at its installed version, and the plan names it as
+  declined.
 
 A validation error, or any other step that fails, stops the whole update, and
 nothing is written.
@@ -330,8 +343,8 @@ no pack newly added to a bundle. They arrive later in roadmap stage 3
 file was edited and the update would change it, if a new version collides, if a
 non-interactive run left a major version, consent or offered pack undone, or
 when a non-interactive run without `--yes` only showed the plan. An interactive
-no to a major version is a decision and exits 0, and so do a pinned pack and a
-version gone from its source.
+no to a major version or to a yes is a decision and exits 0, and so do a pinned
+pack and a version gone from its source.
 
 ```
 npx keelson update

@@ -10,6 +10,8 @@
 // the rest applies. A validation error, or any other refusal, stops the
 // whole update.
 
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { KeelsonConfig } from "../formats/config.ts";
 import {
   CHECKS_FOLDER,
@@ -34,12 +36,14 @@ import {
 import {
   planInstall,
   type InstallPlan,
+  type InstallPrompt,
   type Refusal,
   type RefusalCode,
 } from "./install-plan.ts";
 import { packReader, type PackReader, type ReadPack } from "./pack-reader.ts";
 import { runPlan, type Plan } from "./plan.ts";
 import type { ResolvedPack } from "./resolver.ts";
+import { unifiedDiff } from "./unified-diff.ts";
 import { updateChoice } from "./versions.ts";
 import { writeChange, type FileChange } from "./writer.ts";
 
@@ -61,11 +65,14 @@ export interface UpdateInput {
   /** The packs to update, in the order to show them. */
   readonly targets: readonly UpdateTarget[];
   /**
-   * True when the run may ask: a new major version is asked about, and the
-   * plan's questions are asked by runPlan. False for a run that is not
-   * interactive, and for `outdated`, which asks nothing.
+   * True when the run may ask: a new major version, script consent and a
+   * local folder's hooks, checks and MCP entries are asked about before the
+   * plan is shown. False for a run that is not interactive, and for
+   * `outdated`, which asks nothing.
    */
   readonly interactive: boolean;
+  /** True with `--json`: what a question is about is then shown on stderr. */
+  readonly json: boolean;
   /** True when the packs were named on the command line. */
   readonly named: boolean;
   readonly io: CommandIo;
@@ -75,12 +82,15 @@ export interface UpdateInput {
  * Why a pack is left undone (docs/spec/cli.md#update):
  * - `major-version`: a newer major version was not accepted;
  * - `consent`: the new version needs a yes that was not asked for;
+ * - `declined`: the person said no to a yes the new version needs, a
+ *   decision that does not make the exit non-zero;
  * - `local-edit`, `name-collision`, `path-collision`: the install planner
  *   refused the pack, or a pack its new version requires.
  */
 export type UndoneCode =
   | "major-version"
   | "consent"
+  | "declined"
   | Extract<RefusalCode, "local-edit" | "name-collision" | "path-collision">;
 
 /** One thing left undone for a pack. */
@@ -92,6 +102,11 @@ export interface LeftUndone {
   readonly details: readonly string[];
   /** One sentence saying the way out. */
   readonly fix: string;
+  /**
+   * For a yes to scripts: the unified diff of each script that needs it,
+   * new or changed, as text (docs/spec/sources-and-trust.md#script-consent).
+   */
+  readonly diff?: string;
 }
 
 /** What the update does, or leaves, for one pack. */
@@ -119,6 +134,11 @@ export interface PackUpdate {
   readonly changes: readonly { action: string; path: string }[];
   /** Each new or changed hook, check or script in a skill folder. */
   readonly executable: readonly string[];
+  /**
+   * The unified diff of each script that needed a new yes, as text, for a
+   * pack the update applies.
+   */
+  readonly diff?: string;
   /** What is left undone for this pack, and why. */
   readonly undone: readonly LeftUndone[];
 }
@@ -131,7 +151,8 @@ export interface UpdatePlan {
   /**
    * True when something is left undone that makes the exit non-zero: a
    * refused pack, or a major version or a yes that a run without
-   * questions left (docs/spec/cli.md#exit-codes).
+   * questions left (docs/spec/cli.md#exit-codes). A no in an interactive
+   * run is a decision and does not count.
    */
   readonly failed: boolean;
   /**
@@ -254,20 +275,92 @@ interface Planned {
   readonly install: InstallPlan;
 }
 
+type ScriptPrompt = Extract<InstallPrompt, { kind: "script-consent" }>;
+
+/**
+ * The unified diff of each script of `install` that its script-consent
+ * prompt needs a yes for and that the install writes: the installed file
+ * against the new one, labelled with the installed path and each version
+ * (C27). A script the pack did not have is all added lines.
+ */
+function scriptDiff(root: string, install: InstallPlan): string[] {
+  const prompt = install.prompts.find(
+    (entry): entry is ScriptPrompt => entry.kind === "script-consent",
+  );
+  if (prompt === undefined) return [];
+  const written = new Map<string, Uint8Array>();
+  for (const change of install.changes) {
+    if (change.action !== "create" && change.action !== "change") continue;
+    written.set(
+      change.path,
+      typeof change.content === "string"
+        ? new TextEncoder().encode(change.content)
+        : change.content,
+    );
+  }
+  const { previous } = install;
+  const from = previous?.version ?? "not installed";
+  return prompt.scripts
+    .filter((script) => !script.agreed)
+    .flatMap((script) => {
+      const after = written.get(script.path);
+      if (after === undefined) return [];
+      const absolute = join(root, script.path);
+      const before =
+        previous !== undefined &&
+        Object.hasOwn(previous.files, script.path) &&
+        existsSync(absolute)
+          ? readFileSync(absolute)
+          : undefined;
+      return unifiedDiff(
+        { label: `${script.path} (${from})`, content: before },
+        { label: `${script.path} (${install.entry.version})`, content: after },
+      );
+    });
+}
+
+/**
+ * Shows what the yes `prompt` of `name` covers, the diff included, and asks
+ * for it: on stdout, or on stderr with `--json` (runPlan's rule for text in
+ * a JSON run).
+ */
+async function askYes(
+  input: UpdateInput,
+  name: string,
+  prompt: InstallPrompt,
+  diff: readonly string[],
+): Promise<boolean> {
+  const question = questionOf(name, prompt);
+  const text = `${[
+    `Needs your yes: ${question.about}:`,
+    ...[...question.items, ...diff].map((line) => `  ${line}`),
+  ].join("\n")}\n`;
+  if (input.json) input.io.err(text);
+  else input.io.out(text);
+  return input.io.ask(question.question);
+}
+
 /**
  * Plans the units of `choices`, each target with the packs its new version
- * requires that are not installed, as one plan. Returns the plans and, per
- * target, what is left undone: a unit any member of which is refused for a
- * local edit or a collision, or needs a yes while `interactive` is false.
- * Units left undone are dropped and the rest planned again, until none is
- * dropped, so no plan counts a dropped pack as taken. Any other refusal
- * throws, with every such refusal, and nothing is written.
+ * requires that are not installed, as one plan. Returns the plans; per
+ * target, what is left undone; and per pack, the diff of its scripts that
+ * need a new yes. A unit is left undone when any of its members is refused
+ * for a local edit or a collision, or needs a yes: while `interactive` is
+ * false always, otherwise when the person says no (C26). Each yes is asked
+ * once, with what it covers and the diff shown first. Units left undone
+ * are dropped and the rest planned again, until none is dropped, so no
+ * plan counts a dropped pack as taken. Any other refusal throws, with
+ * every such refusal, and nothing is written.
  */
 async function planUnits(
   choices: readonly Choice[],
   input: UpdateInput,
   reader: PackReader,
-): Promise<{ planned: Planned[]; undone: Map<string, LeftUndone[]> }> {
+): Promise<{
+  planned: Planned[];
+  undone: Map<string, LeftUndone[]>;
+  diffs: Map<string, string>;
+}> {
   const context = {
     root: input.io.cwd,
     lockfile: input.lockfile,
@@ -275,6 +368,8 @@ async function planUnits(
   };
   const files = { config: input.config, lockfile: input.lockfile };
   const undone = new Map<string, LeftUndone[]>();
+  const answers = new Map<string, boolean>();
+  const diffs = new Map<string, string>();
   let active = choices.filter((choice) => choice.next !== undefined);
   for (;;) {
     const members = new Map<string, Member>();
@@ -321,20 +416,52 @@ async function planUnits(
       const { plan } = result;
       taken[member.name] = plan.entry;
       planned.push({ member, unit, install: plan });
-      if (!input.interactive && !plan.upToDate && plan.prompts.length > 0) {
-        const target = active.find((choice) => choice.target.name === unit);
-        drop(
-          unit,
-          plan.prompts.map((prompt) => {
-            const question = questionOf(member.name, prompt);
-            return {
+      if (plan.upToDate || plan.prompts.length === 0) continue;
+      const choice = active.find(({ target }) => target.name === unit);
+      const again = againFor(choice?.target ?? { name: unit });
+      const diff = scriptDiff(context.root, plan);
+      if (diff.length > 0) diffs.set(member.name, diff.join("\n"));
+      for (const [i, prompt] of plan.prompts.entries()) {
+        const question = questionOf(member.name, prompt);
+        const shown = {
+          details: question.items,
+          ...(prompt.kind === "script-consent" && diff.length > 0
+            ? { diff: diff.join("\n") }
+            : {}),
+        };
+        if (!input.interactive) {
+          drop(unit, [
+            {
               code: "consent",
               message: `Needs your yes: ${question.about}.`,
-              details: question.items,
-              fix: `Run ${againFor(target?.target ?? { name: unit })} in a terminal and answer yes to apply it.`,
-            };
-          }),
-        );
+              fix: `Run ${again} in a terminal and answer yes to apply it.`,
+              ...shown,
+            },
+          ]);
+          continue;
+        }
+        const key = `${member.name}@${member.pack.version}#${i}`;
+        let yes = answers.get(key);
+        if (yes === undefined) {
+          yes = await askYes(
+            input,
+            member.name,
+            prompt,
+            prompt.kind === "script-consent" ? diff : [],
+          );
+          answers.set(key, yes);
+        }
+        if (!yes) {
+          drop(unit, [
+            {
+              code: "declined",
+              message: `You said no to ${question.about}.`,
+              fix: `Run ${again} and answer yes to apply it.`,
+              ...shown,
+            },
+          ]);
+          break;
+        }
       }
     }
     if (fatal.length > 0) {
@@ -344,7 +471,7 @@ async function planUnits(
         fatal,
       );
     }
-    if (dropped.size === 0) return { planned, undone };
+    if (dropped.size === 0) return { planned, undone, diffs };
     for (const [unit, items] of dropped) undone.set(unit, items);
     active = active.filter((choice) => !dropped.has(choice.target.name));
   }
@@ -386,7 +513,12 @@ function reportOf(
   choices: readonly Choice[],
   planned: readonly Planned[],
   undone: ReadonlyMap<string, readonly LeftUndone[]>,
+  diffs: ReadonlyMap<string, string>,
 ): PackUpdate[] {
+  const diffOf = (name: string): { diff?: string } => {
+    const diff = diffs.get(name);
+    return diff === undefined ? {} : { diff };
+  };
   const packs: PackUpdate[] = [];
   for (const choice of choices) {
     const { name } = choice.target;
@@ -410,6 +542,7 @@ function reportOf(
       ...(choice.missing ? { missing: true } : {}),
       changes: listed(own?.install.changes ?? []),
       executable: executableChanges(own?.install.changes ?? []),
+      ...(own === undefined ? {} : diffOf(name)),
       undone: items,
     });
     for (const { member, unit, install } of planned) {
@@ -420,6 +553,7 @@ function reportOf(
         requiredBy: member.reason.by,
         changes: listed(install.changes),
         executable: executableChanges(install.changes),
+        ...diffOf(member.name),
         undone: [],
       });
     }
@@ -441,6 +575,7 @@ function summaryOf(packs: readonly PackUpdate[]): string[] {
             : `  ${pack.name} ${pack.installed} -> ${pack.version}`,
         ...pack.changes.map(({ action, path }) => `    ${action}  ${path}`),
         ...pack.executable.map((line) => `    executable change: ${line}`),
+        ...indented(pack.diff),
       );
     }
     for (const item of pack.undone) {
@@ -451,6 +586,7 @@ function summaryOf(packs: readonly PackUpdate[]): string[] {
       left.push(
         `  ${pack.name}${moving}: ${item.message}`,
         ...item.details.map((detail) => `    ${detail}`),
+        ...indented(item.diff),
         `    Fix: ${item.fix}`,
       );
     }
@@ -459,6 +595,13 @@ function summaryOf(packs: readonly PackUpdate[]): string[] {
     ...(updates.length === 0 ? [] : ["Updates:", ...updates]),
     ...(left.length === 0 ? [] : ["Left undone:", ...left]),
   ];
+}
+
+/** The lines of a diff, indented under a pack. */
+function indented(diff: string | undefined): string[] {
+  return diff === undefined
+    ? []
+    : diff.split("\n").map((line) => `    ${line}`);
 }
 
 function isMajor(item: LeftUndone): boolean {
@@ -502,8 +645,8 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
   const choices: Choice[] = [];
   for (const target of input.targets)
     choices.push(await choose(target, input, reader));
-  const { planned, undone } = await planUnits(choices, input, reader);
-  const packs = reportOf(choices, planned, undone);
+  const { planned, undone, diffs } = await planUnits(choices, input, reader);
+  const packs = reportOf(choices, planned, undone, diffs);
 
   const locked: Record<string, LockedPack> = { ...lockfile.packs };
   for (const { install } of planned) {
@@ -558,16 +701,15 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
       ...planned.flatMap(({ member, install }) => memberNotes(member, install)),
     ],
     warnings: installs.flatMap((install) => install.warnings),
-    questions: planned.flatMap(({ member, install }) =>
-      install.prompts.map((prompt) => questionOf(member.name, prompt)),
-    ),
     data: { packs },
   };
   return {
     plan,
     packs,
     failed:
-      undone.size > 0 ||
+      [...undone.values()].some((items) =>
+        items.some((item) => item.code !== "declined"),
+      ) ||
       (!input.interactive && choices.some((c) => c.major !== undefined)),
     behind: packs.some(
       (pack) =>

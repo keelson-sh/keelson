@@ -286,6 +286,7 @@ async function addPack(
         lockfile: loaded.lockfile,
         targets: [{ name, ...(version === undefined ? {} : { version }) }],
         interactive: runMode(globals, io) === "interactive",
+        json: globals.json,
         named: true,
         io,
       },
