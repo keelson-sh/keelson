@@ -27,12 +27,16 @@ function setup(io: {
   terminal: boolean;
   env?: Record<string, string>;
   answer?: boolean;
+  /** One answer per question, in order; overrides `answer`. */
+  answers?: boolean[];
 }): TestIo {
   const cwd = mkdtempSync(join(tmpdir(), "keelson-plan-"));
   temps.push(cwd);
   writeFileSync(join(cwd, "keep.md"), "old\n");
   const printed = { out: "", err: "" };
   const questions: string[] = [];
+  const answers =
+    io.answers ?? (io.answer === undefined ? [] : [io.answer, io.answer]);
   return {
     out: (text) => (printed.out += text),
     err: (text) => (printed.err += text),
@@ -41,8 +45,9 @@ function setup(io: {
     cwd,
     ask: (question) => {
       questions.push(question);
-      if (io.answer === undefined) throw new Error("unexpected question");
-      return Promise.resolve(io.answer);
+      const answer = answers.shift();
+      if (answer === undefined) throw new Error("unexpected question");
+      return Promise.resolve(answer);
     },
     printed,
     questions,
@@ -152,5 +157,73 @@ describe("runPlan", () => {
       "applied",
     );
     assert.match(io.printed.err, /skills\/new\/SKILL\.md/);
+  });
+});
+
+describe("runPlan with questions", () => {
+  const asking: Plan = {
+    ...plan,
+    questions: [
+      {
+        about: "the hooks of dev/example-pack, which run on their own",
+        items: ["hook warn-on-edit"],
+        question: "Install the hooks of dev/example-pack?",
+      },
+      {
+        about: "the scripts of dev/example-pack",
+        items: ["skills/new/run.py  12 bytes  python"],
+        question: "Give consent to the scripts of dev/example-pack?",
+      },
+    ],
+  };
+
+  it("asks each question in order, then the plan, and applies on yes", async (t) => {
+    const io = setup({ terminal: true, answers: [true, true, true] });
+    const result = await runPlan(asking, text, io);
+    assert.deepEqual(result, { outcome: "applied", exitCode: 0 });
+    assert.deepEqual(io.questions, [
+      "Install the hooks of dev/example-pack?",
+      "Give consent to the scripts of dev/example-pack?",
+      "Apply this plan?",
+    ]);
+    assert.ok(applied(io));
+    t.assert.snapshot(io.printed);
+  });
+
+  it("stops at the first no and changes nothing", async () => {
+    const io = setup({ terminal: true, answers: [true, false] });
+    const result = await runPlan(asking, text, io);
+    assert.deepEqual(result, { outcome: "declined", exitCode: 1 });
+    assert.equal(io.questions.length, 2);
+    assert.ok(untouched(io));
+  });
+
+  for (const [label, io, globals] of [
+    ["with --yes", { terminal: true }, yes],
+    ["without a terminal", { terminal: false }, text],
+    ["in CI", { terminal: true, env: { CI: "" } }, text],
+  ] as const) {
+    it(`asks nothing, says what is missing and changes nothing ${label}`, async (t) => {
+      const testIo = setup(io);
+      const result = await runPlan(asking, globals, testIo);
+      assert.deepEqual(result, { outcome: "needs-consent", exitCode: 1 });
+      assert.deepEqual(testIo.questions, []);
+      assert.ok(untouched(testIo));
+      t.assert.snapshot(testIo.printed);
+    });
+  }
+
+  it("reports the questions with --json", async () => {
+    const io = setup({ terminal: false });
+    await runPlan(asking, { yes: true, json: true }, io);
+    const data = JSON.parse(io.printed.out) as {
+      outcome: string;
+      questions: string[];
+    };
+    assert.equal(data.outcome, "needs-consent");
+    assert.deepEqual(data.questions, [
+      "the hooks of dev/example-pack, which run on their own",
+      "the scripts of dev/example-pack",
+    ]);
   });
 });
