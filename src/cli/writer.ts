@@ -1,6 +1,7 @@
 // Applies a set of file changes all or nothing (docs/spec/cli.md, "All or
 // nothing"): if any step fails, every file is restored to its earlier bytes
-// and mode, and every folder the run created is removed.
+// and mode, every folder the run removed is made again, and every folder the
+// run created is removed.
 
 import { Buffer } from "node:buffer";
 import {
@@ -18,7 +19,10 @@ import { dirname, join, resolve } from "node:path";
 import { RELATIVE_PATH } from "../formats/primitives.ts";
 import { CommandError } from "./command.ts";
 
-/** One file a plan creates, changes or deletes. `path` is relative, with `/`. */
+/**
+ * One file a plan creates, changes or deletes, or one empty folder it
+ * removes (`remove-folder`). `path` is relative, with `/`.
+ */
 export type FileChange =
   | {
       readonly action: "create" | "change";
@@ -26,10 +30,16 @@ export type FileChange =
       /** The new bytes, or a string written as UTF-8. */
       readonly content: Uint8Array | string;
     }
-  | { readonly action: "delete"; readonly path: string };
+  | { readonly action: "delete"; readonly path: string }
+  | { readonly action: "remove-folder"; readonly path: string };
 
 type Undo =
   | { readonly kind: "folder"; readonly path: string }
+  | {
+      readonly kind: "removed-folder";
+      readonly path: string;
+      readonly mode: number;
+    }
   | {
       readonly kind: "file";
       readonly path: string;
@@ -90,6 +100,9 @@ function rollBack(undo: readonly Undo[], root: string): string[] {
     try {
       if (step.kind === "folder") {
         rmdirSync(step.path);
+      } else if (step.kind === "removed-folder") {
+        mkdirSync(step.path);
+        chmodSync(step.path, step.mode);
       } else if (step.before === undefined) {
         rmSync(step.path, { force: true });
       } else {
@@ -108,10 +121,12 @@ function rollBack(undo: readonly Undo[], root: string): string[] {
 }
 
 /**
- * Applies the changes under `root`, in order, creating folders as needed.
- * Either every change is applied, or none is: on a failure every touched file
- * gets its earlier bytes and mode back, created files and folders are removed,
- * and a CommandError names the path that failed. A path that is not relative,
+ * Applies the changes under `root`, in order, creating folders as needed. A
+ * `remove-folder` removes a folder that must be empty by then; one that is
+ * not fails the run. Either every change is applied, or none is: on a
+ * failure every touched file gets its earlier bytes and mode back, removed
+ * folders are made again with their mode, created files and folders are
+ * removed, and a CommandError names the path that failed. A path that is not relative,
  * leaves the root, or appears twice is refused before anything is written.
  */
 export function applyChanges(
@@ -129,6 +144,10 @@ export function applyChanges(
       if (change.action === "delete") {
         undo.push({ kind: "file", path: target, before: current(target) });
         unlinkSync(target);
+      } else if (change.action === "remove-folder") {
+        const { mode } = statSync(target);
+        rmdirSync(target);
+        undo.push({ kind: "removed-folder", path: target, mode });
       } else {
         makeParents(base, target, undo);
         undo.push({ kind: "file", path: target, before: current(target) });

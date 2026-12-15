@@ -90,6 +90,46 @@ describe("applyChanges", () => {
     assert.deepEqual(tree(dir), before);
   });
 
+  it("removes an empty folder, and fails on one that still holds a file", () => {
+    const dir = repo({ "a/b/gone.md": "bye\n", "kept/stay.md": "stay\n" });
+    applyChanges(dir, [
+      { action: "delete", path: "a/b/gone.md" },
+      { action: "remove-folder", path: "a/b" },
+      { action: "remove-folder", path: "a" },
+    ]);
+    assert.equal(existsSync(join(dir, "a")), false);
+    assert.throws(() => {
+      applyChanges(dir, [{ action: "remove-folder", path: "kept" }]);
+    }, CommandError);
+    assert.equal(readFileSync(join(dir, "kept/stay.md"), "utf8"), "stay\n");
+  });
+
+  it("restores removed folders and the files in them when a later step fails", () => {
+    const dir = repo({
+      "a/b/gone.md": "bye\n",
+      "a/other.md": "other\n",
+      "keep.md": "old\n",
+    });
+    if (process.platform !== "win32") chmodSync(join(dir, "a/b"), 0o750);
+    const before = tree(dir);
+    assert.throws(
+      () => {
+        applyChanges(dir, [
+          { action: "delete", path: "a/b/gone.md" },
+          { action: "remove-folder", path: "a/b" },
+          { action: "delete", path: "a/other.md" },
+          { action: "remove-folder", path: "a" },
+          // Fails: keep.md is a file, so it cannot hold another file.
+          { action: "create", path: "keep.md/c.md", content: "c\n" },
+        ]);
+      },
+      (error) => error instanceof CommandError,
+    );
+    assert.deepEqual(tree(dir), before);
+    if (process.platform !== "win32")
+      assert.equal(statSync(join(dir, "a/b")).mode & 0o777, 0o750);
+  });
+
   for (const path of ["../outside.md", "/abs.md", "a/../b.md", "a\\b.md", ""]) {
     it(`refuses the path ${JSON.stringify(path)} before writing anything`, () => {
       const dir = repo({ "keep.md": "old\n" });

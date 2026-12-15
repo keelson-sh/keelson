@@ -81,3 +81,4 @@ rejected options, not who proposed what.
 | [0040](0040-name-collisions.md)                     | Name collisions refuse the install until adopt settles the choice             | Accepted |
 | [0041](0041-keelsons-generated-files.md)            | keelson's generated files                                                     | Accepted |
 | [0042](0042-installed-path-names.md)                | Installed path names                                                          | Accepted |
+| [0043](0043-remove-refuses-edited-files.md)         | Remove refuses edited files                                                   | Accepted |

@@ -141,7 +141,7 @@ describe("an install plan", () => {
       plan.changes.map((change) => [
         change.action,
         change.path,
-        change.action === "delete" ? undefined : change.content,
+        "content" in change ? change.content : undefined,
       ]),
       [
         [

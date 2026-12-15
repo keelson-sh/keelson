@@ -7,7 +7,7 @@
 // docs/spec/sources-and-trust.md; re-adding an installed pack follows
 // docs/spec/lockfile-and-updates.md ("Read-only enforcement", "Conflicts").
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
 import { PLAIN_PATH, PLAIN_PATH_HINT } from "../formats/primitives.ts";
@@ -20,6 +20,11 @@ import {
   RULES_FOLDER,
   SKILLS_FOLDER,
 } from "./install-paths.ts";
+import {
+  filesUnder,
+  lockedFileDifferences,
+  unlistedInSkillFolders,
+} from "./installed-files.ts";
 import type { Plan } from "./plan.ts";
 import type { ResolvedPack, SourceKind } from "./resolver.ts";
 import type { FileChange } from "./writer.ts";
@@ -242,30 +247,6 @@ function pathRefusal(
   };
 }
 
-/** The files under `folder` (relative to `root`), as relative paths with `/`. */
-function filesUnder(root: string, folder: string): string[] {
-  const absolute = join(root, folder);
-  if (!existsSync(absolute)) return [];
-  const out: string[] = [];
-  for (const entry of readdirSync(absolute, { withFileTypes: true })) {
-    const path = `${folder}/${entry.name}`;
-    if (entry.isDirectory()) out.push(...filesUnder(root, path));
-    else out.push(path);
-  }
-  return out;
-}
-
-/** The skill folders an installed pack's files sit in. */
-function skillFolders(files: Readonly<Record<string, string>>): Set<string> {
-  const folders = new Set<string>();
-  for (const path of Object.keys(files)) {
-    const parts = path.split("/");
-    if (path.startsWith(`${SKILLS_FOLDER}/`) && parts.length > 3)
-      folders.add(parts.slice(0, 3).join("/"));
-  }
-  return folders;
-}
-
 /**
  * The refusal for an installed pack whose files no longer match the
  * lockfile: a file edited or deleted, or a file added to one of its skill
@@ -275,18 +256,14 @@ function localEdits(
   input: InstallInput,
   previous: LockedPack,
 ): Refusal | undefined {
-  const found: [path: string, what: string][] = [];
-  for (const [path, hash] of Object.entries(previous.files)) {
-    const absolute = join(input.root, path);
-    if (!existsSync(absolute)) found.push([path, "missing"]);
-    else if (hashFile(path, readFileSync(absolute)) !== hash)
-      found.push([path, "edited"]);
-  }
-  for (const folder of skillFolders(previous.files)) {
-    for (const path of filesUnder(input.root, folder)) {
-      if (!Object.hasOwn(previous.files, path)) found.push([path, "added"]);
-    }
-  }
+  const found: [path: string, what: string][] = [
+    ...lockedFileDifferences(input.root, previous.files).map(
+      ({ path, state }): [string, string] => [path, state],
+    ),
+    ...unlistedInSkillFolders(input.root, previous.files).map(
+      (path): [string, string] => [path, "added"],
+    ),
+  ];
   const details = found
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([path, what]) => `${what}: ${path}`);

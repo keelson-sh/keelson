@@ -126,7 +126,7 @@ function questionOf(name: string, prompt: InstallPrompt): PlanQuestion {
 function writtenFiles(plan: InstallPlan): Map<string, Uint8Array> {
   const written = new Map<string, Uint8Array>();
   for (const change of plan.changes) {
-    if (change.action !== "delete")
+    if (change.action === "create" || change.action === "change")
       written.set(
         change.path,
         typeof change.content === "string"

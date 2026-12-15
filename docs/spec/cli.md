@@ -177,7 +177,28 @@ Refuses while another installed pack requires it, and names the dependant
 through a bundle records it as declined for that bundle
 ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)).
 
-**Exit codes:** non-zero when another pack requires it.
+Besides deleting the pack's files, `remove` removes the folders the deletes
+leave empty inside the pack's skill folders and its folders under
+`.agents/keelson/hooks/`, `checks/` and `licenses/`. A folder that still holds
+something, such as a file added by hand to a skill folder, stays, and the plan
+names it. It takes the pack out of `packs` and `pinned` in the keelson file, and
+writes the lockfile, the runner and the keelson block in `.gitattributes`
+without it ([ADR 0041](../adr/0041-keelsons-generated-files.md)). A locked file
+that is already missing is not an error.
+
+When a file the pack installed was edited, `remove` refuses, names each such
+file, and writes nothing. The ways out are restoring the file, or deleting the
+pack's files by hand and running `remove` again; an edit is never lost by a
+command ([ADR 0043](../adr/0043-remove-refuses-edited-files.md)).
+
+For now, `remove` refuses a bundle and a pack that came through a bundle. They
+arrive with bundles in a later version
+([ADR 0038](../adr/0038-resolve-apart-from-install.md)).
+
+**Exit codes:** non-zero when another pack requires it, when a file it would
+delete was edited, when the pack is not installed, for a bundle or a pack that
+came through one, or when a non-interactive run without `--yes` only showed the
+plan.
 
 ```
 npx keelson remove official/tdd
