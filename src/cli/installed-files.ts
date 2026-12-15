@@ -1,10 +1,12 @@
-// An installed pack's files on disk, compared with its lockfile entry
+// Installed packs' files on disk, compared with the lockfile
 // (docs/spec/lockfile-and-updates.md#what-verify-checks): which locked files
-// were edited or deleted, and which files were added to its skill folders.
-// Install, remove and verify read the repository through these.
+// were edited or deleted, which files were added to a pack's skill folders,
+// and which pack owns a path or a skill folder. Install, remove, list, why
+// and verify read the repository through these.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { LockedPack } from "../formats/lockfile.ts";
 import { hashFile } from "../hash/content-hash.ts";
 import { SKILLS_FOLDER } from "./install-paths.ts";
 
@@ -84,4 +86,32 @@ export function unlistedInSkillFolders(
     }
   }
   return added.sort();
+}
+
+/**
+ * Each installed path of `packs` (a lockfile's `packs`), with the pack that
+ * owns it.
+ */
+export function ownersByPath(
+  packs: Readonly<Record<string, LockedPack>>,
+): Map<string, string> {
+  const owners = new Map<string, string>();
+  for (const [name, locked] of Object.entries(packs)) {
+    for (const path of Object.keys(locked.files)) owners.set(path, name);
+  }
+  return owners;
+}
+
+/**
+ * Each pack-owned skill folder of `packs` (a lockfile's `packs`), such as
+ * `.agents/skills/example-skill`, with the pack that owns it.
+ */
+export function skillFolderOwners(
+  packs: Readonly<Record<string, LockedPack>>,
+): Map<string, string> {
+  const owners = new Map<string, string>();
+  for (const [name, locked] of Object.entries(packs)) {
+    for (const folder of skillFolders(locked.files)) owners.set(folder, name);
+  }
+  return owners;
 }

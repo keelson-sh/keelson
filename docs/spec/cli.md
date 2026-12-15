@@ -249,6 +249,14 @@ project-owned content, and the repository's passive context cost
 ([Validator](validator.md#size-and-context-cost)). Packs from non-official
 sources are labelled unverified.
 
+Project-owned content is each folder under `.agents/skills/` and each `.md` file
+under `.agents/rules/` that no installed pack owns. The passive cost adds up the
+validator's estimate for every `auto` skill and every `always` rule, pack-owned
+and project-owned, and says that it is an estimate. A skill is `manual` when its
+installed `SKILL.md` has `disable-model-invocation: true`
+([Pack format](pack-format.md#auto-and-manual)). `list` never writes. Without a
+lockfile it says that no packs are installed.
+
 ```
 npx keelson list
 ```

@@ -298,15 +298,8 @@ export function checkPackContent(
       report,
     );
     skills.push(frontmatter === undefined ? base : { ...base, frontmatter });
-    if (entry.invocation === "auto" && frontmatter !== undefined) {
-      const description = frontmatter.data.description;
-      passiveTokens += estimateTokens(
-        Buffer.byteLength(entry.name) +
-          (typeof description === "string"
-            ? Buffer.byteLength(description)
-            : 0),
-      );
-    }
+    if (entry.invocation === "auto" && frontmatter !== undefined)
+      passiveTokens += skillPassiveTokens(entry.name, frontmatter);
     checkSkillScripts(pack, dir, frontmatter, report);
   }
 
@@ -315,10 +308,33 @@ export function checkPackContent(
     const bytes = pack.files.get(path)?.bytes;
     if (bytes === undefined) continue;
     const always = checkRule(pack, path, bytes, report);
-    if (always) passiveTokens += estimateTokens(bytes.length);
+    if (always) passiveTokens += rulePassiveTokens(bytes);
   }
 
   return { skills, passiveTokens };
+}
+
+/**
+ * The estimated tokens an `auto` skill puts in every session: its name and
+ * its frontmatter's description (docs/spec/validator.md, "Passive cost").
+ */
+export function skillPassiveTokens(
+  name: string,
+  frontmatter: Frontmatter,
+): number {
+  const description = frontmatter.data.description;
+  return estimateTokens(
+    Buffer.byteLength(name) +
+      (typeof description === "string" ? Buffer.byteLength(description) : 0),
+  );
+}
+
+/**
+ * The estimated tokens an `always` rule puts in every session: the whole
+ * file (docs/spec/validator.md, "Passive cost").
+ */
+export function rulePassiveTokens(bytes: Uint8Array): number {
+  return estimateTokens(bytes.length);
 }
 
 function checkSkill(
