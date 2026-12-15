@@ -82,3 +82,4 @@ rejected options, not who proposed what.
 | [0041](0041-keelsons-generated-files.md)            | keelson's generated files                                                     | Accepted |
 | [0042](0042-installed-path-names.md)                | Installed path names                                                          | Accepted |
 | [0043](0043-remove-refuses-edited-files.md)         | Remove refuses edited files                                                   | Accepted |
+| [0044](0044-verify-below-the-node-floor.md)         | Verify below the Node floor                                                   | Accepted |

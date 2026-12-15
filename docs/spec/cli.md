@@ -8,11 +8,11 @@ npx keelson <command> [arguments] [options]
 
 Terms are defined in [Concepts](concepts.md). Command names are part of the v1
 design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
-[`remove`](#remove), [`list`](#list), [`why`](#why) and [`verify`](#verify) are
-implemented so far. `source add` takes only a local folder until git sources
-arrive ([ADR 0038](../adr/0038-resolve-apart-from-install.md)), and `add`
-installs one pack at a time. `add` and `remove` have the limits their sections
-list.
+[`remove`](#remove), [`list`](#list), [`why`](#why), [`verify`](#verify) and the
+runner's `verify` ([The runner](#the-runner)) are implemented so far.
+`source add` takes only a local folder until git sources arrive
+([ADR 0038](../adr/0038-resolve-apart-from-install.md)), and `add` installs one
+pack at a time. `add` and `remove` have the limits their sections list.
 
 ## Common behavior
 
@@ -59,10 +59,11 @@ These rules apply to every command.
 Each Node floor moves up when its Node line reaches end-of-life: Node 22 ends in
 April 2027, and the runner's floor then becomes Node 24. If Node is missing or
 older than the runner's floor, the runner skips with a one-line notice and
-blocks nothing ([ADR 0031](../adr/0031-node-version-policy.md)). The floors are
-to be confirmed by test before release ([Roadmap](../roadmap.md)). The CLI has
-few dependencies, all pinned, and none with an install script. The runner has
-none.
+blocks nothing ([ADR 0031](../adr/0031-node-version-policy.md)). The one
+exception is `verify` in CI, which fails instead
+([ADR 0044](../adr/0044-verify-below-the-node-floor.md)). The floors are to be
+confirmed by test before release ([Roadmap](../roadmap.md)). The CLI has few
+dependencies, all pinned, and none with an install script. The runner has none.
 
 ## Command summary
 
@@ -529,3 +530,16 @@ node .agents/keelson/runner.mjs hook <agent> <event>
 | `checks`               | Same as `keelson checks`.                                                                                                                |
 | `sync`                 | Only copies project-owned skills to the second skills folder, so a teammate without keelson can add a skill.                             |
 | `hook <agent> <event>` | Called by an agent's hook config. Runs the matching hooks and answers in that agent's format ([Adapters](adapters.md#hook-translation)). |
+
+This version of the runner has `verify` only. `checks`, `sync` and `hook` say
+they are not in this version and exit `2`, as do an unknown subcommand and a
+missing one.
+
+The runner checks the repository that holds it, the folder that holds its
+`.agents/` folder, from whatever folder it is started in. Its `verify` prints
+the same text as `keelson verify` and exits with the same codes.
+
+Below the runner's Node floor, `verify` prints one line saying it needs Node 22
+or later. When the `CI` environment variable is set, with any value, it then
+exits non-zero; elsewhere it exits `0`, so a commit is never blocked
+([ADR 0044](../adr/0044-verify-below-the-node-floor.md)).

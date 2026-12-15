@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import {
   cpSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   unlinkSync,
   writeFileSync,
@@ -9,14 +11,16 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
+import { pathToFileURL } from "node:url";
 import { FACTS_PATH } from "../src/formats/facts.ts";
 import {
   CONFIG_PATH,
   LOCKFILE_PATH,
   RUNNER_PATH,
 } from "../src/formats/keelson-files.ts";
+import type { RunnerIo } from "../src/runner/program.ts";
 import type { VerifyReport } from "../src/runner/verify.ts";
-import { run, setup, text, write } from "./repo-helpers.ts";
+import { root, run, setup, text, write } from "./repo-helpers.ts";
 
 /** A released source's URL, standing in for one until git sources exist. */
 const GIT_SOURCE = "https://git.example.com/acme/packs.git";
@@ -313,11 +317,70 @@ describe("keelson verify", () => {
     assert.match(text(repo, SKILL), /\r\n/);
     const result = await verify(repo);
     assert.equal(result.code, 0, result.out);
+
+    const runner = spawnSync(
+      process.execPath,
+      [join(repo, RUNNER_PATH), "verify"],
+      { cwd: tmpdir(), encoding: "utf8" },
+    );
+    assert.equal(runner.status, 0, runner.stdout + runner.stderr);
   });
 
   it("exits 2 when given arguments", async () => {
     const result = await run(released, ["verify", "extra"]);
     assert.equal(result.code, 2);
     assert.match(result.err, /^keelson verify: /);
+  });
+});
+
+describe("the runner's verify", () => {
+  let released = "";
+  let edited = "";
+  before(async () => {
+    const repo = await installFromLocalFolder();
+    release(repo);
+    released = repo;
+    edited = copy(repo);
+    write(edited, SKILL, "# Changed\n");
+  });
+
+  it("checks the repository that holds it, from another folder, as keelson verify does", async () => {
+    for (const repo of [released, edited]) {
+      const cli = await run(repo, ["verify"]);
+      const env = { ...process.env };
+      delete env.CI;
+      const runner = spawnSync(
+        process.execPath,
+        [join(repo, RUNNER_PATH), "verify"],
+        { cwd: tmpdir(), encoding: "utf8", env },
+      );
+      assert.equal(runner.stderr, "");
+      assert.equal(runner.stdout, cli.out);
+      assert.equal(runner.status, cli.code);
+    }
+  });
+
+  it("is the built bundle, and the imported bundle verifies the same way", async () => {
+    const bundle = join(root, "dist/runner/runner.mjs");
+    assert.deepEqual(
+      readFileSync(join(released, RUNNER_PATH)),
+      readFileSync(bundle),
+    );
+    const { runRunner } = (await import(pathToFileURL(bundle).href)) as {
+      runRunner: (argv: readonly string[], io: RunnerIo) => number;
+    };
+    for (const repo of [released, edited]) {
+      const cli = await run(repo, ["verify"]);
+      let out = "";
+      const code = runRunner(["verify"], {
+        out: (printed) => (out += printed),
+        err: (printed) => assert.fail(printed),
+        env: {},
+        nodeVersion: process.versions.node,
+        root: repo,
+      });
+      assert.equal(out, cli.out);
+      assert.equal(code, cli.code);
+    }
   });
 });

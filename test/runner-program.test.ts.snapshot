@@ -1,0 +1,35 @@
+exports[`the runner program > exits 2 for an unknown command 1`] = `
+"keelson runner: unknown command \\"frobnicate\\".\\n\\nUsage: node .agents/keelson/runner.mjs <command>\\n\\nCommands:\\n  verify   Check pack-owned and generated files against the lockfile.\\n"
+`;
+
+exports[`the runner program > exits 2 for checks, which this version does not have 1`] = `
+"keelson runner: checks is not in this version of the runner.\\n"
+`;
+
+exports[`the runner program > exits 2 for hook, which this version does not have 1`] = `
+"keelson runner: hook is not in this version of the runner.\\n"
+`;
+
+exports[`the runner program > exits 2 for no command 1`] = `
+"Usage: node .agents/keelson/runner.mjs <command>\\n\\nCommands:\\n  verify   Check pack-owned and generated files against the lockfile.\\n"
+`;
+
+exports[`the runner program > exits 2 for sync, which this version does not have 1`] = `
+"keelson runner: sync is not in this version of the runner.\\n"
+`;
+
+exports[`the runner program > exits 2 for verify with arguments 1`] = `
+"keelson runner: verify takes no arguments.\\n\\nUsage: node .agents/keelson/runner.mjs <command>\\n\\nCommands:\\n  verify   Check pack-owned and generated files against the lockfile.\\n"
+`;
+
+exports[`the runner program > verify below the Node floor (ADR 0044) > fails in CI when CI is set to an empty value, printing one line 1`] = `
+"keelson runner: verify needs Node 22 or later; this is Node 20.18.1.\\n"
+`;
+
+exports[`the runner program > verify below the Node floor (ADR 0044) > fails in CI, printing one line 1`] = `
+"keelson runner: verify needs Node 22 or later; this is Node 20.18.1.\\n"
+`;
+
+exports[`the runner program > verify below the Node floor (ADR 0044) > passes outside CI, so a commit is never blocked, printing one line 1`] = `
+"keelson runner: verify needs Node 22 or later; this is Node 20.18.1.\\n"
+`;

@@ -2,9 +2,7 @@
 // that targets the runner's Node floor (ADR 0031).
 
 import { build } from "esbuild";
-
-/** The runner's Node floor. Raise it when that Node line reaches end-of-life. */
-export const RUNNER_NODE_FLOOR = "node22";
+import { RUNNER_NODE_MAJOR } from "../src/runner/program.ts";
 
 const result = await build({
   entryPoints: ["src/runner/main.ts"],
@@ -12,11 +10,11 @@ const result = await build({
   bundle: true,
   platform: "node",
   format: "esm",
-  target: RUNNER_NODE_FLOOR,
+  target: `node${RUNNER_NODE_MAJOR}`,
   metafile: true,
   legalComments: "none",
   banner: {
-    js: "// keelson runner. Generated file: do not edit. Needs Node 22 or later and nothing else.",
+    js: `// keelson runner. Generated file: do not edit. Needs Node ${RUNNER_NODE_MAJOR} or later and nothing else.`,
   },
   logLevel: "warning",
 });
