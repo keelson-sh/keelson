@@ -10,6 +10,7 @@ import type { Finding, Report } from "./finding.ts";
 import {
   estimateTokens,
   LIMITS,
+  NODE_SCRIPTS,
   NON_NODE_SCRIPTS,
   SECRET_PATTERNS,
   TEXT_EXTENSIONS,
@@ -48,7 +49,7 @@ export interface PackCheckResult {
   readonly passiveTokens: number;
 }
 
-function isBinary(bytes: Buffer): boolean {
+function isBinary(bytes: Uint8Array): boolean {
   return bytes.includes(0);
 }
 
@@ -542,9 +543,10 @@ function isMapLike(value: unknown): value is Record<string, unknown> {
  * The interpreter a `#!` line names, without its version: `python` for
  * `#!/usr/bin/env python3`, `sh` for `#!/bin/sh`.
  */
-export function shebangInterpreter(bytes: Buffer): string | undefined {
+export function shebangInterpreter(bytes: Uint8Array): string | undefined {
   const first =
-    bytes.subarray(0, 200).toString("utf8").split(/\r?\n/, 1)[0] ?? "";
+    Buffer.from(bytes.subarray(0, 200)).toString("utf8").split(/\r?\n/, 1)[0] ??
+    "";
   if (!first.startsWith("#!")) return undefined;
   const words = first.slice(2).trim().split(/\s+/);
   let program = words[0]?.split("/").at(-1) ?? "";
@@ -553,6 +555,29 @@ export function shebangInterpreter(bytes: Buffer): string | undefined {
   }
   const name = program.toLowerCase().replace(/[\d.]+$/, "");
   return name === "" ? undefined : name;
+}
+
+/**
+ * The language of a script file, by its extension, or by its `#!` line when
+ * it has no extension: `["node"]` for a Node script, the names that count as
+ * naming a non-Node language in a skill's `compatibility` field (the first is
+ * the language's own name), or undefined when the file is not a script. The
+ * validator's `script-compatibility` rule and script consent at install both
+ * detect scripts with it.
+ */
+export function scriptLanguages(
+  path: string,
+  bytes: Uint8Array,
+): readonly string[] | undefined {
+  const extension = extname(path).toLowerCase();
+  if (NODE_SCRIPTS.has(extension)) return ["node"];
+  const languages = NON_NODE_SCRIPTS[extension];
+  if (languages !== undefined) return languages;
+  if (extension !== "" || isBinary(bytes)) return undefined;
+  const interpreter = shebangInterpreter(bytes);
+  if (interpreter === undefined) return undefined;
+  if (interpreter === "node") return ["node"];
+  return NON_NODE_SCRIPTS[`.${interpreter}`] ?? [interpreter];
 }
 
 /** Scripts inside a skill folder that are not Node must be named in compatibility. */
@@ -568,18 +593,8 @@ function checkSkillScripts(
       : "";
   for (const [path, entry] of pack.files) {
     if (!path.startsWith(`${dir}/`)) continue;
-    let languages = NON_NODE_SCRIPTS[extname(path).toLowerCase()];
-    if (
-      languages === undefined &&
-      extname(path) === "" &&
-      !isBinary(entry.bytes)
-    ) {
-      const interpreter = shebangInterpreter(entry.bytes);
-      if (interpreter !== undefined && interpreter !== "node") {
-        languages = NON_NODE_SCRIPTS[`.${interpreter}`] ?? [interpreter];
-      }
-    }
-    if (languages === undefined) continue;
+    const languages = scriptLanguages(path, entry.bytes);
+    if (languages === undefined || languages[0] === "node") continue;
     const named = languages.some((language) =>
       new RegExp(`\\b${language}\\b`).test(compatibility),
     );

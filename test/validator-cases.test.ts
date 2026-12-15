@@ -8,7 +8,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, describe, it } from "node:test";
 import { validatePath } from "../src/validator/index.ts";
-import { shebangInterpreter } from "../src/validator/pack-checks.ts";
+import {
+  scriptLanguages,
+  shebangInterpreter,
+} from "../src/validator/pack-checks.ts";
 
 const temps: string[] = [];
 after(() => {
@@ -464,6 +467,23 @@ describe("shebangInterpreter", () => {
   ] as const) {
     it(`reads ${JSON.stringify(line)}`, () => {
       assert.equal(shebangInterpreter(Buffer.from(line)), expected);
+    });
+  }
+});
+
+describe("scriptLanguages", () => {
+  for (const [path, content, expected] of [
+    ["scripts/run.mjs", "export {};\n", "node"],
+    ["scripts/count.py", "print(1)\n", "python"],
+    ["scripts/run", "#!/usr/bin/env node\n", "node"],
+    ["scripts/run", "#!/bin/sh\n", "bash"],
+    ["scripts/run", "#!/usr/bin/env deno\n", "deno"],
+    ["scripts/notes.txt", "#!/bin/sh\n", undefined],
+    ["scripts/data", "#!/bin/sh\n\0", undefined],
+    ["reference.md", "# Reference\n", undefined],
+  ] as const) {
+    it(`detects ${path} holding ${JSON.stringify(content)}`, () => {
+      assert.equal(scriptLanguages(path, Buffer.from(content))?.[0], expected);
     });
   }
 });
