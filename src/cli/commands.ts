@@ -11,11 +11,13 @@ import {
   sourceRemoveCommand,
 } from "./source.ts";
 import { validateCommand } from "./validate.ts";
+import { whyCommand } from "./why.ts";
 
 export const COMMANDS: readonly Command[] = [
   addCommand,
   removeCommand,
   listCommand,
+  whyCommand,
   sourceAddCommand,
   sourceRemoveCommand,
   sourceListCommand,

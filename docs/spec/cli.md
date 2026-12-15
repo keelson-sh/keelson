@@ -269,6 +269,15 @@ keelson why <path>
 
 Says which pack owns a file, or that it is project-owned.
 
+The answer names the pack and its version, or says that the file is one of
+keelson's own: the keelson file, the lockfile, the runner, or, for
+`.gitattributes`, the keelson block in it. A file inside a pack's skill folder
+that the lockfile does not list is project-owned, and the answer says which
+pack's folder it sits in, because verify reports it. The path is read from the
+repository root; `./` and `\` separators are accepted. `why` never writes.
+
+**Exit codes:** `2` when the path is outside the repository.
+
 ```
 npx keelson why .agents/skills/grilling/SKILL.md
 ```
