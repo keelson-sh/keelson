@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "project": {
+    "name": "Corner Shop",
+    "kind": "website"
+  },
+  "language": {
+    "prose": "en",
+    "ui": "fa"
+  },
+  "stack": {
+    "packageManager": "npm",
+    "manifests": [
+      "package.json"
+    ]
+  },
+  "commands": {
+    "install": "npm ci",
+    "dev": "npm run dev",
+    "build": "npm run build",
+    "test": "npm test",
+    "lint": "npm run lint",
+    "format": "npm run format"
+  },
+  "tracker": {
+    "type": "github",
+    "cli": "gh"
+  },
+  "docs": {
+    "brief": "docs/brief.md",
+    "decisions": "docs/decisions.md",
+    "glossary": "docs/glossary.md",
+    "tracker-conventions": "docs/tracker-conventions.md"
+  },
+  "workspaces": {
+    "services/api": {
+      "stack": {
+        "packageManager": "uv",
+        "manifests": [
+          "services/api/pyproject.toml"
+        ]
+      },
+      "commands": {
+        "test": "uv run pytest",
+        "lint": "uv run ruff check"
+      }
+    }
+  }
+}

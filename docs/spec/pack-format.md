@@ -52,15 +52,15 @@ Each pack has a `pack.json` at the root of its folder.
 | `name`           | string           | yes      | The pack's name: lowercase letters, digits and single hyphens.                                                                                                                   | `"tdd"`                                     |
 | `version`        | string           | yes      | Semantic version. It must equal the version in the tag that publishes it.                                                                                                        | `"1.2.0"`                                   |
 | `description`    | string           | yes      | One sentence for people, shown in listings. Agents do not read it.                                                                                                               | `"Test-first development."`                 |
-| `license`        | string           | yes      | An SPDX identifier.                                                                                                                                                              | `"MIT"`                                     |
-| `skills`         | array of objects | no       | The skill folders under `skills/`, each with its invocation. See [Skills](#skills).                                                                                              | `[{ "name": "tdd", "invocation": "auto" }]` |
+| `license`        | string           | yes      | An SPDX license expression.                                                                                                                                                      | `"MIT"`                                     |
+| `skills`         | array of objects | no       | The skill folders under `skills/`, each with its invocation and any acknowledged trigger overlaps. See [Skills](#skills).                                                        | `[{ "name": "tdd", "invocation": "auto" }]` |
 | `rules`          | array of strings | no       | Rule files under `rules/`. See [Rules](#rules).                                                                                                                                  | `["rules/testing.md"]`                      |
 | `hooks`          | array of objects | no       | Hooks, each with an id, an event and a module. See [Hooks](#hooks).                                                                                                              | see below                                   |
 | `mcp`            | array of objects | no       | MCP server entries. See [MCP config](#mcp-config).                                                                                                                               | see below                                   |
 | `checks`         | array of objects | no       | Checks, each with an id, a script and a one-line description. See [Checks](#checks).                                                                                             | see below                                   |
 | `facts.requires` | array of strings | no       | Short facts the pack cannot work without. Install reports missing ones. Only keys from the fixed set in [Project layer](project-layer.md#short-fact-keys).                       | `["commands.test"]`                         |
 | `facts.reads`    | array of strings | no       | Long facts, by name, that the pack's skills read when present.                                                                                                                   | `["testing-conventions"]`                   |
-| `requires`       | array of strings | no       | Packs that must be installed alongside this one.                                                                                                                                 | `["official/git-guard"]`                    |
+| `requires`       | array of strings | no       | Packs that must be installed alongside this one. See [Requires and suggests](#requires-and-suggests).                                                                            | `["official/git-guard"]`                    |
 | `suggests`       | array of strings | no       | Packs that are offered alongside this one, not forced.                                                                                                                           | `["official/grilling"]`                     |
 | `detect`         | array of objects | no       | Hints that tell adopt when this pack is worth suggesting for a repository.                                                                                                       | `[{ "anyFile": ["package.json"] }]`         |
 | `stack`          | array of strings | no       | The stack or tool names this pack is about. The validator allows these names in the pack's text and flags any other.                                                             | `["react"]`                                 |
@@ -75,6 +75,27 @@ Each pack has a `pack.json` at the root of its folder.
 - **Context cost.** The validator measures it. A pack does not declare it.
 - **A project's stack, commands or tracker.** A pack names facts. It never
   states their values ([ADR 0009](../adr/0009-skills-read-facts-at-run-time.md)).
+
+### Names and fields
+
+These rules hold for every keelson file
+([ADR 0033](../adr/0033-file-format-details.md)):
+
+- **One naming rule.** Every name keelson uses (pack, bundle, skill, rule, hook
+  id, check id, MCP server name, long-fact name, agent id and source name) is
+  lowercase letters and digits joined by single hyphens, at most 64
+  characters. This is also the Agent Skills format's rule for a skill's name.
+  Hook ids, check ids, MCP names and skill names are unique within a pack.
+- **File names.** A rule is `rules/<name>.md`. A hook module and a check
+  script are `.mjs` files under `hooks/` and `checks/`.
+- **Unknown fields.** A field this format does not define is an error, in the
+  manifest, a bundle, the keelson file and the lockfile. In the facts file it
+  is a warning ([Project layer](project-layer.md#short-fact-keys)).
+- **Licenses.** `license` and `origin.license` are checked as SPDX expression
+  syntax, not against the SPDX license list.
+- **JSON Schema.** The CLI package ships a JSON Schema file for each format in
+  `schemas/`, for editors. They are generated from the same definitions the
+  validator uses.
 
 ### Full example
 
@@ -121,6 +142,12 @@ frontmatter has two required fields and four optional ones:
 ([ADR 0007](../adr/0007-flat-native-layout.md)), so two installed packs cannot
 both ship a skill called `review`, and a pack skill cannot share a name with a
 project-owned skill. Install stops and asks.
+
+**Acknowledged overlap.** A skill entry may list `overlaps`, the names of
+skills whose descriptions it knowingly overlaps, as in
+`{ "name": "fix-bug", "invocation": "auto", "overlaps": ["debug"] }`. The
+validator's trigger-overlap check accepts a pair that both entries
+acknowledge ([Validator](validator.md#triggers-and-links)).
 
 **Other files.** A skill folder may hold reference files next to `SKILL.md`.
 It may also hold scripts in any language, which the agent runs when the skill
@@ -258,8 +285,15 @@ return: [ { "file", "line", "message" }, … ]      an empty list means pass
 
 ## Requires and suggests
 
-`requires` and `suggests` name other packs by namespaced name
-([ADR 0022](../adr/0022-dependencies-by-name.md)).
+`requires` and `suggests` name other packs
+([ADR 0022](../adr/0022-dependencies-by-name.md)):
+
+- A bare name, such as `grilling`, is a pack in the same source.
+- `official/<name>` is a pack in the official catalog. Inside the catalog
+  this is the same source.
+- No other namespace is allowed. A namespace is the short name a consuming
+  repository gives a source, so a source cannot know it
+  ([ADR 0033](../adr/0033-file-format-details.md)).
 
 - A required pack is installed together with the pack that requires it, and
   cannot be removed while it is needed. `remove` refuses and names the
@@ -278,9 +312,32 @@ A pack that adapts third-party content declares `origin`: the upstream
 repository, path and commit, its license, and a statement that the files were
 modified ([ADR 0027](../adr/0027-adapt-third-party-skills.md)).
 
-A pack that declares an origin ships the upstream license text, and also the
-upstream NOTICE file when the license is Apache 2.0. The validator fails the
-pack otherwise.
+```json
+{
+  "repository": "https://github.com/acme/skills",
+  "path": "skills/review",
+  "commit": "4e1f0c2a9b8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f",
+  "license": "Apache-2.0",
+  "modified": true,
+  "licenseFile": "UPSTREAM-LICENSE",
+  "noticeFile": "UPSTREAM-NOTICE"
+}
+```
+
+| Key           | Required                         | Meaning                                               |
+| ------------- | -------------------------------- | ----------------------------------------------------- |
+| `repository`  | yes                              | The upstream repository's git URL.                    |
+| `path`        | yes                              | The adapted folder or file inside that repository.    |
+| `commit`      | yes                              | The full upstream commit the adaptation started from. |
+| `license`     | yes                              | The upstream license, as an SPDX expression.          |
+| `modified`    | yes                              | Always `true`: adapted files are modified.            |
+| `licenseFile` | yes                              | Path in the pack of the upstream license text.        |
+| `noticeFile`  | when the license is `Apache-2.0` | Path in the pack of the upstream NOTICE file.         |
+
+The upstream texts keep their own files, apart from the pack's own `license`,
+because the two licenses can differ
+([ADR 0033](../adr/0033-file-format-details.md)). The validator fails a pack
+whose origin files are missing.
 
 ## Bundles
 
@@ -335,7 +392,8 @@ schema number sets `minKeelson`.
 
 ## Open questions
 
-- **Shape of `detect`.** The example uses "any of these files exists". The
-  full shape is settled together with the adopt journey
-  ([User journeys](../product/user-journeys.md)).
+- **Shape of `detect`.** Format 1 accepts only "any of these files exists"
+  (`{ "anyFile": [...] }`). The full shape is settled together with the adopt
+  journey ([User journeys](../product/user-journeys.md)), and a new shape
+  needs `minKeelson`.
 - **Remote MCP servers.** Not in the v1 format.

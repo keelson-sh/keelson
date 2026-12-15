@@ -1,0 +1,107 @@
+exports[`keelson, lock and facts files > reports findings with lines, messages and fixes 1`] = `
+{
+  "config/invalid/config-field-missing.json": [
+    "error config-field line 1: agents is missing; it is required. Fix: Add the \`agents\` field."
+  ],
+  "config/invalid/config-field-pinned.json": [
+    "error config-field line 26: pinned[\\"official/grilling\\"] is \\"^1.2\\"; it must be a semantic version such as \\"1.2.0\\". Fix: Change pinned[\\"official/grilling\\"] to a semantic version such as \\"1.2.0\\"."
+  ],
+  "config/invalid/config-field-unknown.json": [
+    "error config-field line 28: agent is not a known field (known: schema, agents, sources, bundles, packs, pinned). Fix: Remove \`agent\` or correct its spelling."
+  ],
+  "config/invalid/config-official-source.json": [
+    "error config-official-source line 11: The name \\"official\\" is reserved for the official catalog, but it points at https://github.com/someone/keelson-catalog-fork. Fix: Give this source another name; official must be https://github.com/keelson-sh/keelson-catalog.",
+    "error config-unknown-source line 22: acme/release-notes names the source \\"acme\\", which is not in sources. Fix: Add the source \\"acme\\" to sources, or correct the name."
+  ],
+  "config/invalid/config-unknown-source.json": [
+    "error config-unknown-source line 22: myteam/release-notes names the source \\"myteam\\", which is not in sources. Fix: Add the source \\"myteam\\" to sources, or correct the name."
+  ],
+  "config/invalid/json-duplicate-key.json": [
+    "error json-duplicate-key line 4: The key \\"agents\\" appears more than once in the same object. Fix: Keep one of the duplicate keys."
+  ],
+  "config/invalid/json-syntax.json": [
+    "error json-syntax line 4: The keelson file is not valid JSON: Expected a key in quotes, found '}' at line 4, column 1. Fix: Fix the JSON syntax; keelson's files allow no comments or trailing commas."
+  ],
+  "config/invalid/name-invalid-agent.json": [
+    "error name-invalid line 4: agents[0] is \\"Claude Code\\"; it must be lowercase letters and digits joined by single hyphens, at most 64 characters. Fix: Rename the agent id to lowercase letters and digits joined by single hyphens."
+  ],
+  "config/invalid/schema-version.json": [
+    "error schema-version line 2: This keelson file uses format 2; this keelson knows format 1 only. Fix: Upgrade keelson to a version that knows this format."
+  ],
+  "lock/invalid/lock-field-commit.json": [
+    "error lock-field line 8: packs[\\"official/grilling\\"].commit is \\"9f2c1e\\"; it must be a full git commit id: 40 or 64 lowercase hex characters. Fix: Change packs[\\"official/grilling\\"].commit to a full git commit id: 40 or 64 lowercase hex characters."
+  ],
+  "lock/invalid/lock-field-content-type.json": [
+    "error lock-field line 37: notInstalled.aider[1] is \\"agents\\"; it must be a content type (skills, rules, hooks, mcp, checks). Fix: Change notInstalled.aider[1] to a content type (skills, rules, hooks, mcp, checks)."
+  ],
+  "lock/invalid/lock-field-date.json": [
+    "error lock-field line 4: agentTable is \\"2026-13-01\\"; it must be a date such as 2026-12-15. Fix: Change agentTable to a date such as 2026-12-15."
+  ],
+  "lock/invalid/lock-field-hash.json": [
+    "error lock-field line 9: packs[\\"official/grilling\\"].hash is \\"5d41…\\"; it must be a content hash: 64 lowercase hex characters. Fix: Change packs[\\"official/grilling\\"].hash to a content hash: 64 lowercase hex characters."
+  ],
+  "lock/invalid/lock-field-pack-key.json": [
+    "error lock-field line 6: The key \\"grilling\\" in packs is not valid; keys must be a source name and a pack name, as in \\"official/grilling\\". Fix: Rename the key to a source name and a pack name, as in \\"official/grilling\\"."
+  ],
+  "lock/invalid/lock-field-path.json": [
+    "error lock-field line 12: The key \\"../outside/SKILL.md\\" in packs[\\"official/grilling\\"].files is not valid; keys must be a relative path with \\"/\\" separators and no \\".\\" or \\"..\\" parts. Fix: Rename the key to a relative path with \\"/\\" separators and no \\".\\" or \\"..\\" parts."
+  ],
+  "lock/invalid/lock-field-written-by.json": [
+    "error lock-field line 3: writtenBy is \\"1.4.0\\"; it must be \\"keelson <version>\\", such as \\"keelson 1.4.0\\". Fix: Change writtenBy to \\"keelson <version>\\", such as \\"keelson 1.4.0\\"."
+  ],
+  "lock/invalid/schema-version.json": [
+    "error schema-version line 2: This lockfile uses format 3; this keelson knows format 1 only. Fix: Upgrade keelson to a version that knows this format."
+  ],
+  "facts/valid/unknown-keys-warn.json": [
+    "warning facts-field line 24: commands.e2e is not a known field (known: install, dev, build, test, lint, format). Fix: Use a key from keelson's fixed set; skills cannot require other keys.",
+    "warning facts-field line 50: team is not a known field (known: schema, project, language, stack, commands, tracker, docs, workspaces). Fix: Use a key from keelson's fixed set; skills cannot require other keys."
+  ],
+  "facts/invalid/facts-field-doc-path.json": [
+    "error facts-field line 30: docs.brief is \\"/etc/brief.md\\"; it must be a relative path with \\"/\\" separators and no \\".\\" or \\"..\\" parts. Fix: Change docs.brief to a relative path with \\"/\\" separators and no \\".\\" or \\"..\\" parts."
+  ],
+  "facts/invalid/facts-field-type.json": [
+    "error facts-field line 21: commands.test is a number; it must be a command. Fix: Change commands.test to a command."
+  ],
+  "facts/invalid/facts-field-workspace-nesting.json": [
+    "error facts-field line 47: workspaces[\\"services/api\\"].schema is not allowed here. Fix: Remove \`schema\`; only the root of the facts file has a format number.",
+    "error facts-field line 48: workspaces[\\"services/api\\"].workspaces is not allowed here. Fix: Move these workspaces to the root \`workspaces\`; workspaces do not nest."
+  ],
+  "facts/invalid/facts-field-workspace-path.json": [
+    "error facts-field line 36: The key \\"../api\\" in workspaces is not valid; keys must be a relative path with \\"/\\" separators and no \\".\\" or \\"..\\" parts. Fix: Rename the key to a relative path with \\"/\\" separators and no \\".\\" or \\"..\\" parts."
+  ],
+  "facts/invalid/schema-version.json": [
+    "error schema-version line 2: This facts file uses format 2; this keelson knows format 1 only. Fix: Upgrade keelson to a version that knows this format."
+  ]
+}
+`;
+
+exports[`pack manifest > reports field problems with stable rule ids 1`] = `
+[
+  "name-invalid /name: name is \\"TDD_pack\\"; it must be lowercase letters and digits joined by single hyphens, at most 64 characters. Fix: Rename the pack to lowercase letters and digits joined by single hyphens.",
+  "manifest-field /version: version is \\"1.2\\"; it must be a semantic version such as \\"1.2.0\\". Fix: Change version to a semantic version such as \\"1.2.0\\".",
+  "manifest-field /description: description is \\"Two\\\\nlines\\"; it must be one sentence for people, on one line. Fix: Change description to one sentence for people, on one line.",
+  "manifest-field /license: license is \\"MIT or Apache\\"; it must be an SPDX license expression such as \\"MIT\\" or \\"Apache-2.0\\". Fix: Change license to an SPDX license expression such as \\"MIT\\" or \\"Apache-2.0\\".",
+  "manifest-field /skills/0/invocation: skills[0].invocation is \\"sometimes\\"; it must be \\"auto\\" or \\"manual\\". Fix: Change skills[0].invocation to \\"auto\\" or \\"manual\\".",
+  "manifest-field /skills/1/extra: skills[1].extra is not a known field (known: name, invocation, overlaps). Fix: Remove \`extra\` or correct its spelling.",
+  "manifest-field /skills/1: skills lists \\"tdd\\" more than once. Fix: Remove the second \\"tdd\\" from skills.",
+  "name-invalid /rules/0: rules[0] is \\"rules/Testing.md\\"; it must be a rule file such as \\"rules/testing.md\\". Fix: Name the rule file rules/<name>.md, with a lowercase hyphenated name.",
+  "name-invalid /rules/1: rules[1] is \\"docs/testing.md\\"; it must be a rule file such as \\"rules/testing.md\\". Fix: Name the rule file rules/<name>.md, with a lowercase hyphenated name.",
+  "manifest-field /hooks/0/event: hooks[0].event is \\"before-commit\\"; it must be \\"before-shell-command\\" or \\"after-file-edit\\". Fix: Change hooks[0].event to \\"before-shell-command\\" or \\"after-file-edit\\".",
+  "manifest-field /hooks/0/module: hooks[0].module is \\"hooks/h.js\\"; it must be a .mjs file under hooks/, such as \\"hooks/name.mjs\\". Fix: Change hooks[0].module to a .mjs file under hooks/, such as \\"hooks/name.mjs\\".",
+  "mcp-env-value /mcp/0/env/0: mcp[0].env[0] is \\"API_KEY=abc123\\"; it must be an environment variable name, not a value. Fix: Replace the value with the variable's name; values come from each user's environment.",
+  "manifest-field /checks/0/script: checks[0].script is \\"../c.mjs\\"; it must be a .mjs file under checks/, such as \\"checks/name.mjs\\". Fix: Change checks[0].script to a .mjs file under checks/, such as \\"checks/name.mjs\\".",
+  "manifest-field /checks/0: checks[0].description is missing; it is required. Fix: Add the \`description\` field.",
+  "manifest-field /facts/requires/0: facts.requires[0] is \\"commands.e2e\\"; it must be one of the short fact keys (project.name, project.kind, language.prose, language.ui, stack.packageManager, stack.manifests, commands.install, commands.dev, commands.build, commands.test, commands.lint, commands.format, tracker.type, tracker.cli). Fix: Use a key from the fixed set in the project layer, or move the need to facts.reads as a long fact.",
+  "dependency-name /requires/0: requires[0] is \\"acme/other\\"; it must be a pack name from the same source (\\"grilling\\") or from the official catalog (\\"official/grilling\\"). Fix: Name a pack from the same source (\\"grilling\\") or from the official catalog (\\"official/grilling\\").",
+  "manifest-field /detect/0: detect[0].anyFile is missing; it is required. Fix: Add the \`anyFile\` field.",
+  "manifest-field /detect/0/allFiles: detect[0].allFiles is not a known field (known: anyFile). Fix: Remove \`allFiles\` or correct its spelling.",
+  "manifest-field /origin/repository: origin.repository is \\"acme/skills\\"; it must be the upstream repository's git URL. Fix: Change origin.repository to the upstream repository's git URL.",
+  "manifest-field /origin: origin.path is missing; it is required. Fix: Add the \`path\` field.",
+  "manifest-field /origin/commit: origin.commit is \\"abc\\"; it must be a full git commit id: 40 or 64 lowercase hex characters. Fix: Change origin.commit to a full git commit id: 40 or 64 lowercase hex characters.",
+  "manifest-field /origin: origin.license is missing; it is required. Fix: Add the \`license\` field.",
+  "manifest-field /origin/modified: origin.modified is false; it must be true: adapted files are always modified. Fix: Change origin.modified to true: adapted files are always modified.",
+  "manifest-field /origin: origin.licenseFile is missing; it is required. Fix: Add the \`licenseFile\` field.",
+  "manifest-field /minKeelson: minKeelson is \\"latest\\"; it must be a semantic version such as \\"1.2.0\\". Fix: Change minKeelson to a semantic version such as \\"1.2.0\\".",
+  "manifest-field /tags: tags is not a known field (known: schema, name, version, description, license, skills, rules, hooks, mcp, checks, facts, requires, suggests, detect, stack, origin, minKeelson). Fix: Remove \`tags\` or correct its spelling."
+]
+`;

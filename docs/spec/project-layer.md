@@ -57,7 +57,10 @@ thing by `commands.test`.
 | `workspaces`           | object           | Path-scoped overrides. See [Workspaces](#workspaces).                        |                    |
 
 The set grows with CLI releases. The v1 catalog decides which further keys it
-needs ([Catalog](../catalog.md)).
+needs ([Catalog](../catalog.md)). A key outside the set is a warning, not an
+error, so a file an agent wrote into, or one written for a newer CLI, still
+loads. No pack can require such a key
+([ADR 0033](../adr/0033-file-format-details.md)).
 
 The facts file does not copy stack versions. A version written in two places
 drifts, so `stack` names the package manager and points at the manifests, and
@@ -82,7 +85,8 @@ These names are shared by convention, so that official packs agree on them:
 One keelson install serves a whole monorepo
 ([ADR 0020](../adr/0020-one-install-per-monorepo.md)). A key under
 `workspaces` is a path from the repository root, and its value holds facts in
-the same shape as the root.
+the same shape as the root: fact groups and `docs`. It has no `schema`, and
+workspaces do not nest.
 
 Resolution for a given file:
 

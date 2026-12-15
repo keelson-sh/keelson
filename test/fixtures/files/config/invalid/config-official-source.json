@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "agents": [
+    "claude-code",
+    "codex",
+    "cursor",
+    "copilot",
+    "opencode"
+  ],
+  "sources": {
+    "official": "https://github.com/someone/keelson-catalog-fork"
+  },
+  "bundles": {
+    "official/software-engineering": {
+      "declined": [
+        "official/tdd"
+      ]
+    }
+  },
+  "packs": [
+    "official/git-guard",
+    "acme/release-notes"
+  ],
+  "pinned": {
+    "official/grilling": "1.2.0"
+  }
+}
