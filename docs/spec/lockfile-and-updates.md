@@ -251,7 +251,16 @@ the person who manages packs, not for every teammate.
 Versions are per pack, one git tag per version
 ([ADR 0018](../adr/0018-per-pack-semver-and-tags.md)). For each source, keelson
 lists the tags under `refs/tags/keelson/`. That gives every published version of
-every pack and bundle, with its commit, without downloading content.
+every pack and bundle, with its commit, without downloading content
+([Fetch mechanics](#fetch-mechanics)).
+
+For a pack that is not installed, `add` without a version picks the newest
+version that is not a pre-release, of any major. When the source has only
+pre-release versions of the pack, `add` refuses and says to name a version: a
+pre-release is installed only through `add <pack>@<version>`
+([CLI](cli.md#add)). A required pack or a bundle's pack that is not installed is
+read the same way, and a bundle is followed only at versions that are not
+pre-releases.
 
 For each installed pack:
 
@@ -328,7 +337,7 @@ Installing a bundle subscribes the repository to it
 | The lockfile was written by a newer CLI than the one running                    | The older CLI refuses to write and says to upgrade. Verify is not affected, because the runner in the repository matches the lockfile.                                                   |
 | The agent table changed between CLI versions                                    | Sync regenerates the affected adapter files and says the change came from the agent table, not from a pack.                                                                              |
 | An installed version disappeared from its source                                | The installed files stay. Update and outdated report it, and it is not an error.                                                                                                         |
-| A tag points at a different commit than the lockfile recorded                   | Error. keelson stops and shows both commits.                                                                                                                                             |
+| A tag points at a different commit than the lockfile recorded                   | Error. The command stops, exits 1, writes nothing and shows both commits ([Fetch mechanics](#fetch-mechanics)).                                                                          |
 
 ## Forks
 
@@ -365,7 +374,12 @@ without git ([ADR 0038](../adr/0038-resolve-apart-from-install.md),
 To fetch one pack at one version
 ([ADR 0018](../adr/0018-per-pack-semver-and-tags.md)):
 
-1. `git ls-remote --tags <url> "refs/tags/keelson/*"` lists the versions.
+1. `git ls-remote --tags <url> "refs/tags/keelson/*"` lists the versions. A tag
+   counts only in the exact shape `refs/tags/keelson/<name>/v<version>`, with a
+   pack or bundle name and a full semantic version; any other tag is ignored. An
+   annotated tag is peeled: the version's commit is the commit the tag points
+   at. `keelson release` creates lightweight tags, which need no git identity in
+   CI ([ADR 0048](../adr/0048-release-from-a-source-repository.md)).
 2. In a temporary bare repository, `git fetch --depth 1 <url> <tag>` downloads
    that one commit. Where the host supports partial clone, a blob filter makes
    the download smaller. Otherwise the plain shallow fetch is used, which works
@@ -377,6 +391,16 @@ To fetch one pack at one version
    again, the commit must equal the one in the lockfile. A tag that moved is an
    error that shows both commits.
 5. The temporary repository is deleted.
+
+**Moved tags.** `add`, `update` and `outdated` list a source's tags, and each
+time they do, they check every pack and bundle in the lockfile from that source
+whose version tag the listing has: the tag must point at the commit the lockfile
+records. A tag at another commit stops the command before anything is written;
+it exits 1 and shows both commits. This covers every locked pack and bundle of
+the source, not only those the command reads, so adding another pack from the
+source stops too. A locked version that is fetched again is checked the same way
+(step 4). A locked version whose tag is gone is not checked; `update` and
+`outdated` report it ([Conflicts](#conflicts)).
 
 **Authentication** is whatever the user's own git already has: SSH keys or a
 credential helper. keelson holds no tokens.

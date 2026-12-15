@@ -220,11 +220,13 @@ pre-release, of any major. When the source has only pre-release versions of it,
 version, a pre-release included, and writes the pack into both `packs` and
 `pinned`. A version the source does not have is refused, and the refusal lists
 the versions it has. A local folder holds one version of each pack, so only that
-version can be named.
+version can be named. Like `update`, `add` stops, writing nothing, when the tag
+of a version the lockfile records from a git source it lists has moved
+([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)).
 
 **Exit codes:** non-zero on a validation error, a name collision that was not
-resolved, missing consent, a refused install, or a version named for a bundle.
-On an installed pack, the exit codes of [`update`](#update) apply.
+resolved, missing consent, a refused install, a moved tag, or a version named
+for a bundle. On an installed pack, the exit codes of [`update`](#update) apply.
 
 ```
 npx keelson add official/software-engineering
@@ -292,7 +294,7 @@ bundle no longer lists, are asked about. Pinned packs are left alone. See
 
 For each pack, `update` lists its source's versions, each source once, and stops
 when a tag of a locked version moved
-([Lockfile and updates](lockfile-and-updates.md#conflicts)). Pre-release
+([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). Pre-release
 versions are ignored. The newest newer version of the same major is applied.
 When a newer major version exists, an interactive run asks about the newest
 version of the newest major. On a no, or in a run with `--yes`, without a
