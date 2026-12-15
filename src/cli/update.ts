@@ -77,6 +77,7 @@ function inputOf(
     interactive,
     json,
     named: name !== undefined,
+    command: "update",
     io,
   };
 }

@@ -36,7 +36,7 @@ import {
 import { planInstall, type InstallPlan, type Refusal } from "./install-plan.ts";
 import { packReader, type PackReader } from "./pack-reader.ts";
 import { runPlan, type Plan } from "./plan.ts";
-import { applyUpdates } from "./updates.ts";
+import { applyUpdates, type UpdatePlan } from "./updates.ts";
 import { loadForWriting } from "./repository.ts";
 import { writeChange, type FileChange } from "./writer.ts";
 
@@ -256,11 +256,39 @@ function withoutPin(config: KeelsonConfig, name: string): KeelsonConfig {
 }
 
 /**
+ * Refuses the add of the installed pack `name` as a whole when its update
+ * is left undone for any reason but a newer major version in a run without
+ * questions: a refusal, a missing yes, or a no. The CommandError names each
+ * reason, with its details, diff and way out; nothing is written, the pin
+ * included (ADR 0046).
+ */
+function refuseUndone(name: string, update: UpdatePlan): void {
+  const own = update.packs.find((pack) => pack.name === name);
+  const reasons = (own?.undone ?? []).filter(
+    (item) => item.code !== "major-version",
+  );
+  if (reasons.length === 0) return;
+  throw new CommandError(
+    `${name} was not updated, and nothing was changed.`,
+    "Resolve each reason above, then add the pack again.",
+    reasons.flatMap((item) => [
+      item.message,
+      ...[...item.details, ...(item.diff?.split("\n") ?? [])].map(
+        (line) => `  ${line}`,
+      ),
+      `  Fix: ${item.fix}`,
+    ]),
+  );
+}
+
+/**
  * Adds the pack `name` (`<source>/<pack>`), at `version` when one is named.
  *
  * On an installed pack it updates it (ADR 0046): `add <pack>` removes any
  * pin, then does what `update <pack>` does; `add <pack>@<version>` moves it
  * to that version, without the major question, and pins it (applyUpdates).
+ * When the pack's update is left undone for any reason but a newer major in
+ * a run without questions, it writes nothing (refuseUndone).
  *
  * Otherwise it installs the pack with every pack it requires that is not
  * installed, and the suggested packs accepted in an interactive run
@@ -288,9 +316,13 @@ async function addPack(
         interactive: runMode(globals, io) === "interactive",
         json: globals.json,
         named: true,
+        command: "add",
         io,
       },
       globals,
+      (update) => {
+        refuseUndone(name, update);
+      },
     );
   }
   const files = { config, lockfile: loaded.lockfile };

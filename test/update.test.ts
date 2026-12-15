@@ -462,7 +462,8 @@ describe("keelson update", () => {
         "acme/notes@1.1.0",
       ]);
       assert.equal(result.code, 1, result.err);
-      t.assert.snapshot(result.out);
+      assert.equal(result.out, "");
+      t.assert.snapshot(result.err);
       assert.deepEqual(tree(repo), before);
     });
 

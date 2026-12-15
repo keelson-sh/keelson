@@ -398,7 +398,52 @@ describe("keelson add from a git source", () => {
         io: { env },
       });
       assert.equal(result.code, 1, result.err);
-      t.assert.snapshot(result.out);
+      assert.equal(result.out, "");
+      t.assert.snapshot(result.err);
+      assert.deepEqual(tree(repo), before);
+    });
+
+    it("add <pack> on a pinned pack with an edit the update would overwrite writes nothing, the pin included", async () => {
+      const { repo, env } = await installedAt("1.0.0", true);
+      writeFileSync(join(repo, ".agents/rules/notes.md"), "Ours.\n");
+      const before = tree(repo);
+      const result = await run(repo, ["add", "--yes", "acme/notes"], {
+        io: { env },
+      });
+      assert.equal(result.code, 1, result.err);
+      assert.equal(result.out, "");
+      assert.match(result.err, /edited: \.agents\/rules\/notes\.md/);
+      assert.deepEqual(tree(repo), before);
+      assert.deepEqual(pinnedOf(repo), { "acme/notes": "1.0.0" });
+    });
+
+    it("add <pack> after a no to the pack's scripts in a terminal writes nothing, the pin included", async () => {
+      const repository = released(rulePack("notes"));
+      const { repo, env } = consumer(repository);
+      const first = await run(repo, ["add", "--yes", "acme/notes@1.0.0"], {
+        io: { env },
+      });
+      assert.equal(first.code, 0, first.err);
+      release(repository, {
+        ...rulePack("notes", {
+          version: "1.1.0",
+          skills: [{ name: "tally", invocation: "auto" }],
+        }),
+        "packs/notes/skills/tally/SKILL.md":
+          "---\nname: tally\ndescription: Counts the decisions in a notes file and prints the total.\ncompatibility: Requires Python 3 for scripts/count.py.\n---\n\n# Tally\n\nRun `scripts/count.py` with the notes file.\n",
+        "packs/notes/skills/tally/scripts/count.py": "print(1)\n",
+      });
+      const before = tree(repo);
+      const result = await run(repo, ["add", "acme/notes"], {
+        answers: [false],
+        io: { env },
+      });
+      assert.equal(result.code, 1, result.err);
+      assert.deepEqual(result.questions, [
+        "Do you consent to the scripts of acme/notes?",
+      ]);
+      assert.match(result.err, /You said no to the scripts of acme\/notes/);
+      assert.match(result.err, /Run keelson add acme\/notes and answer yes/);
       assert.deepEqual(tree(repo), before);
     });
   });

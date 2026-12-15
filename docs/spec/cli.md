@@ -156,8 +156,11 @@ is applied, and a newer major version is asked about, or with `--yes`, without a
 terminal or in CI, reported and left undone. An installed, unpinned pack that is
 up to date changes nothing. `add <pack>@<version>` on an installed pack moves it
 to that version and pins it, with no major question, also with `--yes`; a lower
-version is allowed. The edited-file refusal applies as for `update`, and a
-refused pack is not pinned
+version is allowed. The edited-file refusal applies as for `update`. When the
+pack's update is refused, or left undone for a yes it does not get, `add` writes
+nothing, the pin included, and names each reason; only a newer major version
+left undone in a non-interactive run lets `add <pack>` still remove the pin and
+apply what `update` applies
 ([ADR 0046](../adr/0046-add-on-an-installed-pack-and-unpinning.md)).
 
 A pack's required packs are installed with it, in the same plan, all or nothing

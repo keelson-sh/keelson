@@ -75,6 +75,12 @@ export interface UpdateInput {
   readonly json: boolean;
   /** True when the packs were named on the command line. */
   readonly named: boolean;
+  /**
+   * The command that runs the update, named in the way out of a yes it
+   * could not get: `add` on an installed pack, or `update` (also for
+   * `outdated`).
+   */
+  readonly command: "add" | "update";
   readonly io: CommandIo;
 }
 
@@ -248,11 +254,10 @@ const UNDONE_CODES: ReadonlySet<RefusalCode> = new Set([
   "path-collision",
 ]);
 
-/** The way to give a yes the run did not ask for. */
-function againFor(target: UpdateTarget): string {
-  return target.version === undefined
-    ? `keelson update ${target.name}`
-    : `keelson add ${target.name}@${target.version}`;
+/** The command that gives a yes the run did not get for `target`. */
+function againFor(target: UpdateTarget, command: "add" | "update"): string {
+  if (command === "update") return `keelson update ${target.name}`;
+  return `keelson add ${target.name}${target.version === undefined ? "" : `@${target.version}`}`;
 }
 
 /** A refusal of `member`, in the unit of `target`, as an item left undone. */
@@ -418,7 +423,7 @@ async function planUnits(
       planned.push({ member, unit, install: plan });
       if (plan.upToDate || plan.prompts.length === 0) continue;
       const choice = active.find(({ target }) => target.name === unit);
-      const again = againFor(choice?.target ?? { name: unit });
+      const again = againFor(choice?.target ?? { name: unit }, input.command);
       const diff = scriptDiff(context.root, plan);
       if (diff.length > 0) diffs.set(member.name, diff.join("\n"));
       for (const [i, prompt] of plan.prompts.entries()) {
@@ -721,15 +726,19 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
 }
 
 /**
- * Plans the update of `input` and applies it through runPlan. Returns the
- * exit code: runPlan's, or 1 when something was left undone that makes it
- * non-zero (UpdatePlan.failed).
+ * Plans the update of `input` and applies it through runPlan. Before
+ * anything is shown, `check` may throw a CommandError to refuse the plan as
+ * a whole; nothing is written then. Returns the exit code: runPlan's, or 1
+ * when something was left undone that makes it non-zero
+ * (UpdatePlan.failed).
  */
 export async function applyUpdates(
   input: UpdateInput,
   globals: GlobalOptions,
+  check: (update: UpdatePlan) => void = () => undefined,
 ): Promise<number> {
   const update = await planUpdates(input);
+  check(update);
   const { exitCode } = await runPlan(update.plan, globals, input.io);
   return update.failed ? 1 : exitCode;
 }

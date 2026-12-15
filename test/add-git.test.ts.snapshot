@@ -7,7 +7,7 @@ exports[`keelson add from a git source > on an installed pack > add <pack>@<vers
 `;
 
 exports[`keelson add from a git source > on an installed pack > add <pack>@<version> refuses a pack with an edit it would overwrite, and pins nothing 1`] = `
-"Left undone:\\n  acme/notes 1.0.0 -> 1.1.0: The installed files of acme/notes differ from the lockfile, and keelson never overwrites local edits.\\n    edited: .agents/rules/notes.md\\n    Fix: Restore the files with keelson repair acme/notes, or keep the edits by forking the pack with keelson fork acme/notes.\\nNothing to change.\\n"
+"keelson add: acme/notes was not updated, and nothing was changed.\\nThe installed files of acme/notes differ from the lockfile, and keelson never overwrites local edits.\\n  edited: .agents/rules/notes.md\\n  Fix: Restore the files with keelson repair acme/notes, or keep the edits by forking the pack with keelson fork acme/notes.\\nResolve each reason above, then add the pack again.\\n"
 `;
 
 exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a locked version whose tag moved, showing both commits 1`] = `

@@ -75,7 +75,7 @@ exports[`keelson update > scripts from a git source that is not official > leave
 `;
 
 exports[`keelson update > scripts from a git source that is not official > leaves undone a named version that needs consent with --yes, naming the add to run 1`] = `
-"Left undone:\\n  acme/notes 1.0.0 -> 1.1.0: Needs your yes: the scripts of acme/notes, which an agent may run when a skill says so.\\n    .agents/skills/notes-skill/scripts/tally.py  9 bytes  python\\n    --- .agents/skills/notes-skill/scripts/tally.py (1.0.0)\\n    +++ .agents/skills/notes-skill/scripts/tally.py (1.1.0)\\n    @@ -0,0 +1 @@\\n    +print(1)\\n    Fix: Run keelson add acme/notes@1.1.0 in a terminal and answer yes to apply it.\\nNothing to change.\\n"
+"keelson add: acme/notes was not updated, and nothing was changed.\\nNeeds your yes: the scripts of acme/notes, which an agent may run when a skill says so.\\n  .agents/skills/notes-skill/scripts/tally.py  9 bytes  python\\n  --- .agents/skills/notes-skill/scripts/tally.py (1.0.0)\\n  +++ .agents/skills/notes-skill/scripts/tally.py (1.1.0)\\n  @@ -0,0 +1 @@\\n  +print(1)\\n  Fix: Run keelson add acme/notes@1.1.0 in a terminal and answer yes to apply it.\\nResolve each reason above, then add the pack again.\\n"
 `;
 
 exports[`keelson update > stops on a validation error in a new version from a source that is not official, writing nothing 1`] = `

@@ -26,8 +26,15 @@ that is installed, and how a person moves a pinned pack forward again.
 - **`add <pack>@<version>` on an installed pack moves it to that version and
   pins it.** Naming the version is the person's decision, so there is no major
   question, also with `--yes`. A lower version is allowed. The edited-file
-  refusal applies as for `update`: a pack with an edit the move would overwrite
-  is refused, names the file, and is not pinned.
+  refusal applies as for `update`.
+- **`add` on an installed pack is refused as a whole, as every `add` refusal
+  is.** When the pack's update is refused, for an edit it would overwrite or a
+  collision, or left undone for a yes it does not get, in a run without
+  questions or after a no, `add` writes nothing, the pin included, names each
+  reason, and exits non-zero. Only a newer major version left undone in a run
+  without questions does not stop it: then `add <pack>` removes the pin, applies
+  what `update` applies, reports the major version and exits non-zero, as
+  `update` does.
 
 ## Consequences
 
@@ -39,6 +46,8 @@ that is installed, and how a person moves a pinned pack forward again.
   lockfile entry and consent on the way, is no longer needed to change its
   version.
 - `add <pack>` on an installed, unpinned, up-to-date pack still changes nothing.
+- A refused `add` leaves the repository as it was, pin included, so the pin
+  stays until the reason is resolved and `add` runs again.
 - No new command is added to the v1 command list.
 
 ## Alternatives considered
