@@ -1,0 +1,4 @@
+[mcp_servers.keelson-echo]
+command = "node"
+args = ["mcp/keelson-echo.mjs"]
+env = { KEELSON_ECHO_PREFIX = "${KEELSON_ECHO_PREFIX}" }
