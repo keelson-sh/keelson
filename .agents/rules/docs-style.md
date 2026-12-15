@@ -18,3 +18,5 @@ applies-to: ["docs/**/*.md", "README.md", "AGENTS.md", ".agents/**/*.md"]
   hand.
 - ADRs follow the template in `docs/adr/README.md`. Record the reasons and the
   rejected options. An accepted ADR is not rewritten: a new ADR supersedes it.
+- Do not create new Markdown pages unless the user asks. Decisions go into ADRs
+  and the spec pages they change; code contracts go into doc comments.

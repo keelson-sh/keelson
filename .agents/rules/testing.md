@@ -20,3 +20,7 @@ applies-to: ["src/**", "test/**", "scripts/**"]
   symbolic link or a file over 1 MB builds it at run time.
 - The runner bundle test reads `dist/`, so build before it runs. `npm run check`
   does that in order.
+- Test contracts, not incidental values. One test per guarantee: a test that
+  would still pass after deleting the code it covers does not belong.
+- Assert stable identifiers, such as rule ids and severities, and leave message
+  wording to the snapshots.

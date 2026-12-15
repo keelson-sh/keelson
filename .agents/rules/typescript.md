@@ -20,3 +20,13 @@ applies-to: ["src/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"]
 - Library code does not print. Output goes through the command's `io`.
 - A user-facing message is one sentence saying what is wrong; a fix is one
   sentence saying what to do.
+
+## Clarity
+
+- Write plain, linear code a new reader can follow. One responsibility per
+  function and per file. Name things for what they do.
+- Extract an abstraction at its second real use, not for a future one.
+- Before writing new code, look for an existing helper or a similar feature and
+  follow its pattern. Say which one you followed.
+- Give every exported function a doc comment that states its contract, and an
+  explicit return type.

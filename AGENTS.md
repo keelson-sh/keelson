@@ -29,10 +29,10 @@ write the answer into the facts file, then continue. Never guess a fact.
 
 Read before any change:
 
-- .agents/rules/commits.md — Branches, commits, privacy and what must pass
-  before a commit. Read before you commit.
-- .agents/rules/spec-first.md — How the design docs, open questions and
-  decisions work. Read before any change.
+- .agents/rules/commits.md — Branches, commits, privacy and when a change is
+  done. Read before you commit.
+- .agents/rules/spec-first.md — How the design docs, questions and decisions
+  work. Read before any change.
 
 Read when you work on matching files, unless your agent already loaded it:
 
