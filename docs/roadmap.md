@@ -1,7 +1,7 @@
 # Roadmap
 
 This page covers how v1 is built, when it is done, and the tests that prove it.
-Nothing in it has been built yet. The scope of v1 is set in
+Stage 1 is built; the later stages are not. The scope of v1 is set in
 [ADR 0010](adr/0010-v1-scope.md); what is out of scope is listed in the
 [PRD](product/prd.md).
 

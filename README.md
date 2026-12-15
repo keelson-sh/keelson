@@ -4,8 +4,9 @@ keelson is an npm CLI for starting and running projects with AI coding agents.
 It keeps a repository's agent setup engineered and current, for every agent the
 team uses, across every repository the team works in.
 
-> **Status: design stage.** keelson is not built yet. This repository holds the
-> product and technical design. Nothing is published to npm.
+> **Status: in development.** Stage 1 of the [roadmap](docs/roadmap.md) is
+> built: keelson's file formats and `keelson validate`. Nothing else works yet,
+> and nothing is published to npm.
 
 ## The problem
 
@@ -55,6 +56,21 @@ npx keelson init      # new project: install the core packs, then start kickoff
 npx keelson adopt     # existing repository: detect, ask, install packs
 npx keelson update    # show the update plan and apply it as a diff
 ```
+
+## Developing keelson
+
+keelson needs Node 24 or later. From a checkout:
+
+```sh
+npm ci
+npm run check                              # format, lint, types, build, tests
+node dist/cli/bin.js validate <pack-or-source>
+```
+
+`npm run check` is what CI runs. `test/fixtures/source/` is a small source of
+example packs, and `test/fixtures/invalid/` holds one pack or source per
+validator rule that fails it. The build and test setup is described in
+[ADR 0032](docs/adr/0032-build-and-test-foundations.md).
 
 ## Documentation
 

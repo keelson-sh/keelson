@@ -7,7 +7,7 @@ npx keelson <command> [arguments] [options]
 ```
 
 Terms are defined in [Concepts](concepts.md). Command names are part of the v1
-design and are not yet implemented.
+design. Only [`validate`](#validate) is implemented so far.
 
 ## Common behavior
 
