@@ -6,7 +6,8 @@
 // the `.gitattributes` block all or nothing (ADR 0041). It installs the
 // newest version that is not a pre-release, or the version named, which it
 // pins. Required packs are installed at their newest version that is not a
-// pre-release. Bundles arrive in a later part of roadmap stage 3.
+// pre-release. Suggested packs are offered in an interactive run and listed
+// otherwise. Bundles arrive in a later part of roadmap stage 3.
 
 import { Buffer } from "node:buffer";
 import type { KeelsonConfig } from "../formats/config.ts";
@@ -18,7 +19,13 @@ import {
   SEMVER,
   type SourceKind,
 } from "../formats/primitives.ts";
-import { CommandError, type Command, type CommandIo } from "./command.ts";
+import {
+  CommandError,
+  runMode,
+  type Command,
+  type CommandIo,
+  type GlobalOptions,
+} from "./command.ts";
 import { generatedFiles } from "./generated.ts";
 import {
   planInstall,
@@ -50,6 +57,17 @@ function requireConfig(
   );
 }
 
+/**
+ * Why a pack other than the one named on the command line is in the plan:
+ * another pack in the plan requires it, or suggests it and the person said
+ * yes.
+ */
+interface Reason {
+  readonly kind: "required" | "suggested";
+  /** The pack that requires or suggests it. */
+  readonly by: string;
+}
+
 /** One pack the add installs, read from its source. */
 interface Member {
   /** Its namespaced name. */
@@ -58,8 +76,16 @@ interface Member {
   readonly kind: SourceKind;
   /** The packs it requires, as namespaced names (ADR 0045). */
   readonly requires: readonly string[];
-  /** The pack that required it; absent for the pack named on the command line. */
-  readonly requiredBy?: string;
+  /** Absent for the pack named on the command line. */
+  readonly reason?: Reason;
+}
+
+/** A pack to read into the plan. */
+interface Wanted {
+  readonly name: string;
+  /** The version named on the command line, for the pack named there. */
+  readonly version?: string;
+  readonly reason?: Reason;
 }
 
 /**
@@ -81,32 +107,30 @@ function noOfficialSource(dependant: string, name: string): CommandError {
 }
 
 /**
- * Reads the pack `name`, at `version` when one is named, and every pack it
- * requires that is neither installed nor read already, transitively, each
- * at the version the reader picks without a name (ADR 0022, ADR 0045). The
- * packs come in the order they are found, `name` first. A required
- * `official/<name>` is refused when the keelson file has no official source.
+ * Reads the pack `start` into `members`, unless it is there already, with
+ * every pack it requires that is neither installed nor in `members`,
+ * transitively, each required pack at the version the reader picks without
+ * a name (ADR 0022, ADR 0045). Packs are added in the order they are found,
+ * `start` first. A required `official/<name>` is refused when the keelson
+ * file has no official source.
  */
 async function collect(
-  name: string,
-  version: string | undefined,
+  start: Wanted,
+  members: Map<string, Member>,
   reader: PackReader,
   files: { config: KeelsonConfig; lockfile: Lockfile | undefined },
-): Promise<Member[]> {
-  const members = new Map<string, Member>();
-  const queue: { name: string; version?: string; requiredBy?: string }[] = [
-    { name, ...(version === undefined ? {} : { version }) },
-  ];
+): Promise<void> {
+  const queue: Wanted[] = [start];
   for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
     if (members.has(next.name)) continue;
-    const { requiredBy } = next;
-    if (requiredBy !== undefined) {
+    const { reason } = next;
+    if (reason?.kind === "required") {
       if (files.lockfile?.packs[next.name] !== undefined) continue;
       if (
         next.name.startsWith("official/") &&
         !Object.hasOwn(files.config.sources, "official")
       ) {
-        throw noOfficialSource(requiredBy, next.name);
+        throw noOfficialSource(reason.by, next.name);
       }
     }
     const { pack, kind } = await reader.read(next.name, next.version);
@@ -123,13 +147,15 @@ async function collect(
       pack,
       kind,
       requires,
-      ...(requiredBy === undefined ? {} : { requiredBy }),
+      ...(reason === undefined ? {} : { reason }),
     });
     for (const required of requires) {
-      queue.push({ name: required, requiredBy: next.name });
+      queue.push({
+        name: required,
+        reason: { kind: "required", by: next.name },
+      });
     }
   }
-  return [...members.values()];
 }
 
 /** Every refusal, with its details and its way out, as one error. */
@@ -141,9 +167,9 @@ function refused(
     `${name} cannot be installed, and nothing was changed.`,
     "Resolve each reason above, then add the pack again.",
     refusals.flatMap(({ member, refusals: reasons }) => [
-      ...(member.requiredBy === undefined
+      ...(member.reason === undefined
         ? []
-        : [`${member.name}, required by ${member.requiredBy}:`]),
+        : [`${member.name}, ${member.reason.kind} by ${member.reason.by}:`]),
       ...reasons.flatMap((refusal) => [
         refusal.message,
         ...refusal.details.map((detail) => `  ${detail}`),
@@ -250,9 +276,9 @@ function addedConfig(
 /** The notes for one member's install. */
 function memberNotes(member: Member, install: InstallPlan): string[] {
   const notes: string[] = [];
-  if (member.requiredBy !== undefined) {
+  if (member.reason !== undefined) {
     notes.push(
-      `${member.name} is added too, required by ${member.requiredBy}.`,
+      `${member.name} is added too, ${member.reason.kind} by ${member.reason.by}.`,
     );
   }
   notes.push(...install.notes);
@@ -268,7 +294,8 @@ function memberNotes(member: Member, install: InstallPlan): string[] {
 /**
  * The whole plan for the add: the members' files, the keelson file from
  * {@link addedConfig}, and keelson's generated files, with each member's
- * notes, warnings and questions. A plan with nothing to change has no notes,
+ * notes, warnings and questions, then the `suggested` notes about suggested
+ * packs left out. A plan with nothing to change has no notes,
  * warnings or questions. A member installed exactly as planned adds no notes
  * and asks nothing, because it installs nothing new.
  */
@@ -278,6 +305,7 @@ function addPlan(
   members: readonly Member[],
   installs: readonly InstallPlan[],
   pin: { name: string; version: string | undefined },
+  suggested: readonly string[],
 ): Plan {
   const { config, lockfile } = files;
   const packs: Record<string, LockedPack> = { ...lockfile?.packs };
@@ -313,9 +341,10 @@ function addPlan(
     .filter(({ install }) => !install.upToDate);
   return {
     changes,
-    notes: changed.flatMap(({ member, install }) =>
-      memberNotes(member, install),
-    ),
+    notes: [
+      ...changed.flatMap(({ member, install }) => memberNotes(member, install)),
+      ...suggested,
+    ],
     warnings: changed.flatMap(({ install }) => install.warnings),
     questions: changed.flatMap(({ member, install }) =>
       install.prompts.map((prompt) => questionOf(member.name, prompt)),
@@ -323,9 +352,89 @@ function addPlan(
   };
 }
 
+/** A pack that a pack in the plan suggests. */
+interface Suggestion {
+  /** The suggested pack's namespaced name. */
+  readonly name: string;
+  /** The pack that suggests it. */
+  readonly by: string;
+}
+
+/**
+ * The packs that the members the plan installs suggest, each once, in the
+ * order found, leaving out the installed ones and those already in the
+ * plan (ADR 0022). A member that is up to date installs nothing, so its
+ * suggestions are not offered.
+ */
+function suggestionsOf(
+  members: readonly Member[],
+  installs: readonly InstallPlan[],
+  lockfile: Lockfile | undefined,
+): Suggestion[] {
+  const seen = new Set(members.map((member) => member.name));
+  const suggestions: Suggestion[] = [];
+  members.forEach((member, i) => {
+    if (installs[i]?.upToDate === true) return;
+    const namespace = member.name.split("/")[0] as string;
+    for (const entry of member.pack.manifest.suggests ?? []) {
+      const name = dependencyName(entry, namespace);
+      if (seen.has(name) || lockfile?.packs[name] !== undefined) continue;
+      seen.add(name);
+      suggestions.push({ name, by: member.name });
+    }
+  });
+  return suggestions;
+}
+
+/**
+ * Offers the suggested packs (ADR 0022): in an interactive run, asks one
+ * yes/no question for each whose source the keelson file names, and reads
+ * each accepted pack into `members` with the packs it requires, but not the
+ * packs it suggests. A no is not recorded. Returns a note for each
+ * suggestion left out without a question: every one in a run that is not
+ * interactive, and an `official/<name>` one while the keelson file has no
+ * official source. They do not change the exit code.
+ */
+async function offerSuggestions(
+  suggestions: readonly Suggestion[],
+  members: Map<string, Member>,
+  context: {
+    reader: PackReader;
+    files: { config: KeelsonConfig; lockfile: Lockfile | undefined };
+    globals: GlobalOptions;
+    io: CommandIo;
+  },
+): Promise<string[]> {
+  const { reader, files, globals, io } = context;
+  const interactive = runMode(globals, io) === "interactive";
+  const notes: string[] = [];
+  for (const { name, by } of suggestions) {
+    // A bare name is the suggesting pack's own source, which the keelson
+    // file names, so only `official/<name>` can lack a source.
+    if (!Object.hasOwn(files.config.sources, name.split("/")[0] as string)) {
+      notes.push(
+        `${by} suggests ${name}, which is not installed; to add it, run keelson source add official https://${OFFICIAL_SOURCE}, then keelson add ${name}.`,
+      );
+    } else if (!interactive) {
+      notes.push(
+        `${by} suggests ${name}, which is not installed; add it with keelson add ${name}.`,
+      );
+    } else if (await io.ask(`Install ${name} too, which ${by} suggests?`)) {
+      await collect(
+        { name, reason: { kind: "suggested", by } },
+        members,
+        reader,
+        files,
+      );
+    }
+  }
+  return notes;
+}
+
 /**
  * Adds the pack `name` (`<source>/<pack>`), at `version` when one is named,
- * with every pack it requires that is not installed: refuses a newer
+ * with every pack it requires that is not installed, and the suggested
+ * packs accepted in an interactive run (offerSuggestions): refuses a newer
  * lockfile, a missing keelson file or source, a version of an installed
  * pack, a required official pack without an official source, a moved tag, a
  * bundle, an unknown pack, an unreadable manifest, a version the source does
@@ -349,13 +458,31 @@ async function addPack(
   }
   const files = { config, lockfile: loaded.lockfile };
   const reader = packReader(config, loaded.lockfile, io);
-  const members = await collect(name, version, reader, files);
-  const installs = planMembers(name, members, {
+  const members = new Map<string, Member>();
+  await collect(
+    { name, ...(version === undefined ? {} : { version }) },
+    members,
+    reader,
+    files,
+  );
+  const context = {
     root: io.cwd,
     lockfile: loaded.lockfile,
     date: dateOf(io.clock?.() ?? new Date()),
-  });
-  const plan = addPlan(io, files, members, installs, { name, version });
+  };
+  const offered = [...members.values()];
+  const offeredInstalls = planMembers(name, offered, context);
+  const notes = await offerSuggestions(
+    suggestionsOf(offered, offeredInstalls, loaded.lockfile),
+    members,
+    { reader, files, globals, io },
+  );
+  const all = [...members.values()];
+  const installs =
+    all.length === offered.length
+      ? offeredInstalls
+      : planMembers(name, all, context);
+  const plan = addPlan(io, files, all, installs, { name, version }, notes);
   return (await runPlan(plan, globals, io)).exitCode;
 }
 

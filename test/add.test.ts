@@ -423,6 +423,63 @@ describe("keelson add", () => {
     ]);
   });
 
+  describe("a suggested pack", () => {
+    it("is asked about in an interactive run, and a yes installs it into packs", async (t) => {
+      const repo = withSource();
+      const result = await run(repo, ["add", "dev/example-pack"], {
+        answers: [true, true, true],
+      });
+      assert.equal(result.code, 0, result.err);
+      assert.deepEqual(result.questions, [
+        "Install dev/helper-pack too, which dev/example-pack suggests?",
+        "Install the content of dev/helper-pack that runs on its own?",
+        "Apply this plan?",
+      ]);
+      assert.deepEqual(Object.keys(lockOf(repo).packs).sort(), [
+        "dev/example-pack",
+        "dev/helper-pack",
+      ]);
+      const config = JSON.parse(text(repo, CONFIG_PATH)) as { packs: string[] };
+      assert.deepEqual(config.packs, ["dev/example-pack", "dev/helper-pack"]);
+      t.assert.snapshot(result.out);
+    });
+
+    it("is not installed after a no, which is not recorded", async () => {
+      const repo = withSource();
+      const result = await run(repo, ["add", "dev/example-pack"], {
+        answers: [false, true],
+      });
+      assert.equal(result.code, 0, result.err);
+      assert.deepEqual(Object.keys(lockOf(repo).packs), ["dev/example-pack"]);
+      assert.equal(
+        text(repo, CONFIG_PATH),
+        `${JSON.stringify({ schema: 1, agents: [], sources: { dev: "../catalog" }, packs: ["dev/example-pack"] }, null, 2)}\n`,
+      );
+    });
+
+    it("is listed, not installed, with --yes, and the add still exits 0", async () => {
+      const repo = withSource();
+      const result = await run(repo, ["add", "--yes", "dev/example-pack"]);
+      assert.equal(result.code, 0, result.err);
+      assert.match(result.out, /suggests dev\/helper-pack/);
+      assert.deepEqual(Object.keys(lockOf(repo).packs), ["dev/example-pack"]);
+    });
+
+    it("is not offered when it is installed", async () => {
+      const repo = withSource();
+      const helper = await run(repo, ["add", "dev/helper-pack"], {
+        answers: [true, true],
+      });
+      assert.equal(helper.code, 0, helper.err);
+      const result = await run(repo, ["add", "dev/example-pack"], {
+        answers: [true],
+      });
+      assert.equal(result.code, 0, result.err);
+      assert.deepEqual(result.questions, ["Apply this plan?"]);
+      assert.doesNotMatch(result.out, /suggests/);
+    });
+  });
+
   it("changes nothing and touches no file when the pack is already installed", async () => {
     const repo = withSource();
     assert.equal(
@@ -534,6 +591,12 @@ describe("keelson add", () => {
       assert.equal(result.code, 2);
     });
   }
+
+  it("says how to name a version when the one given is not a semantic version", async (t) => {
+    const result = await run(withSource(), ["add", "dev/example-pack@latest"]);
+    assert.equal(result.code, 2);
+    t.assert.snapshot(result.err.split("\n")[0]);
+  });
 
   it("says when keelson's own runner is missing", () => {
     assert.throws(

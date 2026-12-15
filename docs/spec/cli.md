@@ -30,7 +30,9 @@ These rules apply to every command.
   or in CI, a command never accepts a major version, never installs a newly
   offered bundle pack, never gives script consent and never replaces
   project-owned content. It reports those and exits non-zero if something was
-  left undone ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)).
+  left undone ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)). It also
+  never installs a suggested pack; it lists it, and the exit code does not
+  change for it ([`add`](#add)).
 - **All or nothing.** A command that fails leaves the repository as it found it.
 - **No telemetry, no model calls, nothing stored outside the repository**
   ([PRD](../product/prd.md)).
@@ -163,6 +165,17 @@ is written into `packs` like a direct add, and stays installed when the pack
 that required it is removed. The lockfile entry of each installed pack records
 the packs it requires, as `requires`
 ([ADR 0045](../adr/0045-required-packs-in-the-lockfile-and-packs.md)).
+
+Suggested packs are offered once per add, for every pack the plan installs: the
+named pack and its required packs. An interactive run asks one yes/no question,
+default no, for each suggested pack that is not installed and not already in the
+plan. A yes installs it like a direct add, into `packs`, with the packs it
+requires; the packs it suggests are not offered. A no is not recorded. With
+`--yes`, without a terminal or in CI, the plan lists each suggested pack and
+installs none, and a suggestion does not by itself make the exit non-zero: it is
+optional, not a decision left undone. A suggested `official/<name>` while the
+keelson file has no `official` source is listed with the way to add the source,
+and not asked about.
 
 Hooks, checks and MCP entries from a local folder need a yes that names each
 one, and scripts from a non-official source need script consent. A run with

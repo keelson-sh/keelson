@@ -265,6 +265,73 @@ describe("keelson add from a git source", () => {
     });
   });
 
+  describe("with suggested packs", () => {
+    it("installs an accepted suggestion with its required packs, and offers no suggestion of its own", async () => {
+      const { repo, env } = consumer(
+        released({
+          ...rulePack("notes", { suggests: ["drafts"] }),
+          ...rulePack("drafts", { requires: ["base"], suggests: ["extra"] }),
+          ...rulePack("base"),
+          ...rulePack("extra"),
+        }),
+      );
+      const result = await run(repo, ["add", "acme/notes"], {
+        answers: [true, true],
+        io: { env },
+      });
+      assert.equal(result.code, 0, result.err);
+      assert.deepEqual(result.questions, [
+        "Install acme/drafts too, which acme/notes suggests?",
+        "Apply this plan?",
+      ]);
+      assert.deepEqual(Object.keys(lockfileOf(repo).packs).sort(), [
+        "acme/base",
+        "acme/drafts",
+        "acme/notes",
+      ]);
+      const written = JSON.parse(text(repo, CONFIG_PATH)) as {
+        packs: string[];
+      };
+      assert.deepEqual(written.packs, [
+        "acme/notes",
+        "acme/drafts",
+        "acme/base",
+      ]);
+    });
+
+    it("offers the suggestions of required packs too, once each", async () => {
+      const { repo, env } = consumer(
+        released({
+          ...rulePack("notes", { requires: ["drafts"], suggests: ["extra"] }),
+          ...rulePack("drafts", { suggests: ["extra", "notes"] }),
+          ...rulePack("extra"),
+        }),
+      );
+      const result = await run(repo, ["add", "acme/notes"], {
+        answers: [false, true],
+        io: { env },
+      });
+      assert.equal(result.code, 0, result.err);
+      assert.deepEqual(result.questions, [
+        "Install acme/extra too, which acme/notes suggests?",
+        "Apply this plan?",
+      ]);
+    });
+
+    it("lists an official suggestion while the keelson file has no official source, without asking", async (t) => {
+      const { repo, env } = consumer(
+        released(rulePack("notes", { suggests: ["official/guard"] })),
+      );
+      const result = await run(repo, ["add", "acme/notes"], {
+        answers: [true],
+        io: { env },
+      });
+      assert.equal(result.code, 0, result.err);
+      assert.deepEqual(result.questions, ["Apply this plan?"]);
+      t.assert.snapshot(result.out);
+    });
+  });
+
   it("reads packs under the root keelson-source.json names", async () => {
     const repository = sourceRepository()
       .copy(FIXTURE_SOURCE, "agents")
