@@ -4,7 +4,7 @@
 // file names by an https URL.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { CONFIG_PATH, LOCKFILE_PATH } from "../src/formats/keelson-files.ts";
@@ -12,6 +12,7 @@ import type { Lockfile } from "../src/formats/lockfile.ts";
 import {
   FIXTURE_SOURCE,
   fixtureRepository,
+  release,
   released,
   rulePack,
   servedEnv,
@@ -298,6 +299,110 @@ describe("keelson add from a git source", () => {
     });
   });
 
+  describe("on an installed pack", () => {
+    /** The files of the rule pack `notes` at `version`, its rule saying `rule`. */
+    function notesAt(version: string, rule: string): Record<string, string> {
+      return {
+        ...rulePack("notes", { version }),
+        "packs/notes/rules/notes.md": `---\ndescription: Notes. Read before editing notes files.\napplies-to: ["**/notes/**"]\n---\n\n${rule}\n`,
+      };
+    }
+
+    /** notes installed at `installed` (pinned when `pin`), with 1.0.0, 1.1.0 and 2.0.0 released. */
+    async function installedAt(
+      installed: string,
+      pin = false,
+    ): Promise<{ repo: string; env: Record<string, string> }> {
+      const repository = released(notesAt("1.0.0", "One."));
+      const consuming = consumer(repository);
+      if (installed !== "1.0.0") release(repository, notesAt("1.1.0", "Two."));
+      const first = await run(
+        consuming.repo,
+        ["add", "--yes", pin ? `acme/notes@${installed}` : "acme/notes"],
+        { io: { env: consuming.env } },
+      );
+      assert.equal(first.code, 0, first.err);
+      if (installed === "1.0.0") release(repository, notesAt("1.1.0", "Two."));
+      release(repository, notesAt("2.0.0", "Three."));
+      return consuming;
+    }
+
+    function pinnedOf(repo: string): Record<string, string> | undefined {
+      return (
+        JSON.parse(text(repo, CONFIG_PATH)) as {
+          pinned?: Record<string, string>;
+        }
+      ).pinned;
+    }
+
+    it("add <pack> removes the pin and updates it as update does, leaving the major with --yes", async (t) => {
+      const { repo, env } = await installedAt("1.0.0", true);
+      const result = await run(repo, ["add", "--yes", "acme/notes"], {
+        io: { env },
+      });
+      assert.equal(result.code, 1, result.err);
+      t.assert.snapshot(result.out);
+      assert.equal(lockfileOf(repo).packs["acme/notes"]?.version, "1.1.0");
+      assert.equal(pinnedOf(repo), undefined);
+      const asked = await run(repo, ["add", "acme/notes"], {
+        answers: [true, true],
+        io: { env },
+      });
+      assert.equal(asked.code, 0, asked.err);
+      assert.deepEqual(asked.questions, [
+        "Update acme/notes from 1.1.0 to 2.0.0, a new major version?",
+        "Apply this plan?",
+      ]);
+      assert.equal(lockfileOf(repo).packs["acme/notes"]?.version, "2.0.0");
+      const verify = await run(repo, ["verify"]);
+      assert.equal(verify.code, 0, verify.out + verify.err);
+    });
+
+    it("add <pack>@<version> moves it down to that version and pins it", async (t) => {
+      const { repo, env } = await installedAt("1.1.0");
+      const result = await run(repo, ["add", "--yes", "acme/notes@1.0.0"], {
+        io: { env },
+      });
+      assert.equal(result.code, 0, result.err);
+      t.assert.snapshot(result.out);
+      assert.equal(lockfileOf(repo).packs["acme/notes"]?.version, "1.0.0");
+      assert.match(text(repo, ".agents/rules/notes.md"), /One\./);
+      assert.deepEqual(pinnedOf(repo), { "acme/notes": "1.0.0" });
+    });
+
+    it("add <pack>@<version> installs a new major without asking, also with --yes", async () => {
+      const { repo, env } = await installedAt("1.0.0");
+      const result = await run(repo, ["add", "--yes", "acme/notes@2.0.0"], {
+        io: { env },
+      });
+      assert.equal(result.code, 0, result.err);
+      assert.equal(lockfileOf(repo).packs["acme/notes"]?.version, "2.0.0");
+      assert.deepEqual(pinnedOf(repo), { "acme/notes": "2.0.0" });
+    });
+
+    it("add <pack>@<version> pins the installed version without changing a file", async () => {
+      const { repo, env } = await installedAt("1.0.0");
+      const result = await run(repo, ["add", "--yes", "acme/notes@1.0.0"], {
+        io: { env },
+      });
+      assert.equal(result.code, 0, result.err);
+      assert.deepEqual(pinnedOf(repo), { "acme/notes": "1.0.0" });
+      assert.equal(lockfileOf(repo).packs["acme/notes"]?.version, "1.0.0");
+    });
+
+    it("add <pack>@<version> refuses a pack with an edit it would overwrite, and pins nothing", async (t) => {
+      const { repo, env } = await installedAt("1.0.0");
+      writeFileSync(join(repo, ".agents/rules/notes.md"), "Ours.\n");
+      const before = tree(repo);
+      const result = await run(repo, ["add", "--yes", "acme/notes@1.1.0"], {
+        io: { env },
+      });
+      assert.equal(result.code, 1, result.err);
+      t.assert.snapshot(result.out);
+      assert.deepEqual(tree(repo), before);
+    });
+  });
+
   it("reads packs under the root keelson-source.json names", async () => {
     const repository = sourceRepository()
       .copy(FIXTURE_SOURCE, "agents")
@@ -336,15 +441,6 @@ describe("keelson add from a git source", () => {
         releasedAt("1.0.0", "1.1.0", "2.0.0-rc.1"),
       );
       t.assert.snapshot(await refused(repo, env, "acme/example-pack@9.9.9"));
-    });
-
-    it("a version of a pack that is installed", async (t) => {
-      const { repo, env } = consumer(releasedAt("1.0.0", "1.1.0"));
-      const first = await run(repo, ["add", "--yes", "acme/example-pack"], {
-        io: { env },
-      });
-      assert.equal(first.code, 0, first.err);
-      t.assert.snapshot(await refused(repo, env, "acme/example-pack@1.0.0"));
     });
 
     describe("a required pack that cannot be installed:", () => {

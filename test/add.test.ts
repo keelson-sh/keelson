@@ -493,6 +493,23 @@ describe("keelson add", () => {
     assert.deepEqual(tree(repo), before);
   });
 
+  it("installs again when the local folder holds other content at the same version", async () => {
+    const repo = withSource();
+    assert.equal(
+      (await run(repo, ["add", "--yes", "dev/example-pack"])).code,
+      0,
+    );
+    write(
+      repo,
+      "../catalog/packs/example-pack/rules/example-rule.md",
+      '---\ndescription: Planning notes. Read before writing a plan file.\napplies-to: ["**/PLAN.md"]\n---\n\nKeep plans very short.\n',
+    );
+    const result = await run(repo, ["add", "--yes", "dev/example-pack"]);
+    assert.equal(result.code, 0, result.err);
+    assert.match(text(repo, ".agents/rules/example-rule.md"), /very short/);
+    assert.deepEqual(Object.keys(lockOf(repo).packs), ["dev/example-pack"]);
+  });
+
   it("leaves the repository as it was when a write fails part-way", async () => {
     // hooks/ is a file, so the hook module cannot be written after the check
     // script was.

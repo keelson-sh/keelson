@@ -48,14 +48,14 @@ and it changes rarely.
 }
 ```
 
-| Field     | Meaning                                                                                                                                                                                                       |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schema`  | Format number.                                                                                                                                                                                                |
-| `agents`  | Agent ids the project uses. Decides which adapter files exist ([Adapters](adapters.md#skills-folders)).                                                                                                       |
-| `sources` | Short name to URL, or local folder path, for each source. `official` is written at init ([Sources and trust](sources-and-trust.md)). `source add` creates the file when it is missing ([CLI](cli.md#source)). |
-| `bundles` | Bundle subscriptions, each with the packs the repository declined ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)).                                                                                     |
-| `packs`   | Packs added directly, not through a bundle. A pack that `add` installs because another requires it is added here too ([ADR 0045](../adr/0045-required-packs-in-the-lockfile-and-packs.md)).                   |
-| `pinned`  | Packs held at one version until someone unpins them.                                                                                                                                                          |
+| Field     | Meaning                                                                                                                                                                                                                                |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema`  | Format number.                                                                                                                                                                                                                         |
+| `agents`  | Agent ids the project uses. Decides which adapter files exist ([Adapters](adapters.md#skills-folders)).                                                                                                                                |
+| `sources` | Short name to URL, or local folder path, for each source. `official` is written at init ([Sources and trust](sources-and-trust.md)). `source add` creates the file when it is missing ([CLI](cli.md#source)).                          |
+| `bundles` | Bundle subscriptions, each with the packs the repository declined ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)).                                                                                                              |
+| `packs`   | Packs added directly, not through a bundle. A pack that `add` installs because another requires it is added here too ([ADR 0045](../adr/0045-required-packs-in-the-lockfile-and-packs.md)).                                            |
+| `pinned`  | Packs held at one version: `update` leaves them alone. `add <pack>@<version>` pins a pack, and `add <pack>` on an installed pack removes its pin, then updates it ([ADR 0046](../adr/0046-add-on-an-installed-pack-and-unpinning.md)). |
 
 ## The lockfile
 

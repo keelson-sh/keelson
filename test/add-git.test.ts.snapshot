@@ -1,3 +1,15 @@
+exports[`keelson add from a git source > on an installed pack > add <pack> removes the pin and updates it as update does, leaving the major with --yes 1`] = `
+"Updates:\\n  acme/notes 1.0.0 -> 1.1.0\\n    change  .agents/rules/notes.md\\nLeft undone:\\n  acme/notes: 2.0.0, a new major version, is not applied.\\n    Fix: Run keelson update in a terminal and answer yes to apply it.\\nPlan:\\n  change  .agents/rules/notes.md\\n  change  .agents/keelson/config.json\\n  change  .agents/keelson/lock.json\\nNote: acme/notes is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson add from a git source > on an installed pack > add <pack>@<version> moves it down to that version and pins it 1`] = `
+"Updates:\\n  acme/notes 1.1.0 -> 1.0.0\\n    change  .agents/rules/notes.md\\nPlan:\\n  change  .agents/rules/notes.md\\n  change  .agents/keelson/config.json\\n  change  .agents/keelson/lock.json\\nNote: acme/notes is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson add from a git source > on an installed pack > add <pack>@<version> refuses a pack with an edit it would overwrite, and pins nothing 1`] = `
+"Left undone:\\n  acme/notes 1.0.0 -> 1.1.0: The installed files of acme/notes differ from the lockfile, and keelson never overwrites local edits.\\n    edited: .agents/rules/notes.md\\n    Fix: Restore the files with keelson repair acme/notes, or keep the edits by forking the pack with keelson fork acme/notes.\\nNothing to change.\\n"
+`;
+
 exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a locked version whose tag moved, showing both commits 1`] = `
 "keelson add: A tag in the source acme points at another commit than the lockfile records, so its content may have changed.\\nacme/example-pack 1.0.0: the tag keelson/example-pack/v1.0.0\\n  lockfile records: <locked>\\n  tag points at:    <moved>\\nAsk the source's maintainers why the tag moved; keelson stops while the tag and the lockfile disagree.\\n"
 `;
@@ -40,10 +52,6 @@ exports[`keelson add from a git source > refuses, exits 1 and writes nothing for
 
 exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a source that cannot be reached 1`] = `
 "keelson add: The source acme cannot be reached at https://git.example.com/acme/packs.git."
-`;
-
-exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a version of a pack that is installed 1`] = `
-"keelson add: acme/example-pack is installed, and keelson cannot yet change the version of an installed pack.\\nRemove the pack with keelson remove acme/example-pack, then run keelson add acme/example-pack@1.0.0.\\n"
 `;
 
 exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a version the source does not have, naming those it has 1`] = `

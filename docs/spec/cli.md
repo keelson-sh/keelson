@@ -148,8 +148,17 @@ Besides the pack's files, `add` writes the pack into `packs` in the keelson
 file, its entry into the lockfile, the runner, and the keelson block in
 `.gitattributes` ([Lockfile and updates](lockfile-and-updates.md#content-hash),
 [ADR 0041](../adr/0041-keelsons-generated-files.md)). The keelson file must
-exist and name the pack's source; `source add` creates it. Adding a pack that is
-installed and unchanged changes nothing.
+exist and name the pack's source; `source add` creates it.
+
+On a pack that is installed, `add <pack>` removes any pin, then does exactly
+what [`update <pack>`](#update) does: the newest newer version of the same major
+is applied, and a newer major version is asked about, or with `--yes`, without a
+terminal or in CI, reported and left undone. An installed, unpinned pack that is
+up to date changes nothing. `add <pack>@<version>` on an installed pack moves it
+to that version and pins it, with no major question, also with `--yes`; a lower
+version is allowed. The edited-file refusal applies as for `update`, and a
+refused pack is not pinned
+([ADR 0046](../adr/0046-add-on-an-installed-pack-and-unpinning.md)).
 
 A pack's required packs are installed with it, in the same plan, all or nothing
 ([ADR 0022](../adr/0022-dependencies-by-name.md)). A bare name in `requires` is
@@ -194,12 +203,12 @@ version, a pre-release included, and writes the pack into both `packs` and
 the versions it has. A local folder holds one version of each pack, so only that
 version can be named.
 
-For now, `add <pack>@<version>` refuses a pack that is already installed, and
-says to remove it first. `add` also refuses a bundle. Both arrive later in
-roadmap stage 3 ([Roadmap](../roadmap.md)).
+For now, `add` refuses a bundle. Bundles arrive later in roadmap stage 3
+([Roadmap](../roadmap.md)).
 
 **Exit codes:** non-zero on a validation error, a name collision that was not
-resolved, missing consent, or a refused install.
+resolved, missing consent, or a refused install. On an installed pack, the exit
+codes of [`update`](#update) apply.
 
 ```
 npx keelson add official/software-engineering
@@ -269,7 +278,8 @@ terminal or in CI, the newest newer version of the same major is applied when
 there is one, and the major version is reported as left undone.
 
 A pinned pack is left alone, also when it is named; `update <pack>` on a pinned
-pack says that it is pinned and that `keelson add <pack>` unpins it. A locked
+pack says that it is pinned and that `keelson add <pack>` unpins it
+([ADR 0046](../adr/0046-add-on-an-installed-pack-and-unpinning.md)). A locked
 version that its source no longer offers is reported; its files stay, and it is
 not an error. A local folder offers one version of each pack, the one it holds:
 at the installed version with the same content hash the pack is up to date, at

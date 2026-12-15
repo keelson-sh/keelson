@@ -7,7 +7,9 @@
 // newest version that is not a pre-release, or the version named, which it
 // pins. Required packs are installed at their newest version that is not a
 // pre-release. Suggested packs are offered in an interactive run and listed
-// otherwise. Bundles arrive in a later part of roadmap stage 3.
+// otherwise. On an installed pack, add unpins and updates it, or moves it to
+// the version named and pins it (ADR 0046). Bundles arrive in a later part
+// of roadmap stage 3.
 
 import type { KeelsonConfig } from "../formats/config.ts";
 import { CONFIG_PATH, renderConfig } from "../formats/keelson-files.ts";
@@ -34,6 +36,7 @@ import {
 import { planInstall, type InstallPlan, type Refusal } from "./install-plan.ts";
 import { packReader, type PackReader } from "./pack-reader.ts";
 import { runPlan, type Plan } from "./plan.ts";
+import { applyUpdates } from "./updates.ts";
 import { loadForWriting } from "./repository.ts";
 import { writeChange, type FileChange } from "./writer.ts";
 
@@ -114,9 +117,7 @@ function addedConfig(
  * The whole plan for the add: the members' files, the keelson file from
  * {@link addedConfig}, and keelson's generated files, with each member's
  * notes, warnings and questions, then the `suggested` notes about suggested
- * packs left out. A plan with nothing to change has no notes,
- * warnings or questions. A member installed exactly as planned adds no notes
- * and asks nothing, because it installs nothing new.
+ * packs left out. No member is installed yet.
  */
 function addPlan(
   io: CommandIo,
@@ -128,10 +129,7 @@ function addPlan(
 ): Plan {
   const { config, lockfile } = files;
   const packs: Record<string, LockedPack> = { ...lockfile?.packs };
-  for (const { name, entry, previous } of installs) {
-    packs[name] =
-      previous?.via === undefined ? entry : { ...entry, via: previous.via };
-  }
+  for (const { name, entry } of installs) packs[name] = entry;
   const generated = generatedFiles({
     root: io.cwd,
     lockfile,
@@ -154,10 +152,10 @@ function addPlan(
     ...(configChange === undefined ? [] : [configChange]),
     ...generated.changes,
   ];
-  if (changes.length === 0) return { changes, notes: [], warnings: [] };
-  const changed = members
-    .map((member, i) => ({ member, install: installs[i] as InstallPlan }))
-    .filter(({ install }) => !install.upToDate);
+  const changed = members.map((member, i) => ({
+    member,
+    install: installs[i] as InstallPlan,
+  }));
   return {
     changes,
     notes: [
@@ -182,18 +180,15 @@ interface Suggestion {
 /**
  * The packs that the members the plan installs suggest, each once, in the
  * order found, leaving out the installed ones and those already in the
- * plan (ADR 0022). A member that is up to date installs nothing, so its
- * suggestions are not offered.
+ * plan (ADR 0022).
  */
 function suggestionsOf(
   members: readonly Member[],
-  installs: readonly InstallPlan[],
   lockfile: Lockfile | undefined,
 ): Suggestion[] {
   const seen = new Set(members.map((member) => member.name));
   const suggestions: Suggestion[] = [];
-  members.forEach((member, i) => {
-    if (installs[i]?.upToDate === true) return;
+  for (const member of members) {
     const namespace = member.name.split("/")[0] as string;
     for (const entry of member.pack.manifest.suggests ?? []) {
       const name = dependencyName(entry, namespace);
@@ -201,7 +196,7 @@ function suggestionsOf(
       seen.add(name);
       suggestions.push({ name, by: member.name });
     }
-  });
+  }
   return suggestions;
 }
 
@@ -250,16 +245,31 @@ async function offerSuggestions(
   return notes;
 }
 
+/** The keelson file without a pin of `name`; an emptied `pinned` is left out. */
+function withoutPin(config: KeelsonConfig, name: string): KeelsonConfig {
+  const { pinned, ...rest } = config;
+  const kept = Object.entries(pinned ?? {}).filter(([pack]) => pack !== name);
+  return {
+    ...rest,
+    ...(kept.length === 0 ? {} : { pinned: Object.fromEntries(kept) }),
+  };
+}
+
 /**
- * Adds the pack `name` (`<source>/<pack>`), at `version` when one is named,
- * with every pack it requires that is not installed, and the suggested
- * packs accepted in an interactive run (offerSuggestions): refuses a newer
- * lockfile, a missing keelson file or source, a version of an installed
- * pack, a required official pack without an official source, a moved tag, a
- * bundle, an unknown pack, an unreadable manifest, a version the source does
- * not have, only pre-release versions when none is named, and every refusal
- * of the install planner for any of the packs, writing nothing; otherwise
- * shows the whole plan and applies it through runPlan.
+ * Adds the pack `name` (`<source>/<pack>`), at `version` when one is named.
+ *
+ * On an installed pack it updates it (ADR 0046): `add <pack>` removes any
+ * pin, then does what `update <pack>` does; `add <pack>@<version>` moves it
+ * to that version, without the major question, and pins it (applyUpdates).
+ *
+ * Otherwise it installs the pack with every pack it requires that is not
+ * installed, and the suggested packs accepted in an interactive run
+ * (offerSuggestions): refuses a newer lockfile, a missing keelson file or
+ * source, a required official pack without an official source, a moved
+ * tag, a bundle, an unknown pack, an unreadable manifest, a version the
+ * source does not have, only pre-release versions when none is named, and
+ * every refusal of the install planner for any of the packs, writing
+ * nothing; otherwise shows the whole plan and applies it through runPlan.
  */
 async function addPack(
   name: string,
@@ -269,10 +279,17 @@ async function addPack(
 ): Promise<number> {
   const loaded = loadForWriting(io.cwd);
   const config = requireConfig(loaded.config, name.split("/")[0] as string);
-  if (version !== undefined && loaded.lockfile?.packs[name] !== undefined) {
-    throw new CommandError(
-      `${name} is installed, and keelson cannot yet change the version of an installed pack.`,
-      `Remove the pack with keelson remove ${name}, then run keelson add ${name}@${version}.`,
+  if (loaded.lockfile?.packs[name] !== undefined) {
+    return applyUpdates(
+      {
+        config: version === undefined ? withoutPin(config, name) : config,
+        lockfile: loaded.lockfile,
+        targets: [{ name, ...(version === undefined ? {} : { version }) }],
+        interactive: runMode(globals, io) === "interactive",
+        named: true,
+        io,
+      },
+      globals,
     );
   }
   const files = { config, lockfile: loaded.lockfile };
@@ -292,7 +309,7 @@ async function addPack(
   const offered = [...members.values()];
   const offeredInstalls = planMembers(name, offered, context);
   const notes = await offerSuggestions(
-    suggestionsOf(offered, offeredInstalls, loaded.lockfile),
+    suggestionsOf(offered, loaded.lockfile),
     members,
     { reader, files, globals, io },
   );
