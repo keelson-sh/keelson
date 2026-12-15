@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "name": "json-duplicate-key",
+  "version": "1.0.0",
+  "version": "1.0.1",
+  "description": "A fixture pack that fails one rule.",
+  "license": "MIT",
+  "skills": [
+    {
+      "name": "example-skill",
+      "invocation": "auto"
+    }
+  ]
+}

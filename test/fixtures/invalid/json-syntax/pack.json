@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "name": "json-syntax",
+  "version": "1.0.0",
+  "description": "A fixture pack that fails one rule.",
+  "license": "MIT",
+  "skills": [
+    {
+      "name": "example-skill",
+      "invocation": "auto"
+    }
+  ],
+}

@@ -6,6 +6,7 @@ import type { DocumentKind } from "./document.ts";
 import { factsKind } from "./facts.ts";
 import { lockfileKind } from "./lockfile.ts";
 import { manifestKind } from "./manifest.ts";
+import { sourceKind } from "./source.ts";
 import type { JsonSchema } from "./schema.ts";
 
 export interface Format {
@@ -40,6 +41,11 @@ export const FORMATS = {
     kind: factsKind,
     schemaFile: "facts.schema.json",
     title: "keelson facts file",
+  },
+  source: {
+    kind: sourceKind,
+    schemaFile: "source.schema.json",
+    title: "keelson source file",
   },
 } as const satisfies Record<string, Format>;
 

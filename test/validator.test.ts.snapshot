@@ -1,0 +1,136 @@
+exports[`failing fixtures > report findings with file, line, message and fix 1`] = `
+{
+  "always-rule-size": [
+    "warning always-rule-size rules/long.md:1: This always rule is about 914 tokens (estimate) in every session; the warning threshold is about 800. Fix: Shorten the rule, or scope it with applies-to so it loads only for matching files."
+  ],
+  "always-rule-size--error": [
+    "error always-rule-size rules/long.md:1: This always rule is about 2266 tokens (estimate) in every session; the limit is about 2,000. Fix: Shorten the rule, or scope it with applies-to so it loads only for matching files."
+  ],
+  "bundle-field": [
+    "error bundle-field bundles/b/bundle.json:1: description is missing; it is required. Fix: Add the \`description\` field."
+  ],
+  "bundle-nested": [
+    "error bundle-nested bundles/c/bundle.json:8: The bundle lists b, which is a bundle; bundles cannot contain bundles. Fix: List b's packs directly instead."
+  ],
+  "bundle-pack-missing": [
+    "error bundle-pack-missing bundles/b/bundle.json:8: The bundle lists ghost, which is not a pack in this source. Fix: Add the pack ghost to packs/, or remove it from the bundle."
+  ],
+  "bundle-pack-name": [
+    "error bundle-pack-name bundles/b/bundle.json:7: packs[0] is \\"official/one\\"; it must be the bare name of a pack in this bundle's own source. Fix: List a pack from this bundle's own source by its bare name; a bundle cannot name another source's packs."
+  ],
+  "dependency-missing": [
+    "error dependency-missing packs/one/pack.json:14: requires names ghost, which is not a pack in this source. Fix: Add the pack ghost to this source, write official/ghost for an official pack, or remove it."
+  ],
+  "dependency-name": [
+    "error dependency-name pack.json:14: requires[0] is \\"acme/other-pack\\"; it must be a pack name from the same source (\\"grilling\\") or from the official catalog (\\"official/grilling\\"). Fix: Name a pack from the same source (\\"grilling\\") or from the official catalog (\\"official/grilling\\")."
+  ],
+  "exemption-invalid": [
+    "warning exemption-invalid skills/example-skill/SKILL.md:8: The rule skill-name cannot be exempted. Fix: Exempt only generic-content and secret rules (stated-command, stack-name, product-name, fact-unknown, fact-unlisted, secret)."
+  ],
+  "exemption-unused": [
+    "warning exemption-unused skills/example-skill/SKILL.md:8: This keelson-ignore for stack-name exempts nothing on line 9. Fix: Remove the comment, or move it to the line before the one it should exempt."
+  ],
+  "fact-unknown": [
+    "error fact-unknown skills/example-skill/SKILL.md:8: \`commands.e2e\` is not one of keelson's short fact keys. Fix: Use a key from the fixed set (project.name, project.kind, language.prose, language.ui, stack.packageManager, stack.manifests, commands.install, commands.dev, commands.build, commands.test, commands.lint, commands.format, tracker.type, tracker.cli), or a long fact as \`docs.<name>\`."
+  ],
+  "fact-unlisted": [
+    "error fact-unlisted skills/example-skill/SKILL.md:8: The text names the fact \`commands.test\`, which facts.requires does not list. Fix: Add \\"commands.test\\" to facts.requires in the manifest."
+  ],
+  "fact-unused": [
+    "error fact-unused pack.json:15: facts.requires lists commands.test, but no skill, rule, hook or check names it. Fix: Name \`commands.test\` where the pack needs it, or remove it from facts.requires."
+  ],
+  "json-duplicate-key": [
+    "error json-duplicate-key pack.json:5: The key \\"version\\" appears more than once in the same object. Fix: Keep one of the duplicate keys."
+  ],
+  "json-syntax": [
+    "error json-syntax pack.json:13: The pack manifest is not valid JSON: Expected a key in quotes, found '}' at line 13, column 1. Fix: Fix the JSON syntax; keelson's files allow no comments or trailing commas."
+  ],
+  "link-not-a-dependency": [
+    "error link-not-a-dependency packs/first/skills/example-skill/SKILL.md:8: The link ../second-skill/SKILL.md points into the pack second, which this pack neither requires nor suggests. Fix: Add \\"second\\" to requires or suggests, or remove the link."
+  ],
+  "link-unchecked": [
+    "warning link-unchecked skills/example-skill/SKILL.md:8: The link ../git-guard/SKILL.md points outside this pack, into skills/git-guard/SKILL.md; it may belong to official/git-guard, which cannot be checked from here. Fix: Validate the whole source, or check the link by hand."
+  ],
+  "link-unconditional": [
+    "warning link-unconditional packs/first/skills/example-skill/SKILL.md:8: The link ../second-skill/SKILL.md points into the suggested pack second, in a sentence that does not say \\"if it is installed\\". Fix: Make the sentence conditional, as in \\"If the second-skill skill is installed, ...\\"."
+  ],
+  "link-unresolved": [
+    "error link-unresolved skills/example-skill/SKILL.md:8: The link reference.md points to skills/example-skill/reference.md, which does not exist in this pack. Fix: Fix the link target."
+  ],
+  "listed-file-missing": [
+    "error listed-file-missing pack.json:14: The manifest lists the rule rules/missing.md, which does not exist. Fix: Add rules/missing.md, or remove it from the manifest."
+  ],
+  "manifest-field": [
+    "error manifest-field pack.json:4: version is \\"1.0\\"; it must be a semantic version such as \\"1.2.0\\". Fix: Change version to a semantic version such as \\"1.2.0\\"."
+  ],
+  "manual-marker": [
+    "error manual-marker skills/example-skill/SKILL.md:1: The manifest says manual, but SKILL.md lacks \\"disable-model-invocation: true\\" (Claude Code, Cursor). Fix: Regenerate the markers from the manifest's invocation.",
+    "error manual-marker skills/example-skill/SKILL.md:1: The manifest says manual, but SKILL.md lacks \\"opencode/autoinvoke: false\\" under metadata (OpenCode). Fix: Regenerate the markers from the manifest's invocation.",
+    "error manual-marker skills/example-skill/SKILL.md:1: The manifest says manual, but skills/example-skill/agents/openai.yaml does not set policy.allow_implicit_invocation: false (Codex). Fix: Regenerate the markers from the manifest's invocation."
+  ],
+  "mcp-env-value": [
+    "error mcp-env-value pack.json:18: mcp[0].env[0] is \\"EXAMPLE_TOKEN=abc123\\"; it must be an environment variable name, not a value. Fix: Replace the value with the variable's name; values come from each user's environment."
+  ],
+  "name-collision": [
+    "error name-collision bundles/one/bundle.json:3: The bundle one has the same name as another pack in this source. Fix: Rename the bundle; packs and bundles share one set of names, because both are tagged the same way."
+  ],
+  "name-invalid": [
+    "error name-invalid pack.json:3: name is \\"Name_Invalid\\"; it must be lowercase letters and digits joined by single hyphens, at most 64 characters. Fix: Rename the pack to lowercase letters and digits joined by single hyphens."
+  ],
+  "origin-license-file": [
+    "error origin-license-file pack.json:19: origin.licenseFile names UPSTREAM-LICENSE, which does not exist. Fix: Add the upstream license text at that path."
+  ],
+  "product-name": [
+    "warning product-name skills/example-skill/SKILL.md:8: The text names the company or product \\"slack\\". Fix: Remove the name, or move what is specific to a project into its project layer."
+  ],
+  "rule-frontmatter": [
+    "error rule-frontmatter rules/both.md:4: The rule has both applies-to and always; it needs exactly one. Fix: Give the rule a frontmatter with a one-line description and either applies-to: [\\"<pattern>\\"] or always: true."
+  ],
+  "schema-version": [
+    "error schema-version pack.json:2: This pack manifest uses format 2; this keelson knows format 1 only. Fix: Upgrade keelson to a version that knows this format."
+  ],
+  "script-compatibility": [
+    "warning script-compatibility skills/example-skill/scripts/run.sh:1: skills/example-skill/scripts/run.sh is a bash script, and the skill's compatibility field does not name it. Fix: Name bash in the skill's compatibility field, for example \\"Requires bash\\"."
+  ],
+  "script-import": [
+    "error script-import checks/uses-lodash.mjs:2: checks/uses-lodash.mjs imports \\"fs\\"; hooks and checks may import only node:* modules. Fix: Write \\"node:fs\\"; built-in modules are imported with the node: prefix.",
+    "error script-import checks/uses-lodash.mjs:3: checks/uses-lodash.mjs imports \\"lodash\\"; hooks and checks may import only node:* modules. Fix: Remove the import and inline the code; hooks and checks are single dependency-free files."
+  ],
+  "secret": [
+    "error secret skills/example-skill/reference.md:3: This line looks like it holds a secret assigned to a key, token or password. Fix: Remove the secret and rotate it; pass secrets through environment variables named in the project."
+  ],
+  "skill-body-size": [
+    "warning skill-body-size skills/example-skill/SKILL.md:5: The SKILL.md body is 523 lines, about 1536 tokens (estimate); the warning thresholds are 500 lines and about 5,000 tokens. Fix: Move detail into reference files next to SKILL.md that the skill links to."
+  ],
+  "skill-body-size--error": [
+    "error skill-body-size skills/example-skill/SKILL.md:5: The SKILL.md body is about 10604 tokens (estimate); the limit is about 10,000. Fix: Move detail into reference files next to SKILL.md that the skill links to."
+  ],
+  "skill-description-length": [
+    "warning skill-description-length skills/example-skill/SKILL.md:3: The description has 386 characters; descriptions over 350 characters cost context in every session. Fix: Shorten the description to what the skill does and when to use it."
+  ],
+  "skill-description-length--error": [
+    "error skill-description-length skills/example-skill/SKILL.md:3: The description has 1074 characters; the Agent Skills format allows 1024. Fix: Shorten the description to what the skill does and when to use it."
+  ],
+  "skill-frontmatter": [
+    "error skill-frontmatter skills/example-skill/SKILL.md:4: The frontmatter field \\"tags\\" is not in the Agent Skills format or a known agent marker. Fix: Remove \\"tags\\"; allowed fields are name, description, license, compatibility, metadata, allowed-tools, disable-model-invocation."
+  ],
+  "skill-name": [
+    "error skill-name skills/example-skill/SKILL.md:2: The skill's name is \\"other-name\\", but its folder is skills/example-skill. Fix: Set name to example-skill, or rename the folder and the manifest entry to match."
+  ],
+  "source-field": [
+    "error source-field keelson-source.json:3: folder is not a known field (known: schema, root, name). Fix: Remove \`folder\` or correct its spelling."
+  ],
+  "stack-name": [
+    "warning stack-name skills/example-skill/SKILL.md:8: The text names \\"react\\", which the pack's stack field does not list. Fix: Make the text generic, or add \\"react\\" to the manifest's stack."
+  ],
+  "stated-command": [
+    "error stated-command skills/example-skill/SKILL.md:8: The text states the command \\"npm test\\", which belongs in the project's facts. Fix: Name the fact instead, for example the project's test command (\`commands.test\`)."
+  ],
+  "trigger-overlap": [
+    "warning trigger-overlap skills/second-skill/SKILL.md:3: The auto skills example-skill and second-skill have descriptions that share 100% of their words, so both may fire on the same request. Fix: Narrow one description, or add each skill to the other's overlaps in the manifests."
+  ],
+  "unlisted-file": [
+    "error unlisted-file notes.txt:1: notes.txt is not listed in the manifest. Fix: List the file in the manifest (skills, rules, hooks, checks or origin), or remove it."
+  ]
+}
+`;

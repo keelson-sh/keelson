@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "name": "adapted-pack",
+  "version": "0.3.0",
+  "description": "Two review skills adapted from an upstream collection.",
+  "license": "Apache-2.0",
+  "skills": [
+    {
+      "name": "review-code",
+      "invocation": "auto",
+      "overlaps": [
+        "review-diff"
+      ]
+    },
+    {
+      "name": "review-diff",
+      "invocation": "auto",
+      "overlaps": [
+        "review-code"
+      ]
+    }
+  ],
+  "requires": [
+    "official/git-guard"
+  ],
+  "stack": [
+    "react",
+    "python"
+  ],
+  "origin": {
+    "repository": "https://github.com/acme/upstream-skills",
+    "path": "skills/review",
+    "commit": "4e1f0c2a9b8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f",
+    "license": "Apache-2.0",
+    "modified": true,
+    "licenseFile": "UPSTREAM-LICENSE",
+    "noticeFile": "UPSTREAM-NOTICE"
+  }
+}

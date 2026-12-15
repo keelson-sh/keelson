@@ -7,7 +7,7 @@
   "repository": "github:keelson-sh/keelson",
   "type": "module",
   "bin": {
-    "keelson": "dist/cli/main.js"
+    "keelson": "dist/cli/bin.js"
   },
   "files": [
     "dist",

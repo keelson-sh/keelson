@@ -393,16 +393,20 @@ npx keelson facts set commands.test "npm test"
 ### validate
 
 ```
-keelson validate <path>
+keelson validate <path> [--json] [--strict]
 ```
 
 Runs the validator on a pack or a whole source ([Validator](validator.md)).
+`--strict` makes an unacknowledged trigger overlap an error, as a source's CI
+uses it ([Validator](validator.md#triggers-and-links)).
 
-**Exit codes:** non-zero if any finding is an error.
+**Exit codes:** `0` when no finding is an error; `1` when one is; `2` when the
+path is neither a pack nor a source, or the command line is wrong.
 
 ```
 npx keelson validate packs/tdd
 npx keelson validate . --json
+npx keelson validate . --strict
 ```
 
 ### release

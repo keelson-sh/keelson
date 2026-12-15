@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "name": "mcp-env-value",
+  "version": "1.0.0",
+  "description": "A fixture pack that fails one rule.",
+  "license": "MIT",
+  "skills": [
+    {
+      "name": "example-skill",
+      "invocation": "auto"
+    }
+  ],
+  "mcp": [
+    {
+      "name": "example-server",
+      "command": "node",
+      "env": [
+        "EXAMPLE_TOKEN=abc123"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "name": "example-pack",
+  "version": "1.0.0",
+  "description": "An example pack with one auto skill and one scoped rule.",
+  "license": "MIT",
+  "skills": [
+    {
+      "name": "example-skill",
+      "invocation": "auto"
+    }
+  ],
+  "rules": [
+    "rules/example-rule.md"
+  ],
+  "facts": {
+    "requires": [
+      "commands.test"
+    ],
+    "reads": [
+      "glossary"
+    ]
+  },
+  "suggests": [
+    "helper-pack"
+  ]
+}

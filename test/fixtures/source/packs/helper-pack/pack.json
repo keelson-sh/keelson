@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "name": "helper-pack",
+  "version": "2.1.0",
+  "description": "A manual checklist skill, an always rule, a hook, a check and an MCP entry.",
+  "license": "Apache-2.0",
+  "skills": [
+    {
+      "name": "helper-skill",
+      "invocation": "manual"
+    }
+  ],
+  "rules": [
+    "rules/helper-always.md"
+  ],
+  "hooks": [
+    {
+      "id": "warn-on-edit",
+      "event": "after-file-edit",
+      "module": "hooks/warn-on-edit.mjs",
+      "match": [
+        "**/*.md"
+      ]
+    }
+  ],
+  "mcp": [
+    {
+      "name": "example-server",
+      "command": "node",
+      "args": [
+        "node_modules/example-server/cli.js"
+      ],
+      "env": [
+        "EXAMPLE_SERVER_HOME"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "has-readme",
+      "script": "checks/has-readme.mjs",
+      "description": "The repository has a README file."
+    }
+  ]
+}

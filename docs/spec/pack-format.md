@@ -34,7 +34,16 @@ bundles/
   subfolder. A file at the repository root, `keelson-source.json`, names that
   subfolder. Without the file, keelson looks at the repository root.
   `keelson-source.json` may also suggest a short name for the source
-  ([Sources and trust](sources-and-trust.md#sources-and-namespaces)).
+  ([Sources and trust](sources-and-trust.md#sources-and-namespaces)):
+
+  ```json
+  { "schema": 1, "root": "agents", "name": "acme" }
+  ```
+
+  `schema` is required. `root` is a relative path, and defaults to the
+  repository root. `name` follows the naming rule and is never `official`. No
+  other field is allowed ([ADR 0034](../adr/0034-validator-rules.md)).
+
 - Pack names and bundle names share one set of names within a source, because
   both are published with the same tag form
   ([ADR 0018](../adr/0018-per-pack-semver-and-tags.md)). A pack and a bundle
@@ -182,7 +191,9 @@ pack where markers and manifest disagree. The marker per agent is listed in
 
 ### Rules
 
-A rule is a Markdown file under `rules/` with a short frontmatter:
+A rule is a Markdown file under `rules/` with a short frontmatter. It has a
+one-line `description` and exactly one of `applies-to` or `always: true`, and
+no other key:
 
 ```
 ---

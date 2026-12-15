@@ -32,6 +32,7 @@ const FILE_KINDS: Record<string, FormatName> = {
   config: "config",
   lock: "lockfile",
   facts: "facts",
+  source: "source",
 };
 
 const RULES = [
@@ -43,6 +44,7 @@ const RULES = [
   "config-unknown-source",
   "lock-field",
   "facts-field",
+  "source-field",
   "name-invalid",
 ];
 

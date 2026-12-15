@@ -31,11 +31,11 @@ so GitHub and GitLab collapse them in review.
 | Agent                 | Tier              | Entry file                                                          | Project skill folders                                     | `manual` marker                                                              | MCP config                        | Hooks                                       |
 | --------------------- | ----------------- | ------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------- |
 | Claude Code           | verified          | `CLAUDE.md`; can also read `AGENTS.md`                              | `.claude/skills/`                                         | `disable-model-invocation` in frontmatter                                    | `.mcp.json` ᵐ                     | `.claude/settings.json`                     |
-| Codex CLI             | verified          | `AGENTS.md` ᵐ                                                       | `.agents/skills/`                                         | `agents/openai.yaml` in the skill folder, `allow_implicit_invocation: false` | `.codex/config.toml` ᵐ            | `hooks.json`, or `[hooks]` in `config.toml` |
+| Codex CLI             | verified          | `AGENTS.md` ᵐ                                                       | `.agents/skills/`                                         | `agents/openai.yaml` in the skill folder, `policy: { allow_implicit_invocation: false }` | `.codex/config.toml` ᵐ            | `hooks.json`, or `[hooks]` in `config.toml` |
 | Cursor, Agents window | verified          | `AGENTS.md` ᵐ                                                       | `.agents/skills/`, `.cursor/skills/` ᶜ                    | `disable-model-invocation` in frontmatter                                    | `.cursor/mcp.json` ᵐ              | `.cursor/hooks.json`                        |
 | Cursor, terminal UI   | verified (Cursor)         | to be verified                                                            | `.grok/skills/` ᶜ                                         | to be verified                                                                     | to be verified                          | `.grok/hooks/*.json`                        |
 | GitHub Copilot        | verified          | `AGENTS.md`, also `CLAUDE.md` and `.github/copilot-instructions.md` | `.github/skills/`, `.claude/skills/`, `.agents/skills/`   | not found                                                                    | `.mcp.json` or `.github/mcp.json` | `.github/hooks/*.json`                      |
-| OpenCode              | verified          | `AGENTS.md` ᵐ                                                       | `.opencode/skills/`, `.claude/skills/`, `.agents/skills/` | `opencode/autoinvoke: false`                                                 | `opencode.json`, key `mcp` ᵐ      | plugin modules in `.opencode/plugins/`      |
+| OpenCode              | verified          | `AGENTS.md` ᵐ                                                       | `.opencode/skills/`, `.claude/skills/`, `.agents/skills/` | `opencode/autoinvoke: false` under `metadata` in frontmatter                                                 | `opencode.json`, key `mcp` ᵐ      | plugin modules in `.opencode/plugins/`      |
 | Gemini CLI            | written from docs | `GEMINI.md` ᵐ                                                       | `.gemini/skills/`, `.agents/skills/`                      | to be verified                                                                     | `.gemini/settings.json` ᵐ         | `.gemini/settings.json`                     |
 | Aider                 | written from docs | named in `.aider.conf.yml` ᵐ                                        | none                                                      | none                                                                         | none                              | none                                        |
 
@@ -49,6 +49,12 @@ re-read before the row is relied on.
 ᶜ Cursor's documentation adds that it also loads `.claude/skills/` and
 `.codex/skills/` for compatibility, without saying for which of its two
 surfaces.
+
+The Codex and OpenCode `manual` markers were checked against each agent's
+skills documentation on 2026-12-15: Codex nests the key under `policy`, and
+OpenCode reads it from the frontmatter's `metadata`; OpenCode's own
+documentation says version 1 ignores it
+([ADR 0034](../adr/0034-validator-rules.md)).
 
 **Scoped rules.** Three agents have native scoped rules, which keelson fills
 from a rule's `applies-to`:

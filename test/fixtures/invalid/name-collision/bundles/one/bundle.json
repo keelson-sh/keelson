@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "name": "one",
+  "version": "1.0.0",
+  "description": "d",
+  "packs": [
+    "one"
+  ]
+}

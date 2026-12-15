@@ -71,6 +71,15 @@ exports[`keelson, lock and facts files > reports findings with lines, messages a
   ],
   "facts/invalid/schema-version.json": [
     "error schema-version line 2: This facts file uses format 2; this keelson knows format 1 only. Fix: Upgrade keelson to a version that knows this format."
+  ],
+  "source/invalid/name-invalid-official.json": [
+    "error name-invalid line 1: name is \\"official\\"; it must be a name in lowercase letters and digits joined by single hyphens, other than \\"official\\". Fix: Suggest a lowercase hyphenated name; \\"official\\" is reserved for the official catalog."
+  ],
+  "source/invalid/source-field-root.json": [
+    "error source-field line 1: root is \\"../elsewhere\\"; it must be a relative path with \\"/\\" separators and no \\".\\" or \\"..\\" parts. Fix: Change root to a relative path with \\"/\\" separators and no \\".\\" or \\"..\\" parts."
+  ],
+  "source/invalid/source-field-unknown.json": [
+    "error source-field line 1: subfolder is not a known field (known: schema, root, name). Fix: Remove \`subfolder\` or correct its spelling."
   ]
 }
 `;

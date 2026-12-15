@@ -148,6 +148,10 @@ fact at the point where it needs it:
 > Run the project's test command (`commands.test`) and read the output before
 > you change anything.
 
+A long fact is named the same way, as `docs.<name>`, for example
+`` `docs.glossary` `` for the glossary. The validator finds facts by these
+names ([Validator](validator.md#generic-content)).
+
 A skill does not say where facts are stored. The keelson block in the entry
 file says that once, for every skill and every agent:
 
