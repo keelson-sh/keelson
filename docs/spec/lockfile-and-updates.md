@@ -17,7 +17,14 @@ Everything keelson owns sits in one folder:
   runner.mjs         the runner
   hooks/<pack>/      hook modules from installed packs
   checks/<pack>/     check scripts from installed packs
+  licenses/<pack>/   upstream license and NOTICE files of adapted packs
 ```
+
+`<pack>` is the pack's name without its namespace. Skills and rules install to
+`.agents/skills/<name>/` and `.agents/rules/<name>.md`
+([ADR 0007](../adr/0007-flat-native-layout.md)). An adapted pack's upstream
+license and NOTICE files install to `licenses/<pack>/` under their path in the
+pack ([ADR 0039](../adr/0039-install-layout.md)).
 
 ## The keelson file
 

@@ -132,6 +132,12 @@ export const RULES: readonly RuleInfo[] = [
     "An adapted pack lacks the upstream license or NOTICE file.",
   ),
   rule(
+    "origin-file-name",
+    "structure",
+    "error",
+    "origin names pack.json, README.md or NOTICE.md, which a pack never installs.",
+  ),
+  rule(
     "script-compatibility",
     "structure",
     "warning",

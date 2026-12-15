@@ -349,6 +349,14 @@ because the two licenses can differ
 ([ADR 0033](../adr/0033-file-format-details.md)). The validator fails a pack
 whose origin files are missing.
 
+The files `licenseFile` and `noticeFile` name install to
+`.agents/keelson/licenses/<pack>/<path in pack>`, where `<pack>` is the pack's
+name without its namespace. They are listed in the lockfile and covered by the
+pack's hash like every installed file. Because a pack never installs
+`pack.json`, `README.md` or `NOTICE.md` at its root, `licenseFile` and
+`noticeFile` may not name them; the validator fails such a pack
+([ADR 0039](../adr/0039-install-layout.md)).
+
 ## Bundles
 
 A bundle is a `bundle.json` under `bundles/<name>/`:

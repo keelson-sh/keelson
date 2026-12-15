@@ -44,6 +44,9 @@ exports[`secondary cases > report these messages 1`] = `
   "origin naming a NOTICE file that is missing": [
     "origin-license-file pack.json:20: origin.noticeFile names UPSTREAM-NOTICE, which does not exist."
   ],
+  "origin naming README.md as its NOTICE file": [
+    "origin-file-name pack.json:20: origin.noticeFile names README.md, which a pack never installs, so the upstream text would not reach the repository."
+  ],
   "a hook with a dynamic import and a require": [
     "script-import hooks/h.mjs:3: hooks/h.mjs imports a module named at run time, which cannot be checked."
   ],

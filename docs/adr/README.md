@@ -77,3 +77,4 @@ rejected options, not who proposed what.
 | [0036](0036-keelson-uses-its-own-layout.md)         | keelson's own repository uses keelson's layout                                | Accepted |
 | [0037](0037-no-terminal-runs-and-command-rule.md)   | Writing commands without a terminal, and a rule for commands                  | Accepted |
 | [0038](0038-resolve-apart-from-install.md)          | Resolve apart from install, and local-folder sources first                    | Accepted |
+| [0039](0039-install-layout.md)                      | Install layout for upstream license files, and names they may not use         | Accepted |

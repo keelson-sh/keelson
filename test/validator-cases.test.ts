@@ -210,6 +210,25 @@ const cases: Case[] = [
       ),
     expect: ["origin-license-file:error"],
   },
+  {
+    name: "origin naming README.md as its NOTICE file",
+    dir: () =>
+      pack(
+        { "UPSTREAM-LICENSE": "License.\n", "README.md": "Notice.\n" },
+        {
+          origin: {
+            repository: "https://github.com/acme/upstream",
+            path: "skills/x",
+            commit: "b".repeat(40),
+            license: "Apache-2.0",
+            modified: true,
+            licenseFile: "UPSTREAM-LICENSE",
+            noticeFile: "README.md",
+          },
+        },
+      ),
+    expect: ["origin-file-name:error"],
+  },
   // Scripts
   {
     name: "a hook with a dynamic import and a require",

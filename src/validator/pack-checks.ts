@@ -172,6 +172,18 @@ export function checkPackContent(
         fix: "Add the upstream license text at that path.",
       });
     }
+    for (const key of ["licenseFile", "noticeFile"] as const) {
+      const path = origin[key];
+      if (path === undefined || !IMPLICIT_FILES.has(path)) continue;
+      report({
+        rule: "origin-file-name",
+        severity: "error",
+        file: doc.file,
+        line: doc.lineOf(`/origin/${key}`),
+        message: `origin.${key} names ${path}, which a pack never installs, so the upstream text would not reach the repository.`,
+        fix: `Rename the file to a name such as UPSTREAM-${key === "licenseFile" ? "LICENSE" : "NOTICE"} and name that in origin.${key}.`,
+      });
+    }
     const apache = /(?:^|[\s(])Apache-2\.0(?:$|[\s)])/.test(origin.license);
     if (origin.noticeFile !== undefined) {
       if (!exists(origin.noticeFile)) {
