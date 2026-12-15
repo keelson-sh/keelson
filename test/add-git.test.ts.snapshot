@@ -25,3 +25,11 @@ exports[`keelson add from a git source > refuses, exits 1 and writes nothing for
 exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a source that cannot be reached 1`] = `
 "keelson add: The source acme cannot be reached at https://git.example.com/acme/packs.git."
 `;
+
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a version of a pack that is installed 1`] = `
+"keelson add: acme/example-pack is installed, and keelson cannot yet change the version of an installed pack.\\nRemove the pack with keelson remove acme/example-pack, then run keelson add acme/example-pack@1.0.0.\\n"
+`;
+
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a version the source does not have, naming those it has 1`] = `
+"keelson add: The source has no version 9.9.9 of acme/example-pack.\\n  2.0.0-rc.1\\n  1.1.0\\n  1.0.0\\nName one of the versions it has, listed above, as in keelson add acme/example-pack@2.0.0-rc.1.\\n"
+`;

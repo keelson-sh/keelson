@@ -94,6 +94,32 @@ describe("keelson add from a git source", () => {
     assert.equal(lockfileOf(repo).packs["acme/example-pack"]?.version, "2.0.0");
   });
 
+  describe("at a named version", () => {
+    for (const version of ["1.0.0", "2.0.0-rc.1"]) {
+      it(`installs ${version} and pins it`, async () => {
+        const { repo, env } = consumer(
+          releasedAt("1.0.0", "1.1.0", "2.0.0-rc.1"),
+        );
+        const result = await run(
+          repo,
+          ["add", "--yes", `acme/example-pack@${version}`],
+          { io: { env } },
+        );
+        assert.equal(result.code, 0, result.err);
+        assert.equal(
+          lockfileOf(repo).packs["acme/example-pack"]?.version,
+          version,
+        );
+        const written = JSON.parse(text(repo, CONFIG_PATH)) as {
+          packs: string[];
+          pinned: Record<string, string>;
+        };
+        assert.deepEqual(written.packs, ["acme/example-pack"]);
+        assert.deepEqual(written.pinned, { "acme/example-pack": version });
+      });
+    }
+  });
+
   it("reads packs under the root keelson-source.json names", async () => {
     const repository = sourceRepository()
       .copy(FIXTURE_SOURCE, "agents")
@@ -125,6 +151,22 @@ describe("keelson add from a git source", () => {
     it("a pack with only pre-release versions, saying to name a version", async (t) => {
       const { repo, env } = consumer(releasedAt("1.0.0-beta.1", "1.0.0-rc.1"));
       t.assert.snapshot(await refused(repo, env));
+    });
+
+    it("a version the source does not have, naming those it has", async (t) => {
+      const { repo, env } = consumer(
+        releasedAt("1.0.0", "1.1.0", "2.0.0-rc.1"),
+      );
+      t.assert.snapshot(await refused(repo, env, "acme/example-pack@9.9.9"));
+    });
+
+    it("a version of a pack that is installed", async (t) => {
+      const { repo, env } = consumer(releasedAt("1.0.0", "1.1.0"));
+      const first = await run(repo, ["add", "--yes", "acme/example-pack"], {
+        io: { env },
+      });
+      assert.equal(first.code, 0, first.err);
+      t.assert.snapshot(await refused(repo, env, "acme/example-pack@1.0.0"));
     });
 
     it("a manifest whose version is not the tag's, naming both", async (t) => {

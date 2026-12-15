@@ -376,6 +376,28 @@ describe("keelson add", () => {
     });
   });
 
+  it("installs a local folder's one version when it is named, pre-release included, and pins it", async () => {
+    const repo = withSource();
+    const manifest = join(repo, "../catalog/packs/example-pack/pack.json");
+    const data = JSON.parse(readFileSync(manifest, "utf8")) as Record<
+      string,
+      unknown
+    >;
+    writeFileSync(manifest, JSON.stringify({ ...data, version: "1.1.0-rc.1" }));
+    const result = await run(repo, [
+      "add",
+      "--yes",
+      "dev/example-pack@1.1.0-rc.1",
+    ]);
+    assert.equal(result.code, 0, result.err);
+    const config = JSON.parse(text(repo, CONFIG_PATH)) as {
+      packs: string[];
+      pinned: Record<string, string>;
+    };
+    assert.deepEqual(config.packs, ["dev/example-pack"]);
+    assert.deepEqual(config.pinned, { "dev/example-pack": "1.1.0-rc.1" });
+  });
+
   it("changes nothing and touches no file when the pack is already installed", async () => {
     const repo = withSource();
     assert.equal(
@@ -410,7 +432,11 @@ describe("keelson add", () => {
         "acme/example-pack",
         { [CONFIG_PATH]: devConfig },
       ],
-      ["a version", "dev/example-pack@1.0.0", { [CONFIG_PATH]: devConfig }],
+      [
+        "a version other than the one a local folder holds",
+        "dev/example-pack@2.0.0",
+        { [CONFIG_PATH]: devConfig },
+      ],
       ["a bundle", "dev/starter", { [CONFIG_PATH]: devConfig }],
       ["an unknown pack", "dev/missing-pack", { [CONFIG_PATH]: devConfig }],
       [
@@ -470,6 +496,8 @@ describe("keelson add", () => {
     ["add"],
     ["add", "example-pack"],
     ["add", "a/b", "c/d"],
+    ["add", "dev/example-pack@latest"],
+    ["add", "dev/example-pack@"],
   ]) {
     it(`exits 2 for ${JSON.stringify(args.slice(1))}`, async () => {
       const result = await run(withSource(), args);

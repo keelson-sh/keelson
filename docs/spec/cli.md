@@ -156,11 +156,17 @@ Installed hooks and checks are not run, and MCP entries are not written to any
 agent's config, until hooks, checks and adapters are built
 ([Roadmap](../roadmap.md)).
 
-For now, `add` installs the newest version of the pack that is not a
+Without a version, `add` installs the newest version of the pack that is not a
 pre-release, of any major. When the source has only pre-release versions of it,
-`add` refuses and says to name a version. It refuses a bundle,
-`<pack>@<version>`, and a pack that requires other packs. They arrive later in
-roadmap stage 3 ([Roadmap](../roadmap.md)).
+`add` refuses and says to name a version. `<pack>@<version>` installs that exact
+version, a pre-release included, and writes the pack into both `packs` and
+`pinned`. A version the source does not have is refused, and the refusal lists
+the versions it has. A local folder holds one version of each pack, so only that
+version can be named.
+
+For now, `add <pack>@<version>` refuses a pack that is already installed, and
+says to remove it first. `add` also refuses a bundle and a pack that requires
+other packs. They arrive later in roadmap stage 3 ([Roadmap](../roadmap.md)).
 
 **Exit codes:** non-zero on a validation error, a name collision that was not
 resolved, missing consent, or a refused install.

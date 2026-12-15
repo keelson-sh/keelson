@@ -2,15 +2,16 @@
 // It resolves the pack from the source the keelson file names (ADR 0038),
 // plans its install, and writes the pack's files, the keelson file, the
 // lockfile, the runner and the `.gitattributes` block all or nothing
-// (ADR 0041). From a git source it installs the newest version that is not a
-// pre-release (docs/spec/cli.md#add). Bundles, required packs and named versions
-// arrive in later parts of roadmap stage 3.
+// (ADR 0041). It installs the newest version that is not a pre-release, or
+// the version named as `<pack>@<version>`, which it pins
+// (docs/spec/cli.md#add). Bundles and required packs arrive in later parts of
+// roadmap stage 3.
 
 import { Buffer } from "node:buffer";
 import type { KeelsonConfig } from "../formats/config.ts";
 import { CONFIG_PATH, renderConfig } from "../formats/keelson-files.ts";
 import type { Lockfile } from "../formats/lockfile.ts";
-import { NAMESPACED, sourceKind } from "../formats/primitives.ts";
+import { NAMESPACED, SEMVER, sourceKind } from "../formats/primitives.ts";
 import type { Finding } from "../validator/index.ts";
 import { CommandError, type Command, type CommandIo } from "./command.ts";
 import { generatedFiles } from "./generated.ts";
@@ -24,7 +25,11 @@ import {
 } from "./install-plan.ts";
 import { runPlan, type Plan, type PlanQuestion } from "./plan.ts";
 import { loadForWriting } from "./repository.ts";
-import { resolverFor, type ResolvedPack } from "./resolver.ts";
+import {
+  resolverFor,
+  type ResolvedPack,
+  type SourceVersion,
+} from "./resolver.ts";
 import { newestRelease } from "./versions.ts";
 import { writeChange, type FileChange } from "./writer.ts";
 
@@ -56,15 +61,47 @@ function unreadable(name: string, findings: readonly Finding[]): CommandError {
 }
 
 /**
+ * The version of `name` to install among `versions`, newest first: `wanted`
+ * when it is given, pre-release or not, otherwise the newest version that is
+ * not a pre-release, of any major (docs/spec/cli.md#add). Throws a
+ * CommandError when the source has no version `wanted`, or only pre-release
+ * versions and none is named, listing the versions it has.
+ */
+function chooseVersion(
+  name: string,
+  versions: readonly SourceVersion[],
+  wanted: string | undefined,
+): SourceVersion {
+  const listed = versions.map(({ version }) => `  ${version}`);
+  if (wanted !== undefined) {
+    const found = versions.find(({ version }) => version === wanted);
+    if (found !== undefined) return found;
+    throw new CommandError(
+      `The source has no version ${wanted} of ${name}.`,
+      `Name one of the versions it has, listed above, as in keelson add ${name}@${versions[0]?.version ?? ""}.`,
+      listed,
+    );
+  }
+  const newest = newestRelease(versions);
+  if (newest !== undefined) return newest;
+  throw new CommandError(
+    `${name} has only pre-release versions, and add installs a pre-release only when it is named.`,
+    `Name the version to install, as in keelson add ${name}@${versions[0]?.version ?? ""}.`,
+    listed,
+  );
+}
+
+/**
  * Reads the pack `name` from the source its namespace names in the keelson
- * file, at the newest version that is not a pre-release, of any major
- * (docs/spec/cli.md#add). For a git source, first checks that no tag of a
- * version the lockfile records has moved (checkMovedTags). Throws a CommandError
- * saying why it cannot: no such source, a moved tag, a bundle, a manifest
- * that cannot be read, no such pack, or only pre-release versions.
+ * file, at the version {@link chooseVersion} picks. For a git source, first
+ * checks that no tag of a version the lockfile records has moved
+ * (checkMovedTags). Throws a CommandError saying why it cannot: no such
+ * source, a moved tag, a bundle, a manifest that cannot be read, no such
+ * pack, or no version to install.
  */
 async function resolvePack(
   name: string,
+  wanted: string | undefined,
   config: KeelsonConfig,
   lockfile: Lockfile | undefined,
   io: CommandIo,
@@ -91,15 +128,8 @@ async function resolvePack(
     throw unreadable(name, findings);
   }
   if (versions === undefined) throw notFound(namespace, bare);
-  const newest = newestRelease(versions);
-  if (newest === undefined) {
-    throw new CommandError(
-      `${name} has only pre-release versions, and add installs a pre-release only when it is named.`,
-      `Name the version to install, as in keelson add ${name}@${versions[0]?.version ?? ""}.`,
-      versions.map(({ version }) => `  ${version}`),
-    );
-  }
-  const resolution = await resolver.resolve(source, bare, newest.version);
+  const chosen = chooseVersion(name, versions, wanted);
+  const resolution = await resolver.resolve(source, bare, chosen.version);
   switch (resolution.kind) {
     case "pack":
       return { pack: resolution.pack, location };
@@ -176,17 +206,38 @@ function writtenFiles(plan: InstallPlan): Map<string, Uint8Array> {
 }
 
 /**
- * The whole plan for adding the pack: its files, the keelson file with the
- * pack appended to `packs` when it is not there, and keelson's generated
- * files, with the planner's notes, warnings and questions. A plan with
- * nothing to change has no notes, warnings or questions. A pack installed
- * exactly as planned asks nothing, because it installs nothing new.
+ * The keelson file once the pack `name` is added: the pack appended to
+ * `packs` when it is not there, and, when a version was named, pinned at it
+ * (ADR 0021's `pinned`, docs/spec/cli.md#add).
+ */
+function addedConfig(
+  config: KeelsonConfig,
+  name: string,
+  pinned: string | undefined,
+): KeelsonConfig {
+  const packs = config.packs ?? [];
+  return {
+    ...config,
+    packs: packs.includes(name) ? packs : [...packs, name],
+    ...(pinned === undefined
+      ? {}
+      : { pinned: { ...config.pinned, [name]: pinned } }),
+  };
+}
+
+/**
+ * The whole plan for adding the pack: its files, the keelson file from
+ * {@link addedConfig}, and keelson's generated files, with the planner's
+ * notes, warnings and questions. A plan with nothing to change has no notes,
+ * warnings or questions. A pack installed exactly as planned asks nothing,
+ * because it installs nothing new.
  */
 function addPlan(
   io: CommandIo,
   files: { config: KeelsonConfig; lockfile: Lockfile | undefined },
   pack: ResolvedPack,
   install: InstallPlan,
+  pinned: string | undefined,
 ): Plan {
   const { config, lockfile } = files;
   const { name, previous } = install;
@@ -200,14 +251,11 @@ function addPlan(
     packs: { ...lockfile?.packs, [name]: entry },
     written: writtenFiles(install),
   });
-  const packs = config.packs ?? [];
-  const configChange = packs.includes(name)
-    ? undefined
-    : writeChange(
-        io.cwd,
-        CONFIG_PATH,
-        renderConfig({ ...config, packs: [...packs, name] }),
-      );
+  const configChange = writeChange(
+    io.cwd,
+    CONFIG_PATH,
+    renderConfig(addedConfig(config, name, pinned)),
+  );
   const changes: FileChange[] = [
     ...install.changes,
     ...(configChange === undefined ? [] : [configChange]),
@@ -232,21 +280,30 @@ function addPlan(
 }
 
 /**
- * Adds the pack `name` (`<source>/<pack>`): refuses a newer lockfile, a
- * missing keelson file or source, a moved tag, a bundle, an unknown pack,
- * an unreadable manifest, only pre-release versions, and every refusal of
- * the install planner, writing nothing;
- * otherwise shows the whole plan and applies it through runPlan.
+ * Adds the pack `name` (`<source>/<pack>`), at `version` when one is named:
+ * refuses a newer lockfile, a missing keelson file or source, a version of
+ * an installed pack, a moved tag, a bundle, an unknown pack, an unreadable
+ * manifest, a version the source does not have, only pre-release versions
+ * when none is named, and every refusal of the install planner, writing
+ * nothing; otherwise shows the whole plan and applies it through runPlan.
  */
 async function addPack(
   name: string,
+  version: string | undefined,
   globals: { yes: boolean; json: boolean },
   io: CommandIo,
 ): Promise<number> {
   const loaded = loadForWriting(io.cwd);
   const config = requireConfig(loaded.config, name.split("/")[0] as string);
+  if (version !== undefined && loaded.lockfile?.packs[name] !== undefined) {
+    throw new CommandError(
+      `${name} is installed, and keelson cannot yet change the version of an installed pack.`,
+      `Remove the pack with keelson remove ${name}, then run keelson add ${name}@${version}.`,
+    );
+  }
   const { pack, location } = await resolvePack(
     name,
+    version,
     config,
     loaded.lockfile,
     io,
@@ -265,35 +322,35 @@ async function addPack(
     { config, lockfile: loaded.lockfile },
     pack,
     result.plan,
+    version,
   );
   return (await runPlan(plan, globals, io)).exitCode;
 }
 
 export const addCommand: Command = {
   name: "add",
-  args: "<source>/<pack>",
-  summary: "Install a pack from a source.",
+  args: "<source>/<pack>[@<version>]",
+  summary: "Install a pack from a source, at a named version if given.",
   run({ args, globals, usage }, io) {
-    const [name] = args;
-    if (args.length !== 1 || name === undefined) {
+    const [given] = args;
+    if (args.length !== 1 || given === undefined) {
       io.err(
         `keelson add: give one pack name, such as dev/example-pack.\n\n${usage}`,
       );
       return 2;
     }
-    const at = name.indexOf("@", 1);
-    if (at !== -1) {
-      throw new CommandError(
-        `${name} names a version, and this version of keelson installs only the version its source holds.`,
-        `Run keelson add ${name.slice(0, at)}; versions arrive with git sources in a later version of keelson.`,
-      );
-    }
-    if (!NAMESPACED.test(name)) {
+    const at = given.indexOf("@");
+    const name = at === -1 ? given : given.slice(0, at);
+    const version = at === -1 ? undefined : given.slice(at + 1);
+    if (
+      !NAMESPACED.test(name) ||
+      (version !== undefined && !SEMVER.test(version))
+    ) {
       io.err(
-        `keelson add: "${name}" is not a pack name; give <source>/<pack>, such as dev/example-pack.\n\n${usage}`,
+        `keelson add: "${given}" is not a pack name; give <source>/<pack> or <source>/<pack>@<version>, such as dev/example-pack@1.0.0.\n\n${usage}`,
       );
       return 2;
     }
-    return addPack(name, globals, io);
+    return addPack(name, version, globals, io);
   },
 };

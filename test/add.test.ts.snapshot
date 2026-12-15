@@ -38,8 +38,8 @@ exports[`keelson add > refuses, exits 1 and writes nothing for > a source the ke
 "keelson add: The keelson file has no source named \\"acme\\".\\nRun keelson source add acme <path> first, then add the pack.\\n"
 `;
 
-exports[`keelson add > refuses, exits 1 and writes nothing for > a version 1`] = `
-"keelson add: dev/example-pack@1.0.0 names a version, and this version of keelson installs only the version its source holds.\\nRun keelson add dev/example-pack; versions arrive with git sources in a later version of keelson.\\n"
+exports[`keelson add > refuses, exits 1 and writes nothing for > a version other than the one a local folder holds 1`] = `
+"keelson add: The source has no version 2.0.0 of dev/example-pack.\\n  1.0.0\\nName one of the versions it has, listed above, as in keelson add dev/example-pack@1.0.0.\\n"
 `;
 
 exports[`keelson add > refuses, exits 1 and writes nothing for > an unknown pack 1`] = `
