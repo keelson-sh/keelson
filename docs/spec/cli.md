@@ -9,12 +9,13 @@ npx keelson <command> [arguments] [options]
 Terms are defined in [Concepts](concepts.md). Command names are part of the v1
 design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
 [`remove`](#remove), [`update`](#update), [`outdated`](#outdated),
-[`list`](#list), [`why`](#why), [`verify`](#verify), [`release`](#release) and
-the runner's `verify` ([The runner](#the-runner)) are implemented so far.
-`source add` takes a git URL or a local folder, and `add` reads packs from both
+[`list`](#list), [`why`](#why), [`sync`](#sync), [`verify`](#verify),
+[`release`](#release) and the runner's `verify` ([The runner](#the-runner)) are
+implemented so far. `source add` takes a git URL or a local folder, and `add`
+reads packs from both
 ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). `add`
 installs one pack, with the packs it requires, or subscribes to one bundle.
-`update` has the limits its section lists.
+`update` and `sync` have the limits their sections list.
 
 ## Common behavior
 
@@ -489,11 +490,43 @@ keelson sync
 ```
 
 Regenerates every adapter file, keelson block and config entry from the
-canonical content and the agent table ([Adapters](adapters.md)). Run it after
-adding project-owned content, after changing agents, or to rebuild the lockfile
-after a merge conflict
+canonical content and the agent table ([Adapters](adapters.md)), with the runner
+and the keelson block in `.gitattributes`, and rewrites the lockfile's
+`adapters` and `agentTable`. It works from the lockfile, the keelson file and
+what is on disk. Run it after adding or changing project-owned content, after
+changing agents, or after a merge conflict in the lockfile
 ([Lockfile and updates](lockfile-and-updates.md#conflicts)). Prints the agent
-report.
+report. It is a writing command: it shows its plan first and applies it all or
+nothing ([Common behavior](#common-behavior)).
+
+What this version writes:
+
+- the skills folders the keelson file's agents need, each second folder with a
+  copy of every skill under `.agents/skills/`, pack-owned and project-owned
+  ([Adapters](adapters.md#skills-folders),
+  [ADR 0049](../adr/0049-project-owned-skills-and-rules-in-stage-4.md)); copies
+  that are no longer needed are deleted, with the folders that leaves empty;
+- the runner and the keelson block in `.gitattributes`;
+- the lockfile, created with no packs when the repository has none. Its pack
+  entries stay as they are: rebuilding them needs the packs' sources.
+
+The entry file's block, pointers, native rule copies, MCP config and the agent
+report are not written yet ([Roadmap](../roadmap.md)).
+
+The plan says when the agent table's date differs from the lockfile's
+`agentTable`, so the change came from the agent table and not from a pack. It
+names each agent that may load a skill twice
+([No skill loaded twice](adapters.md#no-skill-loaded-twice)). With nothing to
+change, it says so. With `--json`, its report also holds `skillFolders`, the
+skills folders written, and `duplicateSkills`, the agents that may load a skill
+twice.
+
+`sync` refuses, and writes nothing, when the repository has no keelson file,
+when the keelson file names an agent the agent table does not have, and when a
+second skills folder holds a file keelson did not write.
+
+**Exit codes:** non-zero when it refuses, and when a non-interactive run without
+`--yes` only showed the plan. `2` when given an argument.
 
 ```
 npx keelson sync

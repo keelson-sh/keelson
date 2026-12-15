@@ -12,6 +12,7 @@ import {
   sourceListCommand,
   sourceRemoveCommand,
 } from "./source.ts";
+import { syncCommand } from "./sync.ts";
 import { validateCommand } from "./validate.ts";
 import { verifyCommand } from "./verify.ts";
 import { whyCommand } from "./why.ts";
@@ -23,6 +24,7 @@ export const COMMANDS: readonly Command[] = [
   outdatedCommand,
   listCommand,
   whyCommand,
+  syncCommand,
   verifyCommand,
   sourceAddCommand,
   sourceRemoveCommand,
