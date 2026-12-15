@@ -211,15 +211,40 @@ Run when the whole source is validated.
 
 ### Versions
 
-Run in a source's CI only, comparing against the previous tag
-([ADR 0018](../adr/0018-per-pack-semver-and-tags.md)). Built with `release` and
-tag listing in roadmap stage 3, not by `keelson validate <path>`.
+Run by [`keelson release`](cli.md#release) and in a source's CI, comparing each
+pack and bundle at the commit being released with the source's version tags
+([ADR 0018](../adr/0018-per-pack-semver-and-tags.md),
+[ADR 0048](../adr/0048-release-from-a-source-repository.md)).
+`keelson validate <path>` reads files only and does not run them.
 
-| Check                                                                                              | Applies to | Severity | Fix                                      |
-| -------------------------------------------------------------------------------------------------- | ---------- | -------- | ---------------------------------------- |
-| Content changed and the version did not                                                            | Pack       | error    | Raise the version.                       |
-| A change that counts as major without a major bump ([Pack format](pack-format.md#version-numbers)) | Pack       | error    | Raise the major version.                 |
-| The manifest's version differs from the tag being created                                          | Manifest   | error    | Make the manifest version match the tag. |
+- **The compared tag.** Each pack and bundle is compared with the tag of its
+  manifest's version or, when there is none, with its highest tagged version
+  below that, so a 1.x fix after 2.0.0 is compared with the highest 1.x tag.
+  With neither, there is nothing to compare, and its version is tagged.
+- **Content.** A pack's content is its pack hash
+  ([Lockfile and updates](lockfile-and-updates.md#content-hash)) together with
+  its manifest without `version`, compared as parsed JSON, because a manifest
+  change such as a new `requires` changes what installs. A bundle's content is
+  its `bundle.json` without `version`. When the content is unchanged and only
+  the version was raised, the new version is tagged.
+- **Major-level changes** are the mechanical rows of
+  [Pack format](pack-format.md#version-numbers): a removed installed file; a
+  removed or renamed skill, rule, hook, check or MCP entry; an added hook or MCP
+  entry; an added `auto` skill or a `manual` skill made `auto`; a pack removed
+  from a bundle. A rename shows as a removal. The minor-level rows are not
+  checked.
+
+| Rule id                | Check                                                                                                                                                         | Applies to         | Severity | Fix                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | -------- | ---------------------------------------- |
+| `version-not-raised`   | The manifest's version already has a tag, and the content changed since it                                                                                    | Packs, bundles     | error    | Raise the version.                       |
+| `major-not-raised`     | A major-level change since the compared tag without a major bump                                                                                              | Packs, bundles     | error    | Raise the major version.                 |
+| `version-tag-mismatch` | The manifest's version differs from the tag it is read at; checked when a tag is fetched ([Fetch mechanics](lockfile-and-updates.md#fetch-mechanics), step 4) | Manifests, bundles | error    | Make the manifest version match the tag. |
+
+The version rules are errors from the start: a new rule is normally a warning
+for one CLI release first, but no keelson release exists yet. `release` makes
+its tags from the manifests, so it never meets `version-tag-mismatch`. The
+failing cases of these rules are built in git repositories by the tests, not as
+fixture folders.
 
 ## Rolling out new rules
 

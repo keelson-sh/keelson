@@ -4,6 +4,7 @@
 import { addCommand } from "./add.ts";
 import type { Command } from "./command.ts";
 import { listCommand } from "./list.ts";
+import { releaseCommand } from "./release.ts";
 import { removeCommand } from "./remove.ts";
 import { outdatedCommand, updateCommand } from "./update.ts";
 import {
@@ -27,4 +28,5 @@ export const COMMANDS: readonly Command[] = [
   sourceRemoveCommand,
   sourceListCommand,
   validateCommand,
+  releaseCommand,
 ];

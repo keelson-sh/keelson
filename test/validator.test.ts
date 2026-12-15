@@ -59,6 +59,16 @@ function rules(result: ValidationResult): string[] {
 /** Rules whose failing case is built at test time instead of committed. */
 const BUILT_AT_TEST_TIME = new Set(["symlink", "file-size", "pack-size"]);
 
+/**
+ * The version rules compare a source with its tags, so their failing cases
+ * are built in git repositories: test/release.test.ts for the rules release
+ * checks, and the resolver's tests for version-tag-mismatch, which is
+ * checked when a tag is fetched (ADR 0048).
+ */
+const IN_GIT_REPOSITORIES = new Set(
+  RULES.filter((r) => r.group === "versions").map((r) => r.id),
+);
+
 const invalidFixtures = readdirSync(invalidDir).sort();
 
 describe("the fixture source", () => {
@@ -120,7 +130,10 @@ describe("failing fixtures", () => {
   it("cover every rule", () => {
     const covered = new Set(invalidFixtures.map((name) => name.split("--")[0]));
     const missing = RULES.map((r) => r.id).filter(
-      (id) => !covered.has(id) && !BUILT_AT_TEST_TIME.has(id),
+      (id) =>
+        !covered.has(id) &&
+        !BUILT_AT_TEST_TIME.has(id) &&
+        !IN_GIT_REPOSITORIES.has(id),
     );
     assert.deepEqual(missing, []);
     for (const name of covered)

@@ -205,6 +205,24 @@ export function sourceRepository(): SourceRepository {
 }
 
 /**
+ * A shallow clone, one commit deep, of `repository`'s working repository,
+ * in a new temporary folder. Returns the clone's folder.
+ */
+export function shallowClone(repository: SourceRepository): string {
+  const parent = tempDir("keelson-shallow-");
+  const clone = join(parent, "clone");
+  git(parent, [
+    "clone",
+    "-q",
+    "--depth",
+    "1",
+    pathToFileURL(repository.work).href,
+    clone,
+  ]);
+  return clone;
+}
+
+/**
  * A source repository holding a copy of the fixture source, committed, with
  * each pack and bundle tagged at the version its manifest or bundle.json
  * names, and published.

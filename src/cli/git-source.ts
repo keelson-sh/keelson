@@ -27,12 +27,12 @@ type Env = Readonly<Record<string, string | undefined>>;
 const TAG_PREFIX = "refs/tags/keelson/";
 
 /** The full ref of the tag for `name` at `version`. */
-function tagRef(name: string, version: string): string {
+export function tagRef(name: string, version: string): string {
   return `${TAG_PREFIX}${name}/v${version}`;
 }
 
 /** The tag as people name it, such as `keelson/grilling/v1.2.0`. */
-function tagName(name: string, version: string): string {
+export function tagName(name: string, version: string): string {
   return tagRef(name, version).slice("refs/tags/".length);
 }
 

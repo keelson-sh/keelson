@@ -86,3 +86,4 @@ rejected options, not who proposed what.
 | [0045](0045-required-packs-in-the-lockfile-and-packs.md) | Required packs are recorded in the lockfile and added to `packs`              | Accepted |
 | [0046](0046-add-on-an-installed-pack-and-unpinning.md)   | Add on an installed pack, and unpinning                                       | Accepted |
 | [0047](0047-remove-a-bundle.md)                          | Removing a bundle removes the packs that came through it                      | Accepted |
+| [0048](0048-release-from-a-source-repository.md)         | Releasing from a source repository                                            | Accepted |

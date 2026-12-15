@@ -9,9 +9,9 @@ npx keelson <command> [arguments] [options]
 Terms are defined in [Concepts](concepts.md). Command names are part of the v1
 design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
 [`remove`](#remove), [`update`](#update), [`outdated`](#outdated),
-[`list`](#list), [`why`](#why), [`verify`](#verify) and the runner's `verify`
-([The runner](#the-runner)) are implemented so far. `source add` takes a git URL
-or a local folder, and `add` reads packs from both
+[`list`](#list), [`why`](#why), [`verify`](#verify), [`release`](#release) and
+the runner's `verify` ([The runner](#the-runner)) are implemented so far.
+`source add` takes a git URL or a local folder, and `add` reads packs from both
 ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). `add`
 installs one pack, with the packs it requires, or subscribes to one bundle.
 `update` has the limits its section lists.
@@ -693,13 +693,37 @@ keelson release
 
 In a source: validates, checks the version rules, and creates the version tags
 `keelson/<pack>/v<version>` for manifests whose version changed. For a source
-with no CI ([Sources and trust](sources-and-trust.md#publishing-in-a-source)).
+with no CI ([Sources and trust](sources-and-trust.md#publishing-in-a-source)),
+and for a source's CI, run with `--yes`
+([ADR 0048](../adr/0048-release-from-a-source-repository.md)):
+
+1. It runs at the root of the source's git repository and reads the source as
+   committed at HEAD, from git's object store, under the `root` that HEAD's
+   `keelson-source.json` names. It refuses uncommitted changes under that root,
+   untracked files included, because the tags must name what was validated, and
+   says to commit or stash them. Changes outside the root do not count.
+2. It validates the whole source with `--strict`, as a source's CI does
+   ([Validator](validator.md)). Any error stops it.
+3. It checks the [version rules](validator.md#versions) of each pack and bundle
+   against the repository's own `keelson/<name>/v<version>` tags, read locally
+   with no network; an annotated tag counts as the commit it points at. A
+   shallow repository is refused: fetch the full history with tags first.
+4. It prints the findings as [`validate`](#validate) does, then a plan with each
+   tag to create, by name, version and commit, and asks. After a yes it creates
+   lightweight tags at HEAD, all or none. It pushes nothing, and prints the
+   command that pushes the tags, naming the repository's only remote, or
+   `origin`. With every pack and bundle tagged at its version, it says there is
+   nothing to release.
 
 **Exit codes:** non-zero on a validation error or a version-rule failure; no tag
-is created.
+is created. Also non-zero, with no tag, outside the root of a git repository, in
+a repository with no commit, in a shallow repository, with uncommitted changes
+under the source root, and without a terminal and without `--yes`, when it only
+shows the plan.
 
 ```
 npx keelson release
+npx keelson release --yes --json
 ```
 
 ## The runner

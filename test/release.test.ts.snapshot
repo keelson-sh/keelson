@@ -1,0 +1,86 @@
+exports[`keelson release > --json > reports the tags created and the push command, and nothing to release after 1`] = `
+{
+  "outcome": "applied",
+  "changes": [],
+  "notes": [],
+  "warnings": [],
+  "commit": "<head>",
+  "tags": [
+    {
+      "kind": "pack",
+      "name": "example-pack",
+      "version": "1.0.0",
+      "tag": "keelson/example-pack/v1.0.0"
+    },
+    {
+      "kind": "pack",
+      "name": "helper-pack",
+      "version": "2.1.0",
+      "tag": "keelson/helper-pack/v2.1.0"
+    },
+    {
+      "kind": "bundle",
+      "name": "starter",
+      "version": "1.0.0",
+      "tag": "keelson/starter/v1.0.0"
+    }
+  ],
+  "push": "git push origin keelson/example-pack/v1.0.0 keelson/helper-pack/v2.1.0 keelson/starter/v1.0.0"
+}
+`;
+
+exports[`keelson release > a change that needs a major version > names each change it found 1`] = `
+"packs/tools/pack.json:4  error  major-not-raised\\n  The pack tools goes from 1.0.0 (keelson/tools/v1.0.0) to 1.1.0 with changes that need a major version: the rule rules/tools.md is removed; the hook guard is removed; the check has-notes is removed; the MCP entry docs-server is removed; the MCP entry search-server is added.\\n  Fix: Raise the major version in pack.json.\\n\\nnotes: about 0 tokens in every session (estimate: auto skill names and descriptions, always rules)\\ntools: about 19 tokens in every session (estimate: auto skill names and descriptions, always rules)\\n2 packs checked: 1 error, 0 warnings.\\nNothing was tagged, because the source has errors.\\nFix each error above, then run keelson release again.\\n"
+`;
+
+exports[`keelson release > asks before tagging > without a terminal and without --yes, shows the plan and creates no tag 1`] = `
+"example-pack: about 20 tokens in every session (estimate: auto skill names and descriptions, always rules)\\nhelper-pack: about 26 tokens in every session (estimate: auto skill names and descriptions, always rules)\\n2 packs checked: 0 errors, 0 warnings.\\n\\nPlan:\\n  tag  keelson/example-pack/v1.0.0 at <head>\\n  tag  keelson/helper-pack/v2.1.0 at <head>\\n  tag  keelson/starter/v1.0.0 at <head>\\nNothing was changed, because keelson does not ask without a terminal or in CI.\\nRun the command again with --yes to apply this plan.\\n"
+`;
+
+exports[`keelson release > fails version-not-raised, and creates no tag, when the content changed and the version did not > a bundle 1`] = `
+"bundles/starter/bundle.json:4  error  version-not-raised\\n  The bundle starter is at version 1.0.0, which the tag keelson/starter/v1.0.0 already names for other content.\\n  Fix: Raise the version in bundle.json.\\n\\nexample-pack: about 20 tokens in every session (estimate: auto skill names and descriptions, always rules)\\nhelper-pack: about 26 tokens in every session (estimate: auto skill names and descriptions, always rules)\\n2 packs checked: 1 error, 0 warnings.\\nNothing was tagged, because the source has errors.\\nFix each error above, then run keelson release again.\\n"
+`;
+
+exports[`keelson release > fails version-not-raised, and creates no tag, when the content changed and the version did not > a file the pack installs 1`] = `
+"packs/helper-pack/pack.json:4  error  version-not-raised\\n  The pack helper-pack is at version 2.1.0, which the tag keelson/helper-pack/v2.1.0 already names for other content.\\n  Fix: Raise the version in pack.json.\\n\\nexample-pack: about 20 tokens in every session (estimate: auto skill names and descriptions, always rules)\\nhelper-pack: about 29 tokens in every session (estimate: auto skill names and descriptions, always rules)\\n2 packs checked: 1 error, 0 warnings.\\nNothing was tagged, because the source has errors.\\nFix each error above, then run keelson release again.\\n"
+`;
+
+exports[`keelson release > fails version-not-raised, and creates no tag, when the content changed and the version did not > the manifest alone 1`] = `
+"packs/helper-pack/pack.json:4  error  version-not-raised\\n  The pack helper-pack is at version 2.1.0, which the tag keelson/helper-pack/v2.1.0 already names for other content.\\n  Fix: Raise the version in pack.json.\\n\\nexample-pack: about 20 tokens in every session (estimate: auto skill names and descriptions, always rules)\\nhelper-pack: about 26 tokens in every session (estimate: auto skill names and descriptions, always rules)\\n2 packs checked: 1 error, 0 warnings.\\nNothing was tagged, because the source has errors.\\nFix each error above, then run keelson release again.\\n"
+`;
+
+exports[`keelson release > refuses, exits 1 and creates no tag > in a folder below the repository's root 1`] = `
+"keelson release: This folder is packs/ inside a git repository, not its root.\\nRun keelson release at the root of the source's git repository.\\n"
+`;
+
+exports[`keelson release > refuses, exits 1 and creates no tag > in a folder that is not a git repository 1`] = `
+"keelson release: keelson release runs in a source's git repository, and this folder is not in one.\\nRun keelson release at the root of the source's git repository.\\n"
+`;
+
+exports[`keelson release > refuses, exits 1 and creates no tag > in a repository with no commit 1`] = `
+"keelson release: This repository has no commit yet, so there is nothing to release.\\nCommit the source, then run keelson release again.\\n"
+`;
+
+exports[`keelson release > refuses, exits 1 and creates no tag > in a shallow clone 1`] = `
+"keelson release: This repository is a shallow clone, so keelson cannot see all of its history and tags.\\nFetch the full history with its tags, such as with git fetch --unshallow --tags, then run keelson release again.\\n"
+`;
+
+exports[`keelson release > refuses, exits 1 and creates no tag > when HEAD holds no source 1`] = `
+"keelson release: The commit at HEAD is not a source: it has no packs/ or bundles/ folder.\\nRun keelson release in a source's repository, with packs/ or bundles/ committed where keelson-source.json says.\\n"
+`;
+
+exports[`keelson release > refuses, exits 1 and creates no tag > with an uncommitted change under the source root 1`] = `
+"keelson release: The source has changes that are not committed, and the tags must name what was validated, the commit at HEAD.\\n   M packs/example-pack/README.md\\nCommit or stash the changes, untracked files included, then run keelson release again.\\n"
+`;
+
+exports[`keelson release > stops on a validation error, with --strict, and creates no tag > an error of the full validator 1`] = `
+"packs/helper-pack/notes.txt:1  error  unlisted-file\\n  notes.txt is not listed in the manifest.\\n  Fix: List the file in the manifest (skills, rules, hooks, checks or origin), or remove it.\\n\\nexample-pack: about 20 tokens in every session (estimate: auto skill names and descriptions, always rules)\\nhelper-pack: about 26 tokens in every session (estimate: auto skill names and descriptions, always rules)\\n2 packs checked: 1 error, 0 warnings.\\nNothing was tagged, because the source has errors.\\nFix each error above, then run keelson release again.\\n"
+`;
+
+exports[`keelson release > tags each pack and bundle of a source never tagged at HEAD, then has nothing to release 1`] = `
+"example-pack: about 20 tokens in every session (estimate: auto skill names and descriptions, always rules)\\nhelper-pack: about 26 tokens in every session (estimate: auto skill names and descriptions, always rules)\\n2 packs checked: 0 errors, 0 warnings.\\n\\nPlan:\\n  tag  keelson/example-pack/v1.0.0 at <head>\\n  tag  keelson/helper-pack/v2.1.0 at <head>\\n  tag  keelson/starter/v1.0.0 at <head>\\nCreated 3 tags at <head>. Nothing was pushed; to publish the tags, run:\\n  git push origin keelson/example-pack/v1.0.0 keelson/helper-pack/v2.1.0 keelson/starter/v1.0.0\\n"
+`;
+
+exports[`keelson release > tags each pack and bundle of a source never tagged at HEAD, then has nothing to release 2`] = `
+"example-pack: about 20 tokens in every session (estimate: auto skill names and descriptions, always rules)\\nhelper-pack: about 26 tokens in every session (estimate: auto skill names and descriptions, always rules)\\n2 packs checked: 0 errors, 0 warnings.\\n\\nNothing to release: every pack and bundle is tagged at the version it names.\\n"
+`;
