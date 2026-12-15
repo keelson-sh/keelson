@@ -214,8 +214,10 @@ one, and scripts from a non-official source need script consent. A run with
 prints the plan, names the missing consent, and exits non-zero without writing.
 The pack's MCP entries are recorded in its lockfile entry and written into the
 agents' MCP config, as [`sync`](#sync) writes them
-([ADR 0051](../adr/0051-mcp-entries-in-the-lockfile.md)). Installed hooks and
-checks are not run until hooks and checks are built ([Roadmap](../roadmap.md)).
+([ADR 0051](../adr/0051-mcp-entries-in-the-lockfile.md)). The plan shows the
+agent report, and with `--json` holds it as `agents` and `notInstalled`, as for
+[`sync`](#sync). Installed hooks and checks are not run until hooks and checks
+are built ([Roadmap](../roadmap.md)).
 
 Without a version, `add` installs the newest version of the pack that is not a
 pre-release, of any major. When the source has only pre-release versions of it,
@@ -350,9 +352,11 @@ requires a pack that is not installed installs it as part of the plan, into
 `packs`, and the plan names it with "required by"
 ([ADR 0045](../adr/0045-required-packs-in-the-lockfile-and-packs.md)). Each
 updated pack's lockfile entry gets its new version, commit, hash, files,
-`requires` and consent. The plan does not yet name a fact a new version
-requires, which arrives with the facts check in roadmap stage 6, or what each
-agent cannot use, which arrives in stage 4 ([Roadmap](../roadmap.md)).
+`requires` and consent. A plan that changes something shows the agent report
+([Reporting what an agent cannot use](adapters.md#reporting-what-an-agent-cannot-use)),
+and with `--json` holds it as `agents` and `notInstalled`, as for
+[`sync`](#sync). The plan does not yet name a fact a new version requires, which
+arrives with the facts check in roadmap stage 6 ([Roadmap](../roadmap.md)).
 
 A new version from a non-official source is validated, and its scripts need
 script consent when a script is new or its hash changed; scripts already
@@ -527,21 +531,25 @@ What this version writes:
   entries stay as they are: rebuilding them needs the packs' sources.
 
 `add`, `update` and `remove` write the same files in the same plan as their own
-changes. The agent report is not written yet ([Roadmap](../roadmap.md)).
+changes, and the lockfile's `notInstalled` from the agent report. `sync`, `add`
+and `update` show the agent report with the plan
+([Reporting what an agent cannot use](adapters.md#reporting-what-an-agent-cannot-use)).
 
 The plan says when the agent table's date differs from the lockfile's
-`agentTable`, so the change came from the agent table and not from a pack. It
-names each agent that may load a skill twice
+`agentTable`, so the change came from the agent table and not from a pack. The
+agent report names each agent that may load a skill twice
 ([No skill loaded twice](adapters.md#no-skill-loaded-twice)), and each agent
 that reads the MCP servers from two files keelson writes
-([MCP config](adapters.md#mcp-config)). It says when a keelson block is added at
-the end of `AGENTS.md` or of a pointer's file, when a pointer file keelson
-created is left because it holds more than the pointer, and when
+([MCP config](adapters.md#mcp-config)). The plan says when a keelson block is
+added at the end of `AGENTS.md` or of a pointer's file, when a pointer file
+keelson created is left because it holds more than the pointer, and when
 `AGENTS.override.md` exists, which Codex reads in place of `AGENTS.md`. It warns
 about each rule it cannot read, which the index and the copies leave out. With
-nothing to change, it says so. With `--json`, its report also holds
-`skillFolders`, the skills folders written, and `duplicateSkills`, the agents
-that may load a skill twice.
+nothing to change, it says so, and still shows the agent report. With `--json`,
+its report also holds `skillFolders`, the skills folders written,
+`duplicateSkills`, the agents that may load a skill twice, and the agent report
+as `agents`, one entry per agent with its id, state and one value per column,
+and `notInstalled`.
 
 `sync` refuses, and writes nothing, when the repository has no keelson file,
 when the keelson file names an agent the agent table does not have, when a

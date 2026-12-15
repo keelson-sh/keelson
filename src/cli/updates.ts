@@ -36,6 +36,7 @@ import {
 } from "./bundle-updates.ts";
 import type { CommandIo, GlobalOptions } from "./command.ts";
 import { withDeclined, withPacks, withoutPacks } from "./config-edits.ts";
+import { formatReport, reportData } from "./agent-report.ts";
 import { generatedFiles } from "./generated.ts";
 import {
   collect,
@@ -937,17 +938,25 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
   const plan: Plan = {
     summary: summaryOf(bundles, packs),
     changes,
+    ...(generated === undefined
+      ? {}
+      : { report: formatReport(generated.report) }),
     notes: [
       ...infoNotes(choices, bundled.choices, input.named),
       ...planned.flatMap(({ member, install }) => memberNotes(member, install)),
       ...removals.flatMap((removal) => removal.notes),
       ...(generated?.notes ?? []),
+      ...(generated?.report.notes ?? []),
     ],
     warnings: [
       ...installs.flatMap((install) => install.warnings),
       ...(generated?.warnings ?? []),
     ],
-    data: { packs, bundles },
+    data: {
+      packs,
+      bundles,
+      ...(generated === undefined ? {} : reportData(generated.report)),
+    },
   };
   return {
     plan,

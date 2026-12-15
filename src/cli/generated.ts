@@ -32,6 +32,7 @@ import { skillCopyOf } from "../formats/skill-copies.ts";
 import { hashFile } from "../hash/content-hash.ts";
 import { filesUnder } from "../runner/installed-files.ts";
 import { agentRows, planAdapters, type Adapters } from "./adapters.ts";
+import { agentReport, type AgentReport } from "./agent-report.ts";
 import { CommandError } from "./command.ts";
 import { entryFiles } from "./entry-files.ts";
 import { mcpConfig } from "./mcp-config.ts";
@@ -118,6 +119,11 @@ export interface Generated {
   readonly changes: readonly FileChange[];
   /** The adapter files written, with the skills folders behind them. */
   readonly adapters: Adapters;
+  /**
+   * The agent report for these files; its `notInstalled` is the
+   * lockfile's.
+   */
+  readonly report: AgentReport;
   /** Facts the plan states about these files, one sentence each. */
   readonly notes: readonly string[];
   /** Things the person should check about these files, one sentence each. */
@@ -287,6 +293,53 @@ function emptiedFolders(
   return ordered.filter((folder) => removed.has(folder));
 }
 
+/** What {@link planned} works out before any file is read for writing. */
+interface Planned {
+  readonly table: AgentTable;
+  readonly rules: readonly Rule[];
+  readonly warnings: readonly string[];
+  readonly adapters: Adapters;
+  readonly report: AgentReport;
+}
+
+/**
+ * The rows of the agents of `input.config`, the rules and skills under
+ * `.agents/` once `written` is written and `deleted` deleted, the adapter
+ * files the generic writer plans from them, and the agent report.
+ */
+function planned(
+  input: Pick<GeneratedInput, "root" | "config" | "packs" | "table">,
+  written: ReadonlyMap<string, Uint8Array>,
+  deleted: ReadonlySet<string>,
+): Planned {
+  const table = input.table ?? SHIPPED_TABLE;
+  const rows = agentRows(input.config?.agents ?? [], table);
+  const { rules, warnings } = canonicalRules(input.root, written, deleted);
+  const skills = canonicalSkills(input.root, written, deleted);
+  const adapters = planAdapters(rows, table, { skills, rules });
+  const report = agentReport(rows, adapters, {
+    skills: skills.size > 0,
+    rules: rules.length > 0,
+    packs: input.packs,
+  });
+  return { table, rules, warnings, adapters, report };
+}
+
+/**
+ * The agent report for the repository at `root` as it is, for the agents
+ * of `config` and the installed `packs`: what a writing command would
+ * report, without its refusals and without reading the runner. Throws a
+ * CommandError when an agent is not in the table, or a skill or scoped
+ * rule has a path that is not plain (planAdapters).
+ */
+export function currentReport(
+  root: string,
+  config: KeelsonConfig | undefined,
+  packs: Readonly<Record<string, LockedPack>>,
+): AgentReport {
+  return planned({ root, config, packs }, new Map(), new Set()).report;
+}
+
 /**
  * Keelson's generated files for `input.packs` and the agents of
  * `input.config` (ADR 0041, docs/spec/adapters.md):
@@ -309,7 +362,8 @@ function emptiedFolders(
  *   kept byte for byte;
  * - the lockfile: `writtenBy` this CLI, `agentTable` the table's date, the
  *   given packs, the given bundles or else the earlier ones, the earlier
- *   forks and notInstalled, and `adapters` rebuilt: the file hash of the
+ *   forks, `notInstalled` from the agent report when an agent lacks
+ *   something, and `adapters` rebuilt: the file hash of the
  *   runner and of each adapter file, the block hash of
  *   `.gitattributes#keelson`, `AGENTS.md#keelson` and each pointer block,
  *   and the hash of each MCP entry written.
@@ -321,7 +375,6 @@ function emptiedFolders(
  * cannot be read is left out, with a warning.
  */
 export function generatedFiles(input: GeneratedInput): Generated {
-  const table = input.table ?? SHIPPED_TABLE;
   const runner = input.runner ?? builtRunner();
   const previous = input.lockfile;
   const earlier = previous?.adapters ?? {};
@@ -332,12 +385,11 @@ export function generatedFiles(input: GeneratedInput): Generated {
       .map((change) => change.path),
   );
 
-  const rows = agentRows(input.config?.agents ?? [], table);
-  const { rules, warnings } = canonicalRules(input.root, written, deleted);
-  const adapters = planAdapters(rows, table, {
-    skills: canonicalSkills(input.root, written, deleted),
-    rules,
-  });
+  const { table, rules, warnings, adapters, report } = planned(
+    input,
+    written,
+    deleted,
+  );
   const copyFolders = Object.keys(earlier)
     .map((key) => skillCopyOf(key)?.folder)
     .filter((folder) => folder !== undefined);
@@ -444,9 +496,9 @@ export function generatedFiles(input: GeneratedInput): Generated {
         [...files].map(([path, content]) => [path, hashFile(path, content)]),
       ),
     },
-    ...(previous?.notInstalled === undefined
+    ...(Object.keys(report.notInstalled).length === 0
       ? {}
-      : { notInstalled: previous.notInstalled }),
+      : { notInstalled: report.notInstalled }),
   };
 
   const changes = [
@@ -465,5 +517,12 @@ export function generatedFiles(input: GeneratedInput): Generated {
     writeChange(input.root, GITATTRIBUTES_PATH, attributes),
     writeChange(input.root, LOCKFILE_PATH, renderLockfile(lockfile)),
   ].filter((change) => change !== undefined);
-  return { lockfile, changes, adapters, notes: entry.notes, warnings };
+  return {
+    lockfile,
+    changes,
+    adapters,
+    report,
+    notes: entry.notes,
+    warnings,
+  };
 }

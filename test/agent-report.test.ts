@@ -1,0 +1,220 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { planAdapters } from "../src/cli/adapters.ts";
+import {
+  agentReport,
+  formatReport,
+  type InstalledContent,
+} from "../src/cli/agent-report.ts";
+import { SHIPPED_TABLE } from "../src/cli/generated.ts";
+import type { AgentRow, AgentTable } from "../src/formats/agent-table.ts";
+import type { LockedPack } from "../src/formats/lockfile.ts";
+import type { Rule } from "../src/formats/rule-file.ts";
+import { CONFIG_PATH, LOCKFILE_PATH } from "../src/formats/keelson-files.ts";
+import { editJson, installed, run, text } from "./repo-helpers.ts";
+
+const notInstalledOf = (repo: string): unknown =>
+  (JSON.parse(text(repo, LOCKFILE_PATH)) as { notInstalled?: unknown })
+    .notInstalled;
+
+const H = (c: string): string => c.repeat(64);
+
+const scoped: Rule = {
+  path: ".agents/rules/testing.md",
+  name: "testing",
+  description: "Testing rules.",
+  appliesTo: ["test/**"],
+  body: Buffer.from("# Testing\n"),
+};
+
+const skills = new Map([
+  [".agents/skills/notes/SKILL.md", Buffer.from("---\nname: notes\n---\n")],
+]);
+
+function pack(more: Partial<LockedPack> = {}): LockedPack {
+  return {
+    version: "1.0.0",
+    commit: "0".repeat(40),
+    hash: H("1"),
+    files: { ".agents/skills/notes/SKILL.md": H("2") },
+    ...more,
+  };
+}
+
+/** A pack with a hook module, and one with an MCP entry. */
+const withHook = pack({
+  files: { ".agents/keelson/hooks/guard/guard.mjs": H("3") },
+});
+const withMcp = pack({ mcp: [{ name: "example-server", command: "node" }] });
+
+/** A row of a documented agent with no skills folder of its own, no rules, MCP or hooks. */
+const bare: AgentRow = {
+  id: "bare-agent",
+  state: "checked",
+  checked: { date: "2026-12-15", sources: ["https://example.com/docs"] },
+  entry: { reads: ["AGENTS.md"] },
+  skills: { reads: [".agents/skills"] },
+};
+
+/** A seeded row that maps MCP and hooks, which keelson does not write for it. */
+const seeded: AgentRow = {
+  ...(SHIPPED_TABLE.agents.find((row) => row.id === "codex") as AgentRow),
+  id: "seeded-agent",
+  state: "seeded",
+};
+
+const table: AgentTable = {
+  date: SHIPPED_TABLE.date,
+  agents: [...SHIPPED_TABLE.agents, bare, seeded],
+};
+
+function report(
+  ids: readonly string[],
+  packs: Readonly<Record<string, LockedPack>>,
+  rules: readonly Rule[] = [scoped],
+): ReturnType<typeof agentReport> {
+  const rows = ids.map(
+    (id) => table.agents.find((row) => row.id === id) as AgentRow,
+  );
+  const adapters = planAdapters(rows, table, { skills, rules });
+  const installed: InstalledContent = {
+    skills: true,
+    rules: rules.length > 0,
+    packs,
+  };
+  return agentReport(rows, adapters, installed);
+}
+
+/** Each agent's cells, as `id skills rules mcp hooks`. */
+const cells = (result: ReturnType<typeof agentReport>): string[] =>
+  result.agents.map((line) =>
+    [line.id, line.skills, line.rules, line.mcp, line.hooks].join(" "),
+  );
+
+describe("the agent report", () => {
+  it("says ok for what each agent gets, and index for rules through the index only", (t) => {
+    const result = report(["claude-code", "codex", "cursor", "copilot"], {
+      "dev/notes": withMcp,
+    });
+    assert.deepEqual(cells(result), [
+      "claude-code ok ok ok ok",
+      "codex ok index ok ok",
+      "cursor ok ok ok ok",
+      "copilot ok ok ok ok",
+    ]);
+    assert.deepEqual(result.notInstalled, {});
+    t.assert.snapshot(formatReport(result).join("\n"));
+  });
+
+  it("says index for Claude Code's rules beside Cursor's terminal UI (ADR 0050)", () => {
+    const result = report(["claude-code", "cursor-terminal-ui"], {});
+    assert.deepEqual(cells(result), [
+      "claude-code ok index ok ok",
+      "cursor-terminal-ui ok index ok ok",
+    ]);
+  });
+
+  it("says that hooks are not written yet when installed packs have hooks, and records them as not installed (C49)", (t) => {
+    const result = report(["claude-code", "codex", "bare-agent"], {
+      "dev/guard": withHook,
+    });
+    assert.deepEqual(cells(result), [
+      "claude-code ok ok ok —",
+      "codex ok index ok —",
+      "bare-agent ok index none none",
+    ]);
+    assert.deepEqual(result.notInstalled, {
+      "bare-agent": ["hooks"],
+      "claude-code": ["hooks"],
+      codex: ["hooks"],
+    });
+    t.assert.snapshot([...formatReport(result), ...result.notes].join("\n"));
+  });
+
+  it("counts MCP as not installed only when an installed pack has MCP entries (C49)", () => {
+    const absent = report(["bare-agent", "seeded-agent"], {
+      "dev/notes": pack(),
+    });
+    assert.deepEqual(cells(absent), [
+      "bare-agent ok index none none",
+      "seeded-agent ok index — —",
+    ]);
+    assert.deepEqual(absent.notInstalled, {});
+    assert.deepEqual(absent.notes, []);
+
+    const present = report(["bare-agent", "seeded-agent"], {
+      "dev/notes": withMcp,
+    });
+    assert.deepEqual(cells(present), cells(absent));
+    assert.deepEqual(present.notInstalled, {
+      "bare-agent": ["mcp"],
+      "seeded-agent": ["mcp"],
+    });
+  });
+
+  it("names what a seeded row and an agent without the feature lack, in column order", (t) => {
+    const result = report(["seeded-agent", "bare-agent", "codex"], {
+      "dev/guard": withHook,
+      "dev/notes": withMcp,
+    });
+    assert.deepEqual(result.notInstalled, {
+      "bare-agent": ["mcp", "hooks"],
+      codex: ["hooks"],
+      "seeded-agent": ["mcp", "hooks"],
+    });
+    assert.deepEqual(Object.keys(result.notInstalled), [
+      "bare-agent",
+      "codex",
+      "seeded-agent",
+    ]);
+    t.assert.snapshot(formatReport(result, { state: true }).join("\n"));
+  });
+
+  it("names the agents that may load a skill twice or read the MCP servers from two files", (t) => {
+    const result = report(
+      ["claude-code", "codex", "copilot", "cursor", "cursor-terminal-ui"],
+      {},
+    );
+    t.assert.snapshot(result.notes);
+  });
+
+  it("has no lines and no notes without agents", () => {
+    const result = report([], { "dev/guard": withHook });
+    assert.deepEqual(formatReport(result), []);
+    assert.deepEqual(result.notes, []);
+    assert.deepEqual(result.notInstalled, {});
+  });
+});
+
+describe("the agent report after add", () => {
+  it("is part of the plan and of the --json data, and notInstalled is in the lockfile", async (t) => {
+    const repo = await installed(["dev/example-pack"]);
+    editJson(repo, CONFIG_PATH, (config) => {
+      config.agents = ["claude-code", "codex"];
+    });
+    const result = await run(repo, ["add", "--json", "dev/helper-pack"], {
+      answers: [true, true, true],
+    });
+    assert.equal(result.code, 0, result.err);
+    // An interactive run with --json shows the plan on stderr.
+    t.assert.snapshot(result.err);
+    const report = JSON.parse(result.out) as {
+      agents: readonly Record<string, string>[];
+      notInstalled: unknown;
+    };
+    assert.deepEqual(
+      report.agents.map((line) => [line.id, line.hooks]),
+      [
+        ["claude-code", "—"],
+        ["codex", "—"],
+      ],
+    );
+    const recorded = { "claude-code": ["hooks"], codex: ["hooks"] };
+    assert.deepEqual(report.notInstalled, recorded);
+    assert.deepEqual(notInstalledOf(repo), recorded);
+
+    const removed = await run(repo, ["remove", "--yes", "dev/helper-pack"]);
+    assert.equal(removed.code, 0, removed.err);
+    assert.equal(notInstalledOf(repo), undefined);
+  });
+});

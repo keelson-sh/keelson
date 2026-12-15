@@ -617,19 +617,49 @@ aider            none     index    none     none      ← no skills, MCP or hook
 windsurf         ok       index    —        —         ← seeded row: not installed
 ```
 
-| Value   | Meaning                                                        |
-| ------- | -------------------------------------------------------------- |
-| `ok`    | Installed for this agent.                                      |
-| `index` | The agent gets rules through the entry file's rule index only. |
-| `none`  | The agent has no such feature.                                 |
-| `—`     | keelson has no confirmed mapping for it yet (seeded row).      |
+| Value   | Meaning                                                                                     |
+| ------- | ------------------------------------------------------------------------------------------- |
+| `ok`    | Installed for this agent.                                                                   |
+| `index` | The agent gets rules through the entry file's rule index only.                              |
+| `none`  | The agent has no such feature.                                                              |
+| `—`     | keelson has no confirmed mapping for it yet (seeded row), or does not write it yet (hooks). |
 
+Each cell comes from the agent's row and from the adapter files keelson writes
+for the project's agents:
+
+- **Skills.** `ok` when the agent reads one of the skills folders written
+  ([Skills folders](#skills-folders)), which every row does.
+- **Rules.** `ok` when the agent gets native rule copies, and `index` otherwise:
+  for a row without native rules, a seeded row, and Claude Code beside Cursor's
+  terminal UI ([ADR 0050](../adr/0050-rule-copies-beside-terminal-ui.md)).
+- **MCP.** `ok` when the agent reads one of the MCP files written, also another
+  agent's file ([MCP config](#mcp-config)); `—` for a seeded row, and `none` for
+  a row without MCP config.
+- **Hooks.** `—` for a seeded row and `none` for a row without hooks. Until
+  roadmap stage 5, keelson writes no hook config for any agent: while an
+  installed pack has hooks, the cell of every other row that maps hooks is `—`,
+  and the report says that hooks are not written yet. Otherwise it is `ok`.
+
+An agent's line ends with what it lacks in words, such as "no MCP or hooks" or
+"seeded row: not installed". The report names the agents that may load a skill
+twice ([No skill loaded twice](#no-skill-loaded-twice)) and each agent that
+reads the MCP servers from two files ([MCP config](#mcp-config)).
+
+- **Only what is installed counts.** A content type counts as not installed for
+  an agent only when installed content has it: skills under `.agents/skills/`,
+  rules in `.agents/rules/`, and the MCP entries and hooks of the installed
+  packs. Checks run through the runner for every agent and have no column.
 - When a pack exists mainly for a part an agent cannot use, such as a hook that
   guards against destructive git commands, keelson says in words that users of
-  that agent are not protected.
-- The same information is stored in the lockfile under `notInstalled`
-  ([Lockfile and updates](lockfile-and-updates.md#the-lockfile)), and
-  `keelson agents` lists it at any time ([CLI](cli.md#agents)).
+  that agent are not protected. This applies to hooks from roadmap stage 5;
+  until then the report says that no agent gets hooks.
+- The same information is stored in the lockfile under `notInstalled`: per
+  agent, each content type that installed content has and whose cell is `none`
+  or `—`, in column order, for the agents that lack one
+  ([Lockfile and updates](lockfile-and-updates.md#the-lockfile)). Every writing
+  command writes it. `keelson agents` lists the report at any time, with each
+  row's state ([CLI](cli.md#agents)). With `--json`, the report is part of the
+  command's data.
 
 ## Keeping adapters current
 

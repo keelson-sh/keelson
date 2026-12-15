@@ -42,7 +42,7 @@ const earlier: Lockfile = {
 };
 
 describe("keelson's generated files", () => {
-  it("keep the earlier bundles, forks and notInstalled, and rebuild adapters with the runner and block hashes", () => {
+  it("keep the earlier bundles and forks, rebuild adapters with the runner and block hashes, and drop a notInstalled no agent has", () => {
     const root = mkdtempSync(join(tmpdir(), "keelson-generated-"));
     temps.push(root);
     writeFileSync(join(root, "logo.png"), Buffer.from([1, 0, 2]));
@@ -87,7 +87,6 @@ describe("keelson's generated files", () => {
         ".gitattributes#keelson": hashFile(".gitattributes", block),
         "AGENTS.md#keelson": hashFile("AGENTS.md", agents.content.trimEnd()),
       },
-      notInstalled: earlier.notInstalled,
     });
     assert.deepEqual(
       changes.map((change) => [change.action, change.path]),

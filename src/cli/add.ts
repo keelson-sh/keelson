@@ -25,6 +25,7 @@ import {
   type CommandIo,
   type GlobalOptions,
 } from "./command.ts";
+import { formatReport, reportData } from "./agent-report.ts";
 import { generatedFiles } from "./generated.ts";
 import {
   collect,
@@ -142,8 +143,8 @@ function addedConfig(
  * {@link addedConfig}, and keelson's generated files, each member installed
  * through a bundle recording it as `via`, and a bundle named recorded with
  * its version and commit; with `notes`, then each member's notes, warnings
- * and questions, then the `suggested` notes about suggested packs left out.
- * No member is installed yet.
+ * and questions, then the `suggested` notes about suggested packs left out,
+ * and the agent report with its notes. No member is installed yet.
  */
 function addPlan(
   io: CommandIo,
@@ -189,11 +190,13 @@ function addPlan(
   }));
   return {
     changes,
+    report: formatReport(generated.report),
     notes: [
       ...notes.first,
       ...changed.flatMap(({ member, install }) => memberNotes(member, install)),
       ...notes.suggested,
       ...generated.notes,
+      ...generated.report.notes,
     ],
     warnings: [
       ...changed.flatMap(({ install }) => install.warnings),
@@ -202,6 +205,7 @@ function addPlan(
     questions: changed.flatMap(({ member, install }) =>
       install.prompts.map((prompt) => questionOf(member.name, prompt)),
     ),
+    data: reportData(generated.report),
   };
 }
 

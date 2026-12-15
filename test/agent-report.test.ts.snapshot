@@ -1,0 +1,22 @@
+exports[`the agent report > names the agents that may load a skill twice or read the MCP servers from two files 1`] = `
+[
+  "Skills are in .agents/skills/ and .claude/skills/, and it is not known whether each of these agents loads a skill found in more than one of them once or twice: copilot, cursor, cursor-terminal-ui.",
+  "cursor-terminal-ui reads the MCP servers from both .cursor/mcp.json and .mcp.json, which keelson writes for other agents, so it may start each server twice."
+]
+`;
+
+exports[`the agent report > names what a seeded row and an agent without the feature lack, in column order 1`] = `
+"               state     skills   rules    MCP      hooks\\nseeded-agent   seeded    ok       index    —        —         ← seeded row: not installed\\nbare-agent     checked   ok       index    none     none      ← no MCP or hooks\\ncodex          checked   ok       index    ok       —"
+`;
+
+exports[`the agent report > says ok for what each agent gets, and index for rules through the index only 1`] = `
+"              skills   rules    MCP      hooks\\nclaude-code   ok       ok       ok       ok\\ncodex         ok       index    ok       ok\\ncursor        ok       ok       ok       ok\\ncopilot       ok       ok       ok       ok"
+`;
+
+exports[`the agent report > says that hooks are not written yet when installed packs have hooks, and records them as not installed (C49) 1`] = `
+"              skills   rules    MCP      hooks\\nclaude-code   ok       ok       ok       —\\ncodex         ok       index    ok       —\\nbare-agent    ok       index    none     none      ← no hooks\\nkeelson does not write hook config yet, so the hooks of dev/guard reach no agent."
+`;
+
+exports[`the agent report after add > is part of the plan and of the --json data, and notInstalled is in the lockfile 1`] = `
+"Plan:\\n  create  .agents/keelson/checks/helper-pack/has-readme.mjs\\n  create  .agents/keelson/hooks/helper-pack/warn-on-edit.mjs\\n  create  .agents/rules/helper-always.md\\n  create  .agents/skills/helper-skill/SKILL.md\\n  create  .agents/skills/helper-skill/agents/openai.yaml\\n  change  .agents/keelson/config.json\\n  create  .claude/rules/example-rule.md\\n  create  .claude/skills/example-skill/SKILL.md\\n  create  .claude/skills/example-skill/reference.md\\n  create  .claude/skills/helper-skill/SKILL.md\\n  create  .claude/skills/helper-skill/agents/openai.yaml\\n  create  CLAUDE.md\\n  change  AGENTS.md\\n  create  .codex/config.toml\\n  create  .mcp.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNeeds your yes: the content of dev/helper-pack that runs on its own:\\n  hook warn-on-edit  .agents/keelson/hooks/helper-pack/warn-on-edit.mjs\\n  check has-readme  .agents/keelson/checks/helper-pack/has-readme.mjs\\n  MCP entry example-server\\nAgent report:\\n                skills   rules    MCP      hooks\\n  claude-code   ok       ok       ok       —\\n  codex         ok       index    ok       —\\nNote: dev/helper-pack is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: dev/helper-pack's hooks and checks are installed, but this version of keelson does not run them yet; a later version does.\\nNote: keelson does not write hook config yet, so the hooks of dev/helper-pack reach no agent.\\nWarning: dev/helper-pack comes from a local folder, so do not commit the result: verify fails on another machine until the pack is installed from a released source.\\n"
+`;

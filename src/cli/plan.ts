@@ -39,6 +39,12 @@ export interface Plan {
   readonly apply?: () => Promise<void>;
   /** The lines printed once the plan is applied, instead of the default. */
   readonly done?: readonly string[];
+  /**
+   * The agent report's table, one line each
+   * (docs/spec/adapters.md#reporting-what-an-agent-cannot-use), shown
+   * after the files and questions under its own heading.
+   */
+  readonly report?: readonly string[];
   /** Facts the person should know, one sentence each. */
   readonly notes: readonly string[];
   /** Things the person should check, one sentence each. */
@@ -76,7 +82,8 @@ const EXIT_CODES: Readonly<Record<PlanOutcome, number>> = {
 
 /**
  * The plan as text: the summary lines, then one line per file and step, then what
- * each question is about with its items, then notes and warnings. A plan
+ * each question is about with its items, then the agent report, then
+ * notes and warnings. A plan
  * with no file or step says "Nothing to change." in place of the files,
  * unless `options.nothingToChange` is false, for a caller that says
  * instead why nothing changes.
@@ -103,6 +110,9 @@ export function formatPlan(
       ...question.items.map((item) => `  ${item}`),
     );
   }
+  const report = plan.report ?? [];
+  if (report.length > 0)
+    lines.push("Agent report:", ...report.map((line) => `  ${line}`));
   for (const note of plan.notes) lines.push(`Note: ${note}`);
   for (const warning of plan.warnings) lines.push(`Warning: ${warning}`);
   return `${lines.join("\n")}\n`;
