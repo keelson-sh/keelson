@@ -7,7 +7,9 @@ npx keelson <command> [arguments] [options]
 ```
 
 Terms are defined in [Concepts](concepts.md). Command names are part of the v1
-design. Only [`validate`](#validate) is implemented so far.
+design. Only [`validate`](#validate) and [`source`](#source) are implemented so
+far, and `source add` takes only a local folder until git sources arrive
+([ADR 0038](../adr/0038-resolve-apart-from-install.md)).
 
 ## Common behavior
 
@@ -348,8 +350,26 @@ the official catalog. A local folder can be given in place of a URL, for trying
 unreleased packs; a lockfile that points at one fails verify
 ([ADR 0025](../adr/0025-sending-improvements-upstream.md)).
 
-**Exit codes:** non-zero when `official` is given with a URL other than the
-official catalog's.
+- `source add` checks that a local folder is a source: it holds `packs/` or
+  `bundles/`, at its root or under the `root` its `keelson-source.json` names
+  ([Pack format](pack-format.md#source-layout)). The path is recorded as given;
+  a relative path is read from the repository root. When the repository has no
+  keelson file, `source add` creates one with no agents and only the new source;
+  `init` writes `official`
+  ([ADR 0038](../adr/0038-resolve-apart-from-install.md)). A name already used
+  for another URL or folder is refused: remove it first. Adding a name again
+  with the same location changes nothing.
+- `source remove` refuses while a bundle, pack or pinned entry in the keelson
+  file, or a pack or bundle in the lockfile, uses the source, and names each
+  one. The keelson file may not name a source it does not have
+  ([Lockfile and updates](lockfile-and-updates.md#the-keelson-file)).
+- `source list` shows each source's name, URL or path, and kind: official, git
+  or local folder.
+
+**Exit codes:** non-zero when `official` is given with a path or with a URL
+other than the official catalog's, when the name is invalid or already used for
+another location, when the folder is not a source, or when `source remove` names
+a source that is not there or is still in use.
 
 ```
 npx keelson source add myteam git@git.example.com:team/agent-packs.git

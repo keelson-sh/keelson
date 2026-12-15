@@ -57,10 +57,11 @@ export function openSourceFolder(folder: string, shown: string): Target {
     throw new CommandError(
       `${shown}/keelson-source.json is not valid.`,
       "Correct keelson-source.json as each finding says, then run the command again.",
-      sourceFile.issues.map(
-        (issue) =>
-          `  ${sourceFile.file}:${issue.line}  ${issue.rule}  ${issue.message}`,
-      ),
+      sourceFile.issues.flatMap((issue) => [
+        `${shown}/keelson-source.json:${issue.line}  ${issue.severity}  ${issue.rule}`,
+        `  ${issue.message}`,
+        `  Fix: ${issue.fix}`,
+      ]),
     );
   }
   if (

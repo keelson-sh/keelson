@@ -60,6 +60,19 @@ function optionConfig(command: Command | undefined): ParseArgsOptionsConfig {
   return config;
 }
 
+/**
+ * The command whose name's words begin the positional arguments, such as
+ * `validate`, or `source add` for a command with subcommands.
+ */
+function findCommand(
+  commands: readonly Command[],
+  words: readonly string[],
+): Command | undefined {
+  return commands.find((entry) =>
+    entry.name.split(" ").every((word, i) => words[i] === word),
+  );
+}
+
 /** Runs keelson with the given arguments and returns the exit code. */
 export async function main(
   argv: readonly string[],
@@ -76,12 +89,12 @@ export async function main(
   }
   const text = usage(commands);
   // The command name decides which options are allowed, so find it first.
-  const name = parseArgs({
+  const words = parseArgs({
     args: [...argv],
     allowPositionals: true,
     strict: false,
-  }).positionals[0];
-  const command = commands.find((entry) => entry.name === name);
+  }).positionals;
+  const command = findCommand(commands, words);
   let parsed;
   try {
     parsed = parseArgs({
@@ -98,12 +111,15 @@ export async function main(
     io.out(text);
     return 0;
   }
-  if (name === undefined) {
+  const [first] = words;
+  if (first === undefined) {
     io.err(text);
     return 2;
   }
   if (command === undefined) {
-    io.err(`keelson: unknown command "${name}".\n\n${text}`);
+    const group = commands.some((entry) => entry.name.startsWith(`${first} `));
+    const typed = group ? words.slice(0, 2).join(" ") : first;
+    io.err(`keelson: unknown command "${typed}".\n\n${text}`);
     return 2;
   }
   const options: Record<string, boolean> = {};
@@ -113,7 +129,7 @@ export async function main(
   try {
     return await command.run(
       {
-        args: parsed.positionals.slice(1),
+        args: parsed.positionals.slice(command.name.split(" ").length),
         options,
         globals: { yes: yes === true, json: json === true },
         usage: text,

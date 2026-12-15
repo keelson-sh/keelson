@@ -51,6 +51,10 @@ export interface CommandInput {
 
 /** One entry of the CLI's command table. */
 export interface Command {
+  /**
+   * The command's name, such as `validate`. A subcommand is named with its
+   * group, as in `source add`.
+   */
   readonly name: string;
   /** The arguments as the usage text shows them, such as `<path>`. */
   readonly args: string;

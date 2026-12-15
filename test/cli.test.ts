@@ -111,6 +111,8 @@ describe("command line", () => {
   for (const [args, message] of [
     [[], /Usage: keelson/],
     [["install"], /unknown command "install"/],
+    [["source"], /unknown command "source"/],
+    [["source", "rename"], /unknown command "source rename"/],
     [["validate"], /give exactly one path/],
     [["validate", "a", "b"], /give exactly one path/],
     [["validate", ".", "--colour"], /Unknown option '--colour'/],

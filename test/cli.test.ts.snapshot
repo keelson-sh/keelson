@@ -1,5 +1,5 @@
 exports[`command line > prints usage with --help 1`] = `
-"Usage: keelson <command> [options]\\n\\nCommands:\\n  validate <path>   Run the validator on a pack or a whole source.\\n\\nOptions for validate:\\n  --strict          Make unacknowledged trigger overlap an error (the catalog's CI).\\n\\nGlobal options:\\n  --yes             Accept the plan without asking.\\n  --json            Print the command's report as data.\\n"
+"Usage: keelson <command> [options]\\n\\nCommands:\\n  source add <name> <path>   Add a local folder as a source of packs.\\n  source remove <name>       Remove a source that nothing uses.\\n  source list                List the sources with their locations and kinds.\\n  validate <path>            Run the validator on a pack or a whole source.\\n\\nOptions for validate:\\n  --strict          Make unacknowledged trigger overlap an error (the catalog's CI).\\n\\nGlobal options:\\n  --yes             Accept the plan without asking.\\n  --json            Print the command's report as data.\\n"
 `;
 
 exports[`keelson validate > exits 0 on a clean source and prints the summary 1`] = `
