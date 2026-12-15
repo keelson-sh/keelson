@@ -65,8 +65,8 @@ export function openSourceFolder(folder: string, shown: string): Target {
     );
   }
   if (
-    !existsSync(join(target.contentRoot, "packs")) &&
-    !existsSync(join(target.contentRoot, "bundles"))
+    !existsSync(join(folder, target.contentPath, "packs")) &&
+    !existsSync(join(folder, target.contentPath, "bundles"))
   ) {
     throw new CommandError(
       `${shown} is not a source: it has no packs/ or bundles/ folder where keelson-source.json says.`,
@@ -115,7 +115,7 @@ export function resolveLocal(
   }
   const { findings } = validateTarget({
     kind: "pack",
-    contentRoot: target.contentRoot,
+    contentPath: target.contentPath,
     packs: [pack],
     bundles: [],
     strayFolders: [],

@@ -1,18 +1,62 @@
 // Reads what `keelson validate <path>` is pointed at: one pack, or a whole
 // source (packs/ and bundles/, possibly under the folder keelson-source.json
-// names). Files are read as bytes; symbolic links are recorded, never followed.
+// names). The files come from a file tree: a folder on disk, or a commit in
+// git's object store (docs/spec/lockfile-and-updates.md#fetch-mechanics).
+// Files are read as bytes; symbolic links are recorded, never followed.
 
 import {
   existsSync,
-  lstatSync,
   readdirSync,
   readFileSync,
   statSync,
+  type Dirent,
 } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { join, sep } from "node:path";
 import { checkText, type LocatedIssue } from "../formats/document.ts";
 import { FORMATS } from "../formats/index.ts";
 import { parseJson } from "../formats/json.ts";
+
+/** One entry of a folder in a {@link FileTree}. */
+export interface TreeEntry {
+  readonly name: string;
+  /** `other` is a symbolic link or anything else that is not a file or folder. */
+  readonly kind: "folder" | "file" | "other";
+}
+
+/**
+ * The files the loader reads, by relative path with `/` ("" is the root).
+ * On disk, `exists` and `read` follow symbolic links in the path, as the
+ * file system does; `entries` reports a link itself as `other`.
+ */
+export interface FileTree {
+  /** True when anything is at `path`. */
+  exists(path: string): boolean;
+  /** The entries of the folder at `path`, sorted by name. */
+  entries(path: string): readonly TreeEntry[];
+  /** The bytes of the file at `path`. */
+  read(path: string): Buffer;
+}
+
+function kindOf(entry: Dirent): TreeEntry["kind"] {
+  if (entry.isDirectory()) return "folder";
+  return entry.isFile() ? "file" : "other";
+}
+
+function byName(a: TreeEntry, b: TreeEntry): number {
+  return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+}
+
+/** The folder `root` on disk as a file tree. */
+export function diskTree(root: string): FileTree {
+  return {
+    exists: (path) => existsSync(join(root, path)),
+    entries: (path) =>
+      readdirSync(join(root, path), { withFileTypes: true })
+        .map((entry) => ({ name: entry.name, kind: kindOf(entry) }))
+        .sort(byName),
+    read: (path) => readFileSync(join(root, path)),
+  };
+}
 
 export interface PackFile {
   /** Path inside the pack, with `/`. */
@@ -53,10 +97,11 @@ export interface LoadedBundle {
 export interface Target {
   readonly kind: "pack" | "source";
   /**
-   * The folder that holds packs/ and bundles/: the folder `keelson-source.json`
-   * names as `root`, or else the given folder. For a pack, the pack folder.
+   * The folder that holds packs/ and bundles/, relative to the given folder
+   * with `/`: the `root` that `keelson-source.json` names, or else "" for
+   * the given folder itself. "" for a pack.
    */
-  readonly contentRoot: string;
+  readonly contentPath: string;
   readonly packs: readonly LoadedPack[];
   readonly bundles: readonly LoadedBundle[];
   readonly sourceFile?: LoadedDocument;
@@ -68,20 +113,18 @@ export class TargetError extends Error {
   override readonly name = "TargetError";
 }
 
-function toPosix(path: string): string {
-  return path.split(sep).join("/");
-}
-
+/** `base` and `name` joined with `/`, either of which may be "". */
 function joinRel(base: string, name: string): string {
-  return base === "" ? name : `${base}/${name}`;
+  if (base === "") return name;
+  return name === "" ? base : `${base}/${name}`;
 }
 
 function readDocument(
-  root: string,
+  tree: FileTree,
   path: string,
   format: keyof typeof FORMATS,
 ): LoadedDocument {
-  const text = readFileSync(path, "utf8");
+  const text = tree.read(path).toString("utf8");
   const result = checkText(FORMATS[format].kind, text);
   let lines: ReadonlyMap<string, number> = new Map();
   try {
@@ -90,7 +133,7 @@ function readDocument(
     // Not JSON: checkText already reported it.
   }
   return {
-    file: toPosix(relative(root, path)),
+    file: path,
     text,
     ...result,
     lineOf: (pointer) => lines.get(pointer) ?? 1,
@@ -98,113 +141,121 @@ function readDocument(
 }
 
 function walkPack(
+  tree: FileTree,
   dir: string,
 ): Pick<LoadedPack, "files" | "symlinks" | "folders"> {
   const files = new Map<string, PackFile>();
   const symlinks: string[] = [];
   const folders = new Set<string>();
-  const walk = (abs: string, rel: string): void => {
-    const entries = readdirSync(abs, { withFileTypes: true }).sort((a, b) =>
-      a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
-    );
-    for (const entry of entries) {
+  const walk = (rel: string): void => {
+    for (const entry of tree.entries(joinRel(dir, rel))) {
       const entryRel = joinRel(rel, entry.name);
-      const entryAbs = join(abs, entry.name);
-      if (entry.isDirectory()) {
+      if (entry.kind === "folder") {
         folders.add(entryRel);
-        walk(entryAbs, entryRel);
-      } else if (entry.isFile()) {
-        files.set(entryRel, { path: entryRel, bytes: readFileSync(entryAbs) });
+        walk(entryRel);
+      } else if (entry.kind === "file") {
+        files.set(entryRel, {
+          path: entryRel,
+          bytes: tree.read(joinRel(dir, entryRel)),
+        });
       } else {
         symlinks.push(entryRel);
       }
     }
   };
-  walk(dir, "");
+  walk("");
   return { files, symlinks, folders };
 }
 
-function loadPack(root: string, dir: string, folder: string): LoadedPack {
+function loadPack(tree: FileTree, dir: string, folder: string): LoadedPack {
   return {
     folder,
-    rel: toPosix(relative(root, dir)),
-    manifest: readDocument(root, join(dir, "pack.json"), "manifest"),
-    ...walkPack(dir),
+    rel: dir,
+    manifest: readDocument(tree, joinRel(dir, "pack.json"), "manifest"),
+    ...walkPack(tree, dir),
   };
 }
 
-function subfolders(dir: string): string[] {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .sort();
+function subfolders(tree: FileTree, dir: string): string[] {
+  if (!tree.exists(dir)) return [];
+  return tree
+    .entries(dir)
+    .filter((entry) => entry.kind === "folder")
+    .map((entry) => entry.name);
 }
 
-/** Loads a pack folder or a source folder. */
+/** Loads a pack folder or a source folder on disk. */
 export function loadTarget(path: string): Target {
   if (!existsSync(path) || !statSync(path).isDirectory()) {
     throw new TargetError(`${path} is not a folder.`);
   }
-  if (
-    existsSync(join(path, "pack.json")) &&
-    !lstatSync(join(path, "pack.json")).isSymbolicLink()
-  ) {
-    const pack = loadPack(
-      path,
-      path,
-      toPosix(path).split("/").filter(Boolean).at(-1) ?? ".",
-    );
+  return loadTree(
+    diskTree(path),
+    path.split(sep).join("/").split("/").filter(Boolean).at(-1) ?? ".",
+    path,
+  );
+}
+
+/**
+ * Loads the pack or source at the root of `tree`. `folder` is the root's
+ * folder name, used as a single pack's folder; `shown` names the root in
+ * the error thrown when it is neither a pack nor a source.
+ */
+export function loadTree(
+  tree: FileTree,
+  folder: string,
+  shown: string,
+): Target {
+  const top = tree.entries("").find((entry) => entry.name === "pack.json");
+  if (top !== undefined && top.kind !== "other") {
     return {
       kind: "pack",
-      contentRoot: path,
-      packs: [pack],
+      contentPath: "",
+      packs: [loadPack(tree, "", folder)],
       bundles: [],
       strayFolders: [],
     };
   }
 
-  let contentRoot = path;
+  let contentPath = "";
   let sourceFile: LoadedDocument | undefined;
-  const sourcePath = join(path, "keelson-source.json");
-  if (existsSync(sourcePath)) {
-    sourceFile = readDocument(path, sourcePath, "source");
+  if (tree.exists("keelson-source.json")) {
+    sourceFile = readDocument(tree, "keelson-source.json", "source");
     const root = (sourceFile.value as { root?: unknown } | undefined)?.root;
-    if (sourceFile.valid && typeof root === "string")
-      contentRoot = join(path, root);
+    if (sourceFile.valid && typeof root === "string") contentPath = root;
   }
-  const packsDir = join(contentRoot, "packs");
-  const bundlesDir = join(contentRoot, "bundles");
+  const packsDir = joinRel(contentPath, "packs");
+  const bundlesDir = joinRel(contentPath, "bundles");
   if (
-    !existsSync(packsDir) &&
-    !existsSync(bundlesDir) &&
+    !tree.exists(packsDir) &&
+    !tree.exists(bundlesDir) &&
     sourceFile === undefined
   ) {
     throw new TargetError(
-      `${path} is neither a pack (no pack.json) nor a source (no packs/, bundles/ or keelson-source.json).`,
+      `${shown} is neither a pack (no pack.json) nor a source (no packs/, bundles/ or keelson-source.json).`,
     );
   }
 
   const strayFolders: string[] = [];
   const packs: LoadedPack[] = [];
-  for (const folder of subfolders(packsDir)) {
-    const dir = join(packsDir, folder);
-    if (existsSync(join(dir, "pack.json")))
-      packs.push(loadPack(path, dir, folder));
-    else strayFolders.push(toPosix(relative(path, dir)));
+  for (const folder of subfolders(tree, packsDir)) {
+    const dir = joinRel(packsDir, folder);
+    if (tree.exists(joinRel(dir, "pack.json")))
+      packs.push(loadPack(tree, dir, folder));
+    else strayFolders.push(dir);
   }
   const bundles: LoadedBundle[] = [];
-  for (const folder of subfolders(bundlesDir)) {
-    const file = join(bundlesDir, folder, "bundle.json");
-    if (existsSync(file)) {
-      bundles.push({ folder, document: readDocument(path, file, "bundle") });
+  for (const folder of subfolders(tree, bundlesDir)) {
+    const file = joinRel(joinRel(bundlesDir, folder), "bundle.json");
+    if (tree.exists(file)) {
+      bundles.push({ folder, document: readDocument(tree, file, "bundle") });
     } else {
-      strayFolders.push(toPosix(relative(path, join(bundlesDir, folder))));
+      strayFolders.push(joinRel(bundlesDir, folder));
     }
   }
   return {
     kind: "source",
-    contentRoot,
+    contentPath,
     packs,
     bundles,
     strayFolders,
