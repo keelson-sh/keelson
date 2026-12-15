@@ -16,7 +16,9 @@ Two vendors moved their documentation. `cursor.com/docs` redirects to
 `docs.grok.com`, where the product is called Grok Build and its two surfaces the
 Agents Window and the Terminal UI. Codex's pages under
 `developers.openai.com/codex` redirect to `learn.chatgpt.com`. This page keeps
-the names Cursor and Codex CLI.
+the names Cursor and Codex CLI, and the agent table keeps the ids `cursor` and
+`cursor-terminal-ui`; the ids can still change before the first publish
+([ADR 0053](../adr/0053-cursor-name-and-agent-table-rows.md)).
 
 ## Kinds of adapter file
 
@@ -135,6 +137,9 @@ session passes. Cursor's terminal UI takes the `cursor` id followed by its
 documentation's own name for that surface, Terminal UI.
 
 ### Row format
+
+The format holds what the agents' documentation says without code for any one
+agent ([ADR 0053](../adr/0053-cursor-name-and-agent-table-rows.md)):
 
 ```json
 {
@@ -280,7 +285,11 @@ computes the smallest set of skill folders such that every agent reads at least
 one:
 
 - `.agents/skills/` is always written. It is the canonical folder.
-- `.claude/skills/` is written only when the project uses an agent that reads
+- While some agent reads none of the folders chosen so far, one more folder is
+  added from the folders those agents read: the one most of them read, then the
+  one most rows of the agent table read, then the first by the bytes of its
+  path.
+- So `.claude/skills/` is written only when the project uses an agent that reads
   nothing else. Today that means Claude Code or Cursor's terminal UI.
 
 Every row gets skills, whatever its state ([Row states](#row-states)), so a
@@ -679,7 +688,9 @@ Keeping the table current is a routine, not a tool
 **Fixture tests.** Each row has fixtures: for a small sample pack, the exact
 files the writer should produce, and for hooks, one recorded payload per agent
 per event taken from that agent's documentation. An agent that changes a format
-shows up as a failing fixture at the next refresh.
+shows up as a failing fixture at the next refresh. The writer's fixtures are in
+the CLI repository's `test/fixtures/adapters/`, one folder per row and one for
+all rows together; the hook payloads come with hooks, in roadmap stage 5.
 
 **Real-session checklist.** Run for each verified agent before v1 is done:
 

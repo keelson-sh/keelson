@@ -91,3 +91,4 @@ rejected options, not who proposed what.
 | [0050](0050-rule-copies-beside-terminal-ui.md)            | No Claude Code rule copies beside Cursor's terminal UI                        | Accepted |
 | [0051](0051-mcp-entries-in-the-lockfile.md)               | A pack's MCP entries are recorded in the lockfile                             | Accepted |
 | [0052](0052-keelson-runs-on-its-own-sync.md)              | keelson's repository runs on keelson's own sync                               | Accepted |
+| [0053](0053-cursor-name-and-agent-table-rows.md)          | Cursor keeps its name, and the agent table's row format                       | Accepted |
