@@ -2,7 +2,9 @@
 // It deletes an installed pack's files and the folders that leaves empty,
 // takes the pack out of the keelson file, and rewrites the lockfile, the
 // runner and the `.gitattributes` block, all or nothing (ADR 0041). It
-// refuses while a file it would delete was edited (ADR 0043).
+// refuses while another installed pack requires it, as the lockfile's
+// `requires` records (ADR 0022, ADR 0045), and while a file it would delete
+// was edited (ADR 0043).
 
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -147,17 +149,36 @@ function lockedEntry(
       "Leave the pack installed for now; removing a bundle's packs arrives in a later version of keelson.",
     );
   }
-  // Stage 2 never installs a pack with `requires`, and the lockfile does not
-  // record it, so no installed pack can require this one yet. Refusing while
-  // another pack requires it (ADR 0022) arrives with `requires` in stage 3.
   return locked;
 }
 
 /**
+ * A CommandError naming every other installed pack whose lockfile entry
+ * requires the pack `name` (ADR 0045), or undefined when none does.
+ */
+function requiredBy(
+  name: string,
+  lockfile: Lockfile | undefined,
+): CommandError | undefined {
+  const dependants = Object.entries(lockfile?.packs ?? {})
+    .filter(
+      ([pack, locked]) => pack !== name && locked.requires?.includes(name),
+    )
+    .map(([pack]) => pack)
+    .sort();
+  if (dependants.length === 0) return undefined;
+  return new CommandError(
+    `${name} cannot be removed, because other installed packs require it.`,
+    `Remove each pack that requires it first, then run keelson remove ${name} again.`,
+    dependants.map((pack) => `required by ${pack}`),
+  );
+}
+
+/**
  * Removes the pack `name` (`<source>/<pack>`): refuses a newer lockfile, a
- * bundle, a pack that is not installed or came through a bundle, and a pack
- * with an edited file, writing nothing; otherwise shows the plan and applies
- * it through runPlan.
+ * bundle, a pack that is not installed or came through a bundle, a pack
+ * another installed pack requires, and a pack with an edited file, writing
+ * nothing; otherwise shows the plan and applies it through runPlan.
  */
 async function removePack(
   name: string,
@@ -166,6 +187,8 @@ async function removePack(
 ): Promise<number> {
   const { config, lockfile } = loadForWriting(io.cwd);
   const locked = lockedEntry(name, config, lockfile);
+  const required = requiredBy(name, lockfile);
+  if (required !== undefined) throw required;
   const differences = lockedFileDifferences(io.cwd, locked.files);
   const edited = differences.filter((file) => file.state === "edited");
   if (edited.length > 0) {

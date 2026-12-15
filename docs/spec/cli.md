@@ -200,9 +200,11 @@ keelson remove <pack | bundle>
 ```
 
 Removes a pack's files and its entries in the lockfile and adapter files.
-Refuses while another installed pack requires it, and names the dependant
-([ADR 0022](../adr/0022-dependencies-by-name.md)). Removing a pack that came
-through a bundle records it as declined for that bundle
+Refuses while another installed pack requires it, and names each dependant
+([ADR 0022](../adr/0022-dependencies-by-name.md)). It reads that from the
+`requires` of each pack's lockfile entry, so it needs no access to the sources
+([ADR 0045](../adr/0045-required-packs-in-the-lockfile-and-packs.md)). Removing
+a pack that came through a bundle records it as declined for that bundle
 ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)).
 
 Besides deleting the pack's files, `remove` removes the folders the deletes

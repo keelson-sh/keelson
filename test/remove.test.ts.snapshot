@@ -1,3 +1,7 @@
+exports[`keelson remove > a pack another installed pack requires > is refused, naming the dependant, and nothing is written 1`] = `
+"keelson remove: dev/helper-pack cannot be removed, because other installed packs require it.\\nrequired by dev/example-pack\\nRemove each pack that requires it first, then run keelson remove dev/helper-pack again.\\n"
+`;
+
 exports[`keelson remove > deletes the pack's files and emptied folders and rewrites keelson's files 1`] = `
 "Plan:\\n  delete  .agents/rules/example-rule.md\\n  delete  .agents/skills/example-skill/SKILL.md\\n  delete  .agents/skills/example-skill/reference.md\\n  remove-folder  .agents/skills/example-skill\\n  change  .agents/keelson/config.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nDone. Review the diff, then commit it.\\n"
 `;
