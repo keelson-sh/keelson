@@ -649,3 +649,33 @@ describe("keelson outdated with a bundle", () => {
     assert.equal(result.code, 0, result.err);
   });
 });
+
+describe("keelson list and why with a bundle", () => {
+  it("show the bundle a pack came through", async (t) => {
+    const { repo, env } = await subscribed();
+    await yes(repo, env, "add", "acme/p3");
+    const list = await run(repo, ["list"]);
+    assert.equal(list.code, 0, list.err);
+    const listed = JSON.parse((await run(repo, ["list", "--json"])).out) as {
+      packs: { name: string; via: string | null }[];
+      bundles: { name: string; version: string }[];
+    };
+    assert.deepEqual(
+      listed.packs.map(({ name, via }) => [name, via]),
+      [
+        ["acme/p1", "acme/basics"],
+        ["acme/p2", "acme/basics"],
+        ["acme/p3", null],
+      ],
+    );
+    assert.deepEqual(listed.bundles, [
+      { name: "acme/basics", version: "1.0.0" },
+    ]);
+    const why = await run(repo, ["why", ".agents/rules/p1.md"]);
+    const whyJson = JSON.parse(
+      (await run(repo, ["why", "--json", ".agents/rules/p1.md"])).out,
+    ) as { via?: string };
+    assert.equal(whyJson.via, "acme/basics");
+    t.assert.snapshot({ list: list.out, why: why.out });
+  });
+});

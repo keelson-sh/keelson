@@ -434,10 +434,10 @@ npx keelson outdated --json
 keelson list
 ```
 
-Shows what is installed: packs with versions and sources, bundles, forks,
-project-owned content, and the repository's passive context cost
-([Validator](validator.md#size-and-context-cost)). Packs from non-official
-sources are labelled unverified.
+Shows what is installed: packs with versions, sources and the bundle each came
+through, bundles, forks, project-owned content, and the repository's passive
+context cost ([Validator](validator.md#size-and-context-cost)). Packs from
+non-official sources are labelled unverified.
 
 Project-owned content is each folder under `.agents/skills/` and each `.md` file
 under `.agents/rules/` that no installed pack owns. The passive cost adds up the
@@ -459,12 +459,13 @@ keelson why <path>
 
 Says which pack owns a file, or that it is project-owned.
 
-The answer names the pack and its version, or says that the file is one of
-keelson's own: the keelson file, the lockfile, the runner, or, for
-`.gitattributes`, the keelson block in it. A file inside a pack's skill folder
-that the lockfile does not list is project-owned, and the answer says which
-pack's folder it sits in, because verify reports it. The path is read from the
-repository root; `./` and `\` separators are accepted. `why` never writes.
+The answer names the pack and its version, with the bundle the pack came
+through, or says that the file is one of keelson's own: the keelson file, the
+lockfile, the runner, or, for `.gitattributes`, the keelson block in it. A file
+inside a pack's skill folder that the lockfile does not list is project-owned,
+and the answer says which pack's folder it sits in, because verify reports it.
+The path is read from the repository root; `./` and `\` separators are accepted.
+`why` never writes.
 
 **Exit codes:** `2` when the path is outside the repository.
 

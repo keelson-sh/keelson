@@ -29,6 +29,8 @@ interface PackRow {
   };
   /** True for a pack from a source that is not official. */
   readonly unverified: boolean;
+  /** The bundle the pack came through, or null when it was added directly. */
+  readonly via: string | null;
 }
 
 /** One `auto` skill or `always` rule, and the tokens it puts in every session. */
@@ -77,6 +79,7 @@ function packRows(
         version: locked.version,
         source: { name: source, location, kind },
         unverified: kind !== "official",
+        via: locked.via ?? null,
       };
     });
 }
@@ -224,6 +227,7 @@ function formatListing(list: Listing): string {
           pack.source.location ?? "(not in the keelson file)",
           pack.source.kind === null ? "" : KIND_LABELS[pack.source.kind],
           pack.unverified ? "unverified" : "",
+          pack.via === null ? "" : `through ${pack.via}`,
         ]),
       ),
     );
