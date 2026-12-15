@@ -1,0 +1,44 @@
+{
+  "name": "keelson",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Installs and updates versioned packs of agent skills, rules, hooks, MCP config and checks in a repository.",
+  "license": "MIT",
+  "repository": "github:keelson-sh/keelson",
+  "type": "module",
+  "bin": {
+    "keelson": "dist/cli/bin.js"
+  },
+  "files": [
+    "dist",
+    "schemas"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "schemas": "node scripts/generate-schemas.ts",
+    "build": "tsc -p tsconfig.build.json && node scripts/build-runner.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node --test --experimental-test-coverage \"--test-coverage-include=src/**\" --test-coverage-lines=90 --test-coverage-branches=85 --test-coverage-functions=90 \"test/**/*.test.ts\" \"test/**/*.test.mjs\"",
+    "test:update-snapshots": "node --test --test-update-snapshots \"test/**/*.test.ts\"",
+    "test:runner": "node --test test/runner-bundle.test.mjs",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.5",
+    "ajv": "8.20.0",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  }
+}

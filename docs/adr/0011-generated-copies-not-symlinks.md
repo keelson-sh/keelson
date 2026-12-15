@@ -7,9 +7,9 @@
 
 Some agents need the same content at a second path, most often skills under
 `.claude/skills/` as well as `.agents/skills/`
-([ADR 0007](0007-flat-native-layout.md)). A symlink would avoid duplication.
-But a committed symlink checks out as a small text file on a default Git for
-Windows install, with no error. Windows support is a v1 requirement
+([ADR 0007](0007-flat-native-layout.md)). A symlink would avoid duplication. But
+a committed symlink checks out as a small text file on a default Git for Windows
+install, with no error. Windows support is a v1 requirement
 ([ADR 0010](0010-v1-scope.md)), and teammates are promised no setup.
 
 ## Decision
@@ -17,10 +17,10 @@ Windows install, with no error. Windows support is a v1 requirement
 - Where an agent needs content at a second path, keelson writes real files
   there. They are committed and hash-checked like everything else.
 - No symlinks in v1.
-- Adapter copies are marked as generated in a keelson block in
-  `.gitattributes`, so GitHub and GitLab collapse them in review.
-- Skills the project writes itself are mirrored to the second folder by
-  `sync`. `verify` fails in CI when a copy no longer matches its original.
+- Adapter copies are marked as generated in a keelson block in `.gitattributes`,
+  so GitHub and GitLab collapse them in review.
+- Skills the project writes itself are mirrored to the second folder by `sync`.
+  `verify` fails in CI when a copy no longer matches its original.
 
 ## Consequences
 
@@ -32,10 +32,10 @@ Windows install, with no error. Windows support is a v1 requirement
 
 ## Alternatives considered
 
-- **Symlinks with a Windows prerequisite** (such as enabling symlink support
-  in git). Breaks the no-setup promise for teammates.
-- **A per-repository setting** to choose symlinks or copies. Two code paths
-  for little gain in v1.
+- **Symlinks with a Windows prerequisite** (such as enabling symlink support in
+  git). Breaks the no-setup promise for teammates.
+- **A per-repository setting** to choose symlinks or copies. Two code paths for
+  little gain in v1.
 
 ## Related
 

@@ -16,13 +16,13 @@ model, can show that. The CLI makes no model calls
 
 - **v1 ships a static validator.** It lives in the CLI as
   `keelson validate <path>`, runs no model and makes no network call. It runs on
-  a pack author's machine, in a source's CI, and when a pack from a
-  non-official source is installed; a lighter set runs on project-owned content.
-  Each finding has a stable rule id, a severity, a file and line, and a fix
-  sentence. Errors fail the run; warnings do not.
+  a pack author's machine, in a source's CI, and when a pack from a non-official
+  source is installed; a lighter set runs on project-owned content. Each finding
+  has a stable rule id, a severity, a file and line, and a fix sentence. Errors
+  fail the run; warnings do not.
 - Token counts are offline estimates from bytes, and reported as estimates. The
-  validator reports a pack's passive cost (tokens present in every session),
-  and `keelson list` and the update plan sum it per repository.
+  validator reports a pack's passive cost (tokens present in every session), and
+  `keelson list` and the update plan sum it per repository.
 - Generic-content checks are pattern matches and will sometimes be wrong. A line
   can be exempted with a comment that gives a reason, and the report counts
   exemptions.

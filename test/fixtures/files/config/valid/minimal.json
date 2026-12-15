@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "agents": [],
+  "sources": {
+    "official": "git@github.com:keelson-sh/keelson-catalog.git"
+  }
+}

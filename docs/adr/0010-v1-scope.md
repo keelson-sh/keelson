@@ -6,10 +6,10 @@
 ## Context
 
 keelson is public and MIT-licensed from its first commit. It could be shaped
-from the start as a product for strangers, or first for the teams that
-maintain it, who have real repositories to test every feature against.
-Kickoff's target user, someone who cannot yet say what they want and is often
-not an engineer, cannot be represented by engineers testing it on themselves.
+from the start as a product for strangers, or first for the teams that maintain
+it, who have real repositories to test every feature against. Kickoff's target
+user, someone who cannot yet say what they want and is often not an engineer,
+cannot be represented by engineers testing it on themselves.
 
 ## Decision
 
@@ -36,8 +36,8 @@ not an engineer, cannot be represented by engineers testing it on themselves.
 
 ## Alternatives considered
 
-- **A public product from v1.** Designing for imagined users before the tool
-  is proven on real repositories.
+- **A public product from v1.** Designing for imagined users before the tool is
+  proven on real repositories.
 - **Kickoff built for the public while packs are built for the teams.** Splits
   the audience of one release.
 

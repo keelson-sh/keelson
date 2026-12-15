@@ -7,15 +7,15 @@
 
 Packs ship checks that enforce their rules, and hook scripts that run on agent
 events. They must behave the same on Windows, macOS and Linux
-([ADR 0010](0010-v1-scope.md)). Teammates and CI may never run keelson, and
-some environments (an agent session, a Python-only developer) have no npm.
+([ADR 0010](0010-v1-scope.md)). Teammates and CI may never run keelson, and some
+environments (an agent session, a Python-only developer) have no npm.
 
 ## Decision
 
 - A pack ships its checks, and its hook scripts, as Node scripts that import
   only Node's built-in modules (`node:*`). The validator rejects a pack script
-  that imports anything else. A minimum Node version for checks and hook
-  scripts is stated.
+  that imports anything else. A minimum Node version for checks and hook scripts
+  is stated.
 - keelson commits a small runner into the repository as installed content: a
   single dependency-free file, `.agents/keelson/runner.mjs`, invoked as
   `node <path>`. Hooks, pre-commit and CI call the runner, never the keelson

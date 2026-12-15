@@ -1,0 +1,7 @@
+exports[`keelson validate > exits 0 on a clean source and prints the summary 1`] = `
+"adapted-pack: about 48 tokens in every session (estimate: auto skill names and descriptions, always rules)\\nexample-pack: about 20 tokens in every session (estimate: auto skill names and descriptions, always rules)\\nhelper-pack: about 26 tokens in every session (estimate: auto skill names and descriptions, always rules)\\n3 packs checked: 0 errors, 0 warnings, 1 exemption applied.\\n"
+`;
+
+exports[`keelson validate > exits 1 on an error and prints each finding with its fix 1`] = `
+"skills/example-skill/SKILL.md:8  error  stated-command\\n  The text states the command \\"npm test\\", which belongs in the project's facts.\\n  Fix: Name the fact instead, for example the project's test command (\`commands.test\`).\\n\\nstated-command: about 17 tokens in every session (estimate: auto skill names and descriptions, always rules)\\n1 pack checked: 1 error, 0 warnings.\\n"
+`;

@@ -1,8 +1,8 @@
 # Risks and open questions
 
 Known risks to keelson v1, how the design mitigates each, the questions still
-open, and the validation experiments that answer them. The tests that close
-most of these are in the [roadmap](roadmap.md#test-plan).
+open, and the validation experiments that answer them. The tests that close most
+of these are in the [roadmap](roadmap.md#test-plan).
 
 ## Risks
 
@@ -35,11 +35,11 @@ most of these are in the [roadmap](roadmap.md#test-plan).
 
 ### Kickoff
 
-| Risk                               | Impact                                                                                         | Mitigation                                                                                                                                       |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The model sets the ceiling         | A weak model asks poor questions and builds poor mocks                                         | The watched kickoff records the agent and model it ran on ([roadmap](roadmap.md#watched-kickoff-with-a-non-technical-person)).                   |
+| Risk                               | Impact                                                                                         | Mitigation                                                                                                                                               |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The model sets the ceiling         | A weak model asks poor questions and builds poor mocks                                         | The watched kickoff records the agent and model it ran on ([roadmap](roadmap.md#watched-kickoff-with-a-non-technical-person)).                           |
 | Agents' plan modes do the same job | Agent OS removed its planning features for this reason ([positioning](product/positioning.md)) | Kickoff stops at the project brief and the scaffold. The backlog is a separate pack that can be cut ([ADR 0026](adr/0026-first-backlog-is-optional.md)). |
-| One watched test is one person     | It cannot show how often kickoff works                                                         | Stated as a limit of the test. Evals come later ([ADR 0030](adr/0030-static-checks-now-evals-later.md)).                                         |
+| One watched test is one person     | It cannot show how often kickoff works                                                         | Stated as a limit of the test. Evals come later ([ADR 0030](adr/0030-static-checks-now-evals-later.md)).                                                 |
 
 ### Platform and tooling
 
@@ -53,11 +53,11 @@ most of these are in the [roadmap](roadmap.md#test-plan).
 
 ### Accepted gaps
 
-- Team-specific skills, such as a tracker CLI's skills or a house writing
-  style, are still copied between repositories by hand
+- Team-specific skills, such as a tracker CLI's skills or a house writing style,
+  are still copied between repositories by hand
   ([ADR 0014](adr/0014-team-content-is-project-owned.md)).
-- Existing repositories keep two tools for a while: keelson, and the skills
-  CLI for unchanged upstream collections
+- Existing repositories keep two tools for a while: keelson, and the skills CLI
+  for unchanged upstream collections
   ([ADR 0027](adr/0027-adapt-third-party-skills.md)).
 - The `dashboards` bundle has no content yet ([catalog](catalog.md#dashboards)).
 
@@ -67,12 +67,11 @@ most of these are in the [roadmap](roadmap.md#test-plan).
   folders? If so, a fix must be in place before v1 is done
   ([ADR 0012](adr/0012-no-skill-loaded-twice.md)).
 - **Are the licenses of anthropics/skills and vercel-labs/agent-skills
-  compatible** with adapting the `react`, `frontend-design` and
-  `webapp-testing` packs in the launch set? Until confirmed, nothing derived
-  from them is published, and those packs are written fresh from the idea or
-  left out ([catalog](catalog.md#upstream-licenses)).
-- **Which agent and model** the watched kickoff runs on is chosen at test
-  time.
+  compatible** with adapting the `react`, `frontend-design` and `webapp-testing`
+  packs in the launch set? Until confirmed, nothing derived from them is
+  published, and those packs are written fresh from the idea or left out
+  ([catalog](catalog.md#upstream-licenses)).
+- **Which agent and model** the watched kickoff runs on is chosen at test time.
 
 ## Validation experiments
 

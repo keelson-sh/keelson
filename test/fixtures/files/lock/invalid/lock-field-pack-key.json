@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "writtenBy": "keelson 1.4.0",
+  "agentTable": "2026-12-15",
+  "packs": {
+    "grilling": {
+      "version": "1.2.0",
+      "commit": "9999999999999999999999999999999999999999",
+      "hash": "5555555555555555555555555555555555555555555555555555555555555555",
+      "via": "official/software-engineering",
+      "files": {
+        ".agents/skills/grilling/SKILL.md": "93c36952d8843b33e68ae970ebabcc03e1687c9bb0dd1ecaf357060318952f55"
+      }
+    }
+  },
+  "bundles": {
+    "official/software-engineering": {
+      "version": "1.3.0",
+      "commit": "7777777777777777777777777777777777777777"
+    }
+  },
+  "forks": {
+    "tdd": {
+      "from": "official/tdd",
+      "version": "1.1.0",
+      "commit": "cccccccccccccccccccccccccccccccccccccccc",
+      "hash": "b22c4d22aa319d2924312fa18fcbfedc88fa89c74dbd8f298c683e1caf7b7f24"
+    }
+  },
+  "adapters": {
+    ".claude/skills/grilling/SKILL.md": "93c36952d8843b33e68ae970ebabcc03e1687c9bb0dd1ecaf357060318952f55",
+    "AGENTS.md#keelson": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "notInstalled": {
+    "aider": [
+      "skills",
+      "mcp",
+      "hooks"
+    ]
+  }
+}

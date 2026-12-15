@@ -21,8 +21,8 @@ Everything keelson owns sits in one folder:
 
 ## The keelson file
 
-`.agents/keelson/config.json` states intent. People change it through
-commands, and it changes rarely.
+`.agents/keelson/config.json` states intent. People change it through commands,
+and it changes rarely.
 
 ```json
 {
@@ -83,16 +83,16 @@ commands, and it changes rarely.
 }
 ```
 
-| Field          | Meaning                                                                                                                                                                                                                                                                                                                                                                              |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `schema`       | Format number.                                                                                                                                                                                                                                                                                                                                                                       |
-| `writtenBy`    | The CLI version that wrote the file.                                                                                                                                                                                                                                                                                                                                                 |
-| `agentTable`   | The date of the agent table used to generate adapter files.                                                                                                                                                                                                                                                                                                                          |
-| `packs`        | Per installed pack: version, commit, content hash, the bundle it came through (`via`), and every installed path with its file hash. This answers "which pack owns this file?" ([ADR 0007](../adr/0007-flat-native-layout.md)). For a pack with scripts from a non-official source, the entry also records script consent ([Sources and trust](sources-and-trust.md#script-consent)). |
-| `bundles`      | Per subscribed bundle: version and commit.                                                                                                                                                                                                                                                                                                                                           |
-| `forks`        | Per fork: the pack it came from, its version and commit, and the content hash at the moment of forking ([ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)).                                                                                                                                                                                                                 |
-| `adapters`     | The hash of every generated file, of each keelson block inside a project-owned file, and of each MCP and hook entry keelson wrote into an agent's config.                                                                                                                                                                                                                            |
-| `notInstalled` | Per agent, the content types it does not get. The record behind the agent report ([Adapters](adapters.md#reporting-what-an-agent-cannot-use)).                                                                                                                                                                                                                                       |
+| Field          | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema`       | Format number.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `writtenBy`    | The CLI version that wrote the file.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `agentTable`   | The date of the agent table used to generate adapter files.                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `packs`        | Per installed pack: version, commit, content hash, the bundle it came through (`via`), and every installed path with its file hash. This answers "which pack owns this file?" ([ADR 0007](../adr/0007-flat-native-layout.md)). For a pack with scripts from a non-official source, the entry also records script consent as `consent`: `{ "date": "2026-12-15", "scripts": { "<installed path>": "<file hash>" } }` ([Sources and trust](sources-and-trust.md#script-consent)). |
+| `bundles`      | Per subscribed bundle: version and commit.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `forks`        | Per fork: the pack it came from, its version and commit, and the content hash at the moment of forking ([ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)).                                                                                                                                                                                                                                                                                                            |
+| `adapters`     | The hash of every generated file, of each keelson block inside a project-owned file, and of each MCP and hook entry keelson wrote into an agent's config.                                                                                                                                                                                                                                                                                                                       |
+| `notInstalled` | Per agent, the content types it does not get. The record behind the agent report ([Adapters](adapters.md#reporting-what-an-agent-cannot-use)).                                                                                                                                                                                                                                                                                                                                  |
 
 Keys are sorted and each pack is one block, so two branches that changed
 different packs merge without touching each other.
@@ -107,24 +107,35 @@ published test vectors, and applies it to the files a pack installs:
 3. Files are sorted by the bytes of their path.
 4. Each file's path, length and content go into one SHA-256.
 
-Normalising line endings means the hash still matches when git checks a file
-out with CRLF on Windows. Because the algorithm is specified and tested
-elsewhere, other tools can reproduce it.
+What is hashed ([ADR 0035](../adr/0035-hash-inputs-consent-optional-facts.md)):
+
+- **A pack's hash** covers every file the pack installs, with its path inside
+  the pack, such as `skills/tdd/SKILL.md` or `checks/tests-exist.mjs`. Files a
+  pack does not install, such as `pack.json` and `README.md`, are left out. The
+  same hash therefore comes from the source's tag and from the installed copies,
+  and a change in where keelson installs files does not change it.
+- **A file's hash**, in `files` and `adapters`, is the content hash of that file
+  alone, named by its base name. For `SKILL.md` holding `# hi` and a newline it
+  is `93c3…`, the skills CLI's second test vector, which is also what the skills
+  CLI records for a single file.
+
+Normalising line endings means the hash still matches when git checks a file out
+with CRLF on Windows. Because the algorithm is specified and tested elsewhere,
+other tools can reproduce it.
 
 A file's executable bit is not part of the hash, because Windows does not keep
-it. Nothing in keelson depends on it: hooks and checks are started with
-`node`.
+it. Nothing in keelson depends on it: hooks and checks are started with `node`.
 
 keelson writes a marked block into the repository's `.gitattributes`. It marks
-adapter copies as generated, so review tools collapse them, and asks git to
-keep pack-owned files with LF endings.
+adapter copies as generated, so review tools collapse them, and asks git to keep
+pack-owned files with LF endings.
 
 ## Read-only enforcement
 
 Pack-owned files are read-only
 ([ADR 0002](../adr/0002-read-only-packs-and-project-layer.md)). Read-only is a
-rule that is checked, not a file permission. Permissions do not survive git
-and mean little on Windows.
+rule that is checked, not a file permission. Permissions do not survive git and
+mean little on Windows.
 
 ### What verify checks
 
@@ -149,16 +160,15 @@ and mean little on Windows.
 
 ### Failure output
 
-A failure names the file, says what differs, and gives the two ways out:
-restore the file (`keelson repair`), or fork the pack to edit it
-(`keelson fork`).
+A failure names the file, says what differs, and gives the two ways out: restore
+the file (`keelson repair`), or fork the pack to edit it (`keelson fork`).
 
 ### Preventing violations early
 
-- The keelson block in the entry file says that files listed in the lockfile
-  are read-only and that changing one means forking its pack.
-- The core pack ships an edit hook that tells the agent, right after it edits
-  a pack-owned file, that the edit will fail verify.
+- The keelson block in the entry file says that files listed in the lockfile are
+  read-only and that changing one means forking its pack.
+- The core pack ships an edit hook that tells the agent, right after it edits a
+  pack-owned file, that the edit will fail verify.
 
 ### Repair
 
@@ -170,8 +180,8 @@ the person who manages packs, not for every teammate.
 
 Versions are per pack, one git tag per version
 ([ADR 0018](../adr/0018-per-pack-semver-and-tags.md)). For each source, keelson
-lists the tags under `refs/tags/keelson/`. That gives every published version
-of every pack and bundle, with its commit, without downloading content.
+lists the tags under `refs/tags/keelson/`. That gives every published version of
+every pack and bundle, with its commit, without downloading content.
 
 For each installed pack:
 
@@ -192,9 +202,9 @@ Update is all-or-nothing:
 1. Fetch each chosen version.
 2. Validate anything from a non-official source
    ([Sources and trust](sources-and-trust.md#validation-and-the-unverified-label)).
-3. Show the plan: per pack the old and new version, the files that change,
-   every executable change called out by name, any fact that is now required,
-   and what each agent cannot use.
+3. Show the plan: per pack the old and new version, the files that change, every
+   executable change called out by name, any fact that is now required, and what
+   each agent cannot use.
 4. Write the files, regenerate the adapter files, write the lockfile.
 
 If any step fails, nothing is left half-written. Update never commits. The
@@ -232,21 +242,21 @@ Installing a bundle subscribes the repository to it
 ## Forks
 
 Forking makes a pack project-owned, in place
-([ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)). `keelson fork
-<pack>` moves the pack from `packs` to `forks` in the lockfile and does nothing
-to the files. From then on:
+([ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)).
+`keelson fork <pack>` moves the pack from `packs` to `forks` in the lockfile and
+does nothing to the files. From then on:
 
 - Verify no longer checks the files against a hash, only that their adapter
   copies match.
-- Update leaves them alone and reports when the pack they came from has a
-  newer version.
+- Update leaves them alone and reports when the pack they came from has a newer
+  version.
 - `keelson fork upstream <name>` prints the upstream diff from the fork's base
   version to the newest one.
 - `keelson fork diff <name>` prints the fork's own changes as a patch against
   its base, and flags lines that look project-specific
   ([ADR 0025](../adr/0025-sending-improvements-upstream.md)).
-- A fork whose content still equals the recorded hash is reported as
-  unmodified, with the suggestion to install the pack again.
+- A fork whose content still equals the recorded hash is reported as unmodified,
+  with the suggestion to install the pack again.
 
 Installing the original pack again asks, then replaces the fork. This is the
 last step of sending an improvement back: fork, edit, `fork diff`, apply the
@@ -266,9 +276,9 @@ To fetch one pack at one version
 3. The pack's files are read straight from git's object store (`git ls-tree`,
    `git cat-file`), never from a checked-out working tree, so no line-ending
    conversion touches the bytes.
-4. The manifest's version must equal the tag's. When a locked version is
-   fetched again, the commit must equal the one in the lockfile. A tag that
-   moved is an error that shows both commits.
+4. The manifest's version must equal the tag's. When a locked version is fetched
+   again, the commit must equal the one in the lockfile. A tag that moved is an
+   error that shows both commits.
 5. The temporary repository is deleted.
 
 **Authentication** is whatever the user's own git already has: SSH keys or a
@@ -280,8 +290,8 @@ and Linux is to be fixed by test ([Roadmap](../roadmap.md)).
 
 ## Who needs what
 
-| Person or machine                           | Needs                                                                                    |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| A teammate who only works in the repository | git. Node, to run hooks and checks locally; without it those are skipped with a warning. |
-| CI                                          | Node, for verify and checks.                                                             |
-| Whoever adds, updates or forks packs        | Node and npm to run keelson, git, and access to the sources.                             |
+| Person or machine                           | Needs                                                                                                                                   |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| A teammate who only works in the repository | git. Node, to run hooks and checks locally; without it, or with a Node older than the runner's floor, those are skipped with a warning. |
+| CI                                          | Node, for verify and checks.                                                                                                            |
+| Whoever adds, updates or forks packs        | Node and npm to run keelson, git, and access to the sources.                                                                            |

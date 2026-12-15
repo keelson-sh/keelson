@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "name": "starter",
+  "version": "1.0.0",
+  "description": "The example and helper packs together.",
+  "packs": [
+    "example-pack",
+    "helper-pack"
+  ]
+}

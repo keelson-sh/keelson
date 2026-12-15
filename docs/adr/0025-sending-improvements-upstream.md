@@ -6,10 +6,10 @@
 ## Context
 
 Improvements to a pack are usually found while working in a project. Read-only
-packs ([ADR 0002](0002-read-only-packs-and-project-layer.md)) prevent editing
-in place, so there must be a supported way to try a change in a real
-repository and get it back into the pack's source. A contribution process for
-the catalog is out of v1 scope ([ADR 0010](0010-v1-scope.md)).
+packs ([ADR 0002](0002-read-only-packs-and-project-layer.md)) prevent editing in
+place, so there must be a supported way to try a change in a real repository and
+get it back into the pack's source. A contribution process for the catalog is
+out of v1 scope ([ADR 0010](0010-v1-scope.md)).
 
 ## Decision
 
@@ -23,18 +23,18 @@ The path is documented and manual, with two helpers:
 5. Install the pack again in the project, which replaces the fork.
 
 - **Helper 1: a patch command.** It runs the validator's generic-content checks
-  on the patch itself and flags lines that look project-specific, so a
-  project's facts are not carried into a shared source. Those belong in the
-  project layer ([ADR 0009](0009-skills-read-facts-at-run-time.md)).
+  on the patch itself and flags lines that look project-specific, so a project's
+  facts are not carried into a shared source. Those belong in the project layer
+  ([ADR 0009](0009-skills-read-facts-at-run-time.md)).
 - **Helper 2: a local-folder source,** so a maintainer can try an unreleased
   pack in a real repository before tagging it. It is a development tool: its
   path exists on one machine, so a lockfile that points at a local folder never
   passes `verify` in CI or on a teammate's machine, and fails with a message to
-  install again from a released source. Install warns that the result should
-  not be committed.
-- A contributor who does not maintain the catalog hands the printed patch to
-  the catalog maintainers through a GitHub issue on
-  `keelson-sh/keelson-catalog`. There is no command for this.
+  install again from a released source. Install warns that the result should not
+  be committed.
+- A contributor who does not maintain the catalog hands the printed patch to the
+  catalog maintainers through a GitHub issue on `keelson-sh/keelson-catalog`.
+  There is no command for this.
 - Promoting a project-owned skill to a new pack stays manual in v1.
 
 ## Consequences

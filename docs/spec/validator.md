@@ -5,26 +5,32 @@ The validator is the static part of keelson's quality bar
 files and reports findings. It runs no model and makes no network call. Terms
 are defined in [Concepts](concepts.md).
 
-Every threshold on this page is a starting value, to be tuned against the
-first catalog.
+Every threshold on this page is a starting value, to be tuned against the first
+catalog.
 
 ## Running it
 
 ```
-keelson validate <path> [--json]
+keelson validate <path> [--json] [--strict]
 ```
 
-`<path>` is a pack or a whole source. The validator lives in the CLI
-([ADR 0015](../adr/0015-separate-cli-and-catalog-repos.md)). It runs in these
-situations:
+`<path>` is a pack (a folder with a `pack.json`) or a whole source (a folder
+with `packs/`, `bundles/` or a `keelson-source.json`). The validator lives in
+the CLI ([ADR 0015](../adr/0015-separate-cli-and-catalog-repos.md)). It runs in
+these situations:
 
-| Where                                                    | Rule set                                          | Effect of an error                                                                |
-| -------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------- |
-| A pack author's machine                                  | Full                                              | The run fails.                                                                    |
-| A source's CI                                            | Full, plus [version checks](#versions)            | The pipeline fails.                                                               |
-| Installing or updating a pack from a non-official source | Full                                              | The install stops.                                                                |
-| Installing an official pack                              | Full, report-only                                 | None; findings are shown. This catches a CLI and catalog that have drifted apart. |
-| Project-owned content                                    | Lighter set (see [below](#project-owned-content)) | Structural errors only.                                                           |
+| Where                                                    | Rule set                                                | Effect of an error                                                                |
+| -------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| A pack author's machine                                  | Full                                                    | The run fails.                                                                    |
+| A source's CI                                            | Full, with `--strict`, plus [version checks](#versions) | The pipeline fails.                                                               |
+| Installing or updating a pack from a non-official source | Full                                                    | The install stops.                                                                |
+| Installing an official pack                              | Full, report-only                                       | None; findings are shown. This catches a CLI and catalog that have drifted apart. |
+| Project-owned content                                    | Lighter set (see [below](#project-owned-content))       | Structural errors only.                                                           |
+
+`--strict` makes an unacknowledged trigger overlap an error, as the catalog's CI
+requires ([Triggers and links](#triggers-and-links)). Validating one pack on its
+own cannot see the other packs of its source, so a link into another pack is
+then reported as unchecked; validate the whole source to check it.
 
 ## Findings
 
@@ -36,82 +42,176 @@ Each finding has:
 - one sentence on how to fix it.
 
 An error fails the run. A warning does not. `--json` gives the same findings as
-data.
+data, with the count of exemptions and each pack's passive context cost. The
+tables below list every rule id ([ADR 0034](../adr/0034-validator-rules.md)).
 
 ## Checks
 
+### Formats
+
+The manifest, bundle files and `keelson-source.json` are checked against their
+formats ([Pack format](pack-format.md#names-and-fields),
+[ADR 0033](../adr/0033-file-format-details.md)).
+
+| Rule id              | Check                                                                         | Severity | Fix                                                              |
+| -------------------- | ----------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------- |
+| `json-syntax`        | The file parses as JSON                                                       | error    | Fix the JSON syntax.                                             |
+| `json-duplicate-key` | No key appears twice in one object                                            | error    | Keep one of the keys.                                            |
+| `schema-version`     | The `schema` number is one this CLI knows                                     | error    | Upgrade keelson.                                                 |
+| `manifest-field`     | Every manifest field has the right form, required ones exist, no unknown ones | error    | Fix, add or remove the field.                                    |
+| `bundle-field`       | The same, for a bundle                                                        | error    | Fix, add or remove the field.                                    |
+| `source-field`       | The same, for `keelson-source.json`                                           | error    | Fix, add or remove the field.                                    |
+| `name-invalid`       | Names follow the naming rule                                                  | error    | Rename to lowercase letters and digits joined by single hyphens. |
+| `dependency-name`    | `requires` and `suggests` use a bare name or `official/<name>`                | error    | Name a pack from the same source or from the official catalog.   |
+| `bundle-pack-name`   | A bundle lists packs from its own source, by bare name                        | error    | List the pack by its bare name.                                  |
+| `mcp-env-value`      | An MCP entry's `env` holds variable names only                                | error    | Replace the value with the variable's name.                      |
+
+A folder under `packs/` or `bundles/` without its `pack.json` or `bundle.json`
+is reported as `manifest-field` or `bundle-field`.
+
 ### Structure
 
-| Check                                                                                           | Applies to       | Severity | Fix                                                                                                                |
-| ----------------------------------------------------------------------------------------------- | ---------------- | -------- | ------------------------------------------------------------------------------------------------------------------ |
-| The manifest parses, has a known `schema`, and every file it lists exists                       | Manifest         | error    | Fix the JSON, the schema number or the listed path.                                                                |
-| No file in the pack is unlisted, a symlink, or outside the pack folder                          | Pack             | error    | List the file in the manifest, replace the symlink, or move the file into the pack.                                |
-| Names follow the naming rules, and a skill's `name` equals its folder                           | Manifest, skills | error    | Rename to lowercase letters, digits and hyphens, matching the folder ([Pack format](pack-format.md#the-manifest)). |
-| Skill frontmatter uses only fields from the Agent Skills format and the known per-agent markers | Skills           | error    | Remove the unknown frontmatter field.                                                                              |
-| The `manual` markers in each `SKILL.md` agree with the manifest                                 | Skills           | error    | Regenerate the markers from the manifest ([Pack format](pack-format.md#auto-and-manual)).                          |
-| A hook or check imports only from `node:*`                                                      | Hooks, checks    | error    | Remove the import or inline the code ([ADR 0023](../adr/0023-checks-are-node-scripts.md)).                         |
-| A pack with an `origin` ships the upstream license text, and the NOTICE file for Apache 2.0     | Manifest         | error    | Add the upstream license and NOTICE files ([ADR 0027](../adr/0027-adapt-third-party-skills.md)).                   |
-| A script inside a skill that is not Node is named in `compatibility`                            | Skills           | warning  | Name the script's language in the skill's `compatibility` field.                                                   |
-| An MCP entry's `env` holds names only, and nothing in the pack looks like a secret              | MCP config, pack | error    | Replace the value with the variable's name, or remove the secret.                                                  |
+| Rule id                | Check                                                                                                                                        | Applies to    | Severity | Fix                                                                                              |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | -------- | ------------------------------------------------------------------------------------------------ |
+| `listed-file-missing`  | Every file or folder the manifest lists exists                                                                                               | Manifest      | error    | Add the file, or remove it from the manifest.                                                    |
+| `unlisted-file`        | No file in the pack is unlisted (see below)                                                                                                  | Pack          | error    | List the file in the manifest, or remove it.                                                     |
+| `symlink`              | No entry in the pack is a symbolic link; links are never followed, so nothing outside the pack folder is read                                | Pack          | error    | Replace the link with the file, inside the pack.                                                 |
+| `skill-name`           | A skill's `name` equals its folder                                                                                                           | Skills        | error    | Rename to match the folder ([Pack format](pack-format.md#the-manifest)).                         |
+| `skill-frontmatter`    | Skill frontmatter parses, has `name` and `description`, and uses only fields from the Agent Skills format and `disable-model-invocation`     | Skills        | error    | Fix the frontmatter or remove the unknown field.                                                 |
+| `rule-frontmatter`     | Rule frontmatter parses, has a one-line `description` and exactly one of `applies-to` (a non-empty list) or `always: true`, and no other key | Rules         | error    | Fix the frontmatter ([Pack format](pack-format.md#rules)).                                       |
+| `manual-marker`        | The `manual` markers in each skill agree with the manifest (see below)                                                                       | Skills        | error    | Regenerate the markers from the manifest ([Pack format](pack-format.md#auto-and-manual)).        |
+| `script-import`        | A hook or check imports only from `node:*`, including dynamic imports and `require`                                                          | Hooks, checks | error    | Remove the import or inline the code ([ADR 0023](../adr/0023-checks-are-node-scripts.md)).       |
+| `origin-license-file`  | A pack with an `origin` ships the files `licenseFile` and, for Apache 2.0, `noticeFile` name                                                 | Manifest      | error    | Add the upstream license and NOTICE files ([ADR 0027](../adr/0027-adapt-third-party-skills.md)). |
+| `script-compatibility` | A script inside a skill that is not Node, by extension or `#!` line, is named in `compatibility`                                             | Skills        | warning  | Name the script's language in the skill's `compatibility` field.                                 |
+| `secret`               | Nothing in the pack looks like a secret                                                                                                      | Pack          | error    | Remove the secret.                                                                               |
+
+- **Listed files.** A pack's files are listed by the manifest: everything in a
+  listed skill's folder, each rule, hook module and check script, and the files
+  `origin` names. `pack.json`, `README.md` and `NOTICE.md` at the pack root need
+  no listing.
+- **Manual markers** ([ADR 0034](../adr/0034-validator-rules.md)). A `manual`
+  skill has all three: `disable-model-invocation: true` in its frontmatter
+  (Claude Code, Cursor); `opencode/autoinvoke: false` under its frontmatter's
+  `metadata` (OpenCode); and `agents/openai.yaml` in its folder with
+  `policy: { allow_implicit_invocation: false }` (Codex). An `auto` skill has
+  none of them set to the manual value. Agents whose marker is not yet known
+  need nothing ([Adapters](adapters.md#support-matrix)).
 
 ### Size and context cost
 
-| Check                      | Applies to | Warning at                      | Error at                                |
-| -------------------------- | ---------- | ------------------------------- | --------------------------------------- |
-| Skill description length   | Skills     | 350 characters                  | 1024 characters, the format's own limit |
-| `SKILL.md` body            | Skills     | 500 lines or about 5,000 tokens | about 10,000 tokens                     |
-| A rule with `always: true` | Rules      | about 800 tokens                | about 2,000 tokens                      |
-| One file                   | Pack       | 256 KB                          | 1 MB                                    |
-| Whole pack                 | Pack       | 1 MB                            | 5 MB                                    |
+| Rule id                    | Check                      | Applies to | Warning at                      | Error at                                |
+| -------------------------- | -------------------------- | ---------- | ------------------------------- | --------------------------------------- |
+| `skill-description-length` | Skill description length   | Skills     | 350 characters                  | 1024 characters, the format's own limit |
+| `skill-body-size`          | `SKILL.md` body            | Skills     | 500 lines or about 5,000 tokens | about 10,000 tokens                     |
+| `always-rule-size`         | A rule with `always: true` | Rules      | about 800 tokens                | about 2,000 tokens                      |
+| `file-size`                | One file                   | Pack       | 256 KB                          | 1 MB                                    |
+| `pack-size`                | Whole pack                 | Pack       | 1 MB                            | 5 MB                                    |
 
-- **Token estimates.** Token counts are estimated offline from bytes, with a
-  ratio per kind of content, as gstack documents for its context-cost table.
-  The CLI makes no API call to count exactly. The estimate is weaker for
-  non-Latin text such as Chinese or Arabic, and the report says that it is an
-  estimate.
+- **Token estimates.** Token counts are estimated offline from bytes. The
+  starting ratio is one token per 4 bytes of UTF-8 for every kind of content, to
+  be tuned per kind against the first catalog, as gstack documents for its
+  context-cost table. The CLI makes no API call to count exactly. The estimate
+  is weaker for non-Latin text such as Chinese or Arabic, and the report says
+  that it is an estimate.
 - **Passive cost.** The validator reports the tokens a pack puts in every
-  session: the name and description of each `auto` skill plus any `always`
-  rule. `keelson list` and the update plan add these up for the repository, so
-  a team sees its context cost before it grows.
+  session: the name and description of each `auto` skill plus any `always` rule.
+  `keelson list` and the update plan add these up for the repository, so a team
+  sees its context cost before it grows.
 
 ### Generic content
 
 This is the check behind the project layer
 ([Project layer](project-layer.md#what-the-validator-enforces),
-[ADR 0009](../adr/0009-skills-read-facts-at-run-time.md)).
+[ADR 0009](../adr/0009-skills-read-facts-at-run-time.md)). It reads the Markdown
+files of each skill and each rule.
 
-| Check                                                                                                             | Applies to              | Severity | Fix                                                       |
-| ----------------------------------------------------------------------------------------------------------------- | ----------------------- | -------- | --------------------------------------------------------- |
-| A skill or rule states a command that a fact covers, such as a test, lint, build or install command               | Skills, rules           | error    | Name the fact instead, for example `commands.test`.       |
-| A skill or rule names a stack, tool or tracker that the pack's `stack` field does not list                        | Skills, rules           | warning  | Make the text generic, or add the name to `stack`.        |
-| A fact named in the text is missing from `facts.requires` or `facts.reads`, or a fact listed there is never named | Skills, rules, manifest | error    | Add the fact to the manifest, or remove the unused entry. |
-| The text names a project, company or product                                                                      | Skills, rules           | warning  | Remove the name or move it to the project layer.          |
+| Rule id          | Check                                                                                               | Applies to    | Severity | Fix                                                 |
+| ---------------- | --------------------------------------------------------------------------------------------------- | ------------- | -------- | --------------------------------------------------- |
+| `stated-command` | A skill or rule states a command that a fact covers, such as a test, lint, build or install command | Skills, rules | error    | Name the fact instead, for example `commands.test`. |
+| `stack-name`     | A skill or rule names a stack, tool or tracker that the pack's `stack` field does not list          | Skills, rules | warning  | Make the text generic, or add the name to `stack`.  |
+| `fact-unknown`   | A short fact named in the text is not one of keelson's fixed keys                                   | Skills, rules | error    | Use a key from the fixed set.                       |
+| `fact-unlisted`  | A fact named in the text is missing from `facts.requires` or `facts.reads`                          | Skills, rules | error    | Add the fact to the manifest.                       |
+| `fact-unused`    | A fact listed in the manifest is never named in the pack                                            | Manifest      | error    | Name it where it is needed, or remove the entry.    |
+| `product-name`   | The text names a project, company or product                                                        | Skills, rules | warning  | Remove the name or move it to the project layer.    |
 
-These are pattern matches over a list of known commands and names, so they
-will sometimes be wrong. A line can be exempted with a comment that gives a
-reason. The report counts the exemptions.
+- **How a fact is named.** A short fact is named as its key in inline code, such
+  as `` `commands.test` ``. A long fact is named as `` `docs.<name>` ``, as in
+  `` `docs.glossary` ``, and `facts.reads` lists the bare name. A short fact the
+  pack can work without goes in `facts.reads` too, by its key. A fact may not be
+  in both lists. A hook or check script that contains a key also counts as
+  naming it ([Project layer](project-layer.md#how-a-skill-uses-a-fact)).
+- **Pattern lists.** Commands, stack and tool names and company and product
+  names are matched against curated lists, whole words, ignoring case. The lists
+  and every threshold on this page live in one place in the CLI, to be tuned
+  against the first catalog.
+
+These are pattern matches over a list of known commands and names, so they will
+sometimes be wrong. A line can be exempted with a comment that gives a reason:
+
+```
+<!-- keelson-ignore stack-name: this pack is about React -->
+```
+
+The comment exempts the next line, or its own line when it follows text on that
+line. In a script, `// keelson-ignore <rule-id>: <reason>` and
+`# keelson-ignore <rule-id>: <reason>` work the same way. Only the rules
+`stated-command`, `stack-name`, `product-name`, `fact-unknown`, `fact-unlisted`
+and `secret` can be exempted. The report counts the exemptions.
+
+| Rule id             | Check                                                              | Severity | Fix                                          |
+| ------------------- | ------------------------------------------------------------------ | -------- | -------------------------------------------- |
+| `exemption-invalid` | An exemption is malformed, or names a rule that cannot be exempted | warning  | Write the rule id and a reason.              |
+| `exemption-unused`  | An exemption exempts nothing                                       | warning  | Remove it, or move it before the right line. |
 
 `keelson fork diff` runs these checks on a fork's patch and flags lines that
-look project-specific ([ADR 0025](../adr/0025-sending-improvements-upstream.md)).
+look project-specific
+([ADR 0025](../adr/0025-sending-improvements-upstream.md)).
 
 ### Triggers and links
 
-| Check                                                                   | Applies to    | Severity                                                                         | Fix                                                                                                           |
-| ----------------------------------------------------------------------- | ------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Two `auto` skills have descriptions that would fire on the same request | Skills        | warning; error in the catalog's CI unless both manifests acknowledge the overlap | Narrow one description, or acknowledge the overlap in both manifests.                                         |
-| A relative link does not resolve inside the pack                        | Skills, rules | error                                                                            | Fix the link target.                                                                                          |
-| A link into another pack that is neither required nor suggested         | Skills, rules | error                                                                            | Add the pack to `requires` or `suggests`, or remove the link.                                                 |
-| A link into a suggested pack in a sentence that is not conditional      | Skills, rules | warning                                                                          | Make the sentence conditional on that pack being installed ([ADR 0022](../adr/0022-dependencies-by-name.md)). |
+| Rule id                 | Check                                                                   | Applies to    | Severity                                                                     | Fix                                                                                                           |
+| ----------------------- | ----------------------------------------------------------------------- | ------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `trigger-overlap`       | Two `auto` skills have descriptions that would fire on the same request | Skills        | warning; error with `--strict` unless both manifests acknowledge the overlap | Narrow one description, or acknowledge the overlap in both manifests.                                         |
+| `link-unresolved`       | A relative link does not resolve                                        | Skills, rules | error                                                                        | Fix the link target.                                                                                          |
+| `link-not-a-dependency` | A link into another pack that is neither required nor suggested         | Skills, rules | error                                                                        | Add the pack to `requires` or `suggests`, or remove the link.                                                 |
+| `link-unconditional`    | A link into a suggested pack in a sentence that is not conditional      | Skills, rules | warning                                                                      | Make the sentence conditional on that pack being installed ([ADR 0022](../adr/0022-dependencies-by-name.md)). |
+| `link-unchecked`        | A link into another pack that cannot be seen from here                  | Skills, rules | warning                                                                      | Validate the whole source, or check the link by hand.                                                         |
 
-Trigger overlap is measured by comparing the words of the two descriptions,
-with no model. It finds near-duplicates and misses skills that overlap in
-meaning with different words. At install, the same comparison runs between
-the new pack and what the repository already has.
+Trigger overlap is measured by comparing the words of the two descriptions, with
+no model: two descriptions overlap when they share at least half of their words,
+as the Jaccard similarity of their word sets with common words removed. It finds
+near-duplicates and misses skills that overlap in meaning with different words.
+Each skill acknowledges an overlap by naming the other in its manifest entry's
+`overlaps` ([Pack format](pack-format.md#skills)). At install, the same
+comparison runs between the new pack and what the repository already has.
+
+**How links resolve.** A pack's `skills/` and `rules/` folders mirror where they
+are installed, under `.agents/`, so a relative link is resolved as if the pack
+root were `.agents/`. A link that lands in this pack's own skills or rules must
+point at a file that exists. A link that lands on another skill or rule is a
+link into another pack: when the whole source is validated, its pack is found,
+must be required or suggested, and must have the file. When that pack cannot be
+seen, because one pack is validated on its own or the link points into the
+official catalog from another source, the link is reported as `link-unchecked`.
+A link that leaves `skills/` and `rules/`, or is absolute, is `link-unresolved`.
+A sentence is conditional when it contains "if", "when" or "unless".
+
+### Across a source
+
+Run when the whole source is validated.
+
+| Rule id               | Check                                                         | Severity | Fix                                                       |
+| --------------------- | ------------------------------------------------------------- | -------- | --------------------------------------------------------- |
+| `name-collision`      | No two packs, and no pack and bundle, share a name            | error    | Rename one; packs and bundles share one set of names.     |
+| `bundle-pack-missing` | Every pack a bundle lists is in the source                    | error    | Add the pack, or remove it from the bundle.               |
+| `bundle-nested`       | A bundle does not list another bundle                         | error    | List that bundle's packs directly.                        |
+| `dependency-missing`  | Every bare name in `requires` and `suggests` is in the source | error    | Add the pack, name it as `official/<name>`, or remove it. |
 
 ### Versions
 
 Run in a source's CI only, comparing against the previous tag
-([ADR 0018](../adr/0018-per-pack-semver-and-tags.md)).
+([ADR 0018](../adr/0018-per-pack-semver-and-tags.md)). Built with `release` and
+tag listing in roadmap stage 3, not by `keelson validate <path>`.
 
 | Check                                                                                              | Applies to | Severity | Fix                                      |
 | -------------------------------------------------------------------------------------------------- | ---------- | -------- | ---------------------------------------- |
@@ -128,8 +228,8 @@ Run in a source's CI only, comparing against the previous tag
 
 ## Non-official content
 
-A pack from a non-official source is validated when it is added and each time
-it is updated. An error stops the install. A warning is shown and the install
+A pack from a non-official source is validated when it is added and each time it
+is updated. An error stops the install. A warning is shown and the install
 continues. Such packs are also labelled unverified
 ([Sources and trust](sources-and-trust.md#validation-and-the-unverified-label)).
 
@@ -174,8 +274,8 @@ same approach in public.
   maintenance work on the catalog, run by a maintainer with their own agent or
   API access. Results are committed as data next to the catalog.
 - **Evidence status.** Each pack carries one of: `untested`, `helps`,
-  `no difference`, `hurts`. v1 ships with every pack marked `untested`, and
-  says so.
+  `no difference`, `hurts`. v1 ships with every pack marked `untested`, and says
+  so.
 
 ### First candidates
 
@@ -185,10 +285,10 @@ In order:
    brief" prompt, on the same briefs
    ([ADR 0026](../adr/0026-first-backlog-is-optional.md)). It is the part of
    kickoff most likely to lose.
-2. **The git guard hook.** No model needed: a recorded list of shell commands
-   is replayed through it, and the result is how many destructive commands it
+2. **The git guard hook.** No model needed: a recorded list of shell commands is
+   replayed through it, and the result is how many destructive commands it
    caught and how many harmless ones it stopped.
-3. **Grilling**, against a plain "ask me questions until you understand"
-   prompt, scored on whether the resulting brief matches what the user wanted.
-4. **The kickoff interview as a whole.** The watched test with one
-   non-technical person is its first evidence ([Roadmap](../roadmap.md)).
+3. **Grilling**, against a plain "ask me questions until you understand" prompt,
+   scored on whether the resulting brief matches what the user wanted.
+4. **The kickoff interview as a whole.** The watched test with one non-technical
+   person is its first evidence ([Roadmap](../roadmap.md)).

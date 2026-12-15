@@ -5,9 +5,9 @@
 
 ## Context
 
-In a monorepo, workspaces can differ in stack and commands (for example a
-Node frontend and a Python service under `services/api`). keelson could install
-once at the root or once per workspace. Codex lists a skill once per
+In a monorepo, workspaces can differ in stack and commands (for example a Node
+frontend and a Python service under `services/api`). keelson could install once
+at the root or once per workspace. Codex lists a skill once per
 `.agents/skills/` level it finds, which a per-workspace install would trigger
 ([ADR 0012](0012-no-skill-loaded-twice.md)).
 
@@ -22,8 +22,8 @@ once at the root or once per workspace. Codex lists a skill once per
 - Adopt proposes the workspace sections from the repository's own workspace
   manifests (npm workspaces, uv or pyproject, Cargo) for the user to confirm.
 - Nested instruction files the repository already has, such as per-package
-  `AGENTS.md` files and READMEs, stay project-owned. keelson does not edit
-  them, and never creates `.agents/` folders below the root.
+  `AGENTS.md` files and READMEs, stay project-owned. keelson does not edit them,
+  and never creates `.agents/` folders below the root.
 
 ## Consequences
 
@@ -35,8 +35,8 @@ once at the root or once per workspace. Codex lists a skill once per
 
 ## Alternatives considered
 
-- **A separate install per workspace.** The same packs copied into many
-  folders, updates multiplied, and Codex listing a skill once per level.
+- **A separate install per workspace.** The same packs copied into many folders,
+  updates multiplied, and Codex listing a skill once per level.
 - **A root install with no per-workspace facts.** Skills would read manifests
   and guess, which reading facts at run time
   ([ADR 0009](0009-skills-read-facts-at-run-time.md)) exists to remove, and

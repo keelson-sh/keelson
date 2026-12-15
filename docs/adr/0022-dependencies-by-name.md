@@ -14,8 +14,8 @@ dependencies need a resolver, and the flat layout holds one copy of each pack
 
 ## Decision
 
-- A manifest may name other packs, without version ranges. There is no
-  resolver: the requirement is that the other pack is present.
+- A manifest may name other packs, without version ranges. There is no resolver:
+  the requirement is that the other pack is present.
 - Two strengths:
   - **`requires`**: the pack does not work without the other. `add` installs it
     too, and `remove` refuses while a dependant is installed.
@@ -28,11 +28,11 @@ dependencies need a resolver, and the flat layout holds one copy of each pack
   never the reverse. An official pack may not require anything outside the
   official catalog.
 - A fork of pack X still satisfies "requires X". The fork's recorded origin
-  makes that checkable, and keelson notes that the dependant was written
-  against upstream X ([ADR 0019](0019-fork-makes-a-pack-project-owned.md)).
+  makes that checkable, and keelson notes that the dependant was written against
+  upstream X ([ADR 0019](0019-fork-makes-a-pack-project-owned.md)).
 - The catalog's CI validates every dependant against a new major of a shared
-  pack before that major is tagged, so official packs never ship a break of
-  each other. This covers the official catalog only.
+  pack before that major is tagged, so official packs never ship a break of each
+  other. This covers the official catalog only.
 
 ## Consequences
 

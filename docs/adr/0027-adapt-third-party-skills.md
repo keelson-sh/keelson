@@ -7,9 +7,9 @@
 
 Good third-party skills exist in public collections. The official catalog
 promises a quality bar that CI checks. Mirroring whole collections would mean
-redistributing and maintaining many skills keelson did not write, and
-exempting most of the catalog from its own bar. Using only original content
-would throw good material away.
+redistributing and maintaining many skills keelson did not write, and exempting
+most of the catalog from its own bar. Using only original content would throw
+good material away.
 
 ## Decision
 
@@ -20,15 +20,15 @@ would throw good material away.
   (repository, path, commit) in the manifest's `origin` field and ships the
   upstream license text. For an Apache 2.0 source it also carries the upstream
   NOTICE file and a prominent statement that the files were modified. For MIT,
-  the copyright and license notice are kept. The validator fails an adapted
-  pack that declares an origin but lacks its license file.
-- Scripts inside an adapted skill folder may keep their original language,
-  named in the skill's `compatibility` field, with a validator warning.
-- Unchanged upstream collections stay with the skills CLI. keelson treats
-  skills it did not install as content it does not own: it leaves them alone
-  and still copies them to the second skills folder during `sync`. A repository
-  that already has a `skills-lock.json` is handled the same way: keelson does
-  not take those skills over.
+  the copyright and license notice are kept. The validator fails an adapted pack
+  that declares an origin but lacks its license file.
+- Scripts inside an adapted skill folder may keep their original language, named
+  in the skill's `compatibility` field, with a validator warning.
+- Unchanged upstream collections stay with the skills CLI. keelson treats skills
+  it did not install as content it does not own: it leaves them alone and still
+  copies them to the second skills folder during `sync`. A repository that
+  already has a `skills-lock.json` is handled the same way: keelson does not
+  take those skills over.
 
 ## Consequences
 

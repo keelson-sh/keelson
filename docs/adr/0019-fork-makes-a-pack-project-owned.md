@@ -22,15 +22,15 @@ override layers or duplicate skills.
   - A fork whose content still equals that hash is reported as an unmodified
     fork, with the suggestion to install the pack again to get updates.
   - When upstream has a newer version, update reports it, and a command prints
-    the upstream diff from the fork's base version to the new one, for porting
-    a fix by hand. Another prints the fork's own changes as a patch against
-    its base ([ADR 0025](0025-sending-improvements-upstream.md)).
+    the upstream diff from the fork's base version to the new one, for porting a
+    fix by hand. Another prints the fork's own changes as a patch against its
+    base ([ADR 0025](0025-sending-improvements-upstream.md)).
 - After forking, the content no longer carries its source's namespace, so
   nothing project-owned claims to be official.
 - Installing the original pack again meets the fork as a name collision, asks,
   and then replaces the fork. Git still has the fork's content.
-- A forked pack's hooks, MCP config and checks become project-owned too, and
-  are outside the official-only rule
+- A forked pack's hooks, MCP config and checks become project-owned too, and are
+  outside the official-only rule
   ([ADR 0017](0017-executable-content-official-only.md)).
 - A fork of pack X still satisfies another pack's "requires X"
   ([ADR 0022](0022-dependencies-by-name.md)).
@@ -55,5 +55,4 @@ override layers or duplicate skills.
 - [ADR 0002](0002-read-only-packs-and-project-layer.md),
   [ADR 0014](0014-team-content-is-project-owned.md),
   [ADR 0025](0025-sending-improvements-upstream.md)
-- [Lockfile and updates](../spec/lockfile-and-updates.md),
-  [CLI](../spec/cli.md)
+- [Lockfile and updates](../spec/lockfile-and-updates.md), [CLI](../spec/cli.md)

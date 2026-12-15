@@ -6,9 +6,8 @@
 ## Context
 
 An MCP entry in a pack describes a server started by a local command. Most
-servers need a package installed. keelson does not install packages, and
-nothing should be downloaded on every teammate's machine when a session
-starts.
+servers need a package installed. keelson does not install packages, and nothing
+should be downloaded on every teammate's machine when a session starts.
 
 ## Decision
 

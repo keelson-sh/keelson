@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "agents": [
+    "Claude Code"
+  ],
+  "sources": {
+    "official": "https://github.com/keelson-sh/keelson-catalog",
+    "acme": "git@git.example.com:acme/agent-packs.git"
+  },
+  "bundles": {
+    "official/software-engineering": {
+      "declined": [
+        "official/tdd"
+      ]
+    }
+  },
+  "packs": [
+    "official/git-guard",
+    "acme/release-notes"
+  ],
+  "pinned": {
+    "official/grilling": "1.2.0"
+  }
+}

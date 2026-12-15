@@ -1,0 +1,95 @@
+exports[`secondary cases > report these messages 1`] = `
+{
+  "SKILL.md without frontmatter": [
+    "skill-frontmatter skills/example-skill/SKILL.md:1: The file does not start with a frontmatter block (---)."
+  ],
+  "frontmatter without name or description": [
+    "skill-frontmatter skills/example-skill/SKILL.md:1: The frontmatter has no name.",
+    "skill-frontmatter skills/example-skill/SKILL.md:1: The frontmatter has no description."
+  ],
+  "frontmatter fields of the wrong type": [
+    "skill-frontmatter skills/example-skill/SKILL.md:4: The frontmatter field \\"license\\" must be a string.",
+    "skill-frontmatter skills/example-skill/SKILL.md:5: The frontmatter field \\"compatibility\\" must be a string.",
+    "skill-frontmatter skills/example-skill/SKILL.md:6: The frontmatter field \\"metadata\\" must be a mapping.",
+    "skill-frontmatter skills/example-skill/SKILL.md:7: The frontmatter field \\"allowed-tools\\" must be a string or a list of strings.",
+    "skill-frontmatter skills/example-skill/SKILL.md:8: \\"disable-model-invocation\\" must be true or false."
+  ],
+  "allowed-tools as a list is fine": [],
+  "an auto skill with all three manual markers": [
+    "manual-marker skills/example-skill/SKILL.md:4: The manifest says auto, but SKILL.md has \\"disable-model-invocation: true\\".",
+    "manual-marker skills/example-skill/SKILL.md:5: The manifest says auto, but SKILL.md has \\"opencode/autoinvoke: false\\" under metadata.",
+    "manual-marker skills/example-skill/agents/openai.yaml:1: The manifest says auto, but skills/example-skill/agents/openai.yaml sets policy.allow_implicit_invocation: false."
+  ],
+  "an openai.yaml that is not a mapping": [
+    "manual-marker skills/example-skill/agents/openai.yaml:1: skills/example-skill/agents/openai.yaml is not a YAML mapping."
+  ],
+  "an openai.yaml that is not YAML": [
+    "manual-marker skills/example-skill/agents/openai.yaml:1: skills/example-skill/agents/openai.yaml is not a YAML mapping."
+  ],
+  "a manual skill whose Codex marker allows implicit invocation": [
+    "manual-marker skills/example-skill/agents/openai.yaml:1: The manifest says manual, but skills/example-skill/agents/openai.yaml does not set policy.allow_implicit_invocation: false (Codex)."
+  ],
+  "listed skill folder, hook and check that do not exist": [
+    "listed-file-missing pack.json:13: The manifest lists the skill folder skills/missing-skill/, which does not exist.",
+    "listed-file-missing pack.json:17: The manifest lists the skill file skills/empty-skill/SKILL.md, which does not exist.",
+    "listed-file-missing pack.json:25: The manifest lists the hook module hooks/h.mjs, which does not exist.",
+    "listed-file-missing pack.json:31: The manifest lists the check script checks/c.mjs, which does not exist."
+  ],
+  "a skill folder the manifest does not list": [
+    "unlisted-file skills/stray/SKILL.md:1: skills/stray/SKILL.md is in skills/stray/, which the manifest's skills do not list."
+  ],
+  "Apache-2.0 origin without a NOTICE file": [
+    "origin-license-file pack.json:13: The upstream license is Apache-2.0, but origin names no NOTICE file."
+  ],
+  "origin naming a NOTICE file that is missing": [
+    "origin-license-file pack.json:20: origin.noticeFile names UPSTREAM-NOTICE, which does not exist."
+  ],
+  "a hook with a dynamic import and a require": [
+    "script-import hooks/h.mjs:3: hooks/h.mjs imports a module named at run time, which cannot be checked."
+  ],
+  "scripts by #! line, named or not in compatibility": [
+    "script-compatibility skills/example-skill/scripts/fetch:1: skills/example-skill/scripts/fetch is a python script, and the skill's compatibility field does not name it."
+  ],
+  "rule frontmatter problems": [
+    "rule-frontmatter rules/empty.md:3: applies-to must be a non-empty list of file patterns.",
+    "rule-frontmatter rules/false.md:3: always must be true; use applies-to for a rule that applies to some files.",
+    "rule-frontmatter rules/neither.md:2: The rule has neither applies-to nor always; it needs exactly one.",
+    "rule-frontmatter rules/nodesc.md:1: The rule needs a one-line description saying what it covers and when to read it.",
+    "rule-frontmatter rules/none.md:1: The file does not start with a frontmatter block (---).",
+    "rule-frontmatter rules/unknown.md:4: The rule frontmatter field \\"globs\\" is not known."
+  ],
+  "long facts: unlisted, unused, and named by a check script": [
+    "fact-unused pack.json:19: facts.reads lists decisions, but nothing in the pack names \`docs.decisions\`.",
+    "fact-unlisted skills/example-skill/SKILL.md:6: The text names the long fact \`docs.brief\`, which facts.reads does not list."
+  ],
+  "optional short facts in facts.reads: one named, one unused": [
+    "fact-unused pack.json:16: facts.reads lists commands.format, but nothing in the pack names \`commands.format\`."
+  ],
+  "a fact in both facts.requires and facts.reads": [
+    "manifest-field pack.json:18: commands.lint is in both facts.requires and facts.reads."
+  ],
+  "links: absolute, leaving skills and rules, missing own rule; others ignored": [
+    "link-unresolved skills/example-skill/SKILL.md:6: The link /etc/x.md is absolute; links must be relative.",
+    "link-unresolved skills/example-skill/SKILL.md:6: The link ../../pack.json points outside skills/ and rules/, so it will not resolve once installed.",
+    "link-unresolved skills/example-skill/SKILL.md:8: The link 100%.md points to skills/example-skill/100%.md, which does not exist in this pack."
+  ],
+  "a link outside the pack when the pack depends on nothing": [
+    "link-not-a-dependency skills/example-skill/SKILL.md:6: The link ../other-skill/SKILL.md points outside this pack, and the pack requires and suggests nothing."
+  ],
+  "cross-pack links in a source: required, missing file, unknown target": [
+    "link-unresolved packs/first/skills/example-skill/SKILL.md:6: The link ../second-skill/missing.md points to skills/second-skill/missing.md, which the pack second does not have.",
+    "link-unresolved packs/first/skills/example-skill/SKILL.md:6: The link ../nobody/SKILL.md points to skills/nobody/SKILL.md, which no required or suggested pack has."
+  ],
+  "two packs with the same name": [
+    "name-collision packs/b/pack.json:3: Two packs are named case-pack: packs/a and packs/b."
+  ],
+  "an invalid bundle is reported once and not checked further": [
+    "json-syntax bundles/b/bundle.json:1: The bundle is not valid JSON: Expected a key in quotes, found 'n' at line 1, column 3."
+  ],
+  "malformed and misdirected exemptions": [
+    "exemption-invalid skills/example-skill/SKILL.md:6: \\"<!-- keelson-ignore stack-name -->\\" is not of the form keelson-ignore <rule-id>: <reason>.",
+    "exemption-invalid skills/example-skill/SKILL.md:7: keelson-ignore names \\"no-such-rule\\", which is not a rule id."
+  ],
+  "an exemption in a script exempts a secret": []
+}
+`;

@@ -1,11 +1,11 @@
 # Sources and trust
 
-keelson installs packs from one curated official catalog and from any git
-source a repository adds
-([ADR 0016](../adr/0016-curated-catalog-plus-git-sources.md)). This page is the
-reference for sources, namespaces, what makes a source official, what each kind
-of source may supply, validation, script consent, integrity, private and local
-sources, and publishing. Terms are defined in [Concepts](concepts.md).
+keelson installs packs from one curated official catalog and from any git source
+a repository adds ([ADR 0016](../adr/0016-curated-catalog-plus-git-sources.md)).
+This page is the reference for sources, namespaces, what makes a source
+official, what each kind of source may supply, validation, script consent,
+integrity, private and local sources, and publishing. Terms are defined in
+[Concepts](concepts.md).
 
 ## Sources and namespaces
 
@@ -18,28 +18,27 @@ keelson source add myteam git@git.example.com:team/agent-packs.git
 keelson add myteam/release-notes
 ```
 
-- The name is the consuming repository's choice. A source may suggest one in
-  its `keelson-source.json`.
+- The name is the consuming repository's choice. A source may suggest one in its
+  `keelson-source.json`.
 - The name `official` is reserved for the official catalog. A different URL
   cannot be given that name.
-- Pack names are unique within a source. Skill and rule names are unique
-  within a repository, whatever source they came from, because the folders are
-  flat ([ADR 0007](../adr/0007-flat-native-layout.md)).
+- Pack names are unique within a source. Skill and rule names are unique within
+  a repository, whatever source they came from, because the folders are flat
+  ([ADR 0007](../adr/0007-flat-native-layout.md)).
 - The namespace appears in the lockfile and in commands, never in a file path.
 
 ## The official source
 
 The official catalog is an ordinary git source, so "official" is something the
-CLI checks by URL
-([ADR 0015](../adr/0015-separate-cli-and-catalog-repos.md),
+CLI checks by URL ([ADR 0015](../adr/0015-separate-cli-and-catalog-repos.md),
 [ADR 0017](../adr/0017-executable-content-official-only.md)):
 
 - A source is official when its URL, once normalised, equals
   `github.com/keelson-sh/keelson-catalog`.
-- Normalising covers the HTTPS and SSH forms and a trailing `.git`, so the
-  same repository is recognised either way.
-- A fork or a mirror of the catalog is not official. It can still be added as
-  an ordinary source.
+- Normalising covers the HTTPS and SSH forms and a trailing `.git`, so the same
+  repository is recognised either way.
+- A fork or a mirror of the catalog is not official. It can still be added as an
+  ordinary source.
 - The CLI ships that URL as its default and writes it into the keelson file at
   init, so the repository records where its packs came from.
 
@@ -52,9 +51,9 @@ CLI checks by URL
 | A local folder                     | yes                   | yes, with a prompt; the result never passes verify on another machine |
 | The project itself (project-owned) | yes                   | yes                                                                   |
 
-Hooks and MCP servers run on every teammate's machine after a pull, and the
-one person who agreed at install time is not all of them. The v1 limit on
-other git sources follows from that
+Hooks and MCP servers run on every teammate's machine after a pull, and the one
+person who agreed at install time is not all of them. The v1 limit on other git
+sources follows from that
 ([ADR 0017](../adr/0017-executable-content-official-only.md)). It is a
 postponement, not a principle. The lockfile already has a place for a consent
 entry per executable part, so lifting the limit later needs no format change.
@@ -62,16 +61,16 @@ entry per executable part, so lifting the limit later needs no format change.
 ## Validation and the unverified label
 
 - **Non-official packs** are run through the [validator](validator.md) when
-  added and each time they are updated. An error stops the install. A warning
-  is shown and does not.
+  added and each time they are updated. An error stops the install. A warning is
+  shown and does not.
 - **Official packs** were validated by the catalog's CI before their tag
   existed. At install keelson checks the manifest format and the hashes, and
-  runs the validator in report-only mode, which catches a CLI and a catalog
-  that have drifted apart.
+  runs the validator in report-only mode, which catches a CLI and a catalog that
+  have drifted apart.
 - **The unverified label.** Everything from a non-official source is labelled
-  unverified wherever keelson lists it: in the update plan, in the agent
-  report and in listings. The label states a fact about review, not a judgment
-  of quality: the keelson project has not reviewed that content.
+  unverified wherever keelson lists it: in the update plan, in the agent report
+  and in listings. The label states a fact about review, not a judgment of
+  quality: the keelson project has not reviewed that content.
 
 ## Script consent
 
@@ -83,22 +82,22 @@ which the agent runs when the skill tells it to.
 | When     | What happens                                                                                                                                                                                                    |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Install  | keelson lists every script file in the pack, with its path, size and language, and asks for a yes for the pack as a whole. Without it the pack is not installed, because a skill without its scripts is broken. |
-| Lockfile | The pack's entry records the consent: the date and the hash of each script agreed to.                                                                                                                           |
+| Lockfile | The pack's entry records the consent: the date and the hash of each script agreed to, as `consent` ([Lockfile and updates](lockfile-and-updates.md#the-lockfile)).                                              |
 | Update   | A script that is new, or whose hash changed, needs a new yes. The update plan shows its diff.                                                                                                                   |
 | Run time | The keelson block in the entry file names the unverified packs and tells the agent to ask the user before running a script from one.                                                                            |
 
 Non-interactive runs never give script consent ([CLI](cli.md#common-behavior)).
 
-**Limits.** keelson cannot stop an agent from running a file. The run-time
-line is an instruction to the agent. The control each person really has is
-their own agent's permission prompt. keelson does not provide a sandbox.
+**Limits.** keelson cannot stop an agent from running a file. The run-time line
+is an instruction to the agent. The control each person really has is their own
+agent's permission prompt. keelson does not provide a sandbox.
 
 ## Integrity
 
 What protects a repository from a source that changes under it:
 
-- **Pinned commit and content hash.** The lockfile pins both for every pack,
-  so what is installed cannot change without a diff
+- **Pinned commit and content hash.** The lockfile pins both for every pack, so
+  what is installed cannot change without a diff
   ([Lockfile and updates](lockfile-and-updates.md#the-lockfile)).
 - **A moved tag is an error.** If a version's tag points at a different commit
   than the lockfile recorded, keelson stops and shows both.
@@ -140,8 +139,8 @@ A source can be a local folder instead of a URL:
 trying an unreleased pack, hooks included, in a real repository before it is
 tagged ([ADR 0025](../adr/0025-sending-improvements-upstream.md)).
 
-- Installing from a local folder may include hooks, MCP config and checks,
-  after a prompt.
+- Installing from a local folder may include hooks, MCP config and checks, after
+  a prompt.
 - Install warns that the result should not be committed.
 - **Verify rejects a lockfile that points at a local folder.** The path exists
   on one machine only, so the result cannot be reproduced in CI or on a
@@ -157,8 +156,7 @@ How a version comes to exist in the official catalog:
    manifest.
 2. CI runs the validator on the whole catalog. It also fails when a pack's
    content changed without a version change, and when a change needs a major
-   version and did not get one
-   ([Pack format](pack-format.md#version-numbers)).
+   version and did not get one ([Pack format](pack-format.md#version-numbers)).
 3. Before a shared pack's new major is tagged, CI validates every pack that
    requires it against the new version
    ([ADR 0022](../adr/0022-dependencies-by-name.md)).
@@ -167,5 +165,5 @@ How a version comes to exist in the official catalog:
    enforces that.
 
 A team's own source needs the same three things on a smaller scale: the
-validator, the no-change-without-a-bump check, and the tag. For a source with
-no CI, `keelson release` does all three in one step ([CLI](cli.md#release)).
+validator, the no-change-without-a-bump check, and the tag. For a source with no
+CI, `keelson release` does all three in one step ([CLI](cli.md#release)).

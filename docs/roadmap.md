@@ -1,7 +1,7 @@
 # Roadmap
 
-This page covers how v1 is built, when it is done, and the tests that prove
-it. Nothing in it has been built yet. The scope of v1 is set in
+This page covers how v1 is built, when it is done, and the tests that prove it.
+Stage 1 is built; the later stages are not. The scope of v1 is set in
 [ADR 0010](adr/0010-v1-scope.md); what is out of scope is listed in the
 [PRD](product/prd.md).
 
@@ -20,7 +20,7 @@ as far as it goes.
 | 2. Install, lock, verify                 | `add`, `remove`, `list` and `why` from a local folder into `.agents/`. The lockfile. The runner with `verify`.                                                                                                                                                                             | A fixture pack installs. An edited pack file fails `verify`. The same repository checked out with CRLF line endings still passes.                                                                                                                                    |
 | 3. Git sources and update                | Listing tags, fetching, `update`, `outdated`, the major-version gate, bundles as subscriptions, `requires` and `suggests`, `release`.                                                                                                                                                      | A test source with two versions of a pack and one major bump works end to end. A moved tag is caught. A pack installs from a throwaway private repository.                                                                                                           |
 | 4. Adapters for the five verified agents | The agent table, the generic writer, the second skills folder, the entry block and pointers, native rule copies, MCP config, `sync`, the agent report.                                                                                                                                     | Fixtures pass for each agent. The real-session checklist for skills, rules and MCP passes on all five. The duplicate-skill observation is made and recorded ([adapters](spec/adapters.md)).                                                                          |
-| 5. Hooks and checks                      | The runner's `hook` and `checks`. The two canonical events mapped for the five agents. The `git-guard` and `read-only-guard` packs.                                                                                                                                                        | The git guard blocks a destructive command on all five agents ([ADR 0024](adr/0024-canonical-hook-events.md)). Every fail-open case has a test. A machine without Node skips cleanly.                                                                                |
+| 5. Hooks and checks                      | The runner's `hook` and `checks`. The two canonical events mapped for the five agents. The `git-guard` and `read-only-guard` packs.                                                                                                                                                        | The git guard blocks a destructive command on all five agents ([ADR 0024](adr/0024-canonical-hook-events.md)). Every fail-open case has a test. A machine without Node, or with a Node older than the runner's floor, skips cleanly.                                 |
 | 6. Project layer, adopt and forks        | The facts file and the install-time facts check. `adopt` with its detection. Sync of project-owned content. `fork`, `fork diff`, `fork upstream`, `repair`.                                                                                                                                | A small repo, a team repo and a large monorepo with per-workspace commands ([ADR 0020](adr/0020-one-install-per-monorepo.md)) are adopted, in that order ([adopting existing repositories](#adopting-existing-repositories)). A teammate on Windows pulls and works. |
 | 7. The catalog                           | The `keelson-catalog` repository with its CI: validator, version rules, automatic tags. The [launch packs](catalog.md#launch-set), adapted, with origins and license texts.                                                                                                                | The catalog's CI is green. Every launch pack installs into a fixture repository. The context cost of each bundle is printed.                                                                                                                                         |
 | 8. Kickoff                               | `init`. The `kickoff`, `grilling`, `first-backlog` and `discover` packs.                                                                                                                                                                                                                   | A maintainer's own run passes. The [shop website](#shop-website-end-to-end) is built. The [watched kickoff](#watched-kickoff-with-a-non-technical-person) passes.                                                                                                    |
@@ -34,8 +34,9 @@ Ordering:
   the validator. It runs alongside stages 2 to 6.
 
 The minimum versions of git and Node on Windows, macOS and Linux are fixed by
-tests during the build. The current floors (Node 22 for the CLI, Node 20 for
-the runner and pack scripts) are provisional ([CLI](spec/cli.md)).
+tests during the build. The current floors are Node 24 for the CLI and Node 22
+for the runner and pack scripts. Each moves up when its Node line reaches
+end-of-life ([ADR 0031](adr/0031-node-version-policy.md), [CLI](spec/cli.md)).
 
 ## v1 done criteria
 
@@ -44,8 +45,8 @@ v1 is done when all of these hold ([ADR 0010](adr/0010-v1-scope.md)):
 1. Existing repositories run on keelson: a small repo, a team repo and a large
    monorepo with per-workspace commands are adopted, and `verify` passes in
    their CI ([ADR 0020](adr/0020-one-install-per-monorepo.md)).
-2. It works on Windows, for a teammate with a default git install and no
-   keelson ([ADR 0011](adr/0011-generated-copies-not-symlinks.md)).
+2. It works on Windows, for a teammate with a default git install and no keelson
+   ([ADR 0011](adr/0011-generated-copies-not-symlinks.md)).
 3. The five verified agents pass the real-session checklist
    ([ADR 0013](adr/0013-all-agents-in-two-tiers.md)).
 4. The git guard, as an official pack hook, blocks on all five agents
@@ -77,13 +78,13 @@ A brand-new shop website created through `npx keelson init`.
   five verified agents.
 - **What happens.** The new-project journey in full: `init`, the kickoff
   interview at full depth, the project brief and decisions written, the official
-  generator run, bundles added, conventions applied, the optional backlog, and
-  a first commit.
+  generator run, bundles added, conventions applied, the optional backlog, and a
+  first commit.
 - **Recorded.** The transcript; every point where the user had to step outside
   the flow to make it work; how long each phase took; and the repository as it
   stood at the end.
-- **Passes when:** the project's dev command runs; `verify` and the checks
-  pass in CI; the project brief says what the user meant; and nothing that keelson is
+- **Passes when:** the project's dev command runs; `verify` and the checks pass
+  in CI; the project brief says what the user meant; and nothing that keelson is
   supposed to handle was installed or configured by hand.
 
 ### Watched kickoff with a non-technical person
@@ -91,49 +92,48 @@ A brand-new shop website created through `npx keelson init`.
 A maintainer's own run cannot show whether kickoff works for the person it is
 for ([ADR 0010](adr/0010-v1-scope.md)).
 
-- **Who.** One non-technical person, chosen by the maintainers: someone who
-  has not built software and has an idea of their own they want built. Not an
+- **Who.** One non-technical person, chosen by the maintainers: someone who has
+  not built software and has an idea of their own they want built. Not an
   engineer, and not someone who has followed keelson's design. The agent is
   chosen at test time.
-- **Setup.** A maintainer prepares the machine and runs `init`. The person
-  does the interview themselves, in plain mode, in their own language. The
-  maintainer watches and does not help, except to unblock a technical failure.
+- **Setup.** A maintainer prepares the machine and runs `init`. The person does
+  the interview themselves, in plain mode, in their own language. The maintainer
+  watches and does not help, except to unblock a technical failure.
 - **Recorded.** Every question the person did not understand; every place they
-  answered with something other than what they meant; every time the
-  maintainer stepped in, and why; whether the mocks changed what they asked
-  for; how long it took and where they tired; the agent and model used.
-- **Afterwards.** The person reads the project brief, on a later day if possible, and
-  says whether it describes what they want.
-- **Passes when:** the person confirms the project brief; the scaffold runs; and the
-  maintainer stepped in only for technical failures, not to explain a
+  answered with something other than what they meant; every time the maintainer
+  stepped in, and why; whether the mocks changed what they asked for; how long
+  it took and where they tired; the agent and model used.
+- **Afterwards.** The person reads the project brief, on a later day if
+  possible, and says whether it describes what they want.
+- **Passes when:** the person confirms the project brief; the scaffold runs; and
+  the maintainer stepped in only for technical failures, not to explain a
   question.
 - **Limits.** One person, on one agent and one model. It shows whether kickoff
   can work, not how often it does.
 
 ### Adopting existing repositories
 
-The adopt journey, on repositories that already exist, from simplest to
-hardest:
+The adopt journey, on repositories that already exist, from simplest to hardest:
 
 1. **A small repo.**
 2. **A team repo.**
 3. **A large monorepo with per-workspace commands**
-   ([ADR 0020](adr/0020-one-install-per-monorepo.md)). This is the hardest
-   case: many existing skills of mixed origin, an existing `skills-lock.json`
+   ([ADR 0020](adr/0020-one-install-per-monorepo.md)). This is the hardest case:
+   many existing skills of mixed origin, an existing `skills-lock.json`
    ([ADR 0027](adr/0027-adapt-third-party-skills.md)), symlinks where keelson
-   needs real files ([ADR 0011](adr/0011-generated-copies-not-symlinks.md)),
-   its own validation tooling, and teammates on Windows.
+   needs real files ([ADR 0011](adr/0011-generated-copies-not-symlinks.md)), its
+   own validation tooling, and teammates on Windows.
 
 **Passes when,** for each repository:
 
 - `adopt` proposes facts that only need confirming;
 - nothing the repository already had is lost or silently replaced;
 - `verify` passes in CI;
-- a teammate on Windows, with a default Git for Windows install and no
-  keelson, pulls and finds their agent working as before.
+- a teammate on Windows, with a default Git for Windows install and no keelson,
+  pulls and finds their agent working as before.
 
-If the monorepo already has skills in both the Copilot and Cursor folders, it
-is also where the duplicate-skill question is answered by observation
+If the monorepo already has skills in both the Copilot and Cursor folders, it is
+also where the duplicate-skill question is answered by observation
 ([adapters](spec/adapters.md)).
 
 ### Smaller tests
@@ -145,4 +145,4 @@ is also where the duplicate-skill question is answered by observation
 | A pack installed from a throwaway private repository                                                                   | The private-source path works without an existing user                                    | [0015](adr/0015-separate-cli-and-catalog-repos.md) |
 | A new version released in the catalog and picked up by `update` in a consuming repository, including one major version | The full publish, tag, fetch, plan, diff cycle, and the ask-before-major gate             | [0018](adr/0018-per-pack-semver-and-tags.md)       |
 | A clone on Windows with default git settings                                                                           | Line endings do not break hashes; hooks and checks run under `node`; no symlink is needed | [0011](adr/0011-generated-copies-not-symlinks.md)  |
-| A machine without Node                                                                                                 | Hooks skip with one line and nothing blocks                                               | [0023](adr/0023-checks-are-node-scripts.md)        |
+| A machine without Node, and one with a Node older than the runner's floor                                              | Hooks skip with one line and nothing blocks                                               | [0031](adr/0031-node-version-policy.md)            |

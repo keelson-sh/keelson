@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "keelson facts file",
+  "description": "keelson facts file (.agents/project/facts.json), format 1.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "project": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "kind": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "additionalProperties": true
+    },
+    "language": {
+      "type": "object",
+      "properties": {
+        "prose": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "ui": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "additionalProperties": true
+    },
+    "stack": {
+      "type": "object",
+      "properties": {
+        "packageManager": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "manifests": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?![.]{1,2}(?:\\/|$))[^/\\\\\\u0000]+(?:\\/(?![.]{1,2}(?:\\/|$))[^/\\\\\\u0000]+)*$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "commands": {
+      "type": "object",
+      "properties": {
+        "install": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "dev": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "build": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "test": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "lint": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "format": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "additionalProperties": true
+    },
+    "tracker": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "cli": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "additionalProperties": true
+    },
+    "docs": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^(?![.]{1,2}(?:\\/|$))[^/\\\\\\u0000]+(?:\\/(?![.]{1,2}(?:\\/|$))[^/\\\\\\u0000]+)*$"
+      },
+      "propertyNames": {
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      }
+    },
+    "workspaces": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "kind": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "additionalProperties": true
+          },
+          "language": {
+            "type": "object",
+            "properties": {
+              "prose": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "ui": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "additionalProperties": true
+          },
+          "stack": {
+            "type": "object",
+            "properties": {
+              "packageManager": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "manifests": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^(?![.]{1,2}(?:\\/|$))[^/\\\\\\u0000]+(?:\\/(?![.]{1,2}(?:\\/|$))[^/\\\\\\u0000]+)*$"
+                },
+                "uniqueItems": true
+              }
+            },
+            "additionalProperties": true
+          },
+          "commands": {
+            "type": "object",
+            "properties": {
+              "install": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "dev": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "build": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "test": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "lint": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "format": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "additionalProperties": true
+          },
+          "tracker": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "cli": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "additionalProperties": true
+          },
+          "docs": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^(?![.]{1,2}(?:\\/|$))[^/\\\\\\u0000]+(?:\\/(?![.]{1,2}(?:\\/|$))[^/\\\\\\u0000]+)*$"
+            },
+            "propertyNames": {
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          },
+          "schema": false,
+          "workspaces": false
+        },
+        "additionalProperties": true
+      },
+      "propertyNames": {
+        "pattern": "^(?![.]{1,2}(?:\\/|$))[^/\\\\\\u0000]+(?:\\/(?![.]{1,2}(?:\\/|$))[^/\\\\\\u0000]+)*$"
+      }
+    }
+  },
+  "additionalProperties": true,
+  "required": [
+    "schema"
+  ]
+}
