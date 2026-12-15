@@ -1,3 +1,7 @@
+exports[`command line > prints usage with --help 1`] = `
+"Usage: keelson <command> [options]\\n\\nCommands:\\n  validate <path>   Run the validator on a pack or a whole source.\\n\\nOptions for validate:\\n  --strict          Make unacknowledged trigger overlap an error (the catalog's CI).\\n\\nGlobal options:\\n  --yes             Accept the plan without asking.\\n  --json            Print the command's report as data.\\n"
+`;
+
 exports[`keelson validate > exits 0 on a clean source and prints the summary 1`] = `
 "adapted-pack: about 48 tokens in every session (estimate: auto skill names and descriptions, always rules)\\nexample-pack: about 20 tokens in every session (estimate: auto skill names and descriptions, always rules)\\nhelper-pack: about 26 tokens in every session (estimate: auto skill names and descriptions, always rules)\\n3 packs checked: 0 errors, 0 warnings, 1 exemption applied.\\n"
 `;

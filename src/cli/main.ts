@@ -1,25 +1,72 @@
-// keelson's command-line entry point. Stage 1 has one command: validate.
+// keelson's command-line entry point: checks Node, parses the global options
+// and dispatches to a command of the command table.
 
-import { parseArgs } from "node:util";
-import { runValidate, type Output } from "./validate.ts";
+import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
+import { CommandError, type Command, type CommandIo } from "./command.ts";
+import { COMMANDS } from "./commands.ts";
 
 const MIN_NODE_MAJOR = 24;
 
-const USAGE = `Usage: keelson <command> [options]
+const GLOBAL_OPTIONS: readonly (readonly [string, string])[] = [
+  ["yes", "Accept the plan without asking."],
+  ["json", "Print the command's report as data."],
+];
 
-Commands:
-  validate <path>   Run the validator on a pack or a whole source.
+function columns(rows: readonly (readonly [string, string])[]): string[] {
+  const width = Math.max(15, ...rows.map(([label]) => label.length)) + 3;
+  return rows.map(([label, text]) => `  ${label.padEnd(width)}${text}`);
+}
 
-Options for validate:
-  --json            Print the findings as data.
-  --strict          Make unacknowledged trigger overlap an error (the catalog's CI).
-`;
+/** The usage text, listing exactly the commands in the table. */
+export function usage(commands: readonly Command[]): string {
+  const lines = [
+    "Usage: keelson <command> [options]",
+    "",
+    "Commands:",
+    ...columns(
+      commands.map((command) => [
+        `${command.name} ${command.args}`.trim(),
+        command.summary,
+      ]),
+    ),
+  ];
+  for (const command of commands) {
+    const options = Object.entries(command.options ?? {});
+    if (options.length === 0) continue;
+    lines.push(
+      "",
+      `Options for ${command.name}:`,
+      ...columns(options.map(([name, text]) => [`--${name}`, text])),
+    );
+  }
+  lines.push(
+    "",
+    "Global options:",
+    ...columns(GLOBAL_OPTIONS.map(([name, text]) => [`--${name}`, text])),
+  );
+  return `${lines.join("\n")}\n`;
+}
 
-export function main(
+function optionConfig(command: Command | undefined): ParseArgsOptionsConfig {
+  const config: ParseArgsOptionsConfig = {
+    help: { type: "boolean", short: "h", default: false },
+  };
+  for (const [name] of GLOBAL_OPTIONS) {
+    config[name] = { type: "boolean", default: false };
+  }
+  for (const name of Object.keys(command?.options ?? {})) {
+    config[name] = { type: "boolean", default: false };
+  }
+  return config;
+}
+
+/** Runs keelson with the given arguments and returns the exit code. */
+export async function main(
   argv: readonly string[],
-  io: Output,
+  io: CommandIo,
   nodeVersion = process.versions.node,
-): number {
+  commands: readonly Command[] = COMMANDS,
+): Promise<number> {
   const major = Number(nodeVersion.split(".")[0]);
   if (major < MIN_NODE_MAJOR) {
     io.err(
@@ -27,45 +74,57 @@ export function main(
     );
     return 2;
   }
+  const text = usage(commands);
+  // The command name decides which options are allowed, so find it first.
+  const name = parseArgs({
+    args: [...argv],
+    allowPositionals: true,
+    strict: false,
+  }).positionals[0];
+  const command = commands.find((entry) => entry.name === name);
   let parsed;
   try {
     parsed = parseArgs({
       args: [...argv],
       allowPositionals: true,
-      options: {
-        json: { type: "boolean", default: false },
-        strict: { type: "boolean", default: false },
-        help: { type: "boolean", short: "h", default: false },
-      },
+      options: optionConfig(command),
     });
   } catch (error) {
-    io.err(`keelson: ${(error as Error).message}\n\n${USAGE}`);
+    io.err(`keelson: ${(error as Error).message}\n\n${text}`);
     return 2;
   }
-  const [command, ...rest] = parsed.positionals;
-  if (parsed.values.help) {
-    io.out(USAGE);
+  const { help, yes, json, ...own } = parsed.values;
+  if (help === true) {
+    io.out(text);
     return 0;
   }
+  if (name === undefined) {
+    io.err(text);
+    return 2;
+  }
   if (command === undefined) {
-    io.err(USAGE);
+    io.err(`keelson: unknown command "${name}".\n\n${text}`);
     return 2;
   }
-  if (command !== "validate") {
-    io.err(
-      `keelson: unknown command "${command}". Stage 1 of keelson has only validate.\n\n${USAGE}`,
+  const options: Record<string, boolean> = {};
+  for (const [key, value] of Object.entries(own)) {
+    options[key] = value === true;
+  }
+  try {
+    return await command.run(
+      {
+        args: parsed.positionals.slice(1),
+        options,
+        globals: { yes: yes === true, json: json === true },
+        usage: text,
+      },
+      io,
     );
-    return 2;
+  } catch (error) {
+    if (!(error instanceof CommandError)) throw error;
+    const lines = [`keelson ${command.name}: ${error.message}`];
+    lines.push(...error.details, error.fix);
+    io.err(`${lines.join("\n")}\n`);
+    return 1;
   }
-  if (rest.length !== 1 || rest[0] === undefined) {
-    io.err(
-      `keelson validate: give exactly one path, a pack or a source.\n\n${USAGE}`,
-    );
-    return 2;
-  }
-  return runValidate(
-    rest[0],
-    { json: parsed.values.json, strict: parsed.values.strict },
-    io,
-  );
 }

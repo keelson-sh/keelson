@@ -5,11 +5,7 @@ import {
   validatePath,
   type ValidationResult,
 } from "../validator/index.ts";
-
-export interface Output {
-  out(text: string): void;
-  err(text: string): void;
-}
+import type { Command, Output } from "./command.ts";
 
 function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
@@ -65,3 +61,27 @@ export function runValidate(
   }
   return result.errors > 0 ? 1 : 0;
 }
+
+/** The `validate` entry of the command table. */
+export const validateCommand: Command = {
+  name: "validate",
+  args: "<path>",
+  summary: "Run the validator on a pack or a whole source.",
+  options: {
+    strict: "Make unacknowledged trigger overlap an error (the catalog's CI).",
+  },
+  run({ args, options, globals, usage }, io) {
+    const [path] = args;
+    if (args.length !== 1 || path === undefined) {
+      io.err(
+        `keelson validate: give exactly one path, a pack or a source.\n\n${usage}`,
+      );
+      return 2;
+    }
+    return runValidate(
+      path,
+      { json: globals.json, strict: options.strict === true },
+      io,
+    );
+  },
+};
