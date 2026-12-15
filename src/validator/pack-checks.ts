@@ -6,15 +6,22 @@ import { extname } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { parseFrontmatter, type Frontmatter } from "../formats/frontmatter.ts";
 import type { Manifest } from "../formats/manifest.ts";
+import { PLAIN_PATH, PLAIN_PATH_HINT } from "../formats/primitives.ts";
 import type { Finding, Report } from "./finding.ts";
 import {
   estimateTokens,
   LIMITS,
+  NODE_SCRIPTS,
   NON_NODE_SCRIPTS,
-  SECRET_PATTERNS,
+  secretIn,
   TEXT_EXTENSIONS,
 } from "./heuristics.ts";
 import { findImports } from "./js-imports.ts";
+import {
+  IMPLICIT_FILES,
+  installedFiles,
+  isListedFile,
+} from "./listed-files.ts";
 import { packFilePath, type LoadedPack } from "./load.ts";
 import { splitLines } from "./text.ts";
 
@@ -32,9 +39,6 @@ export const SKILL_FIELDS = new Set([
 
 const RULE_FIELDS = new Set(["description", "applies-to", "always"]);
 
-/** Root files a pack may hold without listing them. */
-const IMPLICIT_FILES = new Set(["pack.json", "README.md", "NOTICE.md"]);
-
 export interface ParsedSkill {
   readonly name: string;
   readonly invocation: "auto" | "manual";
@@ -50,7 +54,7 @@ export interface PackCheckResult {
   readonly passiveTokens: number;
 }
 
-function isBinary(bytes: Buffer): boolean {
+function isBinary(bytes: Uint8Array): boolean {
   return bytes.includes(0);
 }
 
@@ -95,18 +99,16 @@ export function checkPackFiles(pack: LoadedPack, report: Report): void {
     )
       continue;
     splitLines(entry.bytes.toString("utf8")).forEach((line, index) => {
-      for (const { label, pattern } of SECRET_PATTERNS) {
-        if (!pattern.test(line)) continue;
-        report({
-          rule: "secret",
-          severity: "error",
-          file: file(entry.path),
-          line: index + 1,
-          message: `This line looks like it holds ${label}.`,
-          fix: "Remove the secret and rotate it; pass secrets through environment variables named in the project.",
-        });
-        break;
-      }
+      const label = secretIn(line);
+      if (label === undefined) return;
+      report({
+        rule: "secret",
+        severity: "error",
+        file: file(entry.path),
+        line: index + 1,
+        message: `This line looks like it holds ${label}.`,
+        fix: "Remove the secret and rotate it; pass secrets through environment variables named in the project.",
+      });
     });
   }
   if (total > LIMITS.packBytesWarn) {
@@ -140,28 +142,22 @@ export function checkPackContent(
     fix: `Add ${path}, or remove it from the manifest.`,
   });
 
-  // Listed paths, and the set of files the manifest accounts for.
-  const listed = new Set(IMPLICIT_FILES);
-  const skillDirs = new Set<string>();
+  // Listed paths must exist.
   (manifest.skills ?? []).forEach((skill, i) => {
     const dir = `skills/${skill.name}`;
-    skillDirs.add(dir);
     if (!pack.folders.has(dir))
       report(missing(`/skills/${i}/name`, `${dir}/`, "the skill folder"));
     else if (!exists(`${dir}/SKILL.md`))
       report(missing(`/skills/${i}/name`, `${dir}/SKILL.md`, "the skill file"));
   });
   (manifest.rules ?? []).forEach((path, i) => {
-    listed.add(path);
     if (!exists(path)) report(missing(`/rules/${i}`, path, "the rule"));
   });
   (manifest.hooks ?? []).forEach((hook, i) => {
-    listed.add(hook.module);
     if (!exists(hook.module))
       report(missing(`/hooks/${i}/module`, hook.module, "the hook module"));
   });
   (manifest.checks ?? []).forEach((check, i) => {
-    listed.add(check.script);
     if (!exists(check.script))
       report(missing(`/checks/${i}/script`, check.script, "the check script"));
   });
@@ -169,7 +165,6 @@ export function checkPackContent(
   // Origin: the upstream license, and NOTICE for Apache 2.0.
   const origin = manifest.origin;
   if (origin !== undefined) {
-    listed.add(origin.licenseFile);
     if (!exists(origin.licenseFile)) {
       report({
         rule: "origin-license-file",
@@ -180,9 +175,20 @@ export function checkPackContent(
         fix: "Add the upstream license text at that path.",
       });
     }
+    for (const key of ["licenseFile", "noticeFile"] as const) {
+      const path = origin[key];
+      if (path === undefined || !IMPLICIT_FILES.has(path)) continue;
+      report({
+        rule: "origin-file-name",
+        severity: "error",
+        file: doc.file,
+        line: doc.lineOf(`/origin/${key}`),
+        message: `origin.${key} names ${path}, which a pack never installs, so the upstream text would not reach the repository.`,
+        fix: `Rename the file to a name such as UPSTREAM-${key === "licenseFile" ? "LICENSE" : "NOTICE"} and name that in origin.${key}.`,
+      });
+    }
     const apache = /(?:^|[\s(])Apache-2\.0(?:$|[\s)])/.test(origin.license);
     if (origin.noticeFile !== undefined) {
-      listed.add(origin.noticeFile);
       if (!exists(origin.noticeFile)) {
         report({
           rule: "origin-license-file",
@@ -208,14 +214,8 @@ export function checkPackContent(
 
   // Every other file must be listed.
   for (const path of pack.files.keys()) {
-    if (listed.has(path)) continue;
+    if (IMPLICIT_FILES.has(path) || isListedFile(manifest, path)) continue;
     const parts = path.split("/");
-    if (
-      parts[0] === "skills" &&
-      parts.length > 2 &&
-      skillDirs.has(`skills/${parts[1] ?? ""}`)
-    )
-      continue;
     const unlistedSkill = parts[0] === "skills" && parts.length > 2;
     report({
       rule: "unlisted-file",
@@ -228,6 +228,19 @@ export function checkPackContent(
       fix: unlistedSkill
         ? `Add { "name": "${parts[1] ?? ""}", "invocation": "auto" or "manual" } to skills, or remove the folder.`
         : "List the file in the manifest (skills, rules, hooks, checks or origin), or remove it.",
+    });
+  }
+
+  // Every installed file has a plain path (ADR 0042).
+  for (const path of installedFiles(manifest, pack.files).keys()) {
+    if (PLAIN_PATH.test(path)) continue;
+    report({
+      rule: "file-path-invalid",
+      severity: "error",
+      file: file(path),
+      line: 1,
+      message: `The path ${JSON.stringify(path)} has a character other than ${PLAIN_PATH_HINT}, so keelson cannot write it plainly in .gitattributes.`,
+      fix: "Rename the file or folder to use only those characters.",
     });
   }
 
@@ -283,15 +296,8 @@ export function checkPackContent(
       report,
     );
     skills.push(frontmatter === undefined ? base : { ...base, frontmatter });
-    if (entry.invocation === "auto" && frontmatter !== undefined) {
-      const description = frontmatter.data.description;
-      passiveTokens += estimateTokens(
-        Buffer.byteLength(entry.name) +
-          (typeof description === "string"
-            ? Buffer.byteLength(description)
-            : 0),
-      );
-    }
+    if (entry.invocation === "auto" && frontmatter !== undefined)
+      passiveTokens += skillPassiveTokens(entry.name, frontmatter);
     checkSkillScripts(pack, dir, frontmatter, report);
   }
 
@@ -300,10 +306,33 @@ export function checkPackContent(
     const bytes = pack.files.get(path)?.bytes;
     if (bytes === undefined) continue;
     const always = checkRule(pack, path, bytes, report);
-    if (always) passiveTokens += estimateTokens(bytes.length);
+    if (always) passiveTokens += rulePassiveTokens(bytes);
   }
 
   return { skills, passiveTokens };
+}
+
+/**
+ * The estimated tokens an `auto` skill puts in every session: its name and
+ * its frontmatter's description (docs/spec/validator.md, "Passive cost").
+ */
+export function skillPassiveTokens(
+  name: string,
+  frontmatter: Frontmatter,
+): number {
+  const description = frontmatter.data.description;
+  return estimateTokens(
+    Buffer.byteLength(name) +
+      (typeof description === "string" ? Buffer.byteLength(description) : 0),
+  );
+}
+
+/**
+ * The estimated tokens an `always` rule puts in every session: the whole
+ * file (docs/spec/validator.md, "Passive cost").
+ */
+export function rulePassiveTokens(bytes: Uint8Array): number {
+  return estimateTokens(bytes.length);
 }
 
 function checkSkill(
@@ -558,9 +587,10 @@ function isMapLike(value: unknown): value is Record<string, unknown> {
  * The interpreter a `#!` line names, without its version: `python` for
  * `#!/usr/bin/env python3`, `sh` for `#!/bin/sh`.
  */
-export function shebangInterpreter(bytes: Buffer): string | undefined {
+export function shebangInterpreter(bytes: Uint8Array): string | undefined {
   const first =
-    bytes.subarray(0, 200).toString("utf8").split(/\r?\n/, 1)[0] ?? "";
+    Buffer.from(bytes.subarray(0, 200)).toString("utf8").split(/\r?\n/, 1)[0] ??
+    "";
   if (!first.startsWith("#!")) return undefined;
   const words = first.slice(2).trim().split(/\s+/);
   let program = words[0]?.split("/").at(-1) ?? "";
@@ -569,6 +599,29 @@ export function shebangInterpreter(bytes: Buffer): string | undefined {
   }
   const name = program.toLowerCase().replace(/[\d.]+$/, "");
   return name === "" ? undefined : name;
+}
+
+/**
+ * The language of a script file, by its extension, or by its `#!` line when
+ * it has no extension: `["node"]` for a Node script, the names that count as
+ * naming a non-Node language in a skill's `compatibility` field (the first is
+ * the language's own name), or undefined when the file is not a script. The
+ * validator's `script-compatibility` rule and script consent at install both
+ * detect scripts with it.
+ */
+export function scriptLanguages(
+  path: string,
+  bytes: Uint8Array,
+): readonly string[] | undefined {
+  const extension = extname(path).toLowerCase();
+  if (NODE_SCRIPTS.has(extension)) return ["node"];
+  const languages = NON_NODE_SCRIPTS[extension];
+  if (languages !== undefined) return languages;
+  if (extension !== "" || isBinary(bytes)) return undefined;
+  const interpreter = shebangInterpreter(bytes);
+  if (interpreter === undefined) return undefined;
+  if (interpreter === "node") return ["node"];
+  return NON_NODE_SCRIPTS[`.${interpreter}`] ?? [interpreter];
 }
 
 /** Scripts inside a skill folder that are not Node must be named in compatibility. */
@@ -584,18 +637,8 @@ function checkSkillScripts(
       : "";
   for (const [path, entry] of pack.files) {
     if (!path.startsWith(`${dir}/`)) continue;
-    let languages = NON_NODE_SCRIPTS[extname(path).toLowerCase()];
-    if (
-      languages === undefined &&
-      extname(path) === "" &&
-      !isBinary(entry.bytes)
-    ) {
-      const interpreter = shebangInterpreter(entry.bytes);
-      if (interpreter !== undefined && interpreter !== "node") {
-        languages = NON_NODE_SCRIPTS[`.${interpreter}`] ?? [interpreter];
-      }
-    }
-    if (languages === undefined) continue;
+    const languages = scriptLanguages(path, entry.bytes);
+    if (languages === undefined || languages[0] === "node") continue;
     const named = languages.some((language) =>
       new RegExp(`\\b${language}\\b`).test(compatibility),
     );

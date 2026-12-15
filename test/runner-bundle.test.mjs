@@ -10,14 +10,123 @@
 // 589a5553fa12fdb489a2b551c3a289f4db7ad4c4.
 
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import { describe, it } from "node:test";
+import { Buffer } from "node:buffer";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { after, describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 
 const bundleUrl = new URL("../dist/runner/runner.mjs", import.meta.url);
 const scannerUrl = new URL("../dist/validator/js-imports.js", import.meta.url);
 
 if (!existsSync(bundleUrl) || !existsSync(scannerUrl)) {
   throw new Error("dist/ is missing: run `npm run build` before this test");
+}
+
+const bundlePath = fileURLToPath(bundleUrl);
+
+const temps = [];
+after(() => {
+  for (const dir of temps) rmSync(dir, { recursive: true, force: true });
+});
+
+function tempDir() {
+  const dir = mkdtempSync(join(tmpdir(), "keelson-runner-"));
+  temps.push(dir);
+  return dir;
+}
+
+function write(root, path, content) {
+  mkdirSync(dirname(join(root, path)), { recursive: true });
+  writeFileSync(join(root, path), content);
+}
+
+/** Runs the bundle at `path` with `args`, from a folder outside any repository, without CI. */
+function spawnRunner(path, args) {
+  const env = { ...process.env };
+  delete env.CI;
+  return spawnSync(process.execPath, [path, ...args], {
+    cwd: tempDir(),
+    encoding: "utf8",
+    env,
+  });
+}
+
+const SKILL = ".agents/skills/demo/SKILL.md";
+const RUNNER = ".agents/keelson/runner.mjs";
+
+/**
+ * A repository built by hand with the bundle's own hash functions: one
+ * pack, acme/demo, from a git URL source, with one skill file, the runner
+ * and the .gitattributes block. Returns its root.
+ */
+async function demoRepository() {
+  const {
+    GITATTRIBUTES_KEY,
+    GITATTRIBUTES_MARKERS,
+    GITATTRIBUTES_PATH,
+    gitattributesBlock,
+    hashBlock,
+    hashFile,
+    hashFiles,
+  } = await import(bundleUrl.href);
+  const root = tempDir();
+  const skill = "# Demo\n";
+  const runner = readFileSync(bundleUrl);
+  const attributes = `${gitattributesBlock(
+    new Map([
+      [RUNNER, runner],
+      [SKILL, Buffer.from(skill)],
+    ]),
+  )}\n`;
+  write(root, SKILL, skill);
+  write(root, RUNNER, runner);
+  write(root, GITATTRIBUTES_PATH, attributes);
+  write(
+    root,
+    ".agents/keelson/config.json",
+    JSON.stringify({
+      schema: 1,
+      agents: [],
+      sources: { acme: "https://git.example.com/acme/packs.git" },
+      packs: ["acme/demo"],
+    }),
+  );
+  write(
+    root,
+    ".agents/keelson/lock.json",
+    JSON.stringify({
+      schema: 1,
+      writtenBy: "keelson 0.0.0",
+      agentTable: "2026-12-15",
+      packs: {
+        "acme/demo": {
+          version: "1.0.0",
+          commit: "a".repeat(40),
+          hash: hashFiles([{ path: "skills/demo/SKILL.md", content: skill }]),
+          files: { [SKILL]: hashFile(SKILL, skill) },
+        },
+      },
+      adapters: {
+        [RUNNER]: hashFile(RUNNER, runner),
+        [GITATTRIBUTES_KEY]: hashBlock(
+          GITATTRIBUTES_PATH,
+          attributes,
+          GITATTRIBUTES_MARKERS,
+        ),
+      },
+    }),
+  );
+  return root;
 }
 
 const vectors = JSON.parse(
@@ -65,5 +174,88 @@ describe("runner bundle", () => {
       hashFiles([{ path: "SKILL.md", content: "# hi\r\n" }]),
       vectors[1].hash,
     );
+  });
+
+  it("finds and hashes the .gitattributes block in a CRLF checkout", async () => {
+    const { GITATTRIBUTES_MARKERS, GITATTRIBUTES_PATH, hashBlock, hashFiles } =
+      await import(bundleUrl.href);
+    const block = [
+      GITATTRIBUTES_MARKERS.begin,
+      ".agents/keelson/runner.mjs text eol=lf",
+      GITATTRIBUTES_MARKERS.end,
+    ];
+    const text = ["*.png binary", ...block, ""].join("\r\n");
+    assert.equal(
+      hashBlock(GITATTRIBUTES_PATH, text, GITATTRIBUTES_MARKERS),
+      hashFiles([{ path: ".gitattributes", content: block.join("\n") }]),
+    );
+  });
+
+  it("runs nothing when imported", () => {
+    const dir = tempDir();
+    write(
+      dir,
+      "importer.mjs",
+      `await import(${JSON.stringify(bundleUrl.href)});\nconsole.log("imported");\n`,
+    );
+    const result = spawnRunner(join(dir, "importer.mjs"), []);
+    assert.equal(result.stderr, "");
+    assert.equal(result.stdout, "imported\n");
+    assert.equal(result.status, 0);
+  });
+
+  it("verifies the repository that holds it, from another folder", async () => {
+    const root = await demoRepository();
+    const passed = spawnRunner(join(root, RUNNER), ["verify"]);
+    assert.equal(passed.stderr, "");
+    assert.equal(
+      passed.stdout,
+      "verify: 1 pack checked: 0 errors, 0 warnings.\n",
+    );
+    assert.equal(passed.status, 0);
+
+    write(root, SKILL, "# Changed\n");
+    const failed = spawnRunner(join(root, RUNNER), ["verify"]);
+    assert.match(
+      failed.stdout,
+      /^\.agents\/skills\/demo\/SKILL\.md {2}error {2}pack-file-edited$/m,
+    );
+    assert.equal(failed.status, 1);
+
+    const data = spawnRunner(join(root, RUNNER), ["verify", "--json"]);
+    assert.deepEqual(
+      JSON.parse(data.stdout).findings.map((f) => [f.rule, f.file]),
+      [["pack-file-edited", SKILL]],
+    );
+    assert.equal(data.status, 1);
+  });
+
+  it("exits 2 for an unknown command and for checks", () => {
+    for (const command of ["frobnicate", "checks"]) {
+      const result = spawnRunner(bundlePath, [command]);
+      assert.equal(result.stdout, "");
+      assert.equal(result.status, 2, command);
+    }
+  });
+
+  it("prints one line below the Node floor, and fails only in CI", async () => {
+    const { runRunner } = await import(bundleUrl.href);
+    for (const [env, code] of [
+      [{ CI: "1" }, 1],
+      [{}, 0],
+    ]) {
+      let out = "";
+      let err = "";
+      const result = runRunner(["verify"], {
+        out: (text) => (out += text),
+        err: (text) => (err += text),
+        env,
+        nodeVersion: "20.18.1",
+        root: tempDir(),
+      });
+      assert.equal(result, code);
+      assert.equal(out, "");
+      assert.match(err, /^[^\n]*Node 22 or later[^\n]*\n$/);
+    }
   });
 });

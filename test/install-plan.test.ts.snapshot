@@ -1,0 +1,179 @@
+exports[`an install plan > says in a note that MCP entries are not written yet 1`] = `
+[
+  "official/helper-pack's MCP entries (example-server) are not written to any agent's config yet; a later version of keelson writes them."
+]
+`;
+
+exports[`name and path collisions > refuses a hooks folder a pack of the same name from another source uses 1`] = `
+[
+  {
+    "code": "path-collision",
+    "message": "dev/helper-pack installs to .agents/keelson/hooks/helper-pack/, which is already used by official/helper-pack.",
+    "fix": "Remove the other side if the pack should have the path, then add the pack again; keelson replaces neither.",
+    "details": [
+      ".agents/keelson/hooks/helper-pack/"
+    ]
+  }
+]
+`;
+
+exports[`name and path collisions > refuses a skill and a rule name another installed pack uses, naming both 1`] = `
+[
+  {
+    "code": "name-collision",
+    "message": "The skill example-skill of acme/example-pack is already used by official/example-pack, at .agents/skills/example-skill/.",
+    "fix": "Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.",
+    "details": [
+      ".agents/skills/example-skill/"
+    ]
+  },
+  {
+    "code": "name-collision",
+    "message": "The rule example-rule of acme/example-pack is already used by official/example-pack, at .agents/rules/example-rule.md.",
+    "fix": "Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.",
+    "details": [
+      ".agents/rules/example-rule.md"
+    ]
+  }
+]
+`;
+
+exports[`name and path collisions > refuses a skill or rule name project-owned content uses, naming both 1`] = `
+[
+  {
+    "code": "name-collision",
+    "message": "The skill example-skill of dev/example-pack is already used by project-owned content, at .agents/skills/example-skill/.",
+    "fix": "Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.",
+    "details": [
+      ".agents/skills/example-skill/"
+    ]
+  },
+  {
+    "code": "name-collision",
+    "message": "The rule example-rule of dev/example-pack is already used by project-owned content, at .agents/rules/example-rule.md.",
+    "fix": "Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.",
+    "details": [
+      ".agents/rules/example-rule.md"
+    ]
+  }
+]
+`;
+
+exports[`name and path collisions > refuses any other path that exists without belonging to the pack 1`] = `
+[
+  {
+    "code": "path-collision",
+    "message": "official/adapted-pack installs to .agents/keelson/licenses/adapted-pack/UPSTREAM-LICENSE, which is already used by a file that is not the pack's.",
+    "fix": "Remove the other side if the pack should have the path, then add the pack again; keelson replaces neither.",
+    "details": [
+      ".agents/keelson/licenses/adapted-pack/UPSTREAM-LICENSE"
+    ]
+  }
+]
+`;
+
+exports[`re-adding an installed pack > refuses after an edit, a deleted file and a file added in a skill folder 1`] = `
+[
+  {
+    "code": "local-edit",
+    "message": "The installed files of dev/example-pack differ from the lockfile, and keelson never overwrites local edits.",
+    "fix": "Restore the files with keelson repair dev/example-pack, or keep the edits by forking the pack with keelson fork dev/example-pack.",
+    "details": [
+      "edited: .agents/rules/example-rule.md",
+      "added: .agents/skills/example-skill/notes/extra.md",
+      "missing: .agents/skills/example-skill/reference.md"
+    ]
+  }
+]
+`;
+
+exports[`what each kind of source may supply > asks a yes for a local folder's hooks, checks and MCP entries, and warns not to commit 1`] = `
+[
+  "dev/helper-pack comes from a local folder, so do not commit the result: verify fails on another machine until the pack is installed from a released source."
+]
+`;
+
+exports[`what each kind of source may supply > installs an official pack with validator errors, showing every finding 1`] = `
+[
+  "official/example-pack: packs/example-pack/skills/example-skill/reference.md:3 error secret: This line looks like it holds a secret.",
+  "official/example-pack: packs/example-pack/skills/example-skill/SKILL.md:15 warning link-unchecked: The link ../helper-skill/SKILL.md points outside this pack, into skills/helper-skill/SKILL.md; it may belong to helper-pack, which cannot be checked from here."
+]
+`;
+
+exports[`what each kind of source may supply > refuses a file whose installed path is not plain, even from the official catalog 1`] = `
+[
+  {
+    "code": "path-invalid",
+    "message": "official/example-pack has files whose installed paths use characters other than ASCII letters, digits, \\".\\", \\"_\\", \\"-\\" and \\"/\\" only.",
+    "fix": "Rename the files in the pack's source, then add the pack again.",
+    "details": [
+      "\\".agents/skills/example-skill/step one.md\\""
+    ]
+  }
+]
+`;
+
+exports[`what each kind of source may supply > refuses a pack that requires other packs, from any source 1`] = `
+[
+  {
+    "code": "requires",
+    "message": "official/adapted-pack requires other packs, and this version of keelson cannot install required packs yet.",
+    "fix": "Use a pack that requires no other packs until keelson installs required packs.",
+    "details": [
+      "requires official/git-guard"
+    ]
+  }
+]
+`;
+
+exports[`what each kind of source may supply > refuses a pack with validator errors from any other source 1`] = `
+[
+  {
+    "code": "invalid-pack",
+    "message": "acme/example-pack comes from a source that is not official and fails validation.",
+    "fix": "Fix each error in the pack's source, then add the pack again.",
+    "details": [
+      "packs/example-pack/skills/example-skill/reference.md:3 error secret: This line looks like it holds a secret."
+    ]
+  }
+]
+`;
+
+exports[`what each kind of source may supply > refuses a pack with validator errors from any other source 2`] = `
+[
+  {
+    "code": "invalid-pack",
+    "message": "dev/example-pack comes from a source that is not official and fails validation.",
+    "fix": "Fix each error in the pack's source, then add the pack again.",
+    "details": [
+      "packs/example-pack/skills/example-skill/reference.md:3 error secret: This line looks like it holds a secret."
+    ]
+  }
+]
+`;
+
+exports[`what each kind of source may supply > refuses hooks, checks and MCP entries from a git source that is not official 1`] = `
+[
+  {
+    "code": "executable-content",
+    "message": "acme/helper-pack has hooks, checks or MCP entries, which this version of keelson installs only from the official catalog.",
+    "fix": "Use a version of the pack with skills and rules only, or a pack from the official catalog.",
+    "details": [
+      "hook warn-on-edit",
+      "check has-readme",
+      "MCP entry example-server"
+    ]
+  }
+]
+`;
+
+exports[`what each kind of source may supply > shows warnings without stopping, and labels the pack unverified 1`] = `
+{
+  "notes": [
+    "acme/example-pack is unverified: it comes from a source that is not official, which the keelson project has not reviewed."
+  ],
+  "warnings": [
+    "acme/example-pack: packs/example-pack/skills/example-skill/SKILL.md:15 warning link-unchecked: The link ../helper-skill/SKILL.md points outside this pack, into skills/helper-skill/SKILL.md; it may belong to helper-pack, which cannot be checked from here."
+  ]
+}
+`;

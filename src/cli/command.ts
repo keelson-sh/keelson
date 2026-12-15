@@ -1,0 +1,111 @@
+// What every command shares: the io it writes through, the global options,
+// the run mode, and the error a command throws to stop (docs/spec/cli.md,
+// "Common behavior").
+
+import type { Resolver } from "./resolver.ts";
+
+/** Where a command prints. Library code never prints; commands use this. */
+export interface Output {
+  out(text: string): void;
+  err(text: string): void;
+}
+
+/** Everything a command may touch outside its arguments. Tests inject it. */
+export interface CommandIo extends Output {
+  /** True when both stdin and stdout are terminals. */
+  readonly terminal: boolean;
+  /** The environment variables, read for `CI`. */
+  readonly env: Readonly<Record<string, string | undefined>>;
+  /** The repository root: the folder keelson runs in. */
+  readonly cwd: string;
+  /**
+   * Asks a yes/no question and resolves true only for yes. Commands call it
+   * only in an interactive run ({@link runMode}).
+   */
+  ask(question: string): Promise<boolean>;
+  /**
+   * Resolves packs from git URL sources, the official catalog included.
+   * Absent in the CLI as shipped, which cannot read git sources yet
+   * (ADR 0038). Tests inject one; `resolverFor` in resolver.ts uses it.
+   */
+  readonly gitResolver?: Resolver;
+  /**
+   * The current time, for the dates keelson records, such as script
+   * consent. The system clock when absent; tests inject a fixed one.
+   */
+  readonly clock?: () => Date;
+}
+
+/** The options every command accepts (docs/spec/cli.md#global-options). */
+export interface GlobalOptions {
+  /** Accept the plan without asking. No decision is taken on the user's behalf. */
+  readonly yes: boolean;
+  /** Print the command's report as data. */
+  readonly json: boolean;
+}
+
+export interface CommandInput {
+  /** The positional arguments after the command name. */
+  readonly args: readonly string[];
+  /** The command's own boolean options, by name. */
+  readonly options: Readonly<Record<string, boolean>>;
+  readonly globals: GlobalOptions;
+  /** The usage text, for a command that rejects its arguments. */
+  readonly usage: string;
+}
+
+/** One entry of the CLI's command table. */
+export interface Command {
+  /**
+   * The command's name, such as `validate`. A subcommand is named with its
+   * group, as in `source add`.
+   */
+  readonly name: string;
+  /** The arguments as the usage text shows them, such as `<path>`. */
+  readonly args: string;
+  /** One sentence for the usage text. */
+  readonly summary: string;
+  /**
+   * The command's own boolean options, name to one-line description. They
+   * must not reuse a global option's name.
+   */
+  readonly options?: Readonly<Record<string, string>>;
+  /** Runs the command and returns its exit code. */
+  run(input: CommandInput, io: CommandIo): number | Promise<number>;
+}
+
+/**
+ * A failure the user can act on. The command changed nothing. The CLI prints
+ * the message, any detail lines and the fix, and exits 1.
+ */
+export class CommandError extends Error {
+  readonly fix: string;
+  readonly details: readonly string[];
+  constructor(message: string, fix: string, details: readonly string[] = []) {
+    super(message);
+    this.name = "CommandError";
+    this.fix = fix;
+    this.details = details;
+  }
+}
+
+/**
+ * How a writing command treats its plan:
+ * - `interactive`: it asks to go ahead;
+ * - `yes`: `--yes` accepts the plan without asking;
+ * - `no-terminal`: no terminal, or in CI, without `--yes`; it shows the plan
+ *   and changes nothing (ADR 0037).
+ * Only `interactive` may ask any question; the others take no decision.
+ */
+export type RunMode = "interactive" | "yes" | "no-terminal";
+
+/**
+ * The run mode: `yes` with `--yes`; otherwise `no-terminal` when stdin or
+ * stdout is not a terminal or the `CI` variable is set; otherwise
+ * `interactive`.
+ */
+export function runMode(globals: GlobalOptions, io: CommandIo): RunMode {
+  if (globals.yes) return "yes";
+  if (!io.terminal || io.env.CI !== undefined) return "no-terminal";
+  return "interactive";
+}

@@ -4,9 +4,11 @@ keelson is an npm CLI for starting and running projects with AI coding agents.
 It keeps a repository's agent setup engineered and current, for every agent the
 team uses, across every repository the team works in.
 
-> **Status: in development.** Stage 1 of the [roadmap](docs/roadmap.md) is
-> built: keelson's file formats and `keelson validate`. Nothing else works yet,
-> and nothing is published to npm.
+> **Status: in development.** Stages 1 and 2 of the [roadmap](docs/roadmap.md)
+> are built: keelson's file formats and `keelson validate`, and installing packs
+> from a local folder with `add`, `remove`, `list`, `why` and `source`, with a
+> lockfile and `verify`. Git sources and agent adapters do not work yet, and
+> nothing is published to npm.
 
 ## The problem
 

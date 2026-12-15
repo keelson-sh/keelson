@@ -36,6 +36,9 @@ Read before any change:
 
 Read when you work on matching files, unless your agent already loaded it:
 
+- .agents/rules/cli-commands.md — `src/cli/**`, `src/runner/**` — How commands
+  plan, confirm, write, print and exit. Read before adding or changing a command
+  or the runner.
 - .agents/rules/docs-style.md — `docs/**/*.md`, `README.md`, `AGENTS.md`,
   `.agents/**/*.md` — How the docs and ADRs are written. Read before editing
   Markdown in docs/ or the README.

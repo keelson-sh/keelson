@@ -1,0 +1,48 @@
+exports[`runPlan > asks in an interactive run and applies the plan on yes 1`] = `
+{
+  "out": "Plan:\\n  create  skills/new/SKILL.md\\n  change  keep.md\\nNote: The pack example-pack is added.\\nWarning: The pack comes from a source that is not official.\\nDone. Review the diff, then commit it.\\n",
+  "err": ""
+}
+`;
+
+exports[`runPlan > changes nothing when the answer is no 1`] = `
+{
+  "out": "Plan:\\n  create  skills/new/SKILL.md\\n  change  keep.md\\nNote: The pack example-pack is added.\\nWarning: The pack comes from a source that is not official.\\nNothing was changed.\\n",
+  "err": ""
+}
+`;
+
+exports[`runPlan > shows the plan and changes nothing without a terminal and without --yes 1`] = `
+{
+  "out": "Plan:\\n  create  skills/new/SKILL.md\\n  change  keep.md\\nNote: The pack example-pack is added.\\nWarning: The pack comes from a source that is not official.\\n",
+  "err": "Nothing was changed, because keelson does not ask without a terminal or in CI.\\nRun the command again with --yes to apply this plan.\\n"
+}
+`;
+
+exports[`runPlan with questions > asks each question in order, then the plan, and applies on yes 1`] = `
+{
+  "out": "Plan:\\n  create  skills/new/SKILL.md\\n  change  keep.md\\nNeeds your yes: the hooks of dev/example-pack, which run on their own:\\n  hook warn-on-edit\\nNeeds your yes: the scripts of dev/example-pack:\\n  skills/new/run.py  12 bytes  python\\nNote: The pack example-pack is added.\\nWarning: The pack comes from a source that is not official.\\nDone. Review the diff, then commit it.\\n",
+  "err": ""
+}
+`;
+
+exports[`runPlan with questions > asks nothing, says what is missing and changes nothing in CI 1`] = `
+{
+  "out": "Plan:\\n  create  skills/new/SKILL.md\\n  change  keep.md\\nNeeds your yes: the hooks of dev/example-pack, which run on their own:\\n  hook warn-on-edit\\nNeeds your yes: the scripts of dev/example-pack:\\n  skills/new/run.py  12 bytes  python\\nNote: The pack example-pack is added.\\nWarning: The pack comes from a source that is not official.\\n",
+  "err": "Nothing was changed, because keelson gives no consent with --yes, without a terminal or in CI.\\nMissing consent: the hooks of dev/example-pack, which run on their own.\\nMissing consent: the scripts of dev/example-pack.\\nRun the command again in a terminal and answer each question to apply this plan.\\n"
+}
+`;
+
+exports[`runPlan with questions > asks nothing, says what is missing and changes nothing with --yes 1`] = `
+{
+  "out": "Plan:\\n  create  skills/new/SKILL.md\\n  change  keep.md\\nNeeds your yes: the hooks of dev/example-pack, which run on their own:\\n  hook warn-on-edit\\nNeeds your yes: the scripts of dev/example-pack:\\n  skills/new/run.py  12 bytes  python\\nNote: The pack example-pack is added.\\nWarning: The pack comes from a source that is not official.\\n",
+  "err": "Nothing was changed, because keelson gives no consent with --yes, without a terminal or in CI.\\nMissing consent: the hooks of dev/example-pack, which run on their own.\\nMissing consent: the scripts of dev/example-pack.\\nRun the command again in a terminal and answer each question to apply this plan.\\n"
+}
+`;
+
+exports[`runPlan with questions > asks nothing, says what is missing and changes nothing without a terminal 1`] = `
+{
+  "out": "Plan:\\n  create  skills/new/SKILL.md\\n  change  keep.md\\nNeeds your yes: the hooks of dev/example-pack, which run on their own:\\n  hook warn-on-edit\\nNeeds your yes: the scripts of dev/example-pack:\\n  skills/new/run.py  12 bytes  python\\nNote: The pack example-pack is added.\\nWarning: The pack comes from a source that is not official.\\n",
+  "err": "Nothing was changed, because keelson gives no consent with --yes, without a terminal or in CI.\\nMissing consent: the hooks of dev/example-pack, which run on their own.\\nMissing consent: the scripts of dev/example-pack.\\nRun the command again in a terminal and answer each question to apply this plan.\\n"
+}
+`;

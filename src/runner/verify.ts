@@ -1,0 +1,383 @@
+// Verify: checks a repository against its lockfile
+// (docs/spec/lockfile-and-updates.md#read-only-enforcement). The same code
+// runs as `keelson verify` and as the runner's `verify`, so it is bundled
+// into the runner: only `node:*` modules and APIs on the runner's Node floor
+// are used (ADR 0031).
+//
+// What it checks, in this order:
+//   1. every pack-owned file exists and matches its hash;
+//   2. no file was added inside a pack-owned skill folder;
+//   3. every `adapters` entry matches: a plain path is a generated file,
+//      `.gitattributes#keelson` is the keelson block (ADR 0041), and any
+//      other entry is one this version cannot check, which fails;
+//   4. no locked pack or bundle comes from a local folder source (ADR 0038);
+//   5. warning only: a line of the facts file looks like a secret.
+
+import type { Buffer } from "node:buffer";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { FACTS_PATH } from "../formats/facts.ts";
+import {
+  GITATTRIBUTES_KEY,
+  GITATTRIBUTES_MARKERS,
+  GITATTRIBUTES_PATH,
+} from "../formats/gitattributes.ts";
+import { hashBlock } from "../formats/keelson-block.ts";
+import {
+  CONFIG_PATH,
+  LOCKFILE_PATH,
+  readConfig,
+  readLockfile,
+  type ReadResult,
+} from "../formats/keelson-files.ts";
+import type { Lockfile } from "../formats/lockfile.ts";
+import { sourceKind } from "../formats/primitives.ts";
+import { hashFile } from "../hash/content-hash.ts";
+import { secretIn } from "../validator/heuristics.ts";
+import {
+  lockedFileDifferences,
+  skillFolders,
+  unlistedInSkillFolders,
+} from "./installed-files.ts";
+
+/** What a verify finding is about. Stable ids: tests and `--json` readers use them. */
+export type VerifyRule =
+  | "lockfile-missing"
+  | "lockfile-invalid"
+  | "keelson-file-invalid"
+  | "pack-file-edited"
+  | "pack-file-missing"
+  | "pack-file-added"
+  | "generated-file-edited"
+  | "generated-file-missing"
+  | "block-edited"
+  | "block-missing"
+  | "adapter-unknown"
+  | "source-local-folder"
+  | "source-not-named"
+  | "facts-secret";
+
+export interface VerifyFinding {
+  readonly rule: VerifyRule;
+  /** Only `facts-secret` is a warning. */
+  readonly severity: "error" | "warning";
+  /** The file, relative to the repository root, with `/`. */
+  readonly file: string;
+  /** The 1-based line, for a finding about one line. */
+  readonly line?: number;
+  /** The locked pack or bundle the finding is about. */
+  readonly pack?: string;
+  readonly message: string;
+  readonly fix: string;
+}
+
+export interface VerifyReport {
+  /** The number of locked packs checked. */
+  readonly packs: number;
+  readonly errors: number;
+  readonly warnings: number;
+  readonly findings: readonly VerifyFinding[];
+}
+
+/** The file's bytes, or undefined when it does not exist. */
+function readOrUndefined(path: string): Buffer | undefined {
+  try {
+    return readFileSync(path);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    throw error;
+  }
+}
+
+const byKey = <T>(a: readonly [string, T], b: readonly [string, T]): number =>
+  a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0;
+
+/** One error finding per error issue of an invalid file. */
+function invalidFile<T>(
+  result: ReadResult<T>,
+  rule: "lockfile-invalid" | "keelson-file-invalid",
+): VerifyFinding[] {
+  if (result.state !== "invalid") return [];
+  return result.issues
+    .filter((issue) => issue.severity === "error")
+    .map((issue) => ({
+      rule,
+      severity: "error",
+      file: result.path,
+      line: issue.line,
+      message: issue.message,
+      fix: issue.fix,
+    }));
+}
+
+/** Checks 1 and 2: each locked pack's files, and its skill folders. */
+function packFiles(root: string, lockfile: Lockfile): VerifyFinding[] {
+  const found: VerifyFinding[] = [];
+  for (const [pack, locked] of Object.entries(lockfile.packs).sort(byKey)) {
+    const fix = `Restore it with keelson repair ${pack}, or fork the pack with keelson fork ${pack} to change it.`;
+    for (const { path, state } of lockedFileDifferences(root, locked.files)) {
+      found.push(
+        state === "edited"
+          ? {
+              rule: "pack-file-edited",
+              severity: "error",
+              file: path,
+              pack,
+              message: `This file differs from the one ${pack} installed.`,
+              fix,
+            }
+          : {
+              rule: "pack-file-missing",
+              severity: "error",
+              file: path,
+              pack,
+              message: `This file of ${pack} is missing.`,
+              fix,
+            },
+      );
+    }
+    const folders = [...skillFolders(locked.files)];
+    for (const path of unlistedInSkillFolders(root, locked.files)) {
+      const folder = folders.find((f) => path.startsWith(`${f}/`)) as string;
+      found.push({
+        rule: "pack-file-added",
+        severity: "error",
+        file: path,
+        pack,
+        message: `This file was added to ${folder}/, a skill folder of ${pack}, and the lockfile does not list it.`,
+        fix: `Move it out of the skill folder, or fork the pack with keelson fork ${pack} to keep it there.`,
+      });
+    }
+  }
+  return found;
+}
+
+const SYNC_FIX = "Write it again with keelson sync.";
+
+/** Check 3 for the `.gitattributes` block. */
+function gitattributesBlock(root: string, hash: string): VerifyFinding[] {
+  const bytes = readOrUndefined(join(root, GITATTRIBUTES_PATH));
+  const actual =
+    bytes === undefined
+      ? undefined
+      : hashBlock(
+          GITATTRIBUTES_PATH,
+          bytes.toString("utf8"),
+          GITATTRIBUTES_MARKERS,
+        );
+  if (actual === hash) return [];
+  if (actual === undefined) {
+    return [
+      {
+        rule: "block-missing",
+        severity: "error",
+        file: GITATTRIBUTES_PATH,
+        message:
+          bytes === undefined
+            ? "The file is missing, and with it the keelson block."
+            : "The keelson block is missing: its begin or end marker line is not in the file.",
+        fix: SYNC_FIX,
+      },
+    ];
+  }
+  return [
+    {
+      rule: "block-edited",
+      severity: "error",
+      file: GITATTRIBUTES_PATH,
+      message: "The keelson block differs from the one keelson wrote.",
+      fix: "Write it again with keelson sync, and keep your own lines outside the block.",
+    },
+  ];
+}
+
+/** Check 3: every entry of the lockfile's `adapters`. */
+function adapters(root: string, lockfile: Lockfile): VerifyFinding[] {
+  const found: VerifyFinding[] = [];
+  for (const [key, hash] of Object.entries(lockfile.adapters ?? {}).sort(
+    byKey,
+  )) {
+    if (key === GITATTRIBUTES_KEY) {
+      found.push(...gitattributesBlock(root, hash));
+    } else if (key.includes("#")) {
+      found.push({
+        rule: "adapter-unknown",
+        severity: "error",
+        file: LOCKFILE_PATH,
+        message: `The adapters entry ${key} is not one this version of verify can check.`,
+        fix: "Run keelson sync to write the lockfile and the runner again.",
+      });
+    } else {
+      const bytes = readOrUndefined(join(root, key));
+      if (bytes === undefined) {
+        found.push({
+          rule: "generated-file-missing",
+          severity: "error",
+          file: key,
+          message: "This file, which keelson generates, is missing.",
+          fix: SYNC_FIX,
+        });
+      } else if (hashFile(key, bytes) !== hash) {
+        found.push({
+          rule: "generated-file-edited",
+          severity: "error",
+          file: key,
+          message: "This file differs from the one keelson generated.",
+          fix: SYNC_FIX,
+        });
+      }
+    }
+  }
+  return found;
+}
+
+/**
+ * Check 4: the source of every locked pack and bundle, by its namespace's
+ * `sources` value in the keelson file. `sources` is empty when the
+ * repository has no keelson file.
+ */
+function sources(
+  lockfile: Lockfile,
+  sourcesByName: Readonly<Record<string, string>>,
+): VerifyFinding[] {
+  const found: VerifyFinding[] = [];
+  const locked = [
+    ...Object.keys(lockfile.packs).map((name) => ({ name, kind: "pack" })),
+    ...Object.keys(lockfile.bundles ?? {}).map((name) => ({
+      name,
+      kind: "bundle",
+    })),
+  ].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  for (const { name, kind } of locked) {
+    const source = name.slice(0, name.indexOf("/"));
+    const location = Object.hasOwn(sourcesByName, source)
+      ? sourcesByName[source]
+      : undefined;
+    if (location === undefined) {
+      found.push({
+        rule: "source-not-named",
+        severity: "error",
+        file: CONFIG_PATH,
+        pack: name,
+        message: `The ${kind} ${name} comes from the source ${source}, which the keelson file does not name.`,
+        fix: `Add the source ${source} with keelson source add, naming a released source.`,
+      });
+    } else if (sourceKind(location) === "local") {
+      found.push({
+        rule: "source-local-folder",
+        severity: "error",
+        file: LOCKFILE_PATH,
+        pack: name,
+        message: `The ${kind} ${name} was installed from ${location}, a local folder that exists on one machine only.`,
+        fix: `Install ${name} again from a released source before committing.`,
+      });
+    }
+  }
+  return found;
+}
+
+/** Check 5: a warning per line of the facts file that looks like a secret. */
+function factsSecrets(root: string): VerifyFinding[] {
+  const bytes = readOrUndefined(join(root, FACTS_PATH));
+  if (bytes === undefined) return [];
+  const found: VerifyFinding[] = [];
+  bytes
+    .toString("utf8")
+    .split(/\r?\n/)
+    .forEach((line, index) => {
+      const label = secretIn(line);
+      if (label === undefined) return;
+      found.push({
+        rule: "facts-secret",
+        severity: "warning",
+        file: FACTS_PATH,
+        line: index + 1,
+        message: `This line looks like it holds ${label}, and the facts file is committed.`,
+        fix: "Remove the value and rotate it; pass secrets through environment variables instead.",
+      });
+    });
+  return found;
+}
+
+/**
+ * Verifies the repository at `root` (absolute) against its lockfile and
+ * keelson file, reading files only. A missing lockfile, or a lockfile or
+ * keelson file that is not valid, is an error that names the file; without
+ * a valid lockfile only the facts check runs, and without a valid keelson
+ * file the source check is skipped. A missing keelson file names no
+ * sources. Findings come in the order of the checks, each check's sorted by
+ * pack and path.
+ */
+export function verifyRepository(root: string): VerifyReport {
+  const lockRead = readLockfile(root);
+  const configRead = readConfig(root);
+  const findings: VerifyFinding[] = [];
+  if (lockRead.state === "missing") {
+    findings.push({
+      rule: "lockfile-missing",
+      severity: "error",
+      file: LOCKFILE_PATH,
+      message:
+        "The repository has no lockfile, so there is nothing to verify against.",
+      fix: "Restore the lockfile from git, or install packs with keelson add, which writes it.",
+    });
+  }
+  findings.push(
+    ...invalidFile(lockRead, "lockfile-invalid"),
+    ...invalidFile(configRead, "keelson-file-invalid"),
+  );
+  const lockfile = lockRead.state === "valid" ? lockRead.value : undefined;
+  if (lockfile !== undefined) {
+    findings.push(...packFiles(root, lockfile), ...adapters(root, lockfile));
+    if (configRead.state !== "invalid") {
+      const named =
+        configRead.state === "valid" ? configRead.value.sources : {};
+      findings.push(...sources(lockfile, named));
+    }
+  }
+  findings.push(...factsSecrets(root));
+  const warnings = findings.filter((f) => f.severity === "warning").length;
+  return {
+    packs: Object.keys(lockfile?.packs ?? {}).length,
+    errors: findings.length - warnings,
+    warnings,
+    findings,
+  };
+}
+
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
+/**
+ * The report as text: per finding, its file (and line), severity and rule,
+ * then the message and the fix; then one summary line. `keelson verify` and
+ * the runner print exactly this.
+ */
+export function formatVerifyReport(report: VerifyReport): string {
+  const lines: string[] = [];
+  for (const finding of report.findings) {
+    const where =
+      finding.line === undefined
+        ? finding.file
+        : `${finding.file}:${finding.line}`;
+    lines.push(
+      `${where}  ${finding.severity}  ${finding.rule}`,
+      `  ${finding.message}`,
+      `  Fix: ${finding.fix}`,
+    );
+  }
+  if (report.findings.length > 0) lines.push("");
+  lines.push(
+    `verify: ${plural(report.packs, "pack")} checked: ${plural(report.errors, "error")}, ${plural(report.warnings, "warning")}.`,
+  );
+  return `${lines.join("\n")}\n`;
+}
+
+/**
+ * The report as data: one JSON document, the report itself. `keelson verify
+ * --json` and the runner's `verify --json` print exactly this.
+ */
+export function formatVerifyJson(report: VerifyReport): string {
+  return `${JSON.stringify(report, null, 2)}\n`;
+}

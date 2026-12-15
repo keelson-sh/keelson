@@ -1,0 +1,59 @@
+exports[`keelson source add > creates the keelson file with no agents and only that source 1`] = `
+"Plan:\\n  create  .agents/keelson/config.json\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson source add > refuses, exits 1 and writes nothing for > a folder that is not a source 1`] = `
+"keelson source add: . is not a source: it has no packs/ or bundles/ folder.\\nGive the folder that holds packs/ and bundles/, or the folder whose keelson-source.json names them by root.\\n"
+`;
+
+exports[`keelson source add > refuses, exits 1 and writes nothing for > a git URL 1`] = `
+"keelson source add: git@git.example.com:acme/agent-packs.git is a git URL, and this version of keelson adds only local folders as sources.\\nGive the path of a local source folder; git sources arrive in a later version of keelson.\\n"
+`;
+
+exports[`keelson source add > refuses, exits 1 and writes nothing for > a missing folder 1`] = `
+"keelson source add: ../missing is not a folder.\\nGive the path of a source folder, absolute or relative to the repository root.\\n"
+`;
+
+exports[`keelson source add > refuses, exits 1 and writes nothing for > a name already used for another location 1`] = `
+"keelson source add: The source \\"dev\\" already points at ../other.\\nRun keelson source remove dev first, then add it again.\\n"
+`;
+
+exports[`keelson source add > refuses, exits 1 and writes nothing for > a name that breaks the naming rule 1`] = `
+"keelson source add: \\"Dev_Packs\\" is not a valid source name.\\nName the source with lowercase letters and digits joined by single hyphens, at most 64 characters, such as acme.\\n"
+`;
+
+exports[`keelson source add > refuses, exits 1 and writes nothing for > a pack folder 1`] = `
+"keelson source add: ../catalog/packs/example-pack is a pack, not a source.\\nGive the folder that holds packs/ and bundles/, or the folder whose keelson-source.json names them by root.\\n"
+`;
+
+exports[`keelson source add > refuses, exits 1 and writes nothing for > a source whose keelson-source.json is not valid 1`] = `
+"keelson source add: src/keelson-source.json is not valid.\\nsrc/keelson-source.json:1  error  source-field\\n  extra is not a known field (known: schema, root, name).\\n  Fix: Remove \`extra\` or correct its spelling.\\nCorrect keelson-source.json as each finding says, then run the command again.\\n"
+`;
+
+exports[`keelson source add > refuses, exits 1 and writes nothing for > a source with no packs/ or bundles/ where keelson-source.json says 1`] = `
+"keelson source add: src is not a source: it has no packs/ or bundles/ folder where keelson-source.json says.\\nGive the folder that holds packs/ and bundles/, or the folder whose keelson-source.json names them by root.\\n"
+`;
+
+exports[`keelson source add > refuses, exits 1 and writes nothing for > official with a path 1`] = `
+"keelson source add: The name \\"official\\" is reserved for the official catalog, https://github.com/keelson-sh/keelson-catalog.\\nGive this source another name.\\n"
+`;
+
+exports[`keelson source add > refuses, exits 1 and writes nothing for > official with another URL 1`] = `
+"keelson source add: The name \\"official\\" is reserved for the official catalog, https://github.com/keelson-sh/keelson-catalog.\\nGive this source another name.\\n"
+`;
+
+exports[`keelson source add > refuses, exits 1 and writes nothing for > the official catalog's URL, until git sources arrive 1`] = `
+"keelson source add: https://github.com/keelson-sh/keelson-catalog is a git URL, and this version of keelson adds only local folders as sources.\\nGive the path of a local source folder; git sources arrive in a later version of keelson.\\n"
+`;
+
+exports[`keelson source list > prints each source's name, location and kind 1`] = `
+"acme      git@git.example.com:acme/agent-packs.git       git\\ndev       ../catalog                                     local folder\\nofficial  https://github.com/keelson-sh/keelson-catalog  official\\n"
+`;
+
+exports[`keelson source list > prints the sources as data with --json 1`] = `
+"{\\n  \\"sources\\": [\\n    {\\n      \\"name\\": \\"acme\\",\\n      \\"location\\": \\"git@git.example.com:acme/agent-packs.git\\",\\n      \\"kind\\": \\"git\\"\\n    },\\n    {\\n      \\"name\\": \\"dev\\",\\n      \\"location\\": \\"../catalog\\",\\n      \\"kind\\": \\"local\\"\\n    },\\n    {\\n      \\"name\\": \\"official\\",\\n      \\"location\\": \\"https://github.com/keelson-sh/keelson-catalog\\",\\n      \\"kind\\": \\"official\\"\\n    }\\n  ]\\n}\\n"
+`;
+
+exports[`keelson source remove > refuses a source in use and names every user 1`] = `
+"keelson source remove: The source \\"dev\\" is still in use.\\n  dev/starter: a subscribed bundle\\n  dev/helper-pack: declined in dev/starter\\n  dev/example-pack: a pack added\\n  dev/example-pack: pinned\\n  dev/adapted-pack: installed\\n  dev/starter: an installed bundle\\nRemove or unpin what uses it, then remove the source.\\n"
+`;

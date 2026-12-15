@@ -39,6 +39,9 @@ exports[`failing fixtures > report findings with file, line, message and fix 1`]
   "fact-unused": [
     "error fact-unused pack.json:15: facts.requires lists commands.test, but no skill, rule, hook or check names it. Fix: Name \`commands.test\` where the pack needs it, or remove it from facts.requires."
   ],
+  "file-path-invalid": [
+    "error file-path-invalid skills/example-skill/steps+draft.txt:1: The path \\"skills/example-skill/steps+draft.txt\\" has a character other than ASCII letters, digits, \\".\\", \\"_\\", \\"-\\" and \\"/\\" only, so keelson cannot write it plainly in .gitattributes. Fix: Rename the file or folder to use only those characters."
+  ],
   "json-duplicate-key": [
     "error json-duplicate-key pack.json:5: The key \\"version\\" appears more than once in the same object. Fix: Keep one of the duplicate keys."
   ],
@@ -76,6 +79,9 @@ exports[`failing fixtures > report findings with file, line, message and fix 1`]
   ],
   "name-invalid": [
     "error name-invalid pack.json:3: name is \\"Name_Invalid\\"; it must be lowercase letters and digits joined by single hyphens, at most 64 characters. Fix: Rename the pack to lowercase letters and digits joined by single hyphens."
+  ],
+  "origin-file-name": [
+    "error origin-file-name pack.json:19: origin.licenseFile names NOTICE.md, which a pack never installs, so the upstream text would not reach the repository. Fix: Rename the file to a name such as UPSTREAM-LICENSE and name that in origin.licenseFile."
   ],
   "origin-license-file": [
     "error origin-license-file pack.json:19: origin.licenseFile names UPSTREAM-LICENSE, which does not exist. Fix: Add the upstream license text at that path."

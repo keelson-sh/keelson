@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "name": "origin-file-name",
+  "version": "1.0.0",
+  "description": "A fixture pack that fails one rule.",
+  "license": "MIT",
+  "skills": [
+    {
+      "name": "example-skill",
+      "invocation": "auto"
+    }
+  ],
+  "origin": {
+    "repository": "https://github.com/acme/upstream-skills",
+    "path": "skills/x",
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "license": "MIT",
+    "modified": true,
+    "licenseFile": "NOTICE.md"
+  }
+}

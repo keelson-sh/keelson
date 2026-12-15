@@ -8,7 +8,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, describe, it } from "node:test";
 import { validatePath } from "../src/validator/index.ts";
-import { shebangInterpreter } from "../src/validator/pack-checks.ts";
+import {
+  scriptLanguages,
+  shebangInterpreter,
+} from "../src/validator/pack-checks.ts";
 
 const temps: string[] = [];
 after(() => {
@@ -207,6 +210,56 @@ const cases: Case[] = [
       ),
     expect: ["origin-license-file:error"],
   },
+  {
+    name: "origin naming README.md as its NOTICE file",
+    dir: () =>
+      pack(
+        { "UPSTREAM-LICENSE": "License.\n", "README.md": "Notice.\n" },
+        {
+          origin: {
+            repository: "https://github.com/acme/upstream",
+            path: "skills/x",
+            commit: "b".repeat(40),
+            license: "Apache-2.0",
+            modified: true,
+            licenseFile: "UPSTREAM-LICENSE",
+            noticeFile: "README.md",
+          },
+        },
+      ),
+    expect: ["origin-file-name:error"],
+  },
+  // Installed paths
+  {
+    name: "a space in a skill file's name, a bracket in an origin file's name",
+    dir: () =>
+      pack(
+        {
+          "skills/example-skill/step one.txt": "Step.\n",
+          "UPSTREAM[LICENSE]": "License.\n",
+        },
+        {
+          origin: {
+            repository: "https://github.com/acme/upstream",
+            path: "skills/x",
+            commit: "b".repeat(40),
+            license: "MIT",
+            modified: true,
+            licenseFile: "UPSTREAM[LICENSE]",
+          },
+        },
+      ),
+    expect: ["file-path-invalid:error"],
+  },
+  {
+    name: "a non-ASCII folder name in a skill, and an unlisted file not checked",
+    dir: () =>
+      pack({
+        "skills/example-skill/réf/notes.txt": "Notes.\n",
+        "stray file.txt": "Not listed.\n",
+      }),
+    expect: ["file-path-invalid:error", "unlisted-file:error"],
+  },
   // Scripts
   {
     name: "a hook with a dynamic import and a require",
@@ -337,12 +390,13 @@ const cases: Case[] = [
               "[encoded](ref%20one.md) [bad%](100%.md)",
             ].join("\n"),
           ),
+          // Its name fails file-path-invalid; the encoded link still resolves.
           "skills/example-skill/ref one.md": "Reference.\n",
           "rules/a.md": RULE,
         },
         { rules: ["rules/a.md"] },
       ),
-    expect: ["link-unresolved:error"],
+    expect: ["file-path-invalid:error", "link-unresolved:error"],
   },
   {
     name: "a link outside the pack when the pack depends on nothing",
@@ -464,6 +518,23 @@ describe("shebangInterpreter", () => {
   ] as const) {
     it(`reads ${JSON.stringify(line)}`, () => {
       assert.equal(shebangInterpreter(Buffer.from(line)), expected);
+    });
+  }
+});
+
+describe("scriptLanguages", () => {
+  for (const [path, content, expected] of [
+    ["scripts/run.mjs", "export {};\n", "node"],
+    ["scripts/count.py", "print(1)\n", "python"],
+    ["scripts/run", "#!/usr/bin/env node\n", "node"],
+    ["scripts/run", "#!/bin/sh\n", "bash"],
+    ["scripts/run", "#!/usr/bin/env deno\n", "deno"],
+    ["scripts/notes.txt", "#!/bin/sh\n", undefined],
+    ["scripts/data", "#!/bin/sh\n\0", undefined],
+    ["reference.md", "# Reference\n", undefined],
+  ] as const) {
+    it(`detects ${path} holding ${JSON.stringify(content)}`, () => {
+      assert.equal(scriptLanguages(path, Buffer.from(content))?.[0], expected);
     });
   }
 });

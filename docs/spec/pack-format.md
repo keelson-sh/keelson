@@ -97,7 +97,11 @@ These rules hold for every keelson file
   This is also the Agent Skills format's rule for a skill's name. Hook ids,
   check ids, MCP names and skill names are unique within a pack.
 - **File names.** A rule is `rules/<name>.md`. A hook module and a check script
-  are `.mjs` files under `hooks/` and `checks/`.
+  are `.mjs` files under `hooks/` and `checks/`. Every file a pack installs has
+  a path of ASCII letters, digits, `.`, `_`, `-` and `/` only; the validator
+  fails any other, and install refuses it
+  ([ADR 0042](../adr/0042-installed-path-names.md)). A third-party file with
+  another name is renamed when it is adapted.
 - **Unknown fields.** A field this format does not define is an error, in the
   manifest, a bundle, the keelson file and the lockfile. In the facts file it is
   a warning ([Project layer](project-layer.md#short-fact-keys)).
@@ -151,7 +155,8 @@ frontmatter has two required fields and four optional ones:
 **Unique names.** Skill folders are flat
 ([ADR 0007](../adr/0007-flat-native-layout.md)), so two installed packs cannot
 both ship a skill called `review`, and a pack skill cannot share a name with a
-project-owned skill. Install stops and asks.
+project-owned skill. Install refuses and names both
+([ADR 0040](../adr/0040-name-collisions.md)).
 
 **Acknowledged overlap.** A skill entry may list `overlaps`, the names of skills
 whose descriptions it knowingly overlaps, as in
@@ -348,6 +353,14 @@ The upstream texts keep their own files, apart from the pack's own `license`,
 because the two licenses can differ
 ([ADR 0033](../adr/0033-file-format-details.md)). The validator fails a pack
 whose origin files are missing.
+
+The files `licenseFile` and `noticeFile` name install to
+`.agents/keelson/licenses/<pack>/<path in pack>`, where `<pack>` is the pack's
+name without its namespace. They are listed in the lockfile and covered by the
+pack's hash like every installed file. Because a pack never installs
+`pack.json`, `README.md` or `NOTICE.md` at its root, `licenseFile` and
+`noticeFile` may not name them; the validator fails such a pack
+([ADR 0039](../adr/0039-install-layout.md)).
 
 ## Bundles
 

@@ -21,6 +21,9 @@ import {
   type Schema,
 } from "./schema.ts";
 
+/** The facts file, relative to the repository root. */
+export const FACTS_PATH = ".agents/project/facts.json";
+
 export interface FactGroups {
   readonly project?: { readonly name?: string; readonly kind?: string };
   readonly language?: { readonly prose?: string; readonly ui?: string };

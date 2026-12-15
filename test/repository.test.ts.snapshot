@@ -1,0 +1,7 @@
+exports[`loading keelson's files > stops with an error naming the file for a lockfile that fails its schema 1`] = `
+"keelson read: The lockfile .agents/keelson/lock.json is not valid.\\n.agents/keelson/lock.json:1  error  lock-field\\n  schema is missing; it is required.\\n  Fix: Add the \`schema\` field.\\n.agents/keelson/lock.json:1  error  lock-field\\n  writtenBy is missing; it is required.\\n  Fix: Add the \`writtenBy\` field.\\n.agents/keelson/lock.json:1  error  lock-field\\n  agentTable is missing; it is required.\\n  Fix: Add the \`agentTable\` field.\\n.agents/keelson/lock.json:1  error  lock-field\\n  packs is missing; it is required.\\n  Fix: Add the \`packs\` field.\\nCorrect .agents/keelson/lock.json as each finding says, then run the command again.\\n"
+`;
+
+exports[`loading keelson's files > stops with an error naming the file for a malformed keelson file 1`] = `
+"keelson read: The keelson file .agents/keelson/config.json is not valid.\\n.agents/keelson/config.json:1  error  json-syntax\\n  The keelson file is not valid JSON: Expected a key in quotes, found 'n' at line 1, column 3.\\n  Fix: Fix the JSON syntax; keelson's files allow no comments or trailing commas.\\nCorrect .agents/keelson/config.json as each finding says, then run the command again.\\n"
+`;

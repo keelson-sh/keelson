@@ -1,0 +1,136 @@
+exports[`keelson why > answers for .gitattributes, for its block, as text and as data 1`] = `
+{
+  "text": ".gitattributes is project-owned, except its keelson block, which keelson writes.\\n",
+  "json": {
+    "path": ".gitattributes",
+    "exists": true,
+    "owner": "keelson",
+    "file": "gitattributes-block"
+  }
+}
+`;
+
+exports[`keelson why > answers for a file in a pack's skill folder that the lockfile does not list, as text and as data 1`] = `
+{
+  "text": ".agents/skills/example-skill/notes.md is project-owned, but it sits in .agents/skills/example-skill/, the skill folder of dev/example-pack, and the lockfile does not list it; verify reports it.\\n",
+  "json": {
+    "path": ".agents/skills/example-skill/notes.md",
+    "exists": true,
+    "owner": "project",
+    "insidePackFolder": {
+      "pack": "dev/example-pack",
+      "folder": ".agents/skills/example-skill"
+    }
+  }
+}
+`;
+
+exports[`keelson why > answers for a pack's file, as text and as data 1`] = `
+{
+  "text": ".agents/skills/example-skill/SKILL.md belongs to dev/example-pack 1.0.0; it is pack-owned and read-only.\\n",
+  "json": {
+    "path": ".agents/skills/example-skill/SKILL.md",
+    "exists": true,
+    "owner": "pack",
+    "pack": "dev/example-pack",
+    "version": "1.0.0"
+  }
+}
+`;
+
+exports[`keelson why > answers for a pack's skill folder, as text and as data 1`] = `
+{
+  "text": ".agents/skills/example-skill belongs to dev/example-pack 1.0.0; it is pack-owned and read-only.\\n",
+  "json": {
+    "path": ".agents/skills/example-skill",
+    "exists": true,
+    "owner": "pack",
+    "pack": "dev/example-pack",
+    "version": "1.0.0"
+  }
+}
+`;
+
+exports[`keelson why > answers for a path given with ./, as text and as data 1`] = `
+{
+  "text": ".agents/rules/example-rule.md belongs to dev/example-pack 1.0.0; it is pack-owned and read-only.\\n",
+  "json": {
+    "path": ".agents/rules/example-rule.md",
+    "exists": true,
+    "owner": "pack",
+    "pack": "dev/example-pack",
+    "version": "1.0.0"
+  }
+}
+`;
+
+exports[`keelson why > answers for a path given with \\, as text and as data 1`] = `
+{
+  "text": ".agents/rules/example-rule.md belongs to dev/example-pack 1.0.0; it is pack-owned and read-only.\\n",
+  "json": {
+    "path": ".agents/rules/example-rule.md",
+    "exists": true,
+    "owner": "pack",
+    "pack": "dev/example-pack",
+    "version": "1.0.0"
+  }
+}
+`;
+
+exports[`keelson why > answers for a path that does not exist, as text and as data 1`] = `
+{
+  "text": "docs/missing.md is project-owned. It does not exist.\\n",
+  "json": {
+    "path": "docs/missing.md",
+    "exists": false,
+    "owner": "project"
+  }
+}
+`;
+
+exports[`keelson why > answers for a project-owned file, as text and as data 1`] = `
+{
+  "text": "README.md is project-owned.\\n",
+  "json": {
+    "path": "README.md",
+    "exists": true,
+    "owner": "project"
+  }
+}
+`;
+
+exports[`keelson why > answers for the keelson file, as text and as data 1`] = `
+{
+  "text": ".agents/keelson/config.json is the keelson file, one of keelson's own files.\\n",
+  "json": {
+    "path": ".agents/keelson/config.json",
+    "exists": true,
+    "owner": "keelson",
+    "file": "keelson-file"
+  }
+}
+`;
+
+exports[`keelson why > answers for the lockfile, as text and as data 1`] = `
+{
+  "text": ".agents/keelson/lock.json is the lockfile, one of keelson's own files.\\n",
+  "json": {
+    "path": ".agents/keelson/lock.json",
+    "exists": true,
+    "owner": "keelson",
+    "file": "lockfile"
+  }
+}
+`;
+
+exports[`keelson why > answers for the runner, as text and as data 1`] = `
+{
+  "text": ".agents/keelson/runner.mjs is the runner, one of keelson's own files.\\n",
+  "json": {
+    "path": ".agents/keelson/runner.mjs",
+    "exists": true,
+    "owner": "keelson",
+    "file": "runner"
+  }
+}
+`;

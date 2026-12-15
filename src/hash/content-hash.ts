@@ -28,11 +28,20 @@ const CR = 0x0d;
 const LF = 0x0a;
 
 /**
- * Replaces CRLF with LF in text content. Content with a NUL byte is binary
- * and is returned unchanged, as is content without a CRLF.
+ * True when the content is binary: it holds a NUL byte. Everything else is
+ * text, whose CRLF the hash turns into LF. The `.gitattributes` block uses
+ * the same test (ADR 0041).
+ */
+export function isBinary(content: Uint8Array): boolean {
+  return content.includes(NUL);
+}
+
+/**
+ * Replaces CRLF with LF in text content. Binary content ({@link isBinary})
+ * is returned unchanged, as is content without a CRLF.
  */
 export function normalizeLineEndings(content: Uint8Array): Uint8Array {
-  if (content.includes(NUL)) return content;
+  if (isBinary(content)) return content;
   let crlf = 0;
   for (let i = 0; i + 1 < content.length; i++) {
     if (content[i] === CR && content[i + 1] === LF) crlf++;

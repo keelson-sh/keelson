@@ -75,3 +75,11 @@ rejected options, not who proposed what.
 | [0034](0034-validator-rules.md)                     | Validator rule ids and the details of its checks                              | Accepted |
 | [0035](0035-hash-inputs-consent-optional-facts.md)  | Hash inputs, script consent in the lockfile, and optional short facts         | Accepted |
 | [0036](0036-keelson-uses-its-own-layout.md)         | keelson's own repository uses keelson's layout                                | Accepted |
+| [0037](0037-no-terminal-runs-and-command-rule.md)   | Writing commands without a terminal, and a rule for commands                  | Accepted |
+| [0038](0038-resolve-apart-from-install.md)          | Resolve apart from install, and local-folder sources first                    | Accepted |
+| [0039](0039-install-layout.md)                      | Install layout for upstream license files, and names they may not use         | Accepted |
+| [0040](0040-name-collisions.md)                     | Name collisions refuse the install until adopt settles the choice             | Accepted |
+| [0041](0041-keelsons-generated-files.md)            | keelson's generated files                                                     | Accepted |
+| [0042](0042-installed-path-names.md)                | Installed path names                                                          | Accepted |
+| [0043](0043-remove-refuses-edited-files.md)         | Remove refuses edited files                                                   | Accepted |
+| [0044](0044-verify-below-the-node-floor.md)         | Verify below the Node floor                                                   | Accepted |

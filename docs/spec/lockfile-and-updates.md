@@ -17,7 +17,18 @@ Everything keelson owns sits in one folder:
   runner.mjs         the runner
   hooks/<pack>/      hook modules from installed packs
   checks/<pack>/     check scripts from installed packs
+  licenses/<pack>/   upstream license and NOTICE files of adapted packs
 ```
+
+Every command that writes the lockfile also writes `runner.mjs`, from the copy
+built into the CLI package
+([ADR 0041](../adr/0041-keelsons-generated-files.md)).
+
+`<pack>` is the pack's name without its namespace. Skills and rules install to
+`.agents/skills/<name>/` and `.agents/rules/<name>.md`
+([ADR 0007](../adr/0007-flat-native-layout.md)). An adapted pack's upstream
+license and NOTICE files install to `licenses/<pack>/` under their path in the
+pack ([ADR 0039](../adr/0039-install-layout.md)).
 
 ## The keelson file
 
@@ -37,14 +48,14 @@ and it changes rarely.
 }
 ```
 
-| Field     | Meaning                                                                                                                   |
-| --------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `schema`  | Format number.                                                                                                            |
-| `agents`  | Agent ids the project uses. Decides which adapter files exist ([Adapters](adapters.md#skills-folders)).                   |
-| `sources` | Short name to URL for each source. `official` is written at init ([Sources and trust](sources-and-trust.md)).             |
-| `bundles` | Bundle subscriptions, each with the packs the repository declined ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)). |
-| `packs`   | Packs added directly, not through a bundle.                                                                               |
-| `pinned`  | Packs held at one version until someone unpins them.                                                                      |
+| Field     | Meaning                                                                                                                                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema`  | Format number.                                                                                                                                                                                                |
+| `agents`  | Agent ids the project uses. Decides which adapter files exist ([Adapters](adapters.md#skills-folders)).                                                                                                       |
+| `sources` | Short name to URL, or local folder path, for each source. `official` is written at init ([Sources and trust](sources-and-trust.md)). `source add` creates the file when it is missing ([CLI](cli.md#source)). |
+| `bundles` | Bundle subscriptions, each with the packs the repository declined ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)).                                                                                     |
+| `packs`   | Packs added directly, not through a bundle.                                                                                                                                                                   |
+| `pinned`  | Packs held at one version until someone unpins them.                                                                                                                                                          |
 
 ## The lockfile
 
@@ -76,23 +87,25 @@ and it changes rarely.
     }
   },
   "adapters": {
+    ".agents/keelson/runner.mjs": "8e1f…",
     ".claude/skills/grilling/SKILL.md": "93c3…",
+    ".gitattributes#keelson": "c7d2…",
     "AGENTS.md#keelson": "e3b0…"
   },
   "notInstalled": { "aider": ["skills", "mcp", "hooks"] }
 }
 ```
 
-| Field          | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schema`       | Format number.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `writtenBy`    | The CLI version that wrote the file.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `agentTable`   | The date of the agent table used to generate adapter files.                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `packs`        | Per installed pack: version, commit, content hash, the bundle it came through (`via`), and every installed path with its file hash. This answers "which pack owns this file?" ([ADR 0007](../adr/0007-flat-native-layout.md)). For a pack with scripts from a non-official source, the entry also records script consent as `consent`: `{ "date": "2026-12-15", "scripts": { "<installed path>": "<file hash>" } }` ([Sources and trust](sources-and-trust.md#script-consent)). |
-| `bundles`      | Per subscribed bundle: version and commit.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `forks`        | Per fork: the pack it came from, its version and commit, and the content hash at the moment of forking ([ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)).                                                                                                                                                                                                                                                                                                            |
-| `adapters`     | The hash of every generated file, of each keelson block inside a project-owned file, and of each MCP and hook entry keelson wrote into an agent's config.                                                                                                                                                                                                                                                                                                                       |
-| `notInstalled` | Per agent, the content types it does not get. The record behind the agent report ([Adapters](adapters.md#reporting-what-an-agent-cannot-use)).                                                                                                                                                                                                                                                                                                                                  |
+| Field          | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema`       | Format number.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `writtenBy`    | The CLI version that wrote the file.                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `agentTable`   | The date of the agent table used to generate adapter files. Until the agent table exists, it is `2026-12-15`, the date of the agent facts in [Adapters](adapters.md) ([ADR 0041](../adr/0041-keelsons-generated-files.md)).                                                                                                                                                                                                                                                           |
+| `packs`        | Per installed pack: version, commit, content hash, the bundle it came through (`via`), and every installed path with its file hash. This answers "which pack owns this file?" ([ADR 0007](../adr/0007-flat-native-layout.md)). For a pack with scripts from a non-official source, the entry also records script consent as `consent`: `{ "date": "2026-12-15", "scripts": { "<installed path>": "<file hash>" } }` ([Sources and trust](sources-and-trust.md#script-consent)).       |
+| `bundles`      | Per subscribed bundle: version and commit.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `forks`        | Per fork: the pack it came from, its version and commit, and the content hash at the moment of forking ([ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)).                                                                                                                                                                                                                                                                                                                  |
+| `adapters`     | The hash of every generated file, the runner included, of each keelson block inside a project-owned file, and of each MCP and hook entry keelson wrote into an agent's config. A generated file's hash is its file hash. A keelson block's key is the file's path and `#keelson`, and its hash covers the text from the begin-marker line through the end-marker line, inclusive, as a file hash named by the file's base name ([ADR 0041](../adr/0041-keelsons-generated-files.md)). |
+| `notInstalled` | Per agent, the content types it does not get. The record behind the agent report ([Adapters](adapters.md#reporting-what-an-agent-cannot-use)).                                                                                                                                                                                                                                                                                                                                        |
 
 Keys are sorted and each pack is one block, so two branches that changed
 different packs merge without touching each other.
@@ -128,7 +141,26 @@ it. Nothing in keelson depends on it: hooks and checks are started with `node`.
 
 keelson writes a marked block into the repository's `.gitattributes`. It marks
 adapter copies as generated, so review tools collapse them, and asks git to keep
-pack-owned files with LF endings.
+pack-owned files with LF endings. For that it holds one line per pack-owned file
+in the lockfile, across all installed packs, and one for the runner, sorted by
+path: `<path> text eol=lf` for a text file, and `<path> -text` for a binary
+file, by the same test the hash uses (a file with a NUL byte is binary). Each
+path is written as it is, with no quoting or escaping, because every file a pack
+installs has a path of ASCII letters, digits, `.`, `_`, `-` and `/` only
+([ADR 0042](../adr/0042-installed-path-names.md)). Its markers copy those of the
+entry file's block ([ADR 0041](../adr/0041-keelsons-generated-files.md)):
+
+```
+# keelson:begin — generated, edit outside this block
+.agents/keelson/runner.mjs text eol=lf
+.agents/skills/grilling/SKILL.md text eol=lf
+# keelson:end
+```
+
+A missing `.gitattributes` is created with only the block. The rest of an
+existing file is kept as it is, and when the markers are missing, the block is
+added at the end. The block's hash is in the lockfile's `adapters` as
+`.gitattributes#keelson`, so verify notices a hand edit.
 
 ## Read-only enforcement
 
@@ -141,8 +173,9 @@ mean little on Windows.
 
 1. Every pack-owned file exists and matches its hash.
 2. No file has been added inside a pack-owned skill folder.
-3. Every adapter file, keelson block and keelson-written config entry matches
-   its hash, and every copy of a project-owned skill matches its original.
+3. Every adapter file, the runner, each keelson block and each keelson-written
+   config entry matches its hash, and every copy of a project-owned skill
+   matches its original.
 4. The lockfile does not point at a local folder
    ([Sources and trust](sources-and-trust.md#local-folder-sources)).
 5. Warning only: a value in the facts file looks like a secret.
@@ -158,10 +191,46 @@ mean little on Windows.
   hook.
 - **By hand**, at any time, with `keelson verify` or the runner.
 
+Both run the same code and print the same text. The runner checks the repository
+that holds it, from any working folder ([CLI](cli.md#the-runner)). On a Node
+older than the runner's floor, the runner's `verify` prints one line saying it
+needs Node 22 or later, then fails when the `CI` environment variable is set and
+passes elsewhere, so a commit is never blocked
+([ADR 0044](../adr/0044-verify-below-the-node-floor.md)).
+
 ### Failure output
 
-A failure names the file, says what differs, and gives the two ways out: restore
-the file (`keelson repair`), or fork the pack to edit it (`keelson fork`).
+A failure names the file, says what differs, and gives the way out. For a
+pack-owned file the two ways out are restoring the file (`keelson repair`) and
+forking the pack to edit it (`keelson fork`). Each finding is printed as its
+file (with a line where there is one), severity and id, then what differs, then
+the fix; a summary line counts the packs checked, the errors and the warnings.
+With `keelson verify --json`, the same findings are data. Verify exits non-zero
+on any error; warnings alone exit 0.
+
+| Id                       | File                     | What differs                                                                             | Way out                                                                     |
+| ------------------------ | ------------------------ | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `lockfile-missing`       | the lockfile             | There is no lockfile.                                                                    | Restore it from git, or install packs with `keelson add`.                   |
+| `lockfile-invalid`       | the lockfile             | It is not JSON or fails its schema; one finding per issue, with its line.                | As the issue says.                                                          |
+| `keelson-file-invalid`   | the keelson file         | The same, for the keelson file.                                                          | As the issue says.                                                          |
+| `pack-file-edited`       | the file                 | Its hash differs from the locked one.                                                    | `keelson repair <pack>`, or `keelson fork <pack>` to change it.             |
+| `pack-file-missing`      | the file                 | A locked file is missing.                                                                | `keelson repair <pack>`, or `keelson fork <pack>` to change it.             |
+| `pack-file-added`        | the file                 | A file the lockfile does not list sits in a pack-owned skill folder.                     | Move it out of the skill folder, or `keelson fork <pack>` to keep it there. |
+| `generated-file-edited`  | the file                 | A generated file in `adapters`, such as the runner, differs from its hash.               | `keelson sync`.                                                             |
+| `generated-file-missing` | the file                 | A generated file in `adapters` is missing.                                               | `keelson sync`.                                                             |
+| `block-edited`           | `.gitattributes`         | The keelson block, markers included, differs from its hash.                              | `keelson sync`, with your own lines outside the block.                      |
+| `block-missing`          | `.gitattributes`         | The file, or a marker line of the block, is missing.                                     | `keelson sync`.                                                             |
+| `adapter-unknown`        | the lockfile             | An `adapters` entry is not one this version of verify can check. It fails, never passes. | `keelson sync`, which writes the lockfile and the runner again.             |
+| `source-local-folder`    | the lockfile             | A locked pack or bundle comes from a source that is a local folder.                      | Install it again from a released source before committing.                  |
+| `source-not-named`       | the keelson file         | A locked pack or bundle's source is not in the keelson file's `sources`.                 | Add the source with `keelson source add`, naming a released source.         |
+| `facts-secret` (warning) | the facts file, its line | The line looks like it holds a secret, by the validator's patterns.                      | Remove the value and rotate it.                                             |
+
+A local folder is any `sources` value that is not a git URL, the same rule
+install uses ([ADR 0038](../adr/0038-resolve-apart-from-install.md)). Without a
+valid lockfile, only the facts check runs; without a valid keelson file, the
+source check is skipped. Verify reads a lockfile written by a newer keelson
+without refusing it, because the runner in the repository matches the lockfile
+([Conflicts](#conflicts)).
 
 ### Preventing violations early
 
@@ -226,18 +295,19 @@ Installing a bundle subscribes the repository to it
 
 ## Conflicts
 
-| Situation                                                                       | What keelson does                                                                                                                                   |
-| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Two packs, or a pack and project-owned content, use the same skill or rule name | Stops and asks which to keep. Nothing is replaced without confirmation.                                                                             |
-| A pack-owned file was edited, and an update would change it                     | Refuses that pack and names the file. The ways out are repair or fork. Local edits are never overwritten silently.                                  |
-| A fork exists and the original pack is installed again                          | Asks, then replaces the fork. Git still has the fork's content.                                                                                     |
-| A pack is removed while another requires it                                     | Refuses and names the dependant ([ADR 0022](../adr/0022-dependencies-by-name.md)).                                                                  |
-| Two branches both changed the lockfile and git reports a merge conflict         | Take either side and run `keelson sync`. keelson rebuilds the lockfile from the keelson file and what is on disk. Nobody merges a lockfile by hand. |
-| A keelson-written entry in an agent's config was edited by hand                 | Verify fails. Sync rewrites the entry.                                                                                                              |
-| The lockfile was written by a newer CLI than the one running                    | The older CLI refuses to write and says to upgrade. Verify is not affected, because the runner in the repository matches the lockfile.              |
-| The agent table changed between CLI versions                                    | Sync regenerates the affected adapter files and says the change came from the agent table, not from a pack.                                         |
-| An installed version disappeared from its source                                | The installed files stay. Update reports it.                                                                                                        |
-| A tag points at a different commit than the lockfile recorded                   | Error. keelson stops and shows both commits.                                                                                                        |
+| Situation                                                                       | What keelson does                                                                                                                                                                        |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Two packs, or a pack and project-owned content, use the same skill or rule name | Refuses and names both sides; nothing is replaced ([ADR 0040](../adr/0040-name-collisions.md)). Asking which to keep is [open](#open-questions).                                         |
+| A pack-owned file was edited, and an update would change it                     | Refuses that pack and names the file. The ways out are repair or fork. Local edits are never overwritten silently.                                                                       |
+| A pack-owned file was edited, and remove would delete it                        | Refuses and names the file. The ways out are restoring the file, or deleting the pack's files by hand and running remove again ([ADR 0043](../adr/0043-remove-refuses-edited-files.md)). |
+| A fork exists and the original pack is installed again                          | Asks, then replaces the fork. Git still has the fork's content.                                                                                                                          |
+| A pack is removed while another requires it                                     | Refuses and names the dependant ([ADR 0022](../adr/0022-dependencies-by-name.md)).                                                                                                       |
+| Two branches both changed the lockfile and git reports a merge conflict         | Take either side and run `keelson sync`. keelson rebuilds the lockfile from the keelson file and what is on disk. Nobody merges a lockfile by hand.                                      |
+| A keelson-written entry in an agent's config was edited by hand                 | Verify fails. Sync rewrites the entry.                                                                                                                                                   |
+| The lockfile was written by a newer CLI than the one running                    | The older CLI refuses to write and says to upgrade. Verify is not affected, because the runner in the repository matches the lockfile.                                                   |
+| The agent table changed between CLI versions                                    | Sync regenerates the affected adapter files and says the change came from the agent table, not from a pack.                                                                              |
+| An installed version disappeared from its source                                | The installed files stay. Update reports it.                                                                                                                                             |
+| A tag points at a different commit than the lockfile recorded                   | Error. keelson stops and shows both commits.                                                                                                                                             |
 
 ## Forks
 
@@ -264,6 +334,12 @@ patch in the source, release, install again
 ([User journeys](../product/user-journeys.md)).
 
 ## Fetch mechanics
+
+Fetching is how keelson reads a pack from a git source: its manifest, version,
+commit and files. Install, the lockfile and verify work on the pack as read, so
+they are the same for a pack read from a local folder, which keelson reads
+without git ([ADR 0038](../adr/0038-resolve-apart-from-install.md),
+[Sources and trust](sources-and-trust.md#local-folder-sources)).
 
 To fetch one pack at one version
 ([ADR 0018](../adr/0018-per-pack-semver-and-tags.md)):
@@ -293,5 +369,25 @@ and Linux is to be fixed by test ([Roadmap](../roadmap.md)).
 | Person or machine                           | Needs                                                                                                                                   |
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | A teammate who only works in the repository | git. Node, to run hooks and checks locally; without it, or with a Node older than the runner's floor, those are skipped with a warning. |
-| CI                                          | Node, for verify and checks.                                                                                                            |
+| CI                                          | Node 22 or later, for verify and checks. On an older Node, verify fails ([ADR 0044](../adr/0044-verify-below-the-node-floor.md)).       |
 | Whoever adds, updates or forks packs        | Node and npm to run keelson, git, and access to the sources.                                                                            |
+
+## Open questions
+
+- **Asking which to keep on a name collision.** When a pack's skill or rule name
+  is already used by another pack or by project-owned content, v1's install
+  refuses ([ADR 0040](../adr/0040-name-collisions.md)). Asking which to keep,
+  with what choices and in what words, is settled together with adopt in roadmap
+  stage 6 ([Roadmap](../roadmap.md)), which meets the same question for the
+  skills a repository already has.
+- **Where an installed pack's manifest data is kept.** `pack.json` is not
+  installed ([ADR 0035](../adr/0035-hash-inputs-consent-optional-facts.md)), and
+  the lockfile has no field for a pack's hook events and `match` patterns, its
+  check descriptions, its MCP entries or its `requires`. The runner's `hook` and
+  `checks`, `sync`, and `remove`'s refusal while another pack requires the one
+  removed all need them, in roadmap stages 3 to 5 ([Roadmap](../roadmap.md)).
+  Where keelson records them is not settled.
+- **Bytes in `.gitattributes` that are not UTF-8.** keelson reads and rewrites
+  `.gitattributes` as UTF-8 to replace its block. Bytes outside the block that
+  are not valid UTF-8 would not survive the rewrite. What keelson does with such
+  a file is not settled.

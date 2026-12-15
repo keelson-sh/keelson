@@ -7,7 +7,12 @@ npx keelson <command> [arguments] [options]
 ```
 
 Terms are defined in [Concepts](concepts.md). Command names are part of the v1
-design. Only [`validate`](#validate) is implemented so far.
+design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
+[`remove`](#remove), [`list`](#list), [`why`](#why), [`verify`](#verify) and the
+runner's `verify` ([The runner](#the-runner)) are implemented so far.
+`source add` takes only a local folder until git sources arrive
+([ADR 0038](../adr/0038-resolve-apart-from-install.md)), and `add` installs one
+pack at a time. `add` and `remove` have the limits their sections list.
 
 ## Common behavior
 
@@ -16,7 +21,10 @@ These rules apply to every command.
 - **Nothing is committed.** A command changes the working tree. A person reviews
   the diff and commits.
 - **A plan before a change.** Any command that writes shows what it will do
-  first and asks to go ahead.
+  first and asks to go ahead. Without a terminal, or in CI, and without `--yes`,
+  it prints the plan, says to run again with `--yes` to apply it, and exits
+  non-zero without writing
+  ([ADR 0037](../adr/0037-no-terminal-runs-and-command-rule.md)).
 - **Non-interactive runs take no decisions.** With `--yes`, without a terminal,
   or in CI, a command never accepts a major version, never installs a newly
   offered bundle pack, never gives script consent and never replaces
@@ -51,10 +59,11 @@ These rules apply to every command.
 Each Node floor moves up when its Node line reaches end-of-life: Node 22 ends in
 April 2027, and the runner's floor then becomes Node 24. If Node is missing or
 older than the runner's floor, the runner skips with a one-line notice and
-blocks nothing ([ADR 0031](../adr/0031-node-version-policy.md)). The floors are
-to be confirmed by test before release ([Roadmap](../roadmap.md)). The CLI has
-few dependencies, all pinned, and none with an install script. The runner has
-none.
+blocks nothing ([ADR 0031](../adr/0031-node-version-policy.md)). The one
+exception is `verify` in CI, which fails instead
+([ADR 0044](../adr/0044-verify-below-the-node-floor.md)). The floors are to be
+confirmed by test before release ([Roadmap](../roadmap.md)). The CLI has few
+dependencies, all pinned, and none with an install script. The runner has none.
 
 ## Command summary
 
@@ -131,6 +140,25 @@ scripts, needs script consent
 
 Adding a pack that was forked asks, then replaces the fork.
 
+Besides the pack's files, `add` writes the pack into `packs` in the keelson
+file, its entry into the lockfile, the runner, and the keelson block in
+`.gitattributes` ([Lockfile and updates](lockfile-and-updates.md#content-hash),
+[ADR 0041](../adr/0041-keelsons-generated-files.md)). The keelson file must
+exist and name the pack's source; `source add` creates it. Adding a pack that is
+installed and unchanged changes nothing.
+
+Hooks, checks and MCP entries from a local folder need a yes that names each
+one, and scripts from a non-official source need script consent. A run with
+`--yes`, without a terminal or in CI gives neither: when the plan needs one, it
+prints the plan, names the missing consent, and exits non-zero without writing.
+Installed hooks and checks are not run, and MCP entries are not written to any
+agent's config, until hooks, checks and adapters are built
+([Roadmap](../roadmap.md)).
+
+For now, `add` refuses a bundle, `<pack>@<version>`, and a pack that requires
+other packs. They arrive with git sources
+([ADR 0038](../adr/0038-resolve-apart-from-install.md)).
+
 **Exit codes:** non-zero on a validation error, a name collision that was not
 resolved, missing consent, or a refused install.
 
@@ -152,7 +180,28 @@ Refuses while another installed pack requires it, and names the dependant
 through a bundle records it as declined for that bundle
 ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)).
 
-**Exit codes:** non-zero when another pack requires it.
+Besides deleting the pack's files, `remove` removes the folders the deletes
+leave empty inside the pack's skill folders and its folders under
+`.agents/keelson/hooks/`, `checks/` and `licenses/`. A folder that still holds
+something, such as a file added by hand to a skill folder, stays, and the plan
+names it. It takes the pack out of `packs` and `pinned` in the keelson file, and
+writes the lockfile, the runner and the keelson block in `.gitattributes`
+without it ([ADR 0041](../adr/0041-keelsons-generated-files.md)). A locked file
+that is already missing is not an error.
+
+When a file the pack installed was edited, `remove` refuses, names each such
+file, and writes nothing. The ways out are restoring the file, or deleting the
+pack's files by hand and running `remove` again; an edit is never lost by a
+command ([ADR 0043](../adr/0043-remove-refuses-edited-files.md)).
+
+For now, `remove` refuses a bundle and a pack that came through a bundle. They
+arrive with bundles in a later version
+([ADR 0038](../adr/0038-resolve-apart-from-install.md)).
+
+**Exit codes:** non-zero when another pack requires it, when a file it would
+delete was edited, when the pack is not installed, for a bundle or a pack that
+came through one, or when a non-interactive run without `--yes` only showed the
+plan.
 
 ```
 npx keelson remove official/tdd
@@ -203,6 +252,14 @@ project-owned content, and the repository's passive context cost
 ([Validator](validator.md#size-and-context-cost)). Packs from non-official
 sources are labelled unverified.
 
+Project-owned content is each folder under `.agents/skills/` and each `.md` file
+under `.agents/rules/` that no installed pack owns. The passive cost adds up the
+validator's estimate for every `auto` skill and every `always` rule, pack-owned
+and project-owned, and says that it is an estimate. A skill is `manual` when its
+installed `SKILL.md` has `disable-model-invocation: true`
+([Pack format](pack-format.md#auto-and-manual)). `list` never writes. Without a
+lockfile it says that no packs are installed.
+
 ```
 npx keelson list
 ```
@@ -214,6 +271,15 @@ keelson why <path>
 ```
 
 Says which pack owns a file, or that it is project-owned.
+
+The answer names the pack and its version, or says that the file is one of
+keelson's own: the keelson file, the lockfile, the runner, or, for
+`.gitattributes`, the keelson block in it. A file inside a pack's skill folder
+that the lockfile does not list is project-owned, and the answer says which
+pack's folder it sits in, because verify reports it. The path is read from the
+repository root; `./` and `\` separators are accepted. `why` never writes.
+
+**Exit codes:** `2` when the path is outside the repository.
 
 ```
 npx keelson why .agents/skills/grilling/SKILL.md
@@ -245,12 +311,16 @@ keelson verify
 ```
 
 Checks every hash against the lockfile
-([Lockfile and updates](lockfile-and-updates.md#read-only-enforcement)). It is
-the same code as the runner's `verify`. A failure names the file, what differs,
-and the two ways out: `repair` or `fork`.
+([Lockfile and updates](lockfile-and-updates.md#read-only-enforcement)) in the
+folder it runs in. It is the same code as the runner's `verify` and prints the
+same text: one block per finding, with the file, the severity, the finding's id,
+what differs and the way out, then a summary line
+([Failure output](lockfile-and-updates.md#failure-output)). With `--json` it
+prints the findings as data. It never writes.
 
-**Exit codes:** non-zero on any mismatch, or when the lockfile points at a local
-folder. A secret-looking value in the facts file is a warning only.
+**Exit codes:** `1` on any mismatch, when the lockfile is missing or not valid,
+or when the lockfile points at a local folder. A secret-looking value in the
+facts file is a warning only. `2` when given an argument.
 
 ```
 npx keelson verify
@@ -345,8 +415,26 @@ the official catalog. A local folder can be given in place of a URL, for trying
 unreleased packs; a lockfile that points at one fails verify
 ([ADR 0025](../adr/0025-sending-improvements-upstream.md)).
 
-**Exit codes:** non-zero when `official` is given with a URL other than the
-official catalog's.
+- `source add` checks that a local folder is a source: it holds `packs/` or
+  `bundles/`, at its root or under the `root` its `keelson-source.json` names
+  ([Pack format](pack-format.md#source-layout)). The path is recorded as given;
+  a relative path is read from the repository root. When the repository has no
+  keelson file, `source add` creates one with no agents and only the new source;
+  `init` writes `official`
+  ([ADR 0038](../adr/0038-resolve-apart-from-install.md)). A name already used
+  for another URL or folder is refused: remove it first. Adding a name again
+  with the same location changes nothing.
+- `source remove` refuses while a bundle, pack or pinned entry in the keelson
+  file, or a pack or bundle in the lockfile, uses the source, and names each
+  one. The keelson file may not name a source it does not have
+  ([Lockfile and updates](lockfile-and-updates.md#the-keelson-file)).
+- `source list` shows each source's name, URL or path, and kind: official, git
+  or local folder.
+
+**Exit codes:** non-zero when `official` is given with a path or with a URL
+other than the official catalog's, when the name is invalid or already used for
+another location, when the folder is not a source, or when `source remove` names
+a source that is not there or is still in use.
 
 ```
 npx keelson source add myteam git@git.example.com:team/agent-packs.git
@@ -442,3 +530,17 @@ node .agents/keelson/runner.mjs hook <agent> <event>
 | `checks`               | Same as `keelson checks`.                                                                                                                |
 | `sync`                 | Only copies project-owned skills to the second skills folder, so a teammate without keelson can add a skill.                             |
 | `hook <agent> <event>` | Called by an agent's hook config. Runs the matching hooks and answers in that agent's format ([Adapters](adapters.md#hook-translation)). |
+
+This version of the runner has `verify` only. `checks`, `sync` and `hook` say
+they are not in this version and exit `2`, as do an unknown subcommand and a
+missing one.
+
+The runner checks the repository that holds it, the folder that holds its
+`.agents/` folder, from whatever folder it is started in. Its `verify` prints
+the same text as `keelson verify`, takes `--json` to print the same data, and
+exits with the same codes. Any other argument is a usage error and exits `2`.
+
+Below the runner's Node floor, `verify` prints one line saying it needs Node 22
+or later. When the `CI` environment variable is set, with any value, it then
+exits non-zero; elsewhere it exits `0`, so a commit is never blocked
+([ADR 0044](../adr/0044-verify-below-the-node-floor.md)).
