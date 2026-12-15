@@ -10,9 +10,10 @@ Terms are defined in [Concepts](concepts.md). Command names are part of the v1
 design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
 [`remove`](#remove), [`list`](#list), [`why`](#why), [`verify`](#verify) and the
 runner's `verify` ([The runner](#the-runner)) are implemented so far.
-`source add` takes only a local folder until git sources arrive
-([ADR 0038](../adr/0038-resolve-apart-from-install.md)), and `add` installs one
-pack at a time. `add` and `remove` have the limits their sections list.
+`source add` takes a git URL or a local folder, and `add` reads packs from both
+([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). `add`
+installs one pack at a time. `add` and `remove` have the limits their sections
+list.
 
 ## Common behavior
 
@@ -155,9 +156,11 @@ Installed hooks and checks are not run, and MCP entries are not written to any
 agent's config, until hooks, checks and adapters are built
 ([Roadmap](../roadmap.md)).
 
-For now, `add` refuses a bundle, `<pack>@<version>`, and a pack that requires
-other packs. They arrive with git sources
-([ADR 0038](../adr/0038-resolve-apart-from-install.md)).
+For now, `add` installs the newest version of the pack that is not a
+pre-release, of any major. When the source has only pre-release versions of it,
+`add` refuses and says to name a version. It refuses a bundle,
+`<pack>@<version>`, and a pack that requires other packs. They arrive later in
+roadmap stage 3 ([Roadmap](../roadmap.md)).
 
 **Exit codes:** non-zero on a validation error, a name collision that was not
 resolved, missing consent, or a refused install.
