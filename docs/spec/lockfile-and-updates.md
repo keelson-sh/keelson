@@ -380,3 +380,14 @@ and Linux is to be fixed by test ([Roadmap](../roadmap.md)).
   with what choices and in what words, is settled together with adopt in roadmap
   stage 6 ([Roadmap](../roadmap.md)), which meets the same question for the
   skills a repository already has.
+- **Where an installed pack's manifest data is kept.** `pack.json` is not
+  installed ([ADR 0035](../adr/0035-hash-inputs-consent-optional-facts.md)), and
+  the lockfile has no field for a pack's hook events and `match` patterns, its
+  check descriptions, its MCP entries or its `requires`. The runner's `hook` and
+  `checks`, `sync`, and `remove`'s refusal while another pack requires the one
+  removed all need them, in roadmap stages 3 to 5 ([Roadmap](../roadmap.md)).
+  Where keelson records them is not settled.
+- **Bytes in `.gitattributes` that are not UTF-8.** keelson reads and rewrites
+  `.gitattributes` as UTF-8 to replace its block. Bytes outside the block that
+  are not valid UTF-8 would not survive the rewrite. What keelson does with such
+  a file is not settled.
