@@ -6,100 +6,17 @@
 // `requires` records (ADR 0022, ADR 0045), and while a file it would delete
 // was edited (ADR 0043).
 
-import { existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
 import type { KeelsonConfig } from "../formats/config.ts";
 import { CONFIG_PATH, renderConfig } from "../formats/keelson-files.ts";
 import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
 import { NAMESPACED } from "../formats/primitives.ts";
 import { CommandError, type Command, type CommandIo } from "./command.ts";
 import { generatedFiles } from "./generated.ts";
-import {
-  bareName,
-  CHECKS_FOLDER,
-  HOOKS_FOLDER,
-  LICENSES_FOLDER,
-  SKILLS_FOLDER,
-} from "../formats/install-paths.ts";
-import {
-  filesUnder,
-  lockedFileDifferences,
-} from "../runner/installed-files.ts";
+import { lockedFileDifferences } from "../runner/installed-files.ts";
+import { emptiedFolders } from "./pack-folders.ts";
 import { runPlan, type Plan } from "./plan.ts";
 import { loadForWriting } from "./repository.ts";
 import { writeChange, type FileChange } from "./writer.ts";
-
-/**
- * The pack's own folder that `path`, one of its installed paths, sits in:
- * its skill folder, or its folder under `.agents/keelson/hooks`, `checks` or
- * `licenses`. Undefined for a rule, which sits in `.agents/rules/` itself.
- */
-function ownFolder(pack: string, path: string): string | undefined {
-  const parts = path.split("/");
-  if (path.startsWith(`${SKILLS_FOLDER}/`) && parts.length > 3)
-    return parts.slice(0, 3).join("/");
-  for (const folder of [HOOKS_FOLDER, CHECKS_FOLDER, LICENSES_FOLDER]) {
-    if (path.startsWith(`${folder}/${pack}/`)) return `${folder}/${pack}`;
-  }
-  return undefined;
-}
-
-interface FolderPlan {
-  /** The folders to remove, deepest first. */
-  readonly removed: readonly string[];
-  /** The pack's own folders that stay, each with the files that keep it. */
-  readonly kept: readonly { folder: string; files: readonly string[] }[];
-}
-
-/**
- * The folders inside the pack's own folders, those included, that are empty
- * once `deleted` is deleted, deepest first; and the pack's own folders that
- * still hold something, with the files in them the pack did not install.
- */
-function foldersOf(
-  root: string,
-  name: string,
-  locked: LockedPack,
-  deleted: ReadonlySet<string>,
-): FolderPlan {
-  const pack = bareName(name);
-  const own = new Set<string>();
-  const candidates = new Set<string>();
-  for (const path of Object.keys(locked.files)) {
-    const top = ownFolder(pack, path);
-    if (top === undefined) continue;
-    own.add(top);
-    const parts = path.split("/");
-    for (let end = parts.length - 1; end >= top.split("/").length; end--)
-      candidates.add(parts.slice(0, end).join("/"));
-  }
-  const depth = (path: string): number => path.split("/").length;
-  const ordered = [...candidates].sort(
-    (a, b) => depth(b) - depth(a) || (a < b ? -1 : 1),
-  );
-  const removed = new Set<string>();
-  for (const folder of ordered) {
-    const absolute = join(root, folder);
-    if (!existsSync(absolute)) continue;
-    const empty = readdirSync(absolute, { withFileTypes: true }).every(
-      (entry) => {
-        const path = `${folder}/${entry.name}`;
-        return entry.isDirectory() ? removed.has(path) : deleted.has(path);
-      },
-    );
-    if (empty) removed.add(folder);
-  }
-  const kept = [...own]
-    .filter((folder) => !removed.has(folder) && existsSync(join(root, folder)))
-    .sort()
-    .map((folder) => ({
-      folder,
-      files: filesUnder(root, folder)
-        .filter((path) => !Object.hasOwn(locked.files, path))
-        .sort(),
-    }));
-  return { removed: ordered.filter((folder) => removed.has(folder)), kept };
-}
 
 /** The keelson file without the pack in `packs` and `pinned`; an emptied field is left out. */
 function withoutPack(config: KeelsonConfig, name: string): KeelsonConfig {
@@ -202,7 +119,7 @@ async function removePack(
   const deleted = new Set(
     Object.keys(locked.files).filter((path) => !missing.has(path)),
   );
-  const folders = foldersOf(io.cwd, name, locked, deleted);
+  const folders = emptiedFolders(io.cwd, name, locked, deleted);
 
   const packs = Object.fromEntries(
     Object.entries(lockfile?.packs ?? {}).filter(([pack]) => pack !== name),

@@ -1,0 +1,89 @@
+// A pack's own folders, and which of them its deleted files leave empty
+// (docs/spec/cli.md#remove): remove deletes a whole pack, and an update
+// deletes the files a new version no longer has; both remove the folders
+// that leaves empty and keep those that still hold something.
+
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import {
+  bareName,
+  CHECKS_FOLDER,
+  HOOKS_FOLDER,
+  LICENSES_FOLDER,
+  SKILLS_FOLDER,
+} from "../formats/install-paths.ts";
+import type { LockedPack } from "../formats/lockfile.ts";
+import { filesUnder } from "../runner/installed-files.ts";
+
+/**
+ * The pack's own folder that `path`, one of its installed paths, sits in:
+ * its skill folder, or its folder under `.agents/keelson/hooks`, `checks` or
+ * `licenses`. Undefined for a rule, which sits in `.agents/rules/` itself.
+ */
+function ownFolder(pack: string, path: string): string | undefined {
+  const parts = path.split("/");
+  if (path.startsWith(`${SKILLS_FOLDER}/`) && parts.length > 3)
+    return parts.slice(0, 3).join("/");
+  for (const folder of [HOOKS_FOLDER, CHECKS_FOLDER, LICENSES_FOLDER]) {
+    if (path.startsWith(`${folder}/${pack}/`)) return `${folder}/${pack}`;
+  }
+  return undefined;
+}
+
+export interface FolderPlan {
+  /** The folders to remove, deepest first. */
+  readonly removed: readonly string[];
+  /** The pack's own folders that stay, each with the files that keep it. */
+  readonly kept: readonly { folder: string; files: readonly string[] }[];
+}
+
+/**
+ * The folders inside the own folders of the pack `name` (as `locked`
+ * records it) under `root`, those included, that are empty once `deleted`
+ * is deleted, deepest first; and the pack's own folders that still hold
+ * something, with the files in them the pack did not install.
+ */
+export function emptiedFolders(
+  root: string,
+  name: string,
+  locked: LockedPack,
+  deleted: ReadonlySet<string>,
+): FolderPlan {
+  const pack = bareName(name);
+  const own = new Set<string>();
+  const candidates = new Set<string>();
+  for (const path of Object.keys(locked.files)) {
+    const top = ownFolder(pack, path);
+    if (top === undefined) continue;
+    own.add(top);
+    const parts = path.split("/");
+    for (let end = parts.length - 1; end >= top.split("/").length; end--)
+      candidates.add(parts.slice(0, end).join("/"));
+  }
+  const depth = (path: string): number => path.split("/").length;
+  const ordered = [...candidates].sort(
+    (a, b) => depth(b) - depth(a) || (a < b ? -1 : 1),
+  );
+  const removed = new Set<string>();
+  for (const folder of ordered) {
+    const absolute = join(root, folder);
+    if (!existsSync(absolute)) continue;
+    const empty = readdirSync(absolute, { withFileTypes: true }).every(
+      (entry) => {
+        const path = `${folder}/${entry.name}`;
+        return entry.isDirectory() ? removed.has(path) : deleted.has(path);
+      },
+    );
+    if (empty) removed.add(folder);
+  }
+  const kept = [...own]
+    .filter((folder) => !removed.has(folder) && existsSync(join(root, folder)))
+    .sort()
+    .map((folder) => ({
+      folder,
+      files: filesUnder(root, folder)
+        .filter((path) => !Object.hasOwn(locked.files, path))
+        .sort(),
+    }));
+  return { removed: ordered.filter((folder) => removed.has(folder)), kept };
+}
