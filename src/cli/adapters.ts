@@ -2,14 +2,20 @@
 // rows of the project's agents and the canonical content into adapter
 // files. Each kind of adapter file is one function of the rows and the
 // content, and states which row states get it
-// (docs/spec/adapters.md#row-states). This version writes one kind, skill
-// copies; the entry pointer, native rule copies, MCP and hook config plug in
-// as more kinds.
+// (docs/spec/adapters.md#row-states). This version writes skill copies and
+// native rule copies, and says which entry pointers are needed; MCP and hook
+// config plug in as more kinds.
 
 import { Buffer } from "node:buffer";
 import type { AgentRow, AgentTable, RowState } from "../formats/agent-table.ts";
+import { IMPORT_POINTER } from "../formats/entry-block.ts";
 import { SKILLS_FOLDER } from "../formats/install-paths.ts";
 import { PLAIN_PATH, PLAIN_PATH_HINT } from "../formats/primitives.ts";
+import {
+  nativeRuleCopy,
+  nativeRulePath,
+  type Rule,
+} from "../formats/rule-file.ts";
 import { copyPath, SECOND_SKILLS_FOLDER } from "../formats/skill-copies.ts";
 import { CommandError } from "./command.ts";
 
@@ -20,14 +26,35 @@ export interface Canonical {
    * and project-owned alike, by path (`.agents/skills/<name>/...`).
    */
   readonly skills: ReadonlyMap<string, Uint8Array>;
+  /**
+   * Every rule in `.agents/rules/`, pack-owned and project-owned alike,
+   * sorted by path.
+   */
+  readonly rules: readonly Rule[];
+}
+
+/** An entry pointer an agent needs (docs/spec/adapters.md#entry-files-and-rules). */
+export interface Pointer {
+  /** The agent's entry file that points at `AGENTS.md`, such as `CLAUDE.md`. */
+  readonly path: string;
+  /** The pointer's one line, such as `@AGENTS.md`. */
+  readonly line: string;
 }
 
 /** The adapter files for a project's agents. */
 export interface Adapters {
   /** The skills folders written, `.agents/skills` first. */
   readonly skillFolders: readonly string[];
-  /** Every adapter file, by path, sorted by path. */
+  /**
+   * Every adapter file, by path, sorted by path: skill copies and native
+   * rule copies. Entry pointers are in {@link Adapters.pointers}, because
+   * whether one is a file of its own or a block depends on the file.
+   */
   readonly files: ReadonlyMap<string, Uint8Array>;
+  /** The entry pointers the agents need, one per file, sorted by path. */
+  readonly pointers: readonly Pointer[];
+  /** The agents that get native rule copies, by id, in the order given. */
+  readonly nativeRules: readonly string[];
   /**
    * The folders keelson owns as a whole, which hold only adapter files:
    * the second skills folders written.
@@ -46,9 +73,21 @@ export interface Adapters {
  * every row; MCP config, hook config and native rule copies, which touch an
  * agent's own settings, only to `verified` and `checked` rows.
  */
-const KIND_STATES: Readonly<Record<"skills-copy", readonly RowState[]>> = {
+const KIND_STATES: Readonly<
+  Record<"skills-copy" | "entry-pointer" | "rule-copy", readonly RowState[]>
+> = {
   "skills-copy": ["verified", "checked", "seeded"],
+  "entry-pointer": ["verified", "checked", "seeded"],
+  "rule-copy": ["verified", "checked"],
 };
+
+/**
+ * ADR 0050: Cursor's terminal UI loads `.claude/rules/*.md` in every
+ * session with the frontmatter stripped, so with it among the agents
+ * Claude Code gets no native rule copies, and its rules through the index.
+ */
+const UNSCOPED_READER = "cursor-terminal-ui";
+const UNSCOPED_COPIES = "claude-code";
 
 /**
  * The rows of the agents `ids`, in that order. Throws a CommandError naming
@@ -169,6 +208,73 @@ function skillCopies(
 }
 
 /**
+ * The agents of `rows` that get native rule copies: each whose row has
+ * `rules` and whose state gets them, less Claude Code while Cursor's
+ * terminal UI is among the agents (ADR 0050).
+ */
+function ruleCopyRows(rows: readonly AgentRow[]): AgentRow[] {
+  const unscoped = rows.some((row) => row.id === UNSCOPED_READER);
+  return rows.filter(
+    (row) =>
+      row.rules !== undefined &&
+      KIND_STATES["rule-copy"].includes(row.state) &&
+      !(unscoped && row.id === UNSCOPED_COPIES),
+  );
+}
+
+/**
+ * Native rule copies: for each of `rows`, a copy of each scoped rule in
+ * the row's format. Throws a CommandError naming each scoped rule whose
+ * name is not plain (ADR 0042), because its `.gitattributes` line would
+ * not be exact.
+ */
+function ruleCopies(
+  rows: readonly AgentRow[],
+  rules: readonly Rule[],
+): Map<string, Uint8Array> {
+  const copies = new Map<string, Uint8Array>();
+  const scoped = rules.filter((rule) => rule.appliesTo !== undefined);
+  if (rows.length === 0 || scoped.length === 0) return copies;
+  const notPlain = scoped
+    .filter((rule) => !PLAIN_PATH.test(rule.path))
+    .map((rule) => rule.path);
+  if (notPlain.length > 0) {
+    throw new CommandError(
+      "Scoped rules keelson copies to the agents' rule folders have names that are not plain, so their .gitattributes lines would not be exact.",
+      `Rename each rule with ${PLAIN_PATH_HINT}, then run the command again.`,
+      notPlain.map((path) => `not plain: ${path}`),
+    );
+  }
+  for (const row of rows) {
+    const format = row.rules as NonNullable<AgentRow["rules"]>;
+    for (const rule of scoped)
+      copies.set(nativeRulePath(rule, format), nativeRuleCopy(rule, format));
+  }
+  return copies;
+}
+
+/**
+ * The entry pointers `rows` need: one per row with `entry.pointer`, in the
+ * first file of its `entry.reads`, once per file. Throws an Error for a
+ * `sentence` pointer, whose text no row of this version needs yet.
+ */
+function pointers(rows: readonly AgentRow[]): Pointer[] {
+  const found = new Map<string, Pointer>();
+  for (const row of rows) {
+    const kind = row.entry.pointer;
+    if (kind === undefined) continue;
+    if (kind !== "import") {
+      throw new Error(
+        `The agent table's row ${row.id} asks for a ${kind} pointer, which this version of keelson cannot write.`,
+      );
+    }
+    const path = row.entry.reads[0] as string;
+    found.set(path, { path, line: IMPORT_POINTER });
+  }
+  return [...found.values()].sort((a, b) => byBytes(a.path, b.path));
+}
+
+/**
  * The adapter files for the agents `rows`, rows of `table`, from
  * `canonical`, each kind for the rows whose state gets it.
  */
@@ -182,10 +288,18 @@ export function planAdapters(
   );
   const folders = skillFolders(skillRows, table);
   const copies = skillCopies(folders, canonical);
-  const files = new Map([...copies].sort(([a], [b]) => byBytes(a, b)));
+  const ruleRows = ruleCopyRows(rows);
+  const rules = ruleCopies(ruleRows, canonical.rules);
+  const files = new Map(
+    [...copies, ...rules].sort(([a], [b]) => byBytes(a, b)),
+  );
   return {
     skillFolders: folders,
     files,
+    pointers: pointers(
+      rows.filter((row) => KIND_STATES["entry-pointer"].includes(row.state)),
+    ),
+    nativeRules: ruleRows.map((row) => row.id),
     ownedFolders: folders.filter((folder) => folder !== SKILLS_FOLDER),
     duplicates: duplicateRisks(skillRows, folders),
   };

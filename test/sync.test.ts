@@ -98,7 +98,13 @@ describe("keelson sync", () => {
       const { code, report } = await sync(repo);
       assert.equal(code, 0);
       const second = folders.slice(1);
-      assert.equal(report.outcome, second.length > 0 ? "applied" : "unchanged");
+      const ruleCopies = agents.some((agent) =>
+        ["claude-code", "cursor", "copilot"].includes(agent),
+      );
+      assert.equal(
+        report.outcome,
+        second.length > 0 || ruleCopies ? "applied" : "unchanged",
+      );
       assert.deepEqual(report.skillFolders, folders);
       assert.deepEqual(report.duplicateSkills, duplicates);
 
@@ -114,7 +120,7 @@ describe("keelson sync", () => {
         adapters: Record<string, string>;
       };
       const copies = Object.keys(lock.adapters).filter((key) =>
-        key.startsWith(".claude/"),
+        key.startsWith(".claude/skills/"),
       );
       assert.equal(copies.length, second.length * originals.size);
 

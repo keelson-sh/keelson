@@ -5,6 +5,9 @@
 // the keelson file and what is on disk; it does not rebuild the lockfile's
 // pack entries, which needs the packs' sources.
 
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { ENTRY_PATH } from "../formats/entry-block.ts";
 import {
   CommandError,
   type Command,
@@ -14,6 +17,12 @@ import {
 import { generatedFiles } from "./generated.ts";
 import { runPlan, type Plan } from "./plan.ts";
 import { loadForWriting } from "./repository.ts";
+
+/**
+ * The file Codex reads in place of `AGENTS.md` when it exists
+ * (docs/spec/adapters.md#support-matrix). keelson does not write it.
+ */
+const OVERRIDE_PATH = "AGENTS.override.md";
 
 /** `a`, `a and b`, `a, b and c`. */
 function listed(items: readonly string[]): string {
@@ -25,8 +34,9 @@ function listed(items: readonly string[]): string {
  * Plans the sync of the repository at `io.cwd` and applies it through
  * runPlan. Refuses a repository without a keelson file, which names no
  * agents. The plan notes when the agent table's date differs from the
- * lockfile's `agentTable`, and names the agents that may load a skill
- * twice (docs/spec/adapters.md#no-skill-loaded-twice).
+ * lockfile's `agentTable`, names the agents that may load a skill twice
+ * (docs/spec/adapters.md#no-skill-loaded-twice), and says when
+ * `AGENTS.override.md` exists, which hides the keelson block from Codex.
  */
 async function sync(globals: GlobalOptions, io: CommandIo): Promise<number> {
   const { config, lockfile } = loadForWriting(io.cwd);
@@ -44,11 +54,16 @@ async function sync(globals: GlobalOptions, io: CommandIo): Promise<number> {
     changes: [],
   });
   const { skillFolders, duplicates } = generated.adapters;
-  const notes: string[] = [];
+  const notes: string[] = [...generated.notes];
   const date = generated.lockfile.agentTable;
   if (lockfile !== undefined && lockfile.agentTable !== date) {
     notes.push(
       `keelson's agent table changed from ${lockfile.agentTable} to ${date}, so the adapter files change because of the agent table, not because of a pack.`,
+    );
+  }
+  if (existsSync(join(io.cwd, OVERRIDE_PATH))) {
+    notes.push(
+      `${OVERRIDE_PATH} exists, and Codex reads it in place of ${ENTRY_PATH}, so Codex does not see the keelson block; keelson does not write ${OVERRIDE_PATH}.`,
     );
   }
   if (duplicates.length > 0) {
@@ -59,7 +74,7 @@ async function sync(globals: GlobalOptions, io: CommandIo): Promise<number> {
   const plan: Plan = {
     changes: generated.changes,
     notes,
-    warnings: [],
+    warnings: generated.warnings,
     data: { skillFolders, duplicateSkills: duplicates },
   };
   return (await runPlan(plan, globals, io)).exitCode;

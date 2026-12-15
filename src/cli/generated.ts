@@ -1,23 +1,25 @@
 // keelson's generated files (ADR 0041): after a command changes the
 // installed packs or the agents, it writes the adapter files
-// (docs/spec/adapters.md), the lockfile, the runner
-// (`.agents/keelson/runner.mjs`) and the keelson block in `.gitattributes`
-// together, and records the hashes of the adapter files, the runner and the
-// block in the lockfile's `adapters`. Every writing command produces the
-// same adapter files through this one place.
+// (docs/spec/adapters.md), the keelson block in `AGENTS.md` and the entry
+// pointers, the lockfile, the runner (`.agents/keelson/runner.mjs`) and the
+// keelson block in `.gitattributes` together, and records the hashes of the
+// adapter files, the runner and the blocks in the lockfile's `adapters`.
+// Every writing command produces the same adapter files through this one
+// place.
 
 import { Buffer } from "node:buffer";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadAgentTable, type AgentTable } from "../formats/agent-table.ts";
 import type { KeelsonConfig } from "../formats/config.ts";
+import { IMPORT_POINTER } from "../formats/entry-block.ts";
 import {
   GITATTRIBUTES_KEY,
   GITATTRIBUTES_MARKERS,
   GITATTRIBUTES_PATH,
   gitattributesBlock,
 } from "../formats/gitattributes.ts";
-import { SKILLS_FOLDER } from "../formats/install-paths.ts";
+import { RULES_FOLDER, SKILLS_FOLDER } from "../formats/install-paths.ts";
 import { hashBlock, replaceBlock } from "../formats/keelson-block.ts";
 import {
   LOCKFILE_PATH,
@@ -25,11 +27,13 @@ import {
   RUNNER_PATH,
 } from "../formats/keelson-files.ts";
 import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
+import { isRulePath, readRule, type Rule } from "../formats/rule-file.ts";
 import { skillCopyOf } from "../formats/skill-copies.ts";
 import { hashFile } from "../hash/content-hash.ts";
 import { filesUnder } from "../runner/installed-files.ts";
 import { agentRows, planAdapters, type Adapters } from "./adapters.ts";
 import { CommandError } from "./command.ts";
+import { entryFiles } from "./entry-files.ts";
 import { CLI_WRITTEN_BY } from "./version.ts";
 import { writeChange, type FileChange } from "./writer.ts";
 
@@ -113,6 +117,10 @@ export interface Generated {
   readonly changes: readonly FileChange[];
   /** The adapter files written, with the skills folders behind them. */
   readonly adapters: Adapters;
+  /** Facts the plan states about these files, one sentence each. */
+  readonly notes: readonly string[];
+  /** Things the person should check about these files, one sentence each. */
+  readonly warnings: readonly string[];
 }
 
 const byBytes = (a: string, b: string): number =>
@@ -152,6 +160,71 @@ function canonicalSkills(
     skills.set(path, written.get(path) ?? readFileSync(join(root, path)));
   }
   return skills;
+}
+
+/**
+ * Every rule in `.agents/rules/` once `written` is written and `deleted`
+ * deleted, read from its file and sorted by path; and a warning for each
+ * rule whose frontmatter cannot be read, which the rule index and the
+ * native rule copies leave out.
+ */
+function canonicalRules(
+  root: string,
+  written: ReadonlyMap<string, Uint8Array>,
+  deleted: ReadonlySet<string>,
+): { rules: Rule[]; warnings: string[] } {
+  const paths = new Set(filesUnder(root, RULES_FOLDER).filter(isRulePath));
+  for (const path of written.keys()) if (isRulePath(path)) paths.add(path);
+  const rules: Rule[] = [];
+  const warnings: string[] = [];
+  for (const path of [...paths].sort(byBytes)) {
+    if (deleted.has(path)) continue;
+    const result = readRule(
+      path,
+      written.get(path) ?? readFileSync(join(root, path)),
+    );
+    if (result.ok) rules.push(result.rule);
+    else
+      warnings.push(
+        `${path} is left out of the rule index in AGENTS.md and of the native rule copies, because keelson cannot read its frontmatter: ${result.message}`,
+      );
+  }
+  return { rules, warnings };
+}
+
+/**
+ * Throws a CommandError naming each of `paths` that a file already holds
+ * that `previous` (the lockfile's earlier `adapters`) does not list: a
+ * native rule folder may hold the project's own files, which keelson never
+ * replaces (docs/spec/adapters.md#entry-files-and-rules).
+ */
+function refuseTakenPaths(
+  root: string,
+  paths: readonly string[],
+  previous: Readonly<Record<string, string>>,
+): void {
+  const taken = paths
+    .filter((path) => !Object.hasOwn(previous, path))
+    .filter((path) => existsSync(join(root, path)))
+    .sort(byBytes);
+  if (taken.length === 0) return;
+  throw new CommandError(
+    "keelson writes native rule copies at paths that files keelson did not write already hold, and it never replaces such a file.",
+    "Rename or move each file, then run the command again.",
+    taken.map((path) => `not written by keelson: ${path}`),
+  );
+}
+
+/** The installed packs whose lockfile entry records script consent, sorted. */
+function unverifiedWithScripts(
+  packs: Readonly<Record<string, LockedPack>>,
+): string[] {
+  return Object.entries(packs)
+    .filter(
+      ([, locked]) => Object.keys(locked.consent?.scripts ?? {}).length > 0,
+    )
+    .map(([name]) => name)
+    .sort(byBytes);
 }
 
 /**
@@ -217,9 +290,13 @@ function emptiedFolders(
  * Keelson's generated files for `input.packs` and the agents of
  * `input.config` (ADR 0041, docs/spec/adapters.md):
  * - the adapter files of the generic writer (planAdapters), from the skills
- *   under `.agents/skills/` as the command's changes leave them;
+ *   under `.agents/skills/` and the rules in `.agents/rules/` as the
+ *   command's changes leave them: skill copies and native rule copies;
+ * - the keelson block in `AGENTS.md`, and each entry pointer as a file of
+ *   its own or a block (entryFiles); a pointer file is an adapter file;
  * - deletes of the adapter files the lockfile's earlier `adapters` lists
- *   that are no longer generated, with the folders that leaves empty;
+ *   that are no longer generated, with the folders that leaves empty, and
+ *   the pointers of agents that are gone taken away;
  * - the runner, the CLI's built copy;
  * - `.gitattributes`, with its keelson block holding one line per
  *   pack-owned file of every pack, one for the runner and one per adapter
@@ -230,10 +307,12 @@ function emptiedFolders(
  *   given packs, the given bundles or else the earlier ones, the earlier
  *   forks and notInstalled, and `adapters` rebuilt: the file hash of the
  *   runner and of each adapter file, and the block hash of
- *   `.gitattributes#keelson`.
+ *   `.gitattributes#keelson`, `AGENTS.md#keelson` and each pointer block.
  * Throws a CommandError when a folder keelson owns as a whole, one it
  * writes or one it wrote before, holds a file the earlier `adapters` does
- * not list, and when an agent is not in the table.
+ * not list; when a native rule copy's path is held by a file it does not
+ * list; and when an agent is not in the table. A rule whose frontmatter
+ * cannot be read is left out, with a warning.
  */
 export function generatedFiles(input: GeneratedInput): Generated {
   const table = input.table ?? SHIPPED_TABLE;
@@ -248,8 +327,10 @@ export function generatedFiles(input: GeneratedInput): Generated {
   );
 
   const rows = agentRows(input.config?.agents ?? [], table);
+  const { rules, warnings } = canonicalRules(input.root, written, deleted);
   const adapters = planAdapters(rows, table, {
     skills: canonicalSkills(input.root, written, deleted),
+    rules,
   });
   const copyFolders = Object.keys(earlier)
     .map((key) => skillCopyOf(key)?.folder)
@@ -259,14 +340,51 @@ export function generatedFiles(input: GeneratedInput): Generated {
     [...new Set([...adapters.ownedFolders, ...copyFolders])].sort(byBytes),
     earlier,
   );
+  refuseTakenPaths(
+    input.root,
+    [...adapters.files.keys()].filter(
+      (path) => skillCopyOf(path) === undefined,
+    ),
+    earlier,
+  );
+
+  const read = (path: string): string | undefined => {
+    if (deleted.has(path)) return undefined;
+    const bytes = written.get(path) ?? readOrUndefined(join(input.root, path));
+    return bytes === undefined
+      ? undefined
+      : Buffer.from(bytes).toString("utf8");
+  };
+  const entry = entryFiles({
+    earlier,
+    read,
+    rules,
+    unverified: unverifiedWithScripts(input.packs),
+    pointers: adapters.pointers,
+    pointerFiles: new Map(
+      table.agents
+        .filter((row) => row.entry.pointer === "import")
+        .map((row) => [row.entry.reads[0] as string, IMPORT_POINTER]),
+    ),
+  });
+  const files = new Map<string, Uint8Array>(
+    [
+      ...adapters.files,
+      ...[...entry.generated].map(([path, text]): [string, Uint8Array] => [
+        path,
+        Buffer.from(text, "utf8"),
+      ]),
+    ].sort(([a], [b]) => byBytes(a, b)),
+  );
+
   const stale = Object.keys(earlier)
     .filter((key) => key !== RUNNER_PATH && !key.includes("#"))
-    .filter((key) => !adapters.files.has(key))
-    .filter((key) => existsSync(join(input.root, key)))
-    .sort(byBytes);
-  const emptied = emptiedFolders(input.root, new Set(stale), [
+    .filter((key) => !files.has(key) && !entry.settled.has(key))
+    .filter((key) => existsSync(join(input.root, key)));
+  const deletes = [...stale, ...entry.deletes].sort(byBytes);
+  const emptied = emptiedFolders(input.root, new Set(deletes), [
     ...written.keys(),
-    ...adapters.files.keys(),
+    ...files.keys(),
   ]);
 
   const owned = new Map<string, Uint8Array>([[RUNNER_PATH, runner]]);
@@ -280,11 +398,11 @@ export function generatedFiles(input: GeneratedInput): Generated {
       );
     }
   }
-  for (const [path, content] of adapters.files) owned.set(path, content);
+  for (const [path, content] of files) owned.set(path, content);
   const current = readOrUndefined(join(input.root, GITATTRIBUTES_PATH));
   const attributes = replaceBlock(
     current?.toString("utf8"),
-    gitattributesBlock(owned, new Set(adapters.files.keys())),
+    gitattributesBlock(owned, new Set(files.keys())),
     GITATTRIBUTES_MARKERS,
   );
 
@@ -305,11 +423,9 @@ export function generatedFiles(input: GeneratedInput): Generated {
         attributes,
         GITATTRIBUTES_MARKERS,
       ) as string,
+      ...entry.blocks,
       ...Object.fromEntries(
-        [...adapters.files].map(([path, content]) => [
-          path,
-          hashFile(path, content),
-        ]),
+        [...files].map(([path, content]) => [path, hashFile(path, content)]),
       ),
     },
     ...(previous?.notInstalled === undefined
@@ -318,14 +434,17 @@ export function generatedFiles(input: GeneratedInput): Generated {
   };
 
   const changes = [
-    ...[...adapters.files].map(([path, content]) =>
+    ...[...files].map(([path, content]) =>
       writeChange(input.root, path, content),
     ),
-    ...stale.map((path): FileChange => ({ action: "delete", path })),
+    ...[...entry.texts]
+      .sort(([a], [b]) => byBytes(a, b))
+      .map(([path, text]) => writeChange(input.root, path, text)),
+    ...deletes.map((path): FileChange => ({ action: "delete", path })),
     ...emptied.map((path): FileChange => ({ action: "remove-folder", path })),
     writeChange(input.root, RUNNER_PATH, runner),
     writeChange(input.root, GITATTRIBUTES_PATH, attributes),
     writeChange(input.root, LOCKFILE_PATH, renderLockfile(lockfile)),
   ].filter((change) => change !== undefined);
-  return { lockfile, changes, adapters };
+  return { lockfile, changes, adapters, notes: entry.notes, warnings };
 }

@@ -3,6 +3,8 @@ import { chmodSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { CLI_WRITTEN_BY } from "../src/cli/version.ts";
+import { MARKDOWN_MARKERS } from "../src/formats/entry-block.ts";
+import { hashBlock } from "../src/formats/keelson-block.ts";
 import { CONFIG_PATH, LOCKFILE_PATH } from "../src/formats/keelson-files.ts";
 import { hashFiles } from "../src/hash/content-hash.ts";
 import {
@@ -57,6 +59,7 @@ const KEELSON_FILES = new Set([
   LOCKFILE_PATH,
   ".agents/keelson/runner.mjs",
   ".gitattributes",
+  "AGENTS.md",
 ]);
 
 /** The entries of `before` that are not keelson's files or under `removed`. */
@@ -104,6 +107,11 @@ describe("keelson remove", () => {
         ".gitattributes#keelson": hashFiles([
           { path: ".gitattributes", content: block },
         ]),
+        "AGENTS.md#keelson": hashBlock(
+          "AGENTS.md",
+          text(repo, "AGENTS.md"),
+          MARKDOWN_MARKERS,
+        ),
       },
     };
     assert.equal(

@@ -6,7 +6,9 @@ import {
   skillFolders,
 } from "../src/cli/adapters.ts";
 import { SHIPPED_TABLE } from "../src/cli/generated.ts";
+import { CommandError } from "../src/cli/command.ts";
 import type { AgentRow, AgentTable } from "../src/formats/agent-table.ts";
+import type { Rule } from "../src/formats/rule-file.ts";
 import { skillCopyOf } from "../src/formats/skill-copies.ts";
 
 /** A row that reads `reads`, with the other fields an agent needs. */
@@ -114,9 +116,89 @@ describe("the generic writer", () => {
     const skills = new Map([
       [".agents/skills/a/SKILL.md", Buffer.from("# a\n")],
     ]);
-    const adapters = planAdapters(rows, table(...rows), { skills });
+    const adapters = planAdapters(rows, table(...rows), {
+      skills,
+      rules: [],
+    });
     assert.deepEqual([...adapters.files.keys()], [".seeded/skills/a/SKILL.md"]);
     assert.deepEqual(adapters.ownedFolders, [".seeded/skills"]);
+  });
+});
+
+describe("native rule copies and pointers", () => {
+  const scoped: Rule = {
+    path: ".agents/rules/api.md",
+    name: "api",
+    description: "API.",
+    appliesTo: ["src/**"],
+    body: Buffer.from("Body.\n"),
+  };
+  const always: Rule = {
+    path: ".agents/rules/style.md",
+    name: "style",
+    description: "Style.",
+    body: Buffer.from("Body.\n"),
+  };
+  const rules = {
+    path: ".one/rules",
+    extension: ".md",
+    scopeKey: "paths",
+    scopeValue: "list" as const,
+  };
+  const plan = (rows: AgentRow[], ruleList: Rule[] = [scoped, always]) =>
+    planAdapters(rows, table(...rows), { skills: new Map(), rules: ruleList });
+
+  it("copy each scoped rule, not the always ones, for a checked row", () => {
+    const adapters = plan([row("one", [".agents/skills"], { rules })]);
+    assert.deepEqual([...adapters.files.keys()], [".one/rules/api.md"]);
+    assert.deepEqual(adapters.nativeRules, ["one"]);
+  });
+
+  it("are not written for a seeded row, which still gets its pointer", () => {
+    const adapters = plan([
+      row("one", [".agents/skills"], {
+        state: "seeded",
+        rules,
+        entry: { reads: ["ONE.md", "AGENTS.md"], pointer: "import" },
+      }),
+    ]);
+    assert.deepEqual([...adapters.files.keys()], []);
+    assert.deepEqual(adapters.pointers, [
+      { path: "ONE.md", line: "@AGENTS.md" },
+    ]);
+  });
+
+  it("leave Claude Code out alongside Cursor's terminal UI (ADR 0050)", () => {
+    const rows = shipped(["claude-code", "cursor", "cursor-terminal-ui"]);
+    const adapters = planAdapters(rows, SHIPPED_TABLE, {
+      skills: new Map(),
+      rules: [scoped],
+    });
+    assert.deepEqual([...adapters.files.keys()], [".cursor/rules/api.mdc"]);
+    assert.deepEqual(adapters.nativeRules, ["cursor"]);
+  });
+
+  it("refuse a scoped rule whose name is not plain", () => {
+    assert.throws(
+      () =>
+        plan(
+          [row("one", [".agents/skills"], { rules })],
+          [{ ...scoped, path: ".agents/rules/my api.md", name: "my api" }],
+        ),
+      CommandError,
+    );
+  });
+
+  it("throw for a sentence pointer, which no row needs yet", () => {
+    assert.throws(
+      () =>
+        plan([
+          row("one", [".agents/skills"], {
+            entry: { reads: ["ONE.md"], pointer: "sentence" },
+          }),
+        ]),
+      /sentence pointer/,
+    );
   });
 });
 

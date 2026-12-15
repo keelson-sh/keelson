@@ -88,3 +88,4 @@ rejected options, not who proposed what.
 | [0047](0047-remove-a-bundle.md)                           | Removing a bundle removes the packs that came through it                      | Accepted |
 | [0048](0048-release-from-a-source-repository.md)          | Releasing from a source repository                                            | Accepted |
 | [0049](0049-project-owned-skills-and-rules-in-stage-4.md) | Stage 4's sync covers project-owned skills and rules                          | Accepted |
+| [0050](0050-rule-copies-beside-terminal-ui.md)            | No Claude Code rule copies beside Cursor's terminal UI                        | Accepted |

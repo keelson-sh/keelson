@@ -89,9 +89,11 @@ and it changes rarely.
   },
   "adapters": {
     ".agents/keelson/runner.mjs": "8e1f…",
+    ".claude/rules/testing.md": "4a7b…",
     ".claude/skills/grilling/SKILL.md": "93c3…",
     ".gitattributes#keelson": "c7d2…",
-    "AGENTS.md#keelson": "e3b0…"
+    "AGENTS.md#keelson": "e3b0…",
+    "CLAUDE.md": "0b6e…"
   },
   "notInstalled": { "aider": ["skills", "mcp", "hooks"] }
 }
@@ -105,7 +107,7 @@ and it changes rarely.
 | `packs`        | Per installed pack: version, commit, content hash, the bundle it came through (`via`), the packs it requires (`requires`), and every installed path with its file hash. This answers "which pack owns this file?" ([ADR 0007](../adr/0007-flat-native-layout.md)). For a pack with scripts from a non-official source, the entry also records script consent as `consent`: `{ "date": "2026-12-15", "scripts": { "<installed path>": "<file hash>" } }` ([Sources and trust](sources-and-trust.md#script-consent)). `requires` lists the required packs as namespaced names resolved at install: a bare `notes` in a pack from `myteam` is recorded as `myteam/notes`, and `official/git-guard` as it is. It is present only when the manifest requires something, and `remove` reads it ([ADR 0045](../adr/0045-required-packs-in-the-lockfile-and-packs.md)). |
 | `bundles`      | Per subscribed bundle: version and commit.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `forks`        | Per fork: the pack it came from, its version and commit, and the content hash at the moment of forking ([ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `adapters`     | The hash of every generated file, the runner included, of each keelson block inside a project-owned file, and of each MCP and hook entry keelson wrote into an agent's config. A generated file's hash is its file hash. A keelson block's key is the file's path and `#keelson`, and its hash covers the text from the begin-marker line through the end-marker line, inclusive, as a file hash named by the file's base name ([ADR 0041](../adr/0041-keelsons-generated-files.md)).                                                                                                                                                                                                                                                                                                                                                                           |
+| `adapters`     | The hash of every generated file, the runner included, of each keelson block inside a project-owned file, and of each MCP and hook entry keelson wrote into an agent's config. A generated file's hash is its file hash: skill copies, native rule copies and an entry pointer file keelson created, such as `CLAUDE.md`. A keelson block's key is the file's path and `#keelson`: `.gitattributes#keelson`, `AGENTS.md#keelson`, and a pointer block such as `CLAUDE.md#keelson`. Its hash covers the text from the begin-marker line through the end-marker line, inclusive, as a file hash named by the file's base name ([ADR 0041](../adr/0041-keelsons-generated-files.md)).                                                                                                                                                                              |
 | `notInstalled` | Per agent, the content types it does not get. The record behind the agent report ([Adapters](adapters.md#reporting-what-an-agent-cannot-use)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 Keys are sorted and each pack is one block, so two branches that changed
@@ -144,7 +146,8 @@ keelson writes a marked block into the repository's `.gitattributes`. It marks
 adapter copies as generated, so review tools collapse them, and asks git to keep
 pack-owned files with LF endings. For that it holds one line per pack-owned file
 in the lockfile, across all installed packs, one for the runner, and one per
-adapter copy, sorted by path: `<path> text eol=lf` for a text file, and
+adapter file, such as a skill copy, a native rule copy or a pointer file keelson
+created, sorted by path: `<path> text eol=lf` for a text file, and
 `<path> -text` for a binary file, by the same test the hash uses (a file with a
 NUL byte is binary). An adapter copy's line adds
 `linguist-generated=true gitlab-generated=true`, which GitHub and GitLab read as
@@ -222,15 +225,20 @@ on any error; warnings alone exit 0.
 | `pack-file-edited`       | the file                 | Its hash differs from the locked one.                                                                                   | `keelson repair <pack>`, or `keelson fork <pack>` to change it.             |
 | `pack-file-missing`      | the file                 | A locked file is missing.                                                                                               | `keelson repair <pack>`, or `keelson fork <pack>` to change it.             |
 | `pack-file-added`        | the file                 | A file the lockfile does not list sits in a pack-owned skill folder.                                                    | Move it out of the skill folder, or `keelson fork <pack>` to keep it there. |
-| `generated-file-edited`  | the file                 | A generated file in `adapters`, such as the runner, differs from its hash.                                              | `keelson sync`.                                                             |
+| `generated-file-edited`  | the file                 | A generated file in `adapters`, such as the runner, a skill or rule copy or a pointer file, differs from its hash.      | `keelson sync`.                                                             |
 | `generated-file-missing` | the file                 | A generated file in `adapters` is missing.                                                                              | `keelson sync`.                                                             |
-| `block-edited`           | `.gitattributes`         | The keelson block, markers included, differs from its hash.                                                             | `keelson sync`, with your own lines outside the block.                      |
-| `block-missing`          | `.gitattributes`         | The file, or a marker line of the block, is missing.                                                                    | `keelson sync`.                                                             |
+| `block-edited`           | the file with the block  | The keelson block, markers included, differs from its hash.                                                             | `keelson sync`, with your own lines outside the block.                      |
+| `block-missing`          | the file with the block  | The file, or a marker line of the block, is missing.                                                                    | `keelson sync`.                                                             |
 | `skill-copy-stale`       | the copy                 | A copy of a project-owned skill differs from its original, its original is gone, or a file of the original has no copy. | `keelson sync`.                                                             |
 | `adapter-unknown`        | the lockfile             | An `adapters` entry is not one this version of verify can check. It fails, never passes.                                | `keelson sync`, which writes the lockfile and the runner again.             |
 | `source-local-folder`    | the lockfile             | A locked pack or bundle comes from a source that is a local folder.                                                     | Install it again from a released source before committing.                  |
 | `source-not-named`       | the keelson file         | A locked pack or bundle's source is not in the keelson file's `sources`.                                                | Add the source with `keelson source add`, naming a released source.         |
 | `facts-secret` (warning) | the facts file, its line | The line looks like it holds a secret, by the validator's patterns.                                                     | Remove the value and rotate it.                                             |
+
+The file with the block is the one its `adapters` key names: `.gitattributes`,
+`AGENTS.md`, or an entry pointer's file such as `CLAUDE.md`. Verify finds the
+block by its markers, the `#` comment markers in `.gitattributes` and the
+Markdown markers elsewhere, without the agent table.
 
 A local folder is any `sources` value that is not a git URL, the same rule
 install uses ([ADR 0038](../adr/0038-resolve-apart-from-install.md)). Without a

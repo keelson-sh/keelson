@@ -506,24 +506,41 @@ What this version writes:
   ([Adapters](adapters.md#skills-folders),
   [ADR 0049](../adr/0049-project-owned-skills-and-rules-in-stage-4.md)); copies
   that are no longer needed are deleted, with the folders that leaves empty;
+- the keelson block in `AGENTS.md`, with the rule index of every rule in
+  `.agents/rules/`, whatever agents are listed
+  ([Entry files and rules](adapters.md#entry-files-and-rules));
+- each agent's entry pointer, such as `@AGENTS.md` in `CLAUDE.md` for Claude
+  Code, as a file of its own or in a keelson block; the pointer of an agent that
+  is gone is taken away;
+- a native rule copy of each scoped rule for the agents with scoped rules,
+  except Claude Code's beside Cursor's terminal UI
+  ([ADR 0050](../adr/0050-rule-copies-beside-terminal-ui.md)); copies of a rule
+  or an agent that is gone are deleted;
 - the runner and the keelson block in `.gitattributes`;
 - the lockfile, created with no packs when the repository has none. Its pack
   entries stay as they are: rebuilding them needs the packs' sources.
 
-The entry file's block, pointers, native rule copies, MCP config and the agent
-report are not written yet ([Roadmap](../roadmap.md)).
+`add`, `update` and `remove` write the same files in the same plan as their own
+changes. MCP config and the agent report are not written yet
+([Roadmap](../roadmap.md)).
 
 The plan says when the agent table's date differs from the lockfile's
 `agentTable`, so the change came from the agent table and not from a pack. It
 names each agent that may load a skill twice
-([No skill loaded twice](adapters.md#no-skill-loaded-twice)). With nothing to
-change, it says so. With `--json`, its report also holds `skillFolders`, the
-skills folders written, and `duplicateSkills`, the agents that may load a skill
-twice.
+([No skill loaded twice](adapters.md#no-skill-loaded-twice)). It says when a
+keelson block is added at the end of `AGENTS.md` or of a pointer's file, when a
+pointer file keelson created is left because it holds more than the pointer, and
+when `AGENTS.override.md` exists, which Codex reads in place of `AGENTS.md`. It
+warns about each rule it cannot read, which the index and the copies leave out.
+With nothing to change, it says so. With `--json`, its report also holds
+`skillFolders`, the skills folders written, and `duplicateSkills`, the agents
+that may load a skill twice.
 
 `sync` refuses, and writes nothing, when the repository has no keelson file,
-when the keelson file names an agent the agent table does not have, and when a
-second skills folder holds a file keelson did not write.
+when the keelson file names an agent the agent table does not have, when a
+second skills folder holds a file keelson did not write, when a file keelson did
+not write holds the path of a native rule copy, and when a skill or scoped rule
+it copies has a path that is not plain.
 
 **Exit codes:** non-zero when it refuses, and when a non-interactive run without
 `--yes` only showed the plan. `2` when given an argument.

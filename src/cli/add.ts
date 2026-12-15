@@ -193,8 +193,12 @@ function addPlan(
       ...notes.first,
       ...changed.flatMap(({ member, install }) => memberNotes(member, install)),
       ...notes.suggested,
+      ...generated.notes,
     ],
-    warnings: changed.flatMap(({ install }) => install.warnings),
+    warnings: [
+      ...changed.flatMap(({ install }) => install.warnings),
+      ...generated.warnings,
+    ],
     questions: changed.flatMap(({ member, install }) =>
       install.prompts.map((prompt) => questionOf(member.name, prompt)),
     ),

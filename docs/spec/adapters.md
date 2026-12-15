@@ -337,54 +337,130 @@ same exposure, because every skill shows at both paths.
 
 The project's entry file is `AGENTS.md` at the repository root. It is
 project-owned ([ADR 0002](../adr/0002-read-only-packs-and-project-layer.md)).
-keelson writes one block inside it, between two markers, and nothing outside:
+Every writing command writes one block inside it, between two markers, and
+nothing outside, whether or not the keelson file lists any agent:
 
 ```
 <!-- keelson:begin — generated, edit outside this block -->
+
 ## Project facts
+
 (the fixed text from the project layer reference)
 
 ## Rules
+
 Read before any change:
+
 - .agents/rules/core.md — Engineering principles for this repo.
 
 Read when you work on matching files, unless your agent already loaded it:
+
 - .agents/rules/testing.md — `**/*.test.*` — Testing rules.
+
+## Installed packs
+
+Files listed in `.agents/keelson/lock.json` are read-only. To change one, fork its pack with `keelson fork <pack>` and change the fork.
+
 <!-- keelson:end -->
 ```
 
 The "Project facts" text is given in
-[Project layer](project-layer.md#how-a-skill-uses-a-fact). The block also states
-that files listed in the lockfile are read-only and that changing one means
-forking its pack, and names any unverified packs whose scripts need the user's
-consent before they run
-([Sources and trust](sources-and-trust.md#script-consent)).
+[Project layer](project-layer.md#how-a-skill-uses-a-fact).
 
 - **Rule index.** Built from the frontmatter of every rule in `.agents/rules/`,
-  pack-owned and project-owned alike. It is how an agent with no native rule
-  support finds the rules.
+  pack-owned and project-owned alike
+  ([ADR 0049](../adr/0049-project-owned-skills-and-rules-in-stage-4.md)), sorted
+  by path. An `always` rule is listed under "Read before any change:" with its
+  description; a scoped rule under "Read when you work on matching files, …"
+  with its `applies-to` patterns, each in backticks, and its description. A
+  group with no rule is left out, and the "Rules" section when there is none.
+  The index is how an agent with no native rule support finds the rules. A rule
+  whose frontmatter keelson cannot read is left out, with a warning
+  ([Open questions](#open-questions)).
+- **Read-only files.** The "Installed packs" section states that files listed in
+  the lockfile are read-only and that changing one means forking its pack
+  ([ADR 0002](../adr/0002-read-only-packs-and-project-layer.md)).
+- **Unverified scripts.** When an installed pack's lockfile entry records script
+  consent, which only a pack with scripts from a source that is not official
+  has, the section also names those packs and tells the agent to ask the user
+  before it runs a script from one
+  ([Sources and trust](sources-and-trust.md#script-consent)).
 - **Missing file.** If `AGENTS.md` does not exist, keelson creates it with only
   the block.
-- **Missing markers.** If someone removed the markers, sync adds the block at
-  the end and says so.
-- **Hash.** The block's hash is in the lockfile, so verify notices a hand edit.
+- **Missing markers.** If someone removed the markers, the block is added at the
+  end and the plan says so. The rest of the file is kept byte for byte.
+- **Hash.** The block's hash is in the lockfile's `adapters` as
+  `AGENTS.md#keelson`, so verify notices a hand edit
+  ([ADR 0041](../adr/0041-keelsons-generated-files.md)).
+- **Codex's override file.** Codex reads `AGENTS.override.md` in place of
+  `AGENTS.md` when it exists, so it does not see the block. keelson does not
+  write `AGENTS.override.md`; `sync` says so when the file exists.
 
 **Pointers.** For an agent whose entry file is not `AGENTS.md`, keelson writes a
-pointer: an import line where the agent supports imports, as Claude Code does,
-and one sentence otherwise. When that file already exists with the project's own
-content, as an existing `CLAUDE.md` often does, the pointer goes in a marked
-block of its own and the rest is left alone. An agent's row says whether it
-needs a pointer (`entry.pointer`). Of the stage 4 rows only Claude Code does,
-because it skips `AGENTS.md` when a `CLAUDE.md` exists
-([Support matrix](#support-matrix)).
+pointer in the first file of the row's `entry.reads`: an import line where the
+agent supports imports, as Claude Code does, and one sentence otherwise. An
+agent's row says whether it needs a pointer (`entry.pointer`). Of the stage 4
+rows only Claude Code does, because it skips `AGENTS.md` when a `CLAUDE.md`
+exists ([Support matrix](#support-matrix)); its pointer is the line `@AGENTS.md`
+in `CLAUDE.md`. Pointers go to every row, seeded ones included
+([Row states](#row-states)).
+
+- **Missing file.** keelson creates it holding only the pointer, as a generated
+  file hashed in `adapters` by its path.
+- **Only the pointer.** An existing file whose content is exactly the pointer
+  line, ignoring one trailing line break, is taken over as such a generated
+  file, as it is.
+- **Other content.** An existing file with other content, as an existing
+  `CLAUDE.md` often has, gets the pointer inside a keelson block with the
+  `AGENTS.md` markers, hashed as `<path>#keelson`, and the rest is left alone.
+  The plan says when the block is added. A file keelson created that has since
+  gained other content is treated the same way at the next writing command.
+- **Agent removed.** keelson deletes a file it created, and removes only its
+  block from a file it did not. A file it created that now holds more than the
+  pointer is left as it is, and the plan says so
+  ([Open questions](#open-questions)).
 
 **Native rule copies.** For the three agents with native scoped rules, keelson
 also writes a copy of each scoped rule in that agent's format, so the agent
 attaches it by itself. The index line's "unless your agent already loaded it"
-keeps such an agent from reading the rule a second time. Cursor's terminal UI
-loads the `.md` files in `.claude/rules/` in every session with their
-frontmatter stripped, so it reads Claude Code's copies without their scope
-([To be verified](#to-be-verified)).
+keeps such an agent from reading the rule a second time.
+
+- **Which rules.** Every rule with `applies-to`, pack-owned and project-owned.
+  `always` rules are not copied: they reach every agent through the index.
+- **Which agents.** Only `verified` and `checked` rows with `rules`
+  ([Row states](#row-states)). When the project's agents include Cursor's
+  terminal UI, Claude Code gets no copies, because the terminal UI loads the
+  `.md` files in `.claude/rules/` in every session with their frontmatter
+  stripped; Claude Code then gets rules through the index
+  ([ADR 0050](../adr/0050-rule-copies-beside-terminal-ui.md)).
+- **Path.** `<rules.path>/<name><rules.extension>`, such as
+  `.cursor/rules/testing.mdc` for `.agents/rules/testing.md`. A scoped rule
+  whose path is not plain is refused, as a skill copy's is
+  ([ADR 0042](../adr/0042-installed-path-names.md)).
+- **Content.** The rule's body, everything after the frontmatter's closing line,
+  byte for byte. Only the frontmatter is rewritten: the description, the row's
+  scope key with the rule's patterns, and the row's fixed keys. Strings are
+  written as double-quoted YAML. For a `list` scope value each pattern is one
+  list item; for `comma-separated` the patterns are one string joined with
+  commas:
+
+  ```
+  ---
+  description: "Testing rules. Read before adding or changing tests."
+  globs: "**/*.test.*,**/tests/**"
+  alwaysApply: false
+  ---
+  ```
+
+- **Generated files.** Each copy is hashed in `adapters` by its path and gets a
+  `.gitattributes` line marked as generated. Copies are deleted when their rule
+  or their agent goes, with the folders that leaves empty.
+- **The folders are shared.** `.claude/rules/`, `.cursor/rules/` and
+  `.github/instructions/` may hold the project's own files. keelson manages only
+  the files `adapters` lists and leaves every other file alone. When a path
+  keelson needs is held by a file `adapters` does not list, the command refuses,
+  names the file and writes nothing; [`adopt`](cli.md#adopt) settles those in
+  stage 6.
 
 ## MCP config
 
@@ -524,18 +600,31 @@ These items are not settled by documentation and need an experiment or a further
 read. None has been run yet. The agent table lists the same items per row, under
 `toVerify`.
 
-| Item                                       | What to do                                                                                                                                                                                                               | Affects                                                           |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| Duplicate skills in Copilot and Cursor     | Put the same skill in both folders and see what each agent lists and loads. An existing repository with both folders is enough. VS Code's skills page says both copies appear on its Skills page, not whether both load. | [No skill loaded twice](#no-skill-loaded-twice); v1 done criteria |
-| Cursor's compatibility skill folders       | Its skills page says the product loads `.claude/skills/` and `.codex/skills/` without naming the surface. See which surface lists a skill from each.                                                                     | Both Cursor rows' `skills.reads`                                  |
-| Cursor's terminal UI hooks                 | Find the payload fields that hold the command and the file path, any tool name for writes besides `Edit`, and how a `PostToolUse` hook reports back.                                                                     | Cursor terminal UI hook row                                       |
-| Cursor's Agents window edit hook           | Its hooks page gives no output for `afterFileEdit`. Find how a hook reports back to the agent.                                                                                                                           | Cursor Agents window hook row                                     |
-| Native rule copies in Cursor's terminal UI | It loads `.claude/rules/*.md` in every session with the frontmatter stripped. See whether Claude Code's copies then cost context there on every session.                                                                 | Native rule copies                                                |
-| Copilot hook payload fields                | Its hooks reference types `toolArgs` as unknown. Find the fields that hold the command and the edited file's path.                                                                                                       | Copilot hook row                                                  |
-| Copilot's `manual` marker outside VS Code  | The CLI and cloud agent skill pages name no marker. Test whether they honor `disable-model-invocation`.                                                                                                                  | Copilot skills row                                                |
-| The `type` of a shared `.mcp.json` entry   | Claude Code documents no explicit `type` for a local server, and Copilot's examples use `local` (CLI) and `stdio` (VS Code). Test which value both agents accept.                                                        | MCP config for Claude Code and Copilot                            |
-| Hooks read across agents                   | VS Code and Cursor's terminal UI also read Claude Code's hooks. See whether a hook runs twice when keelson writes both agents' configs.                                                                                  | Hook translation                                                  |
-| OpenCode's plugin hooks                    | The `execute.before` and `execute.after` tool hooks are documented. Find the shell and edit tools' names, how a hook blocks a call, and how feedback reaches the model.                                                  | OpenCode hook row                                                 |
-| Gemini CLI's hook reply shape              | Read its hooks reference.                                                                                                                                                                                                | Hook translation                                                  |
-| Unknown frontmatter keys                   | A `SKILL.md` carries every agent's `manual` marker. Claude Code and Cursor's terminal UI document that they ignore keys they do not know; test the others, per verified agent, for whether any rejects one.              | Skills format                                                     |
-| Entries marked ᵐ                           | Re-read when their rows are written. Only the Gemini CLI and Aider rows still carry the mark.                                                                                                                            | Gemini CLI and Aider rows                                         |
+| Item                                       | What to do                                                                                                                                                                                                                                                                        | Affects                                                           |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Duplicate skills in Copilot and Cursor     | Put the same skill in both folders and see what each agent lists and loads. An existing repository with both folders is enough. VS Code's skills page says both copies appear on its Skills page, not whether both load.                                                          | [No skill loaded twice](#no-skill-loaded-twice); v1 done criteria |
+| Cursor's compatibility skill folders       | Its skills page says the product loads `.claude/skills/` and `.codex/skills/` without naming the surface. See which surface lists a skill from each.                                                                                                                              | Both Cursor rows' `skills.reads`                                  |
+| Cursor's terminal UI hooks                 | Find the payload fields that hold the command and the file path, any tool name for writes besides `Edit`, and how a `PostToolUse` hook reports back.                                                                                                                              | Cursor terminal UI hook row                                       |
+| Cursor's Agents window edit hook           | Its hooks page gives no output for `afterFileEdit`. Find how a hook reports back to the agent.                                                                                                                                                                                    | Cursor Agents window hook row                                     |
+| Native rule copies in Cursor's terminal UI | It loads `.claude/rules/*.md` in every session with the frontmatter stripped, so keelson writes no Claude Code copies beside it ([ADR 0050](../adr/0050-rule-copies-beside-terminal-ui.md)). See whether the terminal UI reads the rule index and opens scoped rules when needed. | Native rule copies                                                |
+| Quoted globs in Cursor's rules             | The Agents window's examples write `globs` unquoted, with a comma and a space between patterns; keelson writes one double-quoted string joined with commas. See whether the Agents window attaches a rule from such a copy.                                                       | Cursor Agents window rules                                        |
+| Copilot hook payload fields                | Its hooks reference types `toolArgs` as unknown. Find the fields that hold the command and the edited file's path.                                                                                                                                                                | Copilot hook row                                                  |
+| Copilot's `manual` marker outside VS Code  | The CLI and cloud agent skill pages name no marker. Test whether they honor `disable-model-invocation`.                                                                                                                                                                           | Copilot skills row                                                |
+| The `type` of a shared `.mcp.json` entry   | Claude Code documents no explicit `type` for a local server, and Copilot's examples use `local` (CLI) and `stdio` (VS Code). Test which value both agents accept.                                                                                                                 | MCP config for Claude Code and Copilot                            |
+| Hooks read across agents                   | VS Code and Cursor's terminal UI also read Claude Code's hooks. See whether a hook runs twice when keelson writes both agents' configs.                                                                                                                                           | Hook translation                                                  |
+| OpenCode's plugin hooks                    | The `execute.before` and `execute.after` tool hooks are documented. Find the shell and edit tools' names, how a hook blocks a call, and how feedback reaches the model.                                                                                                           | OpenCode hook row                                                 |
+| Gemini CLI's hook reply shape              | Read its hooks reference.                                                                                                                                                                                                                                                         | Hook translation                                                  |
+| Unknown frontmatter keys                   | A `SKILL.md` carries every agent's `manual` marker. Claude Code and Cursor's terminal UI document that they ignore keys they do not know; test the others, per verified agent, for whether any rejects one.                                                                       | Skills format                                                     |
+| Entries marked ᵐ                           | Re-read when their rows are written. Only the Gemini CLI and Aider rows still carry the mark.                                                                                                                                                                                     | Gemini CLI and Aider rows                                         |
+
+## Open questions
+
+- **A rule keelson cannot read.** A rule in `.agents/rules/` without a one-line
+  description and exactly one of `always: true` and `applies-to` cannot be
+  indexed or copied. Until this is settled, writing commands leave it out of the
+  index and the copies and warn, naming it. The other option is to refuse, as a
+  skill copy with a path that is not plain does.
+- **An edited pointer file when its agent goes.** A pointer file keelson created
+  that now holds more than the pointer is left as it is, with a note. The other
+  options are to delete it, as a file keelson created, or to refuse until the
+  person settles it.

@@ -920,19 +920,18 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
     ...removals.flatMap((removal) => removal.changes),
     ...(configChange === undefined ? [] : [configChange]),
   ];
-  const changes: FileChange[] = changed
-    ? [
-        ...own,
-        ...generatedFiles({
-          root: io.cwd,
-          lockfile,
-          config: written,
-          packs: remaining,
-          bundles: lockedBundles,
-          changes: own,
-        }).changes,
-      ]
-    : [];
+  const generated = changed
+    ? generatedFiles({
+        root: io.cwd,
+        lockfile,
+        config: written,
+        packs: remaining,
+        bundles: lockedBundles,
+        changes: own,
+      })
+    : undefined;
+  const changes: FileChange[] =
+    generated === undefined ? [] : [...own, ...generated.changes];
 
   const plan: Plan = {
     summary: summaryOf(bundles, packs),
@@ -941,8 +940,12 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
       ...infoNotes(choices, bundled.choices, input.named),
       ...planned.flatMap(({ member, install }) => memberNotes(member, install)),
       ...removals.flatMap((removal) => removal.notes),
+      ...(generated?.notes ?? []),
     ],
-    warnings: installs.flatMap((install) => install.warnings),
+    warnings: [
+      ...installs.flatMap((install) => install.warnings),
+      ...(generated?.warnings ?? []),
+    ],
     data: { packs, bundles },
   };
   return {

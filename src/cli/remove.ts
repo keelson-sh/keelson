@@ -87,7 +87,7 @@ function removalPlan(
   ];
   const generated =
     lockfile === undefined
-      ? []
+      ? undefined
       : generatedFiles({
           root,
           lockfile,
@@ -101,11 +101,11 @@ function removalPlan(
           ...(removed.bundles === undefined
             ? {}
             : { bundles: removed.bundles }),
-        }).changes;
+        });
   return {
-    changes: [...own, ...generated],
-    notes,
-    warnings: [],
+    changes: [...own, ...(generated?.changes ?? [])],
+    notes: [...notes, ...(generated?.notes ?? [])],
+    warnings: generated?.warnings ?? [],
   };
 }
 
