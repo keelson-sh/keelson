@@ -38,7 +38,7 @@ exports[`keelson outdated with a bundle > counts a bundle with a newer version a
 `;
 
 exports[`keelson outdated with a bundle > counts a pack the bundle still offers as behind, with the bundle at its newest version 1`] = `
-"Left undone:\\n  bundle acme/basics: acme/p3, which the bundle now lists, is not installed without a yes.\\n    Fix: Run keelson update acme/basics in a terminal, and answer yes to install it or no to decline it.\\nNothing to change.\\nThe repository is behind; keelson update applies this plan.\\n"
+"Left undone:\\n  bundle acme/basics: acme/p3, which the bundle now lists, is not installed without a yes.\\n    Fix: Run keelson update acme/basics in a terminal, and answer yes to install it or no to decline it.\\nThe repository is behind; run keelson update in a terminal to decide what is left undone.\\n"
 `;
 
 exports[`keelson remove > refuses a bundle as a whole, writing nothing, when a pack that stays requires one of its packs or one has an edited file 1`] = `

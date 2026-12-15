@@ -14,7 +14,7 @@ import {
   type CommandIo,
   type GlobalOptions,
 } from "./command.ts";
-import { formatPlan, runPlan } from "./plan.ts";
+import { formatPlan, hasWork, runPlan } from "./plan.ts";
 import { loadForWriting, loadKeelsonFiles } from "./repository.ts";
 import { applyUpdates, planUpdates, type UpdateInput } from "./updates.ts";
 
@@ -146,11 +146,21 @@ export const updateCommand: Command = {
   },
 };
 
+/** The last line of outdated's text: whether the repository is behind, and what to run. */
+function outdatedVerdict(behind: boolean, waiting: boolean): string {
+  if (waiting)
+    return "The repository is behind; run keelson update in a terminal to decide what is left undone.";
+  if (behind)
+    return "The repository is behind; keelson update applies this plan.";
+  return "Every pack and bundle is up to date.";
+}
+
 /**
  * Shows the plan update would show for every installed pack and subscribed
  * bundle, asking nothing and writing nothing. Exits 1 when the repository is behind
- * (UpdatePlan.behind), otherwise 0. With `--json`, prints the report as
- * data.
+ * (UpdatePlan.behind), otherwise 0. When it is behind only by what waits
+ * for a yes, the text says so instead of "Nothing to change.". With
+ * `--json`, prints the report as data.
  */
 async function showOutdated(
   globals: GlobalOptions,
@@ -175,12 +185,10 @@ async function showOutdated(
     };
     io.out(`${JSON.stringify(data, null, 2)}\n`);
   } else {
-    io.out(formatPlan(plan));
-    io.out(
-      behind
-        ? "The repository is behind; keelson update applies this plan.\n"
-        : "Every pack and bundle is up to date.\n",
-    );
+    // Behind with nothing to write: everything behind waits for a yes.
+    const waiting = behind && !hasWork(plan);
+    io.out(formatPlan(plan, { nothingToChange: !waiting }));
+    io.out(`${outdatedVerdict(behind, waiting)}\n`);
   }
   return behind ? 1 : 0;
 }

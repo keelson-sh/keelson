@@ -76,17 +76,25 @@ const EXIT_CODES: Readonly<Record<PlanOutcome, number>> = {
 
 /**
  * The plan as text: the summary lines, then one line per file and step, then what
- * each question is about with its items, then notes and warnings.
+ * each question is about with its items, then notes and warnings. A plan
+ * with no file or step says "Nothing to change." in place of the files,
+ * unless `options.nothingToChange` is false, for a caller that says
+ * instead why nothing changes.
  */
-export function formatPlan(plan: Plan): string {
+export function formatPlan(
+  plan: Plan,
+  options: { readonly nothingToChange?: boolean } = {},
+): string {
   const steps = [
     ...plan.changes.map((change) => `${change.action}  ${change.path}`),
     ...(plan.steps ?? []),
   ];
+  const nothing =
+    options.nothingToChange === false ? [] : ["Nothing to change."];
   const lines = [
     ...(plan.summary ?? []),
     ...(steps.length === 0
-      ? ["Nothing to change."]
+      ? nothing
       : ["Plan:", ...steps.map((step) => `  ${step}`)]),
   ];
   for (const question of plan.questions ?? []) {
@@ -101,7 +109,7 @@ export function formatPlan(plan: Plan): string {
 }
 
 /** True when the plan has a file to change or a step to do. */
-function hasWork(plan: Plan): boolean {
+export function hasWork(plan: Plan): boolean {
   return plan.changes.length > 0 || (plan.steps ?? []).length > 0;
 }
 
