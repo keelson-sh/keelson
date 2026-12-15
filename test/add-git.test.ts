@@ -19,7 +19,10 @@ import {
 import { run, setup, tempDir, text, tree } from "./repo-helpers.ts";
 
 const URL = "https://git.example.com/acme/packs.git";
+const OFFICIAL_URL = "https://github.com/keelson-sh/keelson-catalog";
 const config = `${JSON.stringify({ schema: 1, agents: [], sources: { acme: URL } }, null, 2)}\n`;
+/** The keelson file naming acme and the official catalog. */
+const bothConfig = `${JSON.stringify({ schema: 1, agents: [], sources: { acme: URL, official: OFFICIAL_URL } }, null, 2)}\n`;
 
 /** A repository whose keelson file names `repository` as acme, and the env that serves it. */
 function consumer(
@@ -29,6 +32,53 @@ function consumer(
   return {
     repo: setup({ [CONFIG_PATH]: config, ...files }),
     env: servedEnv({ [URL]: repository }),
+  };
+}
+
+/**
+ * The files of a pack with one rule named after it, as a source holds them,
+ * with `manifest` merged into its pack.json.
+ */
+function rulePack(
+  name: string,
+  manifest: Record<string, unknown> = {},
+): Record<string, string> {
+  const pack = {
+    schema: 1,
+    name,
+    version: "1.0.0",
+    description: `A rule for ${name}.`,
+    license: "MIT",
+    rules: [`rules/${name}.md`],
+    ...manifest,
+  };
+  return {
+    [`packs/${name}/pack.json`]: `${JSON.stringify(pack, null, 2)}\n`,
+    [`packs/${name}/rules/${name}.md`]: `---\ndescription: Notes about ${name}. Read before editing ${name} files.\napplies-to: ["**/${name}/**"]\n---\n\nKeep ${name} notes short.\n`,
+  };
+}
+
+/** A source holding `files`, committed, with each pack tagged at the version its manifest names. */
+function released(files: Readonly<Record<string, string>>): SourceRepository {
+  const repository = sourceRepository().write(files);
+  repository.commit();
+  for (const [path, content] of Object.entries(files)) {
+    const match = /^packs\/([^/]+)\/pack\.json$/.exec(path);
+    if (match === null) continue;
+    const { version } = JSON.parse(content) as { version: string };
+    repository.tag(match[1] as string, version);
+  }
+  return repository.publish();
+}
+
+/** A repository naming acme and the official catalog, and the env that serves both. */
+function consumerOfBoth(
+  acme: SourceRepository,
+  official: SourceRepository,
+): { repo: string; env: Record<string, string> } {
+  return {
+    repo: setup({ [CONFIG_PATH]: bothConfig }),
+    env: servedEnv({ [URL]: acme, [OFFICIAL_URL]: official }),
   };
 }
 
@@ -120,6 +170,101 @@ describe("keelson add from a git source", () => {
     }
   });
 
+  describe("with required packs", () => {
+    it("installs a same-source and an official required pack, records them, and verify passes", async (t) => {
+      const { repo, env } = consumerOfBoth(
+        released({
+          ...rulePack("notes", { requires: ["drafts", "official/guard"] }),
+          ...rulePack("drafts"),
+        }),
+        released(rulePack("guard")),
+      );
+      const result = await run(repo, ["add", "--yes", "acme/notes"], {
+        io: { env },
+      });
+      assert.equal(result.code, 0, result.err);
+      t.assert.snapshot(result.out);
+      const { packs } = lockfileOf(repo);
+      assert.deepEqual(Object.keys(packs).sort(), [
+        "acme/drafts",
+        "acme/notes",
+        "official/guard",
+      ]);
+      assert.deepEqual(packs["acme/notes"]?.requires, [
+        "acme/drafts",
+        "official/guard",
+      ]);
+      assert.equal(
+        Object.hasOwn(packs["acme/drafts"] ?? {}, "requires"),
+        false,
+      );
+      const written = JSON.parse(text(repo, CONFIG_PATH)) as {
+        packs: string[];
+      };
+      assert.deepEqual(written.packs, [
+        "acme/notes",
+        "acme/drafts",
+        "official/guard",
+      ]);
+      const verify = await run(repo, ["verify"]);
+      assert.equal(verify.code, 0, verify.out + verify.err);
+    });
+
+    it("installs required packs transitively, a bare name in the official catalog meaning official", async () => {
+      const { repo, env } = consumerOfBoth(
+        released({
+          ...rulePack("notes", { requires: ["drafts"] }),
+          ...rulePack("drafts", { requires: ["official/guard"] }),
+        }),
+        released({
+          ...rulePack("guard", { requires: ["base"] }),
+          ...rulePack("base"),
+        }),
+      );
+      const result = await run(repo, ["add", "--yes", "acme/notes"], {
+        io: { env },
+      });
+      assert.equal(result.code, 0, result.err);
+      const { packs } = lockfileOf(repo);
+      assert.deepEqual(
+        Object.fromEntries(
+          Object.entries(packs).map(([name, locked]) => [
+            name,
+            locked.requires ?? [],
+          ]),
+        ),
+        {
+          "acme/drafts": ["official/guard"],
+          "acme/notes": ["acme/drafts"],
+          "official/base": [],
+          "official/guard": ["official/base"],
+        },
+      );
+    });
+
+    it("leaves a required pack that is installed at its version", async () => {
+      const repository = released(rulePack("drafts"));
+      const { repo, env } = consumer(repository);
+      const first = await run(repo, ["add", "--yes", "acme/drafts"], {
+        io: { env },
+      });
+      assert.equal(first.code, 0, first.err);
+      repository.write({
+        ...rulePack("drafts", { version: "1.1.0" }),
+        ...rulePack("notes", { requires: ["drafts"] }),
+      });
+      repository.commit();
+      repository.tag("drafts", "1.1.0").tag("notes", "1.0.0").publish();
+      const result = await run(repo, ["add", "--yes", "acme/notes"], {
+        io: { env },
+      });
+      assert.equal(result.code, 0, result.err);
+      const { packs } = lockfileOf(repo);
+      assert.equal(packs["acme/drafts"]?.version, "1.0.0");
+      assert.deepEqual(packs["acme/notes"]?.requires, ["acme/drafts"]);
+    });
+  });
+
   it("reads packs under the root keelson-source.json names", async () => {
     const repository = sourceRepository()
       .copy(FIXTURE_SOURCE, "agents")
@@ -167,6 +312,79 @@ describe("keelson add from a git source", () => {
       });
       assert.equal(first.code, 0, first.err);
       t.assert.snapshot(await refused(repo, env, "acme/example-pack@1.0.0"));
+    });
+
+    describe("a required pack that cannot be installed:", () => {
+      it("an official pack while the keelson file has no official source", async (t) => {
+        const { repo, env } = consumer(
+          released(rulePack("notes", { requires: ["official/guard"] })),
+        );
+        t.assert.snapshot(await refused(repo, env, "acme/notes"));
+      });
+
+      it("one that fails validation", async (t) => {
+        const { repo, env } = consumer(
+          released({
+            ...rulePack("notes", { requires: ["drafts"] }),
+            ...rulePack("drafts"),
+            "packs/drafts/rules/drafts.md": "No frontmatter.\n",
+          }),
+        );
+        t.assert.snapshot(await refused(repo, env, "acme/notes"));
+      });
+
+      it("one with hooks, checks or MCP entries from a git source that is not official", async (t) => {
+        const repository = sourceRepository()
+          .copy(join(FIXTURE_SOURCE, "packs/helper-pack"), "packs/helper-pack")
+          .write(rulePack("notes", { requires: ["helper-pack"] }));
+        repository.commit();
+        repository.tag("helper-pack", "2.1.0").tag("notes", "1.0.0").publish();
+        const { repo, env } = consumer(repository);
+        t.assert.snapshot(await refused(repo, env, "acme/notes"));
+      });
+
+      it("one whose rule name another pack in the plan uses", async (t) => {
+        const notes = rulePack("notes", { requires: ["drafts"] });
+        const drafts = rulePack("drafts", { rules: ["rules/notes.md"] });
+        delete drafts["packs/drafts/rules/drafts.md"];
+        drafts["packs/drafts/rules/notes.md"] = notes[
+          "packs/notes/rules/notes.md"
+        ] as string;
+        const { repo, env } = consumer(released({ ...notes, ...drafts }));
+        t.assert.snapshot(await refused(repo, env, "acme/notes"));
+      });
+
+      it("one with scripts, which --yes gives no consent to", async () => {
+        const adapted = JSON.parse(
+          readFileSync(
+            join(FIXTURE_SOURCE, "packs/adapted-pack/pack.json"),
+            "utf8",
+          ),
+        ) as Record<string, unknown>;
+        delete adapted.requires;
+        const repository = sourceRepository()
+          .copy(
+            join(FIXTURE_SOURCE, "packs/adapted-pack"),
+            "packs/adapted-pack",
+          )
+          .write({
+            "packs/adapted-pack/pack.json": `${JSON.stringify(adapted, null, 2)}\n`,
+            ...rulePack("notes", { requires: ["adapted-pack"] }),
+          });
+        repository.commit();
+        repository.tag("adapted-pack", "0.3.0").tag("notes", "1.0.0");
+        const { repo, env } = consumer(repository.publish());
+        const before = tree(repo);
+        const result = await run(repo, ["add", "--yes", "acme/notes"], {
+          io: { env },
+        });
+        assert.equal(result.code, 1, result.err);
+        assert.match(
+          result.err,
+          /Missing consent: the scripts of acme\/adapted-pack/,
+        );
+        assert.deepEqual(tree(repo), before);
+      });
     });
 
     it("a manifest whose version is not the tag's, naming both", async (t) => {

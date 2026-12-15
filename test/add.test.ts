@@ -398,6 +398,31 @@ describe("keelson add", () => {
     assert.deepEqual(config.pinned, { "dev/example-pack": "1.1.0-rc.1" });
   });
 
+  it("asks about a required pack's content that runs on its own, from a local folder", async () => {
+    const repo = withSource();
+    const manifest = join(repo, "../catalog/packs/example-pack/pack.json");
+    const data = JSON.parse(readFileSync(manifest, "utf8")) as Record<
+      string,
+      unknown
+    >;
+    writeFileSync(
+      manifest,
+      JSON.stringify({ ...data, requires: ["helper-pack"] }, null, 2),
+    );
+    const result = await run(repo, ["add", "dev/example-pack"], {
+      answers: [true, true],
+    });
+    assert.equal(result.code, 0, result.err);
+    assert.deepEqual(result.questions, [
+      "Install the content of dev/helper-pack that runs on its own?",
+      "Apply this plan?",
+    ]);
+    assert.deepEqual(Object.keys(lockOf(repo).packs).sort(), [
+      "dev/example-pack",
+      "dev/helper-pack",
+    ]);
+  });
+
   it("changes nothing and touches no file when the pack is already installed", async () => {
     const repo = withSource();
     assert.equal(
@@ -438,6 +463,11 @@ describe("keelson add", () => {
         { [CONFIG_PATH]: devConfig },
       ],
       ["a bundle", "dev/starter", { [CONFIG_PATH]: devConfig }],
+      [
+        "a pack that requires an official pack without an official source",
+        "dev/adapted-pack",
+        { [CONFIG_PATH]: devConfig },
+      ],
       ["an unknown pack", "dev/missing-pack", { [CONFIG_PATH]: devConfig }],
       [
         "a manifest that cannot be read",

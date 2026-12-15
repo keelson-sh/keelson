@@ -47,19 +47,29 @@ export interface InstallInput {
   readonly pack: ResolvedPack;
   /** The date a script consent given for this plan is recorded with, such as `2026-12-15`. */
   readonly date: string;
+  /**
+   * The packs this pack requires, as namespaced names resolved at install
+   * (ADR 0045). The entry records them; none when absent or empty.
+   */
+  readonly requires?: readonly string[];
+  /**
+   * The other packs the same plan installs, with their planned entries. Their
+   * names and paths count as taken, as an installed pack's do (ADR 0040).
+   */
+  readonly planned?: Readonly<Record<string, LockedPack>>;
 }
 
 /**
  * Why an install is refused:
- * - `requires`: the pack requires other packs, which keelson cannot install
- *   yet;
  * - `invalid-pack`: a pack from a non-official source has validator errors;
  * - `executable-content`: a pack from a non-official git source has hooks,
  *   MCP entries or checks (ADR 0017);
  * - `name-collision`: a skill or rule name of the pack is used by another
- *   installed pack, or by project-owned content (ADR 0040);
+ *   installed pack, another pack the same plan installs, or project-owned
+ *   content (ADR 0040);
  * - `path-collision`: another path the pack installs to is used by another
- *   installed pack, or exists without belonging to the pack (ADR 0040);
+ *   installed or planned pack, or exists without belonging to the pack
+ *   (ADR 0040);
  * - `local-edit`: the pack is installed and one of its files was edited,
  *   deleted, or added to one of its skill folders;
  * - `path-invalid`: a file would install at a path that is not plain
@@ -68,7 +78,6 @@ export interface InstallInput {
  *   findings are report-only.
  */
 export type RefusalCode =
-  | "requires"
   | "path-invalid"
   | "invalid-pack"
   | "executable-content"
@@ -137,7 +146,8 @@ export interface InstallPlan extends Plan {
    * The pack's lockfile entry once the plan is applied: version, commit, the
    * resolver's hash, each installed path with its file hash, and `consent`
    * when the pack has scripts from a non-official source, either as already
-   * recorded or given on the plan's date. It has no `via`.
+   * recorded or given on the plan's date, and `requires` when the input
+   * names any. It has no `via`.
    */
   readonly entry: LockedPack;
   /** The pack's lockfile entry before this install, when it is installed. */
@@ -203,15 +213,6 @@ function describeEntry(entry: ExecutableEntry): string {
 function packRefusals(input: InstallInput): Refusal[] {
   const { name, pack, sourceKind } = input;
   const refusals: Refusal[] = [];
-  const requires = pack.manifest.requires ?? [];
-  if (requires.length > 0) {
-    refusals.push({
-      code: "requires",
-      message: `${name} requires other packs, and this version of keelson cannot install required packs yet.`,
-      fix: "Use a pack that requires no other packs until keelson installs required packs.",
-      details: requires.map((required) => `requires ${required}`),
-    });
-  }
   if (sourceKind === "official") return refusals;
   const errors = pack.findings.filter((f) => f.severity === "error");
   if (errors.length > 0) {
@@ -280,17 +281,26 @@ function localEdits(
   };
 }
 
-/** The installed packs other than this one that own a path `inside` accepts. */
+/**
+ * The installed packs other than this one that own a path `inside` accepts,
+ * then the other planned packs that would, each marked as in this plan.
+ */
 function ownersOf(
   input: InstallInput,
   inside: (path: string) => boolean,
 ): string[] {
-  const owners: string[] = [];
-  for (const [pack, locked] of Object.entries(input.lockfile?.packs ?? {})) {
-    if (pack !== input.name && Object.keys(locked.files).some(inside))
-      owners.push(pack);
-  }
-  return owners.sort();
+  const owning = (packs: Readonly<Record<string, LockedPack>>): string[] =>
+    Object.entries(packs)
+      .filter(
+        ([pack, locked]) =>
+          pack !== input.name && Object.keys(locked.files).some(inside),
+      )
+      .map(([pack]) => pack)
+      .sort();
+  return [
+    ...owning(input.lockfile?.packs ?? {}),
+    ...owning(input.planned ?? {}).map((pack) => `${pack} (in this plan)`),
+  ];
 }
 
 /**
@@ -422,6 +432,7 @@ function sameEntry(a: LockedPack, b: LockedPack): boolean {
     a.version === b.version &&
     a.commit === b.commit &&
     a.hash === b.hash &&
+    JSON.stringify(a.requires ?? []) === JSON.stringify(b.requires ?? []) &&
     record(a.files) === record(b.files) &&
     a.consent?.date === b.consent?.date &&
     record(a.consent?.scripts) === record(b.consent?.scripts)
@@ -463,12 +474,11 @@ function warningsOf(input: InstallInput): string[] {
  * the lockfile already has it. Reads files under `input.root` and writes
  * nothing.
  *
- * It is refused when the pack requires other packs; when a pack from a
- * non-official source has validator errors; when a file would install at a
+ * It is refused when a pack from a non-official source has validator errors; when a file would install at a
  * path that is not plain (ADR 0042), whatever the source; when a pack from a non-official
  * git source has hooks, checks or MCP entries; when one of its skill or rule
- * names, or another path it installs to, is used by another installed pack
- * or by content that is not the pack's (ADR 0040); or when the pack is
+ * names, or another path it installs to, is used by another installed or
+ * planned pack or by content that is not the pack's (ADR 0040); or when the pack is
  * installed and one of its files was edited, deleted, or added to one of its
  * skill folders. Every refusal found is returned, and nothing is replaced.
  *
@@ -521,6 +531,9 @@ export function planInstall(input: InstallInput): InstallResult {
     version: input.pack.version,
     commit: input.pack.commit,
     hash: input.pack.hash,
+    ...(input.requires === undefined || input.requires.length === 0
+      ? {}
+      : { requires: input.requires }),
     files: Object.fromEntries(
       [...targets].map(([path, { hash }]) => [path, hash]),
     ),

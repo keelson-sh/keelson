@@ -12,8 +12,8 @@ design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
 runner's `verify` ([The runner](#the-runner)) are implemented so far.
 `source add` takes a git URL or a local folder, and `add` reads packs from both
 ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). `add`
-installs one pack at a time. `add` and `remove` have the limits their sections
-list.
+installs one pack at a time, with the packs it requires. `add` and `remove` have
+the limits their sections list.
 
 ## Common behavior
 
@@ -148,6 +148,22 @@ file, its entry into the lockfile, the runner, and the keelson block in
 exist and name the pack's source; `source add` creates it. Adding a pack that is
 installed and unchanged changes nothing.
 
+A pack's required packs are installed with it, in the same plan, all or nothing
+([ADR 0022](../adr/0022-dependencies-by-name.md)). A bare name in `requires` is
+a pack of the same source, and `official/<name>` is a pack of the keelson file's
+`official` source; when the keelson file has no `official` source, `add` refuses
+and says to run `keelson source add official <url>`. Each required pack that is
+not installed is installed at its newest version that is not a pre-release,
+together with the packs it requires in turn. A required pack that is already
+installed is left at its version. Each required pack is validated, needs consent
+and follows its source's rules as if it were added on its own, and name
+collisions are checked across every pack in the plan. The plan names each
+required pack with "required by" and the pack that requires it. A required pack
+is written into `packs` like a direct add, and stays installed when the pack
+that required it is removed. The lockfile entry of each installed pack records
+the packs it requires, as `requires`
+([ADR 0045](../adr/0045-required-packs-in-the-lockfile-and-packs.md)).
+
 Hooks, checks and MCP entries from a local folder need a yes that names each
 one, and scripts from a non-official source need script consent. A run with
 `--yes`, without a terminal or in CI gives neither: when the plan needs one, it
@@ -165,8 +181,8 @@ the versions it has. A local folder holds one version of each pack, so only that
 version can be named.
 
 For now, `add <pack>@<version>` refuses a pack that is already installed, and
-says to remove it first. `add` also refuses a bundle and a pack that requires
-other packs. They arrive later in roadmap stage 3 ([Roadmap](../roadmap.md)).
+says to remove it first. `add` also refuses a bundle. Both arrive later in
+roadmap stage 3 ([Roadmap](../roadmap.md)).
 
 **Exit codes:** non-zero on a validation error, a name collision that was not
 resolved, missing consent, or a refused install.

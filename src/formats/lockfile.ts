@@ -35,6 +35,11 @@ export interface LockedPack {
   readonly commit: string;
   readonly hash: string;
   readonly via?: string;
+  /**
+   * The packs this pack requires, as namespaced names resolved at install,
+   * such as `official/git-guard`; absent when it requires none (ADR 0045).
+   */
+  readonly requires?: readonly string[];
   readonly files: Readonly<Record<string, string>>;
   /** Script consent for a pack from a non-official source (ADR 0035). */
   readonly consent?: {
@@ -105,6 +110,13 @@ export const lockfileSchema: Schema = object({
             commit: { required: true, schema: commit },
             hash: { required: true, schema: hash },
             via: { schema: namespaced },
+            requires: {
+              schema: array(namespaced, {
+                hint: "a list of required packs, each as <source>/<pack>",
+                minItems: 1,
+                uniqueBy: true,
+              }),
+            },
             consent: {
               schema: object({
                 hint: "a consent object with the date and the agreed scripts",

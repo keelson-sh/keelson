@@ -26,6 +26,10 @@ exports[`keelson add > refuses, exits 1 and writes nothing for > a manifest that
 "keelson add: The manifest of dev/broken-pack cannot be read.\\npacks/broken-pack/pack.json:1 error json-syntax: The pack manifest is not valid JSON: Expected a key in quotes, found 'n' at line 1, column 3.\\nFix each error in the pack's source, then add the pack again.\\n"
 `;
 
+exports[`keelson add > refuses, exits 1 and writes nothing for > a pack that requires an official pack without an official source 1`] = `
+"keelson add: dev/adapted-pack requires official/git-guard, and the keelson file has no source named \\"official\\".\\nRun keelson source add official https://github.com/keelson-sh/keelson-catalog, then add the pack again.\\n"
+`;
+
 exports[`keelson add > refuses, exits 1 and writes nothing for > a repository without a keelson file 1`] = `
 "keelson add: This repository has no keelson file, so it has no source to add a pack from.\\nRun keelson source add dev <path> first, then add the pack.\\n"
 `;

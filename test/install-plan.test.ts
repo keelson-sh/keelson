@@ -74,16 +74,12 @@ function variant(
   };
 }
 
-/** adapted-pack with no required pack, which keelson cannot install yet. */
-async function adapted(): Promise<ResolvedPack> {
-  return variant(await fixture("adapted-pack"), { manifest: { requires: [] } });
-}
-
 function input(
   pack: ResolvedPack,
   sourceKind: SourceKind,
   repo: { root: string; lockfile?: Lockfile },
   date = DATE,
+  more: Pick<InstallInput, "requires" | "planned"> = {},
 ): InstallInput {
   const namespace = { official: "official", git: "acme", local: "dev" }[
     sourceKind
@@ -95,6 +91,7 @@ function input(
     sourceKind,
     pack,
     date,
+    ...more,
   };
 }
 
@@ -172,7 +169,7 @@ describe("an install plan", () => {
     for (const [name, pack] of [
       ["example-pack", await fixture("example-pack")],
       ["helper-pack", await fixture("helper-pack")],
-      ["adapted-pack", await adapted()],
+      ["adapted-pack", await fixture("adapted-pack")],
     ] as const) {
       const plan = planOf(
         planInstall(input(pack, "official", { root: repository() })),
@@ -212,7 +209,11 @@ describe("an install plan", () => {
 
   it("lists adapted-pack's license and notice files under licenses/adapted-pack/", async () => {
     const plan = planOf(
-      planInstall(input(await adapted(), "official", { root: repository() })),
+      planInstall(
+        input(await fixture("adapted-pack"), "official", {
+          root: repository(),
+        }),
+      ),
     );
     assert.deepEqual(Object.keys(plan.entry.files).sort(), [
       ".agents/keelson/licenses/adapted-pack/UPSTREAM-LICENSE",
@@ -344,28 +345,42 @@ describe("what each kind of source may supply", () => {
     ]);
     t.assert.snapshot(plan.warnings);
   });
+});
 
-  it("refuses a pack that requires other packs, from any source", async (t) => {
-    for (const kind of ["official", "git", "local"] as const) {
-      const refusals = refusalsOf(
-        planInstall(
-          input(await fixture("adapted-pack"), kind, { root: repository() }),
-        ),
-      );
-      assert.deepEqual(
-        refusals.map((r) => r.code),
-        ["requires"],
-      );
-    }
-    t.assert.snapshot(
-      refusalsOf(
-        planInstall(
-          input(await fixture("adapted-pack"), "official", {
-            root: repository(),
-          }),
-        ),
+describe("required packs", () => {
+  it("records the resolved names in the entry, and nothing when there are none", async () => {
+    const pack = await fixture("adapted-pack");
+    const requires = ["official/git-guard", "acme/notes"];
+    const plan = planOf(
+      planInstall(
+        input(pack, "official", { root: repository() }, DATE, { requires }),
       ),
     );
+    assert.deepEqual(plan.entry.requires, requires);
+    for (const none of [{}, { requires: [] }]) {
+      const bare = planOf(
+        planInstall(
+          input(pack, "official", { root: repository() }, DATE, none),
+        ),
+      );
+      assert.equal(Object.hasOwn(bare.entry, "requires"), false);
+    }
+  });
+
+  it("is not up to date when the recorded names differ", async () => {
+    const pack = await fixture("example-pack");
+    const repo = { root: repository() };
+    const installed = install(
+      repo,
+      planOf(planInstall(input(pack, "local", repo))),
+    );
+    const plan = planOf(
+      planInstall(
+        input(pack, "local", installed, DATE, { requires: ["dev/notes"] }),
+      ),
+    );
+    assert.deepEqual(plan.changes, []);
+    assert.equal(plan.upToDate, false);
   });
 });
 
@@ -373,7 +388,7 @@ describe("script consent", () => {
   const countPy = ".agents/skills/review-code/scripts/count.py";
 
   it("lists every script in a skill folder, with size and language, for a non-official pack", async () => {
-    const pack = await adapted();
+    const pack = await fixture("adapted-pack");
     const bytes = pack.files.get("skills/review-code/scripts/count.py");
     assert.ok(bytes !== undefined);
     for (const kind of ["git", "local"] as const) {
@@ -402,7 +417,7 @@ describe("script consent", () => {
   });
 
   it("finds Node scripts and scripts named by their #! line too", async () => {
-    const pack = variant(await adapted(), {
+    const pack = variant(await fixture("adapted-pack"), {
       files: {
         "skills/review-diff/tool.mjs": "export {};\n",
         "skills/review-diff/run": "#!/bin/sh\necho hi\n",
@@ -425,7 +440,11 @@ describe("script consent", () => {
 
   it("asks nothing and records no consent for an official pack", async () => {
     const plan = planOf(
-      planInstall(input(await adapted(), "official", { root: repository() })),
+      planInstall(
+        input(await fixture("adapted-pack"), "official", {
+          root: repository(),
+        }),
+      ),
     );
     assert.deepEqual(plan.prompts, []);
     assert.equal(plan.entry.consent, undefined);
@@ -441,7 +460,7 @@ describe("script consent", () => {
   });
 
   it("reuses recorded consent on a re-add when no script changed", async () => {
-    const pack = await adapted();
+    const pack = await fixture("adapted-pack");
     const repo = install(
       { root: repository() },
       planOf(planInstall(input(pack, "git", { root: repository() }))),
@@ -456,7 +475,7 @@ describe("script consent", () => {
   });
 
   it("needs a new yes when a script changed, and records it with the new date", async () => {
-    const pack = await adapted();
+    const pack = await fixture("adapted-pack");
     const first = planOf(
       planInstall(input(pack, "git", { root: repository() })),
     );
@@ -565,6 +584,24 @@ describe("name and path collisions", () => {
     t.assert.snapshot(refusals);
   });
 
+  it("refuses a skill and a rule name another pack in the same plan uses, naming both", async (t) => {
+    const pack = await fixture("example-pack");
+    const repo = { root: repository() };
+    const first = planOf(planInstall(input(pack, "official", repo)));
+    const refusals = refusalsOf(
+      planInstall(
+        input(pack, "git", repo, DATE, {
+          planned: { "official/example-pack": first.entry },
+        }),
+      ),
+    );
+    assert.deepEqual(codes(refusals), [
+      "name-collision .agents/skills/example-skill/",
+      "name-collision .agents/rules/example-rule.md",
+    ]);
+    t.assert.snapshot(refusals);
+  });
+
   it("refuses a skill or rule name project-owned content uses, naming both", async (t) => {
     const repo = { root: repository() };
     writeIn(repo.root, ".agents/skills/example-skill/SKILL.md", "# Ours\n");
@@ -612,7 +649,7 @@ describe("name and path collisions", () => {
     const license = ".agents/keelson/licenses/adapted-pack/UPSTREAM-LICENSE";
     writeIn(repo.root, license, "Someone else's license.\n");
     const refusals = refusalsOf(
-      planInstall(input(await adapted(), "official", repo)),
+      planInstall(input(await fixture("adapted-pack"), "official", repo)),
     );
     assert.deepEqual(codes(refusals), [`path-collision ${license}`]);
     t.assert.snapshot(refusals);

@@ -165,6 +165,7 @@ function lockedPack(pack: LockedPack): Ordered {
     ["commit", pack.commit],
     ["hash", pack.hash],
     ["via", pack.via],
+    ["requires", pack.requires],
     ["files", sorted(pack.files, asIs)],
     [
       "consent",
@@ -182,7 +183,8 @@ function lockedPack(pack: LockedPack): Ordered {
  * The lockfile as keelson writes it: fields in the order of the spec's
  * example (schema, writtenBy, agentTable, packs, bundles, forks, adapters,
  * notInstalled), each entry's fields in the spec's order with `consent` last,
- * and map keys sorted by bytes.
+ * map keys sorted by bytes, and lists such as `requires` kept in their given
+ * order.
  */
 export function renderLockfile(lock: Lockfile): string {
   return render(

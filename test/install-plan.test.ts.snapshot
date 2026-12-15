@@ -38,6 +38,27 @@ exports[`name and path collisions > refuses a skill and a rule name another inst
 ]
 `;
 
+exports[`name and path collisions > refuses a skill and a rule name another pack in the same plan uses, naming both 1`] = `
+[
+  {
+    "code": "name-collision",
+    "message": "The skill example-skill of acme/example-pack is already used by official/example-pack (in this plan), at .agents/skills/example-skill/.",
+    "fix": "Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.",
+    "details": [
+      ".agents/skills/example-skill/"
+    ]
+  },
+  {
+    "code": "name-collision",
+    "message": "The rule example-rule of acme/example-pack is already used by official/example-pack (in this plan), at .agents/rules/example-rule.md.",
+    "fix": "Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.",
+    "details": [
+      ".agents/rules/example-rule.md"
+    ]
+  }
+]
+`;
+
 exports[`name and path collisions > refuses a skill or rule name project-owned content uses, naming both 1`] = `
 [
   {
@@ -108,19 +129,6 @@ exports[`what each kind of source may supply > refuses a file whose installed pa
     "fix": "Rename the files in the pack's source, then add the pack again.",
     "details": [
       "\\".agents/skills/example-skill/step one.md\\""
-    ]
-  }
-]
-`;
-
-exports[`what each kind of source may supply > refuses a pack that requires other packs, from any source 1`] = `
-[
-  {
-    "code": "requires",
-    "message": "official/adapted-pack requires other packs, and this version of keelson cannot install required packs yet.",
-    "fix": "Use a pack that requires no other packs until keelson installs required packs.",
-    "details": [
-      "requires official/git-guard"
     ]
   }
 ]
