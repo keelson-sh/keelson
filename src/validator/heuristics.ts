@@ -284,6 +284,15 @@ export const SECRET_PATTERNS: readonly {
   },
 ];
 
+/**
+ * The label of the first of {@link SECRET_PATTERNS} that `line` matches, or
+ * undefined when it looks like no secret. The validator and verify's facts
+ * check both use it.
+ */
+export function secretIn(line: string): string | undefined {
+  return SECRET_PATTERNS.find(({ pattern }) => pattern.test(line))?.label;
+}
+
 /** Script extensions that are Node. */
 export const NODE_SCRIPTS: ReadonlySet<string> = new Set([
   ".js",

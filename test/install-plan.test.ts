@@ -18,7 +18,8 @@ import {
   type Refusal,
 } from "../src/cli/install-plan.ts";
 import { localResolver } from "../src/cli/local-source.ts";
-import type { ResolvedPack, SourceKind } from "../src/cli/resolver.ts";
+import type { SourceKind } from "../src/formats/primitives.ts";
+import type { ResolvedPack } from "../src/cli/resolver.ts";
 import { applyChanges } from "../src/cli/writer.ts";
 import type { Manifest } from "../src/formats/manifest.ts";
 import type { Lockfile } from "../src/formats/lockfile.ts";

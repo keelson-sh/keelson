@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { bareName, installedPath } from "../src/cli/install-paths.ts";
+import { bareName, installedPath } from "../src/formats/install-paths.ts";
 import { localResolver } from "../src/cli/local-source.ts";
 import type { ResolvedPack } from "../src/cli/resolver.ts";
 

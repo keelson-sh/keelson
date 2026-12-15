@@ -3,31 +3,10 @@
 // depends on its kind (docs/spec/sources-and-trust.md).
 
 import type { Manifest } from "../formats/manifest.ts";
-import {
-  GIT_URL,
-  normalizeSourceUrl,
-  OFFICIAL_SOURCE,
-} from "../formats/primitives.ts";
+import { sourceKind } from "../formats/primitives.ts";
 import type { Finding } from "../validator/index.ts";
 import { CommandError, type CommandIo } from "./command.ts";
 import { localResolver } from "./local-source.ts";
-
-/**
- * - `official`: the official catalog's git URL;
- * - `git`: any other git URL;
- * - `local`: anything else, a local folder path.
- */
-export type SourceKind = "official" | "git" | "local";
-
-/**
- * The kind of a `sources` value: `local` unless it is a git URL (`GIT_URL`),
- * then `official` when it normalises to the official catalog's URL, else
- * `git`.
- */
-export function sourceKind(location: string): SourceKind {
-  if (!GIT_URL.test(location)) return "local";
-  return normalizeSourceUrl(location) === OFFICIAL_SOURCE ? "official" : "git";
-}
 
 /** A source as the keelson file names it. */
 export interface SourceRef {

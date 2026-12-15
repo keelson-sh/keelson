@@ -2,8 +2,10 @@
 // docs/spec/lockfile-and-updates.md#keelsons-files-in-a-repository). The
 // namespace never appears in a path: hooks, checks and upstream license
 // files go under the pack's name without it.
+//
+// Only `node:*` modules are used, so the runner's verify can use it.
 
-import type { Manifest } from "../formats/manifest.ts";
+import type { Manifest } from "./manifest.ts";
 
 /** The folder installed skills go to, one folder per skill. */
 export const SKILLS_FOLDER = ".agents/skills";

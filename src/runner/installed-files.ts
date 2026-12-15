@@ -3,12 +3,15 @@
 // were edited or deleted, which files were added to a pack's skill folders,
 // and which pack owns a path or a skill folder. Install, remove, list, why
 // and verify read the repository through these.
+//
+// Bundled into the runner for verify, so only `node:*` modules and APIs on
+// the runner's Node floor are used (ADR 0031).
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { LockedPack } from "../formats/lockfile.ts";
 import { hashFile } from "../hash/content-hash.ts";
-import { SKILLS_FOLDER } from "./install-paths.ts";
+import { SKILLS_FOLDER } from "../formats/install-paths.ts";
 
 /**
  * The files under `folder` (relative to `root`), as relative paths with

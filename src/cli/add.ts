@@ -8,7 +8,7 @@ import { Buffer } from "node:buffer";
 import type { KeelsonConfig } from "../formats/config.ts";
 import { CONFIG_PATH, renderConfig } from "../formats/keelson-files.ts";
 import type { Lockfile } from "../formats/lockfile.ts";
-import { NAMESPACED } from "../formats/primitives.ts";
+import { NAMESPACED, sourceKind } from "../formats/primitives.ts";
 import { CommandError, type Command, type CommandIo } from "./command.ts";
 import { generatedFiles } from "./generated.ts";
 import {
@@ -20,7 +20,7 @@ import {
 } from "./install-plan.ts";
 import { runPlan, type Plan, type PlanQuestion } from "./plan.ts";
 import { loadForWriting } from "./repository.ts";
-import { resolverFor, sourceKind, type ResolvedPack } from "./resolver.ts";
+import { resolverFor, type ResolvedPack } from "./resolver.ts";
 import { writeChange, type FileChange } from "./writer.ts";
 
 /** The local date as `YYYY-MM-DD`. */

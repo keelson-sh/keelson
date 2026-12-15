@@ -10,7 +10,11 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
-import { PLAIN_PATH, PLAIN_PATH_HINT } from "../formats/primitives.ts";
+import {
+  PLAIN_PATH,
+  PLAIN_PATH_HINT,
+  type SourceKind,
+} from "../formats/primitives.ts";
 import { hashFile } from "../hash/content-hash.ts";
 import type { Finding } from "../validator/finding.ts";
 import { scriptLanguages } from "../validator/pack-checks.ts";
@@ -19,14 +23,14 @@ import {
   installedPath,
   RULES_FOLDER,
   SKILLS_FOLDER,
-} from "./install-paths.ts";
+} from "../formats/install-paths.ts";
 import {
   filesUnder,
   lockedFileDifferences,
   unlistedInSkillFolders,
-} from "./installed-files.ts";
+} from "../runner/installed-files.ts";
 import type { Plan } from "./plan.ts";
-import type { ResolvedPack, SourceKind } from "./resolver.ts";
+import type { ResolvedPack } from "./resolver.ts";
 import type { FileChange } from "./writer.ts";
 
 /** What the planner needs to know about the repository and the pack. */

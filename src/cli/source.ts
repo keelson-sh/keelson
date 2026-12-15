@@ -12,13 +12,14 @@ import {
   NAME_MAX_LENGTH,
   normalizeSourceUrl,
   OFFICIAL_SOURCE,
+  sourceKind,
+  type SourceKind,
 } from "../formats/primitives.ts";
 import type { Lockfile } from "../formats/lockfile.ts";
 import { CommandError, type Command, type CommandIo } from "./command.ts";
 import { openSourceFolder } from "./local-source.ts";
 import { runPlan, type Plan } from "./plan.ts";
 import { loadForWriting, loadKeelsonFiles } from "./repository.ts";
-import { sourceKind, type SourceKind } from "./resolver.ts";
 import { writeChange } from "./writer.ts";
 
 const OFFICIAL_URL = `https://${OFFICIAL_SOURCE}`;

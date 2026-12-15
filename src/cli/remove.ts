@@ -18,8 +18,11 @@ import {
   HOOKS_FOLDER,
   LICENSES_FOLDER,
   SKILLS_FOLDER,
-} from "./install-paths.ts";
-import { filesUnder, lockedFileDifferences } from "./installed-files.ts";
+} from "../formats/install-paths.ts";
+import {
+  filesUnder,
+  lockedFileDifferences,
+} from "../runner/installed-files.ts";
 import { runPlan, type Plan } from "./plan.ts";
 import { loadForWriting } from "./repository.ts";
 import { writeChange, type FileChange } from "./writer.ts";

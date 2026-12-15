@@ -8,15 +8,15 @@ import { join } from "node:path";
 import type { KeelsonConfig } from "../formats/config.ts";
 import { parseFrontmatter, type Frontmatter } from "../formats/frontmatter.ts";
 import type { Lockfile } from "../formats/lockfile.ts";
+import { sourceKind, type SourceKind } from "../formats/primitives.ts";
 import {
   rulePassiveTokens,
   skillPassiveTokens,
 } from "../validator/pack-checks.ts";
 import type { Command, CommandIo } from "./command.ts";
-import { RULES_FOLDER, SKILLS_FOLDER } from "./install-paths.ts";
-import { ownersByPath, skillFolderOwners } from "./installed-files.ts";
+import { RULES_FOLDER, SKILLS_FOLDER } from "../formats/install-paths.ts";
+import { ownersByPath, skillFolderOwners } from "../runner/installed-files.ts";
 import { loadKeelsonFiles } from "./repository.ts";
-import { sourceKind, type SourceKind } from "./resolver.ts";
 
 interface PackRow {
   readonly name: string;

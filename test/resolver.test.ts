@@ -15,11 +15,11 @@ import { CommandError, type CommandIo } from "../src/cli/command.ts";
 import { NO_COMMIT, localResolver } from "../src/cli/local-source.ts";
 import {
   resolverFor,
-  sourceKind,
   type Resolution,
   type ResolvedPack,
   type Resolver,
 } from "../src/cli/resolver.ts";
+import { sourceKind } from "../src/formats/primitives.ts";
 import { hashFiles } from "../src/hash/content-hash.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));

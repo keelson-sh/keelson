@@ -13,7 +13,7 @@ import {
   LIMITS,
   NODE_SCRIPTS,
   NON_NODE_SCRIPTS,
-  SECRET_PATTERNS,
+  secretIn,
   TEXT_EXTENSIONS,
 } from "./heuristics.ts";
 import { findImports } from "./js-imports.ts";
@@ -99,18 +99,16 @@ export function checkPackFiles(pack: LoadedPack, report: Report): void {
     )
       continue;
     splitLines(entry.bytes.toString("utf8")).forEach((line, index) => {
-      for (const { label, pattern } of SECRET_PATTERNS) {
-        if (!pattern.test(line)) continue;
-        report({
-          rule: "secret",
-          severity: "error",
-          file: file(entry.path),
-          line: index + 1,
-          message: `This line looks like it holds ${label}.`,
-          fix: "Remove the secret and rotate it; pass secrets through environment variables named in the project.",
-        });
-        break;
-      }
+      const label = secretIn(line);
+      if (label === undefined) return;
+      report({
+        rule: "secret",
+        severity: "error",
+        file: file(entry.path),
+        line: index + 1,
+        message: `This line looks like it holds ${label}.`,
+        fix: "Remove the secret and rotate it; pass secrets through environment variables named in the project.",
+      });
     });
   }
   if (total > LIMITS.packBytesWarn) {

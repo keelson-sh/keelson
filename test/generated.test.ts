@@ -3,12 +3,9 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
-import {
-  AGENT_TABLE,
-  generatedFiles,
-  RUNNER_PATH,
-} from "../src/cli/generated.ts";
+import { AGENT_TABLE, generatedFiles } from "../src/cli/generated.ts";
 import { CLI_WRITTEN_BY } from "../src/cli/version.ts";
+import { RUNNER_PATH } from "../src/formats/keelson-files.ts";
 import type { Lockfile } from "../src/formats/lockfile.ts";
 import { hashFile } from "../src/hash/content-hash.ts";
 

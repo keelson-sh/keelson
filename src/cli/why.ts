@@ -5,10 +5,13 @@
 import { existsSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { GITATTRIBUTES_PATH } from "../formats/gitattributes.ts";
-import { CONFIG_PATH, LOCKFILE_PATH } from "../formats/keelson-files.ts";
+import {
+  CONFIG_PATH,
+  LOCKFILE_PATH,
+  RUNNER_PATH,
+} from "../formats/keelson-files.ts";
 import type { Command, CommandIo } from "./command.ts";
-import { RUNNER_PATH } from "./generated.ts";
-import { ownersByPath, skillFolderOwners } from "./installed-files.ts";
+import { ownersByPath, skillFolderOwners } from "../runner/installed-files.ts";
 import { loadKeelsonFiles } from "./repository.ts";
 
 /** keelson's own files, by path. For `.gitattributes`, only its keelson block is keelson's. */

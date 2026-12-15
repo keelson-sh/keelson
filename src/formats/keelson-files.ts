@@ -18,6 +18,8 @@ import { lockfileKind, type LockedPack, type Lockfile } from "./lockfile.ts";
 export const CONFIG_PATH = ".agents/keelson/config.json";
 /** The lockfile, relative to the repository root. */
 export const LOCKFILE_PATH = ".agents/keelson/lock.json";
+/** The runner, relative to the repository root (ADR 0041). */
+export const RUNNER_PATH = ".agents/keelson/runner.mjs";
 
 /** The result of reading one of keelson's files. `path` is relative to the root. */
 export type ReadResult<T> =

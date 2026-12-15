@@ -133,3 +133,20 @@ export function normalizeSourceUrl(url: string): string {
   out = out.replace(/\/+$/, "").replace(/\.git$/, "");
   return out.toLowerCase();
 }
+
+/**
+ * - `official`: the official catalog's git URL;
+ * - `git`: any other git URL;
+ * - `local`: anything else, a local folder path.
+ */
+export type SourceKind = "official" | "git" | "local";
+
+/**
+ * The kind of a keelson file's `sources` value: `local` unless it is a git
+ * URL (`GIT_URL`), then `official` when it normalises to the official
+ * catalog's URL, else `git` (ADR 0038). Install and verify both use it.
+ */
+export function sourceKind(location: string): SourceKind {
+  if (!GIT_URL.test(location)) return "local";
+  return normalizeSourceUrl(location) === OFFICIAL_SOURCE ? "official" : "git";
+}

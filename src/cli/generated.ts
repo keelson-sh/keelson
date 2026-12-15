@@ -14,7 +14,11 @@ import {
   gitattributesBlock,
 } from "../formats/gitattributes.ts";
 import { hashBlock, replaceBlock } from "../formats/keelson-block.ts";
-import { LOCKFILE_PATH, renderLockfile } from "../formats/keelson-files.ts";
+import {
+  LOCKFILE_PATH,
+  renderLockfile,
+  RUNNER_PATH,
+} from "../formats/keelson-files.ts";
 import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
 import { hashFile } from "../hash/content-hash.ts";
 import { CommandError } from "./command.ts";
@@ -27,9 +31,6 @@ import { writeChange, type FileChange } from "./writer.ts";
  * agent table exists (ADR 0041).
  */
 export const AGENT_TABLE = "2026-12-15";
-
-/** The runner in a repository, relative to its root. */
-export const RUNNER_PATH = ".agents/keelson/runner.mjs";
 
 /**
  * The CLI package's built runner. Two folders up from `src/cli/` and from
