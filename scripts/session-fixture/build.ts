@@ -67,6 +67,20 @@ function write(folder: string, path: string, content: string): void {
 }
 
 /**
+ * The environment keelson runs in: this process's variables without `CI`.
+ * keelson takes no decisions when `CI` is set, but this script answers its
+ * questions, as a person at a terminal would, so it builds the fixture the
+ * same way on a CI machine.
+ */
+function keelsonEnv(): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const [key, value] of Object.entries(process.env)) {
+    if (value !== undefined && key.toUpperCase() !== "CI") env[key] = value;
+  }
+  return env;
+}
+
+/**
  * Runs keelson with `args` in `folder`, answering yes to every question,
  * and returns what it printed after the command line. Throws when it
  * fails.
@@ -81,7 +95,7 @@ async function keelson(
     out: (text) => (printed += text),
     err: (text) => (printed += text),
     terminal: true,
-    env: process.env,
+    env: keelsonEnv(),
     cwd: folder,
     ask: (question) => {
       printed += `${question} yes\n`;
