@@ -419,10 +419,12 @@ and what is left undone; and per bundle the locked version, the version update
 would move it to, a newer major version, a version gone from its source, the
 packs it offers and what is left undone.
 
-**Exit codes:** non-zero when the repository is behind: a pack that is not
-pinned, or a bundle, has a newer version that `update` would apply or ask about.
-A pinned pack's newer version and a version gone from its source do not count.
-Also non-zero when a step fails, as for `update`.
+**Exit codes:** non-zero when the repository is behind: `update` would apply or
+ask about something. That is a newer version of a pack that is not pinned or of
+a bundle, a pack a bundle lists that is not installed and not declined, also
+when the bundle is already at its newest version, and a pack a bundle no longer
+lists. A pinned pack's newer version and a version gone from its source do not
+count. Also non-zero when a step fails, as for `update`.
 
 ```
 npx keelson outdated --json

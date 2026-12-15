@@ -186,8 +186,10 @@ export interface UpdatePlan {
    */
   readonly failed: boolean;
   /**
-   * True when a pack that is not pinned, or a bundle, has a newer version
-   * the update applies or asks about (docs/spec/cli.md#outdated).
+   * True when the update would apply or ask about something
+   * (docs/spec/cli.md#outdated): a newer version of a pack that is not
+   * pinned or of a bundle, a pack a bundle offers, or a pack a bundle no
+   * longer lists.
    */
   readonly behind: boolean;
 }
@@ -956,7 +958,12 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
         [...choices, ...bundled.choices].some((c) => c.major !== undefined)),
     behind:
       bundles.some(
-        (bundle) => bundle.version !== undefined || bundle.major !== undefined,
+        (bundle) =>
+          bundle.version !== undefined ||
+          bundle.major !== undefined ||
+          bundle.undone.some(
+            (item) => item.code === "offered" || item.code === "dropped",
+          ),
       ) ||
       packs.some(
         (pack) =>

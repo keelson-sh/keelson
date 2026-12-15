@@ -643,6 +643,29 @@ describe("keelson outdated with a bundle", () => {
     assert.equal(report.bundles[0]?.major, "2.0.0");
   });
 
+  it("counts a pack the bundle still offers as behind, with the bundle at its newest version", async (t) => {
+    const { repository, repo, env } = await subscribed();
+    releaseMinor(repository);
+    await runIn(repo, env, ["update", "--yes"]);
+    assert.equal(lockfileOf(repo).bundles?.["acme/basics"]?.version, "1.1.0");
+    const result = await runIn(repo, env, ["outdated"]);
+    assert.equal(result.code, 1, result.err);
+    t.assert.snapshot(result.out);
+    const json = JSON.parse(
+      (await runIn(repo, env, ["outdated", "--json"])).out,
+    ) as { behind: boolean };
+    assert.equal(json.behind, true);
+  });
+
+  it("is not behind once the offered pack is declined", async () => {
+    const { repository, repo, env } = await subscribed();
+    releaseMinor(repository);
+    const declined = await runIn(repo, env, ["update"], [false, true]);
+    assert.equal(declined.code, 0, declined.err);
+    const result = await runIn(repo, env, ["outdated"]);
+    assert.equal(result.code, 0, result.out);
+  });
+
   it("is not behind when the bundle is at its newest version", async () => {
     const { repo, env } = await subscribed();
     const result = await runIn(repo, env, ["outdated"]);
