@@ -8,6 +8,8 @@
 // unreadable. Only `node:*` modules are used, so the runner's verify can
 // read such a file.
 
+import { parseJson } from "./json.ts";
+
 /** A JSON value as written: an object or array, or any other value's text. */
 export type JsonNode = JsonObject | JsonArray | JsonLeaf;
 
@@ -45,14 +47,14 @@ export interface JsonTree {
 }
 
 /**
- * Reads `text` as plain JSON into a tree. Throws a SyntaxError, with
- * JSON.parse's message, when it is not plain JSON: a comment or a trailing
- * comma included. A leading byte order mark is skipped and remembered.
+ * Reads `text` as plain JSON into a tree. Throws a JsonSyntaxError, with
+ * the line, when it is not plain JSON: a comment or a trailing comma
+ * included. A leading byte order mark is skipped and remembered.
  */
 export function parseJsonTree(text: string): JsonTree {
   const bom = text.startsWith(BOM);
   const body = bom ? text.slice(1) : text;
-  JSON.parse(body);
+  parseJson(body);
   let i = 0;
   const skip = (): void => {
     while (/\s/.test(body.charAt(i))) i++;

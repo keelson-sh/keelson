@@ -10,9 +10,11 @@
 //   3. every `adapters` entry matches: a plain path is a generated file,
 //      `<path>#keelson` is the keelson block in that file (ADR 0041), with
 //      the `#` markers in `.gitattributes` and the Markdown markers in any
-//      other file, such as `AGENTS.md`, and any other entry is one this
-//      version cannot check, which fails; and every copy of a project-owned
-//      skill matches its original;
+//      other file, such as `AGENTS.md`, `<path>#mcp/<keys>/<name>` is an
+//      MCP entry keelson wrote in an agent's config file, found by parsing
+//      the file, and any other entry is one this version cannot check,
+//      which fails; and every copy of a project-owned skill matches its
+//      original;
 //   4. no locked pack or bundle comes from a local folder source (ADR 0038);
 //   5. warning only: a line of the facts file looks like a secret.
 
@@ -22,6 +24,12 @@ import { join } from "node:path";
 import { blockFileOf, markersOf } from "../formats/entry-block.ts";
 import { FACTS_PATH } from "../formats/facts.ts";
 import { hashBlock } from "../formats/keelson-block.ts";
+import {
+  configFormat,
+  mcpPlaceOf,
+  readMcpEntry,
+  type McpPlace,
+} from "../formats/mcp-entries.ts";
 import {
   CONFIG_PATH,
   LOCKFILE_PATH,
@@ -55,6 +63,8 @@ export type VerifyRule =
   | "generated-file-missing"
   | "block-edited"
   | "block-missing"
+  | "mcp-entry-edited"
+  | "mcp-entry-missing"
   | "adapter-unknown"
   | "skill-copy-stale"
   | "source-local-folder"
@@ -195,6 +205,48 @@ function keelsonBlock(
   ];
 }
 
+/** Check 3 for an MCP entry keelson wrote into an agent's config file. */
+function mcpEntry(
+  root: string,
+  place: McpPlace,
+  hash: string,
+): VerifyFinding[] {
+  const bytes = readOrUndefined(join(root, place.path));
+  const read =
+    bytes === undefined
+      ? undefined
+      : readMcpEntry(place, bytes.toString("utf8"));
+  if (read?.state === "found" && read.hash === hash) return [];
+  const entry = `keelson's MCP entry ${place.name} under ${place.keys.join(".")}`;
+  const missing = (message: string): VerifyFinding[] => [
+    {
+      rule: "mcp-entry-missing",
+      severity: "error",
+      file: place.path,
+      message,
+      fix: SYNC_FIX,
+    },
+  ];
+  if (read === undefined)
+    return missing(`The file is missing, and with it ${entry}.`);
+  if (read.state === "unreadable") {
+    return missing(
+      `The file cannot be read as ${configFormat(place.path).toUpperCase()} (${read.message}), so ${entry} cannot be found.`,
+    );
+  }
+  if (read.state === "absent")
+    return missing(`The file does not hold ${entry}.`);
+  return [
+    {
+      rule: "mcp-entry-edited",
+      severity: "error",
+      file: place.path,
+      message: `The MCP entry ${place.name} under ${place.keys.join(".")} differs from the one keelson wrote.`,
+      fix: "Write it again with keelson sync, and give servers of your own other names.",
+    },
+  ];
+}
+
 /** Check 3: every entry of the lockfile's `adapters`. */
 function adapters(root: string, lockfile: Lockfile): VerifyFinding[] {
   const found: VerifyFinding[] = [];
@@ -202,8 +254,11 @@ function adapters(root: string, lockfile: Lockfile): VerifyFinding[] {
     byKey,
   )) {
     const block = blockFileOf(key);
+    const place = mcpPlaceOf(key);
     if (block !== undefined) {
       found.push(...keelsonBlock(root, block, hash));
+    } else if (place !== undefined) {
+      found.push(...mcpEntry(root, place, hash));
     } else if (key.includes("#")) {
       found.push({
         rule: "adapter-unknown",

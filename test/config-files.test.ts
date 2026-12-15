@@ -4,6 +4,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { JsonSyntaxError } from "../src/formats/json.ts";
 import {
   jsonNode,
   memberOf,
@@ -69,7 +70,7 @@ describe("a JSON config file as a tree", () => {
 
   it("reads only plain JSON: a comment or a trailing comma is an error", () => {
     for (const text of ['{"a": 1,}', '{\n  // note\n  "a": 1\n}', ""]) {
-      assert.throws(() => parseJsonTree(text), SyntaxError);
+      assert.throws(() => parseJsonTree(text), JsonSyntaxError);
     }
   });
 

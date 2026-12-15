@@ -2,6 +2,22 @@ exports[`keelson verify > fails a repository installed from a local folder with 
 ".agents/keelson/lock.json  error  source-local-folder\\n  The pack dev/example-pack was installed from ../catalog, a local folder that exists on one machine only.\\n  Fix: Install dev/example-pack again from a released source before committing.\\n\\nverify: 1 pack checked: 1 error, 0 warnings.\\n"
 `;
 
+exports[`keelson verify > fails on a JSON config that is no longer plain JSON and names the file 1`] = `
+".mcp.json  error  mcp-entry-missing\\n  The file cannot be read as JSON (Unexpected '/' on line 1), so keelson's MCP entry example-server under mcpServers cannot be found.\\n  Fix: Write it again with keelson sync.\\n\\nverify: 1 pack checked: 1 error, 0 warnings.\\n"
+`;
+
+exports[`keelson verify > fails on a TOML config the reader cannot read and names the file 1`] = `
+".codex/config.toml  error  mcp-entry-missing\\n  The file cannot be read as TOML (Expected ']' after a table name on line 10), so keelson's MCP entry example-server under mcp_servers cannot be found.\\n  Fix: Write it again with keelson sync.\\n\\nverify: 1 pack checked: 1 error, 0 warnings.\\n"
+`;
+
+exports[`keelson verify > fails on a deleted MCP entry in a JSON config and names the file 1`] = `
+".mcp.json  error  mcp-entry-missing\\n  The file does not hold keelson's MCP entry example-server under mcpServers.\\n  Fix: Write it again with keelson sync.\\n\\nverify: 1 pack checked: 1 error, 0 warnings.\\n"
+`;
+
+exports[`keelson verify > fails on a deleted MCP table in a TOML config and names the file 1`] = `
+".codex/config.toml  error  mcp-entry-missing\\n  The file does not hold keelson's MCP entry example-server under mcp_servers.\\n  Fix: Write it again with keelson sync.\\n\\nverify: 1 pack checked: 1 error, 0 warnings.\\n"
+`;
+
 exports[`keelson verify > fails on a deleted block marker and names the file 1`] = `
 ".gitattributes  error  block-missing\\n  The keelson block is missing: its begin or end marker line is not in the file.\\n  Fix: Write it again with keelson sync.\\n\\nverify: 1 pack checked: 1 error, 0 warnings.\\n"
 `;
@@ -12,6 +28,14 @@ exports[`keelson verify > fails on a file added in a pack's skill folder and nam
 
 exports[`keelson verify > fails on a hand edit inside the AGENTS.md block and names the file 1`] = `
 "AGENTS.md  error  block-edited\\n  The keelson block differs from the one keelson wrote.\\n  Fix: Write it again with keelson sync, and keep your own lines outside the block.\\n\\nverify: 1 pack checked: 1 error, 0 warnings.\\n"
+`;
+
+exports[`keelson verify > fails on a hand-edited MCP entry in a JSON config and names the file 1`] = `
+".mcp.json  error  mcp-entry-edited\\n  The MCP entry example-server under mcpServers differs from the one keelson wrote.\\n  Fix: Write it again with keelson sync, and give servers of your own other names.\\n\\nverify: 1 pack checked: 1 error, 0 warnings.\\n"
+`;
+
+exports[`keelson verify > fails on a hand-edited MCP table in a TOML config and names the file 1`] = `
+".codex/config.toml  error  mcp-entry-edited\\n  The MCP entry example-server under mcp_servers differs from the one keelson wrote.\\n  Fix: Write it again with keelson sync, and give servers of your own other names.\\n\\nverify: 1 pack checked: 1 error, 0 warnings.\\n"
 `;
 
 exports[`keelson verify > fails on a keelson file that is not JSON and names the file 1`] = `
@@ -28,6 +52,10 @@ exports[`keelson verify > fails on a lockfile that is not valid and names the fi
 
 exports[`keelson verify > fails on a missing .gitattributes and names the file 1`] = `
 ".gitattributes  error  block-missing\\n  The file is missing, and with it the keelson block.\\n  Fix: Write it again with keelson sync.\\n\\nverify: 1 pack checked: 1 error, 0 warnings.\\n"
+`;
+
+exports[`keelson verify > fails on a missing JSON config and names the file 1`] = `
+".mcp.json  error  mcp-entry-missing\\n  The file is missing, and with it keelson's MCP entry example-server under mcpServers.\\n  Fix: Write it again with keelson sync.\\n\\nverify: 1 pack checked: 1 error, 0 warnings.\\n"
 `;
 
 exports[`keelson verify > fails on a missing lockfile and names the file 1`] = `

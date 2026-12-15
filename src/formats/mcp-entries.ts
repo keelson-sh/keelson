@@ -9,6 +9,7 @@
 // Only `node:*` modules are used, so the runner's verify can use it.
 
 import { hashFile } from "../hash/content-hash.ts";
+import { JsonSyntaxError } from "./json.ts";
 import { memberOf, parseJsonTree, type JsonNode } from "./json-tree.ts";
 import {
   lookupToml,
@@ -148,8 +149,11 @@ export function readMcpEntry(place: McpPlace, text: string): McpEntryRead {
     try {
       node = parseJsonTree(text).root;
     } catch (error) {
-      if (!(error instanceof SyntaxError)) throw error;
-      return { state: "unreadable", message: error.message };
+      if (!(error instanceof JsonSyntaxError)) throw error;
+      return {
+        state: "unreadable",
+        message: `${error.message} on line ${error.line}`,
+      };
     }
     for (const key of [...place.keys, place.name]) {
       node = node?.kind === "object" ? memberOf(node, key) : undefined;
