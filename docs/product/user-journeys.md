@@ -1,7 +1,7 @@
 # User journeys
 
-These are the main flows through keelson. Each step names who acts: the
-person, the keelson CLI, or the person's agent. Commands are specified in the
+These are the main flows through keelson. Each step names who acts: the person,
+the keelson CLI, or the person's agent. Commands are specified in the
 [CLI reference](../spec/cli.md), and terms in [concepts](../spec/concepts.md).
 
 | Journey                                                                           | For                                 | Starts with          |
@@ -20,51 +20,50 @@ person, the keelson CLI, or the person's agent. Commands are specified in the
 For someone who may not be an engineer.
 
 1. **Person.** In an empty folder, runs `npx keelson init`.
-2. **CLI.** Asks which agents the person uses. Offers to create a git
-   repository if there is none. Installs the core bundle from the official
-   catalog, which contains the kickoff skill. Creates `AGENTS.md` with the
-   keelson block, an empty facts file, and the adapter files for the chosen
-   agents. Prints one line: which agent to open and what to type to start.
-3. **Agent.** Runs the [kickoff interview](kickoff.md) and writes the project brief,
-   the decisions, the glossary and the facts file.
+2. **CLI.** Asks which agents the person uses. Offers to create a git repository
+   if there is none. Installs the core bundle from the official catalog, which
+   contains the kickoff skill. Creates `AGENTS.md` with the keelson block, an
+   empty facts file, and the adapter files for the chosen agents. Prints one
+   line: which agent to open and what to type to start.
+3. **Agent.** Runs the [kickoff interview](kickoff.md) and writes the project
+   brief, the decisions, the glossary and the facts file.
 4. **Agent.** Proposes the official generator for the chosen stack and runs it
-   after a yes
-   ([ADR 0004](../adr/0004-official-generators-for-scaffolding.md)). Runs
-   `keelson add` for the bundles that fit the stack, then applies their
+   after a yes ([ADR 0004](../adr/0004-official-generators-for-scaffolding.md)).
+   Runs `keelson add` for the bundles that fit the stack, then applies their
    conventions by following their skills.
 5. **Agent.** Offers the optional first backlog
    ([ADR 0026](../adr/0026-first-backlog-is-optional.md)).
 6. **Person.** Reviews what was created and commits, or asks the agent to.
 
 **Result:** the scaffolded project, `docs/brief.md`, `docs/decisions.md`,
-`docs/glossary.md`, optionally `docs/backlog.md`, and the `.agents/` folder
-with packs installed and pinned.
+`docs/glossary.md`, optionally `docs/backlog.md`, and the `.agents/` folder with
+packs installed and pinned.
 
 ## Adopt an existing repository
 
 For an engineer.
 
 1. **Person.** In the repository root, runs `npx keelson adopt`.
-2. **CLI.** Reads what needs no judgment: which agents the repository is
-   already set up for, package managers, script entries, workspaces, the
-   tracker host from the git remote, existing skills and rules, and an
-   existing `skills-lock.json`. See
+2. **CLI.** Reads what needs no judgment: which agents the repository is already
+   set up for, package managers, script entries, workspaces, the tracker host
+   from the git remote, existing skills and rules, and an existing
+   `skills-lock.json`. See
    [who fills the project layer](../spec/project-layer.md).
-3. **CLI.** Shows what it found and asks only for what it could not detect,
-   such as which of two scripts is the test command.
+3. **CLI.** Shows what it found and asks only for what it could not detect, such
+   as which of two scripts is the test command.
 4. **CLI.** Suggests bundles and packs from their `detect` hints. Lists every
-   name that an existing skill or rule shares with a suggested pack. By
-   default the repository keeps what it has, as project-owned content. The
-   person can choose, per name, to replace it
+   name that an existing skill or rule shares with a suggested pack. By default
+   the repository keeps what it has, as project-owned content. The person can
+   choose, per name, to replace it
    ([ADR 0007](../adr/0007-flat-native-layout.md)).
 5. **CLI.** Writes the facts file and keelson's own files, installs the chosen
-   packs, adds the keelson block to the existing `AGENTS.md` and pointer
-   blocks to other entry files, and writes the adapter files. Where the
-   repository has a symlink in a place keelson needs real files, such as a
-   `.claude/skills` symlink, it asks before replacing it
+   packs, adds the keelson block to the existing `AGENTS.md` and pointer blocks
+   to other entry files, and writes the adapter files. Where the repository has
+   a symlink in a place keelson needs real files, such as a `.claude/skills`
+   symlink, it asks before replacing it
    ([ADR 0011](../adr/0011-generated-copies-not-symlinks.md)).
-6. **CLI.** Prints the [agent report](../spec/adapters.md), the one CI step
-   for verify, and a suggestion to run the discover skill.
+6. **CLI.** Prints the [agent report](../spec/adapters.md), the one CI step for
+   verify, and a suggestion to run the discover skill.
 7. **Agent, optional.** Runs the discover skill, which reads the codebase and
    drafts project-owned rules for the conventions it finds. This part of adopt
    needs judgment, so it is a skill and not CLI code.
@@ -84,26 +83,25 @@ For an engineer.
 ## Update packs
 
 1. **Person.** Runs `npx keelson update`.
-2. **CLI.** Shows the [update plan](../spec/lockfile-and-updates.md):
-   versions, changed files, executable changes, newly required facts, newly
-   offered bundle packs, and any major version that needs a yes.
+2. **CLI.** Shows the [update plan](../spec/lockfile-and-updates.md): versions,
+   changed files, executable changes, newly required facts, newly offered bundle
+   packs, and any major version that needs a yes.
 3. **Person.** Answers the questions. The CLI writes the changes.
 4. **Person.** Reads the diff, commits, and opens a pull or merge request.
 5. **CI.** Runs verify and the checks.
 
 `keelson outdated` reports the same plan without changing anything, and exits
-non-zero when the repository is behind. A team that wants a reminder can run
-it on a schedule in its own CI. keelson itself never updates anything unasked.
+non-zero when the repository is behind. A team that wants a reminder can run it
+on a schedule in its own CI. keelson itself never updates anything unasked.
 
 ## Add a git source
 
 1. **Person.** Runs `keelson source add <name> <url>`.
 2. **CLI.** Lists the packs the source offers, labelled unverified.
 3. **Person.** Runs `keelson add <name>/<pack>`.
-4. **CLI.** Fetches the pack through the person's own git, runs the validator
-   on it, lists any scripts inside its skills and asks for consent, then
-   installs its skills and rules. See
-   [sources and trust](../spec/sources-and-trust.md).
+4. **CLI.** Fetches the pack through the person's own git, runs the validator on
+   it, lists any scripts inside its skills and asks for consent, then installs
+   its skills and rules. See [sources and trust](../spec/sources-and-trust.md).
 
 ## Share a private pack across a team
 
@@ -115,9 +113,8 @@ it on a schedule in its own CI. keelson itself never updates anything unasked.
    keelson.
 
 Private sources are specified in
-[sources and trust](../spec/sources-and-trust.md). This path is covered by a
-v1 test against a throwaway private repository (see the
-[roadmap](../roadmap.md)).
+[sources and trust](../spec/sources-and-trust.md). This path is covered by a v1
+test against a throwaway private repository (see the [roadmap](../roadmap.md)).
 
 ## Work in the repository without keelson
 
@@ -133,8 +130,8 @@ There is no keelson step. That is the point.
 1. **Person or agent.** Creates the skill under `.agents/skills/<name>/`.
 2. **Person.** Runs `node .agents/keelson/runner.mjs sync`, which copies it to
    the second skills folder. The runner can do this part of sync on its own,
-   because the lockfile already names the folders, so a teammate without
-   keelson can add a skill.
+   because the lockfile already names the folders, so a teammate without keelson
+   can add a skill.
 3. **CI.** Verify fails if step 2 was forgotten, and names the missing copy.
 
 ## Send an improvement back to its pack
@@ -147,12 +144,12 @@ See [ADR 0025](../adr/0025-sending-improvements-upstream.md).
 2. **Person.** Runs `keelson fork diff <name>`, which prints the change as a
    patch against the fork's base and flags lines that look specific to this
    project.
-3. **Catalog maintainer.** Applies the patch in the catalog repository, can
-   try the result in a real repository from a local folder source, and
-   releases a new version.
-4. **Person.** Runs `keelson add <pack>` again, which replaces the fork with
-   the released version.
+3. **Catalog maintainer.** Applies the patch in the catalog repository, can try
+   the result in a real repository from a local folder source, and releases a
+   new version.
+4. **Person.** Runs `keelson add <pack>` again, which replaces the fork with the
+   released version.
 
 A contributor who is not a catalog maintainer opens a GitHub issue on
-[keelson-sh/keelson-catalog](https://github.com/keelson-sh/keelson-catalog)
-with the printed patch.
+[keelson-sh/keelson-catalog](https://github.com/keelson-sh/keelson-catalog) with
+the printed patch.

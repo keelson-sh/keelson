@@ -25,8 +25,8 @@ decision, and the old one's status becomes `Superseded by ADR NNNN`.
    ## Related            (optional)
    ```
 
-2. Use the next free number, zero-padded to four digits, and a short
-   kebab-case slug: `0031-short-title.md`.
+2. Use the next free number, zero-padded to four digits, and a short kebab-case
+   slug: `0031-short-title.md`.
 3. Keep the status `Proposed` while it is under discussion. Change it to
    `Accepted` when it is merged as a decision, and add it to the index below.
 4. If it replaces an earlier decision, set the earlier ADR's status to

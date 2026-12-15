@@ -5,17 +5,17 @@
 
 ## Context
 
-keelson does two jobs: pack distribution (adopt, update, lockfile, adapters)
-and kickoff (an interview before a new project's first code). Where the two
-pull in different directions, one has to win. They also differ in how they can
-be tested: distribution can be checked against repositories that already
-exist, while kickoff needs a new project and a real user.
+keelson does two jobs: pack distribution (adopt, update, lockfile, adapters) and
+kickoff (an interview before a new project's first code). Where the two pull in
+different directions, one has to win. They also differ in how they can be
+tested: distribution can be checked against repositories that already exist,
+while kickoff needs a new project and a real user.
 
 ## Decision
 
 - Pack distribution is the core of v1.
-- Kickoff ships as a skill in the core pack, installed and updated by the
-  same machinery as any other pack.
+- Kickoff ships as a skill in the core pack, installed and updated by the same
+  machinery as any other pack.
 - When the two jobs conflict, pack distribution wins.
 - The build plan proves the distribution machinery on existing repositories
   before kickoff's first real test on a new project.
@@ -26,8 +26,8 @@ exist, while kickoff needs a new project and a real user.
   machinery first is also the dependency order.
 - The daily problem, keeping shared agent content current across many
   repositories, is solved first.
-- Kickoff's design is constrained to what a skill can do inside the user's
-  agent ([ADR 0003](0003-kickoff-runs-in-the-users-agent.md)).
+- Kickoff's design is constrained to what a skill can do inside the user's agent
+  ([ADR 0003](0003-kickoff-runs-in-the-users-agent.md)).
 
 ## Alternatives considered
 

@@ -3,13 +3,13 @@
 The official catalog is the set of packs that keelson's maintainers publish in
 `keelson-sh/keelson-catalog`. The CLI treats it as one git source among others
 ([ADR 0015](adr/0015-separate-cli-and-catalog-repos.md),
-[ADR 0016](adr/0016-curated-catalog-plus-git-sources.md)). This page lists
-what the catalog contains at launch, what follows later, what stays out, and
-the rules for adapting and licensing third-party content.
+[ADR 0016](adr/0016-curated-catalog-plus-git-sources.md)). This page lists what
+the catalog contains at launch, what follows later, what stays out, and the
+rules for adapting and licensing third-party content.
 
 The packs in the bundle tables are candidates. Each upstream skill is read in
-full before it is adapted, and the [launch set](#launch-set) is the subset
-that ships in v1.
+full before it is adapted, and the [launch set](#launch-set) is the subset that
+ships in v1.
 
 ## Principles
 
@@ -28,9 +28,8 @@ that ships in v1.
   [validator](spec/validator.md)).
 - **keelson's own rules and skills are written fresh.** Where a row says
   "written fresh", the pack is written from scratch, or adapted from a
-  third-party source whose license allows it, after comparing the best
-  community options for the topic
-  ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)).
+  third-party source whose license allows it, after comparing the best community
+  options for the topic ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)).
 
 ## Bundles and candidate packs
 
@@ -99,8 +98,8 @@ Installed by `init` and `adopt`.
 ### `dashboards`
 
 A sub-bundle of the frontend packs. It has no content yet. It starts as the
-`web-frontend` packs plus one new skill on presenting data, which is still to
-be written.
+`web-frontend` packs plus one new skill on presenting data, which is still to be
+written.
 
 ### Later
 
@@ -143,8 +142,8 @@ Every adapted skill or rule goes through these steps:
    record such facts (for example mattpocock's `setup-matt-pocock-skills`) are
    removed, because the project layer does that job
    ([ADR 0009](adr/0009-skills-read-facts-at-run-time.md)).
-2. Names of the source project's product, its paths, fonts and locale
-   specifics are removed.
+2. Names of the source project's product, its paths, fonts and locale specifics
+   are removed.
 3. Bundled collections are split into one pack per skill
    ([ADR 0006](adr/0006-small-packs-and-bundles.md)).
 4. Shell hooks are rewritten as Node modules against the two canonical events
@@ -164,11 +163,11 @@ public catalog.
 
 ## Licensing and attribution
 
-`keelson-catalog` is MIT-licensed. Each adapted pack keeps its upstream's
-terms ([ADR 0027](adr/0027-adapt-third-party-skills.md)):
+`keelson-catalog` is MIT-licensed. Each adapted pack keeps its upstream's terms
+([ADR 0027](adr/0027-adapt-third-party-skills.md)):
 
-- The manifest's `origin` field names the upstream repository, path and
-  commit ([pack format](spec/pack-format.md)).
+- The manifest's `origin` field names the upstream repository, path and commit
+  ([pack format](spec/pack-format.md)).
 - The pack ships the upstream license text.
 - The validator fails a pack that declares an `origin` without a license text
   ([validator](spec/validator.md)).
@@ -176,15 +175,14 @@ terms ([ADR 0027](adr/0027-adapt-third-party-skills.md)):
 Per license:
 
 - **MIT:** the copyright and permission notice stay with the pack.
-- **Apache 2.0:** the pack also carries the upstream NOTICE file and a
-  prominent statement that the files were changed.
-- **Unknown terms, or terms that do not allow redistributing a changed
-  copy:** the skill is not adapted. The pack is written fresh from the idea,
-  or left out.
+- **Apache 2.0:** the pack also carries the upstream NOTICE file and a prominent
+  statement that the files were changed.
+- **Unknown terms, or terms that do not allow redistributing a changed copy:**
+  the skill is not adapted. The pack is written fresh from the idea, or left
+  out.
 
-keelson's rules are written
-fresh after comparing the best community rule sets for each topic
-([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)).
+keelson's rules are written fresh after comparing the best community rule sets
+for each topic ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)).
 
 ## Upstream licenses
 

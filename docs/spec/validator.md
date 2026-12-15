@@ -5,8 +5,8 @@ The validator is the static part of keelson's quality bar
 files and reports findings. It runs no model and makes no network call. Terms
 are defined in [Concepts](concepts.md).
 
-Every threshold on this page is a starting value, to be tuned against the
-first catalog.
+Every threshold on this page is a starting value, to be tuned against the first
+catalog.
 
 ## Running it
 
@@ -16,8 +16,8 @@ keelson validate <path> [--json] [--strict]
 
 `<path>` is a pack (a folder with a `pack.json`) or a whole source (a folder
 with `packs/`, `bundles/` or a `keelson-source.json`). The validator lives in
-the CLI ([ADR 0015](../adr/0015-separate-cli-and-catalog-repos.md)). It runs
-in these situations:
+the CLI ([ADR 0015](../adr/0015-separate-cli-and-catalog-repos.md)). It runs in
+these situations:
 
 | Where                                                    | Rule set                                                | Effect of an error                                                                |
 | -------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -27,10 +27,10 @@ in these situations:
 | Installing an official pack                              | Full, report-only                                       | None; findings are shown. This catches a CLI and catalog that have drifted apart. |
 | Project-owned content                                    | Lighter set (see [below](#project-owned-content))       | Structural errors only.                                                           |
 
-`--strict` makes an unacknowledged trigger overlap an error, as the catalog's
-CI requires ([Triggers and links](#triggers-and-links)). Validating one pack
-on its own cannot see the other packs of its source, so a link into another
-pack is then reported as unchecked; validate the whole source to check it.
+`--strict` makes an unacknowledged trigger overlap an error, as the catalog's CI
+requires ([Triggers and links](#triggers-and-links)). Validating one pack on its
+own cannot see the other packs of its source, so a link into another pack is
+then reported as unchecked; validate the whole source to check it.
 
 ## Findings
 
@@ -66,8 +66,8 @@ formats ([Pack format](pack-format.md#names-and-fields),
 | `bundle-pack-name`   | A bundle lists packs from its own source, by bare name                        | error    | List the pack by its bare name.                                  |
 | `mcp-env-value`      | An MCP entry's `env` holds variable names only                                | error    | Replace the value with the variable's name.                      |
 
-A folder under `packs/` or `bundles/` without its `pack.json` or
-`bundle.json` is reported as `manifest-field` or `bundle-field`.
+A folder under `packs/` or `bundles/` without its `pack.json` or `bundle.json`
+is reported as `manifest-field` or `bundle-field`.
 
 ### Structure
 
@@ -85,10 +85,10 @@ A folder under `packs/` or `bundles/` without its `pack.json` or
 | `script-compatibility` | A script inside a skill that is not Node, by extension or `#!` line, is named in `compatibility`                                             | Skills        | warning  | Name the script's language in the skill's `compatibility` field.                                 |
 | `secret`               | Nothing in the pack looks like a secret                                                                                                      | Pack          | error    | Remove the secret.                                                                               |
 
-- **Listed files.** A pack's files are listed by the manifest: everything in
-  a listed skill's folder, each rule, hook module and check script, and the
-  files `origin` names. `pack.json`, `README.md` and `NOTICE.md` at the pack
-  root need no listing.
+- **Listed files.** A pack's files are listed by the manifest: everything in a
+  listed skill's folder, each rule, hook module and check script, and the files
+  `origin` names. `pack.json`, `README.md` and `NOTICE.md` at the pack root need
+  no listing.
 - **Manual markers** ([ADR 0034](../adr/0034-validator-rules.md)). A `manual`
   skill has all three: `disable-model-invocation: true` in its frontmatter
   (Claude Code, Cursor); `opencode/autoinvoke: false` under its frontmatter's
@@ -108,22 +108,22 @@ A folder under `packs/` or `bundles/` without its `pack.json` or
 | `pack-size`                | Whole pack                 | Pack       | 1 MB                            | 5 MB                                    |
 
 - **Token estimates.** Token counts are estimated offline from bytes. The
-  starting ratio is one token per 4 bytes of UTF-8 for every kind of content,
-  to be tuned per kind against the first catalog, as gstack documents for its
+  starting ratio is one token per 4 bytes of UTF-8 for every kind of content, to
+  be tuned per kind against the first catalog, as gstack documents for its
   context-cost table. The CLI makes no API call to count exactly. The estimate
   is weaker for non-Latin text such as Chinese or Arabic, and the report says
   that it is an estimate.
 - **Passive cost.** The validator reports the tokens a pack puts in every
-  session: the name and description of each `auto` skill plus any `always`
-  rule. `keelson list` and the update plan add these up for the repository, so
-  a team sees its context cost before it grows.
+  session: the name and description of each `auto` skill plus any `always` rule.
+  `keelson list` and the update plan add these up for the repository, so a team
+  sees its context cost before it grows.
 
 ### Generic content
 
 This is the check behind the project layer
 ([Project layer](project-layer.md#what-the-validator-enforces),
-[ADR 0009](../adr/0009-skills-read-facts-at-run-time.md)). It reads the
-Markdown files of each skill and each rule.
+[ADR 0009](../adr/0009-skills-read-facts-at-run-time.md)). It reads the Markdown
+files of each skill and each rule.
 
 | Rule id          | Check                                                                                               | Applies to    | Severity | Fix                                                 |
 | ---------------- | --------------------------------------------------------------------------------------------------- | ------------- | -------- | --------------------------------------------------- |
@@ -134,30 +134,28 @@ Markdown files of each skill and each rule.
 | `fact-unused`    | A fact listed in the manifest is never named in the pack                                            | Manifest      | error    | Name it where it is needed, or remove the entry.    |
 | `product-name`   | The text names a project, company or product                                                        | Skills, rules | warning  | Remove the name or move it to the project layer.    |
 
-- **How a fact is named.** A short fact is named as its key in inline code,
-  such as `` `commands.test` ``. A long fact is named as `` `docs.<name>` ``,
-  as in `` `docs.glossary` ``, and `facts.reads` lists the bare name. A hook
-  or check script that contains a key also counts as naming it
+- **How a fact is named.** A short fact is named as its key in inline code, such
+  as `` `commands.test` ``. A long fact is named as `` `docs.<name>` ``, as in
+  `` `docs.glossary` ``, and `facts.reads` lists the bare name. A hook or check
+  script that contains a key also counts as naming it
   ([Project layer](project-layer.md#how-a-skill-uses-a-fact)).
 - **Pattern lists.** Commands, stack and tool names and company and product
-  names are matched against curated lists, whole words, ignoring case. The
-  lists and every threshold on this page live in one place in the CLI, to be
-  tuned against the first catalog.
+  names are matched against curated lists, whole words, ignoring case. The lists
+  and every threshold on this page live in one place in the CLI, to be tuned
+  against the first catalog.
 
-These are pattern matches over a list of known commands and names, so they
-will sometimes be wrong. A line can be exempted with a comment that gives a
-reason:
+These are pattern matches over a list of known commands and names, so they will
+sometimes be wrong. A line can be exempted with a comment that gives a reason:
 
 ```
 <!-- keelson-ignore stack-name: this pack is about React -->
 ```
 
-The comment exempts the next line, or its own line when it follows text on
-that line. In a script, `// keelson-ignore <rule-id>: <reason>` and
+The comment exempts the next line, or its own line when it follows text on that
+line. In a script, `// keelson-ignore <rule-id>: <reason>` and
 `# keelson-ignore <rule-id>: <reason>` work the same way. Only the rules
-`stated-command`, `stack-name`, `product-name`, `fact-unknown`,
-`fact-unlisted` and `secret` can be exempted. The report counts the
-exemptions.
+`stated-command`, `stack-name`, `product-name`, `fact-unknown`, `fact-unlisted`
+and `secret` can be exempted. The report counts the exemptions.
 
 | Rule id             | Check                                                              | Severity | Fix                                          |
 | ------------------- | ------------------------------------------------------------------ | -------- | -------------------------------------------- |
@@ -165,7 +163,8 @@ exemptions.
 | `exemption-unused`  | An exemption exempts nothing                                       | warning  | Remove it, or move it before the right line. |
 
 `keelson fork diff` runs these checks on a fork's patch and flags lines that
-look project-specific ([ADR 0025](../adr/0025-sending-improvements-upstream.md)).
+look project-specific
+([ADR 0025](../adr/0025-sending-improvements-upstream.md)).
 
 ### Triggers and links
 
@@ -177,26 +176,24 @@ look project-specific ([ADR 0025](../adr/0025-sending-improvements-upstream.md))
 | `link-unconditional`    | A link into a suggested pack in a sentence that is not conditional      | Skills, rules | warning                                                                      | Make the sentence conditional on that pack being installed ([ADR 0022](../adr/0022-dependencies-by-name.md)). |
 | `link-unchecked`        | A link into another pack that cannot be seen from here                  | Skills, rules | warning                                                                      | Validate the whole source, or check the link by hand.                                                         |
 
-Trigger overlap is measured by comparing the words of the two descriptions,
-with no model: two descriptions overlap when they share at least half of
-their words, as the Jaccard similarity of their word sets with common words
-removed. It finds near-duplicates and misses skills that overlap in meaning
-with different words. Each skill acknowledges an overlap by naming the other
-in its manifest entry's `overlaps`
-([Pack format](pack-format.md#skills)). At install, the same comparison runs
-between the new pack and what the repository already has.
+Trigger overlap is measured by comparing the words of the two descriptions, with
+no model: two descriptions overlap when they share at least half of their words,
+as the Jaccard similarity of their word sets with common words removed. It finds
+near-duplicates and misses skills that overlap in meaning with different words.
+Each skill acknowledges an overlap by naming the other in its manifest entry's
+`overlaps` ([Pack format](pack-format.md#skills)). At install, the same
+comparison runs between the new pack and what the repository already has.
 
-**How links resolve.** A pack's `skills/` and `rules/` folders mirror where
-they are installed, under `.agents/`, so a relative link is resolved as if the
-pack root were `.agents/`. A link that lands in this pack's own skills or
-rules must point at a file that exists. A link that lands on another skill or
-rule is a link into another pack: when the whole source is validated, its pack
-is found, must be required or suggested, and must have the file. When that
-pack cannot be seen, because one pack is validated on its own or the link
-points into the official catalog from another source, the link is reported as
-`link-unchecked`. A link that leaves `skills/` and `rules/`, or is absolute,
-is `link-unresolved`. A sentence is conditional when it contains "if",
-"when" or "unless".
+**How links resolve.** A pack's `skills/` and `rules/` folders mirror where they
+are installed, under `.agents/`, so a relative link is resolved as if the pack
+root were `.agents/`. A link that lands in this pack's own skills or rules must
+point at a file that exists. A link that lands on another skill or rule is a
+link into another pack: when the whole source is validated, its pack is found,
+must be required or suggested, and must have the file. When that pack cannot be
+seen, because one pack is validated on its own or the link points into the
+official catalog from another source, the link is reported as `link-unchecked`.
+A link that leaves `skills/` and `rules/`, or is absolute, is `link-unresolved`.
+A sentence is conditional when it contains "if", "when" or "unless".
 
 ### Across a source
 
@@ -212,8 +209,8 @@ Run when the whole source is validated.
 ### Versions
 
 Run in a source's CI only, comparing against the previous tag
-([ADR 0018](../adr/0018-per-pack-semver-and-tags.md)). Built with `release`
-and tag listing in roadmap stage 3, not by `keelson validate <path>`.
+([ADR 0018](../adr/0018-per-pack-semver-and-tags.md)). Built with `release` and
+tag listing in roadmap stage 3, not by `keelson validate <path>`.
 
 | Check                                                                                              | Applies to | Severity | Fix                                      |
 | -------------------------------------------------------------------------------------------------- | ---------- | -------- | ---------------------------------------- |
@@ -230,8 +227,8 @@ and tag listing in roadmap stage 3, not by `keelson validate <path>`.
 
 ## Non-official content
 
-A pack from a non-official source is validated when it is added and each time
-it is updated. An error stops the install. A warning is shown and the install
+A pack from a non-official source is validated when it is added and each time it
+is updated. An error stops the install. A warning is shown and the install
 continues. Such packs are also labelled unverified
 ([Sources and trust](sources-and-trust.md#validation-and-the-unverified-label)).
 
@@ -276,8 +273,8 @@ same approach in public.
   maintenance work on the catalog, run by a maintainer with their own agent or
   API access. Results are committed as data next to the catalog.
 - **Evidence status.** Each pack carries one of: `untested`, `helps`,
-  `no difference`, `hurts`. v1 ships with every pack marked `untested`, and
-  says so.
+  `no difference`, `hurts`. v1 ships with every pack marked `untested`, and says
+  so.
 
 ### First candidates
 
@@ -287,10 +284,10 @@ In order:
    brief" prompt, on the same briefs
    ([ADR 0026](../adr/0026-first-backlog-is-optional.md)). It is the part of
    kickoff most likely to lose.
-2. **The git guard hook.** No model needed: a recorded list of shell commands
-   is replayed through it, and the result is how many destructive commands it
+2. **The git guard hook.** No model needed: a recorded list of shell commands is
+   replayed through it, and the result is how many destructive commands it
    caught and how many harmless ones it stopped.
-3. **Grilling**, against a plain "ask me questions until you understand"
-   prompt, scored on whether the resulting brief matches what the user wanted.
-4. **The kickoff interview as a whole.** The watched test with one
-   non-technical person is its first evidence ([Roadmap](../roadmap.md)).
+3. **Grilling**, against a plain "ask me questions until you understand" prompt,
+   scored on whether the resulting brief matches what the user wanted.
+4. **The kickoff interview as a whole.** The watched test with one non-technical
+   person is its first evidence ([Roadmap](../roadmap.md)).

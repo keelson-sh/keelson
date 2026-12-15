@@ -5,10 +5,9 @@
 
 ## Context
 
-Teams use several agents daily, and each agent has its own hook events,
-payload shapes and reply formats. A guard that works on one agent protects some
-teammates and not others. Writing every hook once per agent multiplies the
-work.
+Teams use several agents daily, and each agent has its own hook events, payload
+shapes and reply formats. A guard that works on one agent protects some
+teammates and not others. Writing every hook once per agent multiplies the work.
 
 ## Decision
 
@@ -17,8 +16,8 @@ work.
   reason, or feedback.
 - v1 has two events:
   - `before-shell-command`, which may block;
-  - `after-file-edit`, which may report back to the agent.
-    Session start and stop are added only when a concrete pack needs them.
+  - `after-file-edit`, which may report back to the agent. Session start and
+    stop are added only when a concrete pack needs them.
 - The adapter writes each agent's hook config so that it calls the committed
   runner: `node .agents/keelson/runner.mjs hook <agent> <event>`. The runner
   translates that agent's payload and reply format
@@ -31,8 +30,8 @@ work.
 - An agent whose row has no hook mapping is reported as "hook not installed".
 - When a payload does not match the known shape, or a hook times out or throws,
   the runner never crashes the session: it allows, prints one visible warning
-  naming the hook and agent, and the mismatch is reported when the repository
-  is verified.
+  naming the hook and agent, and the mismatch is reported when the repository is
+  verified.
 
 ## Consequences
 

@@ -1,8 +1,8 @@
 # Project layer
 
-The project layer is everything in a repository that tells generic pack
-content about this particular project. It is project-owned: keelson creates it
-once and never overwrites it afterwards
+The project layer is everything in a repository that tells generic pack content
+about this particular project. It is project-owned: keelson creates it once and
+never overwrites it afterwards
 ([ADR 0002](../adr/0002-read-only-packs-and-project-layer.md)). Terms are
 defined in [Concepts](concepts.md).
 
@@ -63,13 +63,13 @@ loads. No pack can require such a key
 ([ADR 0033](../adr/0033-file-format-details.md)).
 
 The facts file does not copy stack versions. A version written in two places
-drifts, so `stack` names the package manager and points at the manifests, and
-a skill that needs a version reads it from the manifest.
+drifts, so `stack` names the package manager and points at the manifests, and a
+skill that needs a version reads it from the manifest.
 
 ### Long facts
 
-A long fact is a Markdown file. The `docs` map gives each one a name and a
-path. Names are free. A pack's `facts.reads` lists the names its skills use.
+A long fact is a Markdown file. The `docs` map gives each one a name and a path.
+Names are free. A pack's `facts.reads` lists the names its skills use.
 
 These names are shared by convention, so that official packs agree on them:
 
@@ -83,10 +83,10 @@ These names are shared by convention, so that official packs agree on them:
 ### Workspaces
 
 One keelson install serves a whole monorepo
-([ADR 0020](../adr/0020-one-install-per-monorepo.md)). A key under
-`workspaces` is a path from the repository root, and its value holds facts in
-the same shape as the root: fact groups and `docs`. It has no `schema`, and
-workspaces do not nest.
+([ADR 0020](../adr/0020-one-install-per-monorepo.md)). A key under `workspaces`
+is a path from the repository root, and its value holds facts in the same shape
+as the root: fact groups and `docs`. It has no `schema`, and workspaces do not
+nest.
 
 Resolution for a given file:
 
@@ -149,11 +149,11 @@ fact at the point where it needs it:
 > you change anything.
 
 A long fact is named the same way, as `docs.<name>`, for example
-`` `docs.glossary` `` for the glossary. The validator finds facts by these
-names ([Validator](validator.md#generic-content)).
+`` `docs.glossary` `` for the glossary. The validator finds facts by these names
+([Validator](validator.md#generic-content)).
 
-A skill does not say where facts are stored. The keelson block in the entry
-file says that once, for every skill and every agent:
+A skill does not say where facts are stored. The keelson block in the entry file
+says that once, for every skill and every agent:
 
 > Project facts are in `.agents/project/facts.json`. When a skill names a fact
 > such as `commands.test`, read it there. For a file inside a path listed under
@@ -176,20 +176,19 @@ See [Validator](validator.md#generic-content).
 ### The entry file carries no facts in v1
 
 The entry file's keelson block holds only fixed text: where the facts are and
-what to do when one is missing. It does not inline fact values such as the
-test command.
+what to do when one is missing. It does not inline fact values such as the test
+command.
 
 A generated copy would go stale the moment someone edits the facts file, and
-agents edit it at run time. Regenerating the copy needs keelson, which
-teammates do not install
-([ADR 0023](../adr/0023-checks-are-node-scripts.md)). The cost is one small
-file read when a skill names a fact. If agents turn out to skip that read,
-inlining can be added later without a format change.
+agents edit it at run time. Regenerating the copy needs keelson, which teammates
+do not install ([ADR 0023](../adr/0023-checks-are-node-scripts.md)). The cost is
+one small file read when a skill names a fact. If agents turn out to skip that
+read, inlining can be added later without a format change.
 
 ## Install-time facts check
 
-When a pack is added or updated, keelson compares its `facts.requires` with
-the facts file:
+When a pack is added or updated, keelson compares its `facts.requires` with the
+facts file:
 
 - Each missing short fact is reported by name, with the pack that needs it.
 - In a terminal, keelson offers to ask for the value there and then, with a
@@ -203,11 +202,11 @@ time ([CLI](cli.md#facts)).
 
 ## Project-owned content
 
-A repository's own skills, rules, hooks, checks and MCP entries are
-first-class ([ADR 0014](../adr/0014-team-content-is-project-owned.md),
+A repository's own skills, rules, hooks, checks and MCP entries are first-class
+([ADR 0014](../adr/0014-team-content-is-project-owned.md),
 [ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)). Team-specific
-skills, such as skills for a team's tracker CLI or its house writing style,
-are content of this kind.
+skills, such as skills for a team's tracker CLI or its house writing style, are
+content of this kind.
 
 | Content     | Where it lives             |
 | ----------- | -------------------------- |
@@ -217,12 +216,13 @@ are content of this kind.
 | Checks      | `.agents/project/checks/`  |
 | MCP entries | `.agents/project/mcp.json` |
 
-- **Same formats as pack content** ([Pack format](pack-format.md#content-types)).
-  A fork therefore needs no conversion, and promoting a project-owned skill to
-  a pack later is a move plus a manifest.
+- **Same formats as pack content**
+  ([Pack format](pack-format.md#content-types)). A fork therefore needs no
+  conversion, and promoting a project-owned skill to a pack later is a move plus
+  a manifest.
 - **Ownership.** The lockfile lists every pack-owned path. Anything else in
-  `.agents/skills/` or `.agents/rules/` is project-owned. That covers skills
-  the team wrote and skills another tool installed, such as the skills CLI.
+  `.agents/skills/` or `.agents/rules/` is project-owned. That covers skills the
+  team wrote and skills another tool installed, such as the skills CLI.
 - **Every agent gets them.** Sync copies project-owned skills to the second
   skills folder, lists project-owned rules in the entry file's rule index, and
   writes project-owned hooks and MCP entries into each agent's config next to
@@ -234,9 +234,9 @@ are content of this kind.
   warnings; the rule against naming a stack or command does not apply
   ([Validator](validator.md#project-owned-content)).
 - **Nested instruction files stay as they are**
-  ([ADR 0020](../adr/0020-one-install-per-monorepo.md)). Per-package
-  `AGENTS.md` files and READMEs are project-owned. keelson does not edit them
-  and never creates a `.agents/` folder below the repository root.
+  ([ADR 0020](../adr/0020-one-install-per-monorepo.md)). Per-package `AGENTS.md`
+  files and READMEs are project-owned. keelson does not edit them and never
+  creates a `.agents/` folder below the repository root.
 
 ## Who fills the project layer
 

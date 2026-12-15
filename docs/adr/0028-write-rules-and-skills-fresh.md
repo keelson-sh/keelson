@@ -5,11 +5,11 @@
 
 ## Context
 
-The catalog needs rules and skills on common topics: engineering quality,
-error reporting, bug fixing, feature work and so on. Rules and skills written
-for a specific product mix general judgment with that product's architecture,
-so they cannot be published as generic content. They are useful only to show
-which topics matter.
+The catalog needs rules and skills on common topics: engineering quality, error
+reporting, bug fixing, feature work and so on. Rules and skills written for a
+specific product mix general judgment with that product's architecture, so they
+cannot be published as generic content. They are useful only to show which
+topics matter.
 
 ## Decision
 

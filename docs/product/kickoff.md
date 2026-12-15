@@ -7,16 +7,16 @@ gets the project scaffolded. Then it ends.
 - **It runs in the user's agent.** The CLI makes no model calls. The interview
   uses the user's own model and subscription
   ([ADR 0003](../adr/0003-kickoff-runs-in-the-users-agent.md)).
-- **The user starts it.** It is a `manual` skill. `init` installs it in the
-  core bundle and prints how to start it (see
+- **The user starts it.** It is a `manual` skill. `init` installs it in the core
+  bundle and prints how to start it (see
   [Start a new project](user-journeys.md#start-a-new-project)).
-- **It is built from parts that stand alone.** The questioning technique is
-  the `grilling` pack, which kickoff requires. The backlog is a separate pack
+- **It is built from parts that stand alone.** The questioning technique is the
+  `grilling` pack, which kickoff requires. The backlog is a separate pack
   ([ADR 0026](../adr/0026-first-backlog-is-optional.md)).
 - **It loads one phase at a time.** Each phase is a separate file in the skill
-  folder, and the agent reads only the phase it is in, so a long interview
-  does not carry every phase's instructions in context. The pattern follows
-  pstack's single mode that routes to playbooks.
+  folder, and the agent reads only the phase it is in, so a long interview does
+  not carry every phase's instructions in context. The pattern follows pstack's
+  single mode that routes to playbooks.
 - **It leaves no method behind.** When kickoff ends, the team works however it
   likes, with packs installed. See [positioning](positioning.md).
 
@@ -24,15 +24,15 @@ gets the project scaffolded. Then it ends.
 
 The rules adapt the grilling skill from mattpocock/skills.
 
-- **Every question carries a recommended answer,** worded so that "yes"
-  accepts it.
+- **Every question carries a recommended answer,** worded so that "yes" accepts
+  it.
 - **Facts are the agent's job, and decisions are the user's.** The agent looks
-  up what can be looked up and never asks the user for it. It never decides
-  for the user.
-- **Nothing is assumed silently.** Whatever the agent could not ask is listed
-  in the project brief under "Assumed", where the user confirms or corrects it.
-- **Play it back.** After the user describes something, the agent restates it
-  in its own words and asks for a yes or a no.
+  up what can be looked up and never asks the user for it. It never decides for
+  the user.
+- **Nothing is assumed silently.** Whatever the agent could not ask is listed in
+  the project brief under "Assumed", where the user confirms or corrects it.
+- **Play it back.** After the user describes something, the agent restates it in
+  its own words and asks for a yes or a no.
 
 How many questions come at once depends on the [audience mode](#audience-mode).
 
@@ -54,8 +54,8 @@ impression is how the wrong thing gets built. A phase can be short.
 
 ## Modes
 
-The two modes are set in phase 0 and are independent: an engineer with a
-weekend idea gets technical and small.
+The two modes are set in phase 0 and are independent: an engineer with a weekend
+idea gets technical and small.
 
 ### Audience mode
 
@@ -94,23 +94,22 @@ about it. A mock exists to get that reaction.
 
   Invented data is labelled as invented.
 
-- **Variants differ in one thing that matters,** such as the flow, the layout
-  or the tone. Three variants of the same idea in different colors teach
-  nothing.
+- **Variants differ in one thing that matters,** such as the flow, the layout or
+  the tone. Three variants of the same idea in different colors teach nothing.
 - **Mocks are thrown away.** They are written to an ignored scratch folder in
   the repository and deleted when kickoff ends. The chosen one is described in
-  the project brief. A mock never becomes the codebase: the project is built from the
-  official generator.
+  the project brief. A mock never becomes the codebase: the project is built
+  from the official generator.
 - **Mocks are small.** A mock that takes long to build is already a prototype,
   and the user starts defending it.
 
 ## Output documents
 
-Kickoff registers every document in the facts file's `docs` map, so skills
-find them later (see [project layer](../spec/project-layer.md)).
+Kickoff registers every document in the facts file's `docs` map, so skills find
+them later (see [project layer](../spec/project-layer.md)).
 
-The interview is held in the user's language. The documents are written in
-the language recorded as `language.prose` in the facts file.
+The interview is held in the user's language. The documents are written in the
+language recorded as `language.prose` in the facts file.
 
 | File                         | Contents                                      | Written                          |
 | ---------------------------- | --------------------------------------------- | -------------------------------- |
@@ -178,37 +177,35 @@ Phase 6 turns the confirmed decisions into a running project.
 ## First backlog (optional)
 
 After scaffolding, kickoff offers one more step: a short ordered list of small
-tasks, each sized for one session, covering the first milestone only, written
-to `docs/backlog.md`. There is no task tracking, no phases and no
-orchestration.
+tasks, each sized for one session, covering the first milestone only, written to
+`docs/backlog.md`. There is no task tracking, no phases and no orchestration.
 
 The backlog skill is its own pack, `first-backlog`, so it can be measured and
 removed on its own without touching the interview
 ([ADR 0026](../adr/0026-first-backlog-is-optional.md)). It is the first
-candidate for a behavior eval: the backlog skill against a plain "plan the
-first steps from this brief" prompt, on the same briefs (see
+candidate for a behavior eval: the backlog skill against a plain "plan the first
+steps from this brief" prompt, on the same briefs (see
 [validator](../spec/validator.md)).
 
 ## Out of scope
 
 - Planning past the first milestone, tracking tasks or running the build. The
   agent's own plan mode and the team's own habits take over.
-- Writing product code. Scaffolding is the generator's output plus
-  conventions.
+- Writing product code. Scaffolding is the generator's output plus conventions.
 - Interviewing for a feature in an existing project. The `grilling` pack does
   that on its own.
 
 ## Known limitations
 
-- **The agent sets the ceiling.** The same skill runs on many agents and
-  models, and a weak model asks worse questions and builds worse mocks. The
-  watched v1 test runs on one agent and records which agent and model were
-  used (see [roadmap](../roadmap.md)).
-- **Interview fatigue.** A user who is asked too much stops answering
-  carefully. Depth mode is the control, and the skill offers to stop a phase
-  when the answers get shorter.
-- **Overlap with agent plan modes.** Agent OS retired its spec writing and
-  task breakdown on the grounds that agents' plan modes now do them, and the
-  same pressure applies to kickoff (see [positioning](positioning.md)). The
-  backlog is the most exposed part, which is why it is a separate pack and the
-  first eval candidate.
+- **The agent sets the ceiling.** The same skill runs on many agents and models,
+  and a weak model asks worse questions and builds worse mocks. The watched v1
+  test runs on one agent and records which agent and model were used (see
+  [roadmap](../roadmap.md)).
+- **Interview fatigue.** A user who is asked too much stops answering carefully.
+  Depth mode is the control, and the skill offers to stop a phase when the
+  answers get shorter.
+- **Overlap with agent plan modes.** Agent OS retired its spec writing and task
+  breakdown on the grounds that agents' plan modes now do them, and the same
+  pressure applies to kickoff (see [positioning](positioning.md)). The backlog
+  is the most exposed part, which is why it is a separate pack and the first
+  eval candidate.

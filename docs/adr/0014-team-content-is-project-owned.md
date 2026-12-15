@@ -21,22 +21,22 @@ catalog, into a separate team source, or stay in each repository.
     `.agents/project/`. It uses the same formats as pack content.
   - keelson tells it apart from pack content by the lockfile: anything not
     listed there is not keelson's.
-  - It reaches every agent the same way as pack content: `sync` copies skills
-    to the second folder, lists rules in the entry file's rule index, and
-    composes hooks and MCP entries into each agent's config
+  - It reaches every agent the same way as pack content: `sync` copies skills to
+    the second folder, lists rules in the entry file's rule index, and composes
+    hooks and MCP entries into each agent's config
     ([ADR 0011](0011-generated-copies-not-symlinks.md),
     [ADR 0012](0012-no-skill-loaded-twice.md)).
   - keelson never overwrites it and never pins it to a hash. `verify` only
     confirms its generated copies match the originals.
-  - The validator applies a lighter set: structural problems are errors,
-    quality findings are warnings, and the rule against naming a stack or a
-    command does not apply.
+  - The validator applies a lighter set: structural problems are errors, quality
+    findings are warnings, and the rule against naming a stack or a command does
+    not apply.
 
 ## Consequences
 
 - Team-specific content is still copied between repositories by hand in v1, so
-  for that content the shared-maintenance problem is not solved yet. This can
-  be revisited.
+  for that content the shared-maintenance problem is not solved yet. This can be
+  revisited.
 - Because formats match, a fork needs no conversion, and promoting a
   project-owned skill to a pack later is a move plus a manifest.
 

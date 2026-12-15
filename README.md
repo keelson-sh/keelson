@@ -1,24 +1,24 @@
 # keelson
 
 keelson is an npm CLI for starting and running projects with AI coding agents.
-It keeps a repository's agent setup engineered and current, for every agent
-the team uses, across every repository the team works in.
+It keeps a repository's agent setup engineered and current, for every agent the
+team uses, across every repository the team works in.
 
-> **Status: design stage.** keelson is not built yet. This repository holds
-> the product and technical design. Nothing is published to npm.
+> **Status: design stage.** keelson is not built yet. This repository holds the
+> product and technical design. Nothing is published to npm.
 
 ## The problem
 
-Teams that use several AI coding agents across several repositories carry
-skills and rules in each repository. Sharing them fails in two ways:
+Teams that use several AI coding agents across several repositories carry skills
+and rules in each repository. Sharing them fails in two ways:
 
 - Kept in one person's agent setup, the skills never reach teammates.
-- Copied into every repository, each change has to be repeated by hand, and
-  the copies drift apart.
+- Copied into every repository, each change has to be repeated by hand, and the
+  copies drift apart.
 
-A second problem starts before any code exists. People who start a project
-with an agent often describe something other than what they want, and the
-agent builds what was described.
+A second problem starts before any code exists. People who start a project with
+an agent often describe something other than what they want, and the agent
+builds what was described.
 
 ## What keelson does
 
@@ -39,14 +39,14 @@ keelson does two jobs.
   setup.
 - **Read-only packs plus a project layer.** Installed pack files are never
   edited in place. What is specific to one repository, such as its commands,
-  stack, tracker and language, lives in a project layer that skills read at
-  run time. Changing a pack's wording means forking it.
+  stack, tracker and language, lives in a project layer that skills read at run
+  time. Changing a pack's wording means forking it.
 - **All agents.** Content lands at the paths agents already read. Claude Code,
-  Codex CLI, Cursor, GitHub Copilot and OpenCode are verified in real
-  sessions. Every other known agent is supported from its documentation, and
-  keelson states which tier each agent is in.
-- **No hidden parts.** The CLI makes no model calls, sends no telemetry, runs
-  no background process and writes nothing outside the repository.
+  Codex CLI, Cursor, GitHub Copilot and OpenCode are verified in real sessions.
+  Every other known agent is supported from its documentation, and keelson
+  states which tier each agent is in.
+- **No hidden parts.** The CLI makes no model calls, sends no telemetry, runs no
+  background process and writes nothing outside the repository.
 
 The planned commands, not yet available:
 

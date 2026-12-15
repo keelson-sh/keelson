@@ -15,8 +15,8 @@ what they want, but its planning output overlaps most with plan modes.
 - The interview ends when the project brief, decisions and glossary are
   confirmed and the project is scaffolded.
 - Kickoff then offers one more, optional step: a short ordered list of small
-  tasks, each sized for one session, covering the first milestone only,
-  written to a plain Markdown file (`docs/backlog.md`).
+  tasks, each sized for one session, covering the first milestone only, written
+  to a plain Markdown file (`docs/backlog.md`).
 - No task tracking, no phases and no orchestration.
 - The backlog skill is its own pack (`first-backlog`), suggested by `kickoff`,
   so it can be cut later on eval evidence without touching the interview.

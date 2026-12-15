@@ -1,7 +1,7 @@
 # Roadmap
 
-This page covers how v1 is built, when it is done, and the tests that prove
-it. Nothing in it has been built yet. The scope of v1 is set in
+This page covers how v1 is built, when it is done, and the tests that prove it.
+Nothing in it has been built yet. The scope of v1 is set in
 [ADR 0010](adr/0010-v1-scope.md); what is out of scope is listed in the
 [PRD](product/prd.md).
 
@@ -45,8 +45,8 @@ v1 is done when all of these hold ([ADR 0010](adr/0010-v1-scope.md)):
 1. Existing repositories run on keelson: a small repo, a team repo and a large
    monorepo with per-workspace commands are adopted, and `verify` passes in
    their CI ([ADR 0020](adr/0020-one-install-per-monorepo.md)).
-2. It works on Windows, for a teammate with a default git install and no
-   keelson ([ADR 0011](adr/0011-generated-copies-not-symlinks.md)).
+2. It works on Windows, for a teammate with a default git install and no keelson
+   ([ADR 0011](adr/0011-generated-copies-not-symlinks.md)).
 3. The five verified agents pass the real-session checklist
    ([ADR 0013](adr/0013-all-agents-in-two-tiers.md)).
 4. The git guard, as an official pack hook, blocks on all five agents
@@ -78,13 +78,13 @@ A brand-new shop website created through `npx keelson init`.
   five verified agents.
 - **What happens.** The new-project journey in full: `init`, the kickoff
   interview at full depth, the project brief and decisions written, the official
-  generator run, bundles added, conventions applied, the optional backlog, and
-  a first commit.
+  generator run, bundles added, conventions applied, the optional backlog, and a
+  first commit.
 - **Recorded.** The transcript; every point where the user had to step outside
   the flow to make it work; how long each phase took; and the repository as it
   stood at the end.
-- **Passes when:** the project's dev command runs; `verify` and the checks
-  pass in CI; the project brief says what the user meant; and nothing that keelson is
+- **Passes when:** the project's dev command runs; `verify` and the checks pass
+  in CI; the project brief says what the user meant; and nothing that keelson is
   supposed to handle was installed or configured by hand.
 
 ### Watched kickoff with a non-technical person
@@ -92,49 +92,48 @@ A brand-new shop website created through `npx keelson init`.
 A maintainer's own run cannot show whether kickoff works for the person it is
 for ([ADR 0010](adr/0010-v1-scope.md)).
 
-- **Who.** One non-technical person, chosen by the maintainers: someone who
-  has not built software and has an idea of their own they want built. Not an
+- **Who.** One non-technical person, chosen by the maintainers: someone who has
+  not built software and has an idea of their own they want built. Not an
   engineer, and not someone who has followed keelson's design. The agent is
   chosen at test time.
-- **Setup.** A maintainer prepares the machine and runs `init`. The person
-  does the interview themselves, in plain mode, in their own language. The
-  maintainer watches and does not help, except to unblock a technical failure.
+- **Setup.** A maintainer prepares the machine and runs `init`. The person does
+  the interview themselves, in plain mode, in their own language. The maintainer
+  watches and does not help, except to unblock a technical failure.
 - **Recorded.** Every question the person did not understand; every place they
-  answered with something other than what they meant; every time the
-  maintainer stepped in, and why; whether the mocks changed what they asked
-  for; how long it took and where they tired; the agent and model used.
-- **Afterwards.** The person reads the project brief, on a later day if possible, and
-  says whether it describes what they want.
-- **Passes when:** the person confirms the project brief; the scaffold runs; and the
-  maintainer stepped in only for technical failures, not to explain a
+  answered with something other than what they meant; every time the maintainer
+  stepped in, and why; whether the mocks changed what they asked for; how long
+  it took and where they tired; the agent and model used.
+- **Afterwards.** The person reads the project brief, on a later day if
+  possible, and says whether it describes what they want.
+- **Passes when:** the person confirms the project brief; the scaffold runs; and
+  the maintainer stepped in only for technical failures, not to explain a
   question.
 - **Limits.** One person, on one agent and one model. It shows whether kickoff
   can work, not how often it does.
 
 ### Adopting existing repositories
 
-The adopt journey, on repositories that already exist, from simplest to
-hardest:
+The adopt journey, on repositories that already exist, from simplest to hardest:
 
 1. **A small repo.**
 2. **A team repo.**
 3. **A large monorepo with per-workspace commands**
-   ([ADR 0020](adr/0020-one-install-per-monorepo.md)). This is the hardest
-   case: many existing skills of mixed origin, an existing `skills-lock.json`
+   ([ADR 0020](adr/0020-one-install-per-monorepo.md)). This is the hardest case:
+   many existing skills of mixed origin, an existing `skills-lock.json`
    ([ADR 0027](adr/0027-adapt-third-party-skills.md)), symlinks where keelson
-   needs real files ([ADR 0011](adr/0011-generated-copies-not-symlinks.md)),
-   its own validation tooling, and teammates on Windows.
+   needs real files ([ADR 0011](adr/0011-generated-copies-not-symlinks.md)), its
+   own validation tooling, and teammates on Windows.
 
 **Passes when,** for each repository:
 
 - `adopt` proposes facts that only need confirming;
 - nothing the repository already had is lost or silently replaced;
 - `verify` passes in CI;
-- a teammate on Windows, with a default Git for Windows install and no
-  keelson, pulls and finds their agent working as before.
+- a teammate on Windows, with a default Git for Windows install and no keelson,
+  pulls and finds their agent working as before.
 
-If the monorepo already has skills in both the Copilot and Cursor folders, it
-is also where the duplicate-skill question is answered by observation
+If the monorepo already has skills in both the Copilot and Cursor folders, it is
+also where the duplicate-skill question is answered by observation
 ([adapters](spec/adapters.md)).
 
 ### Smaller tests

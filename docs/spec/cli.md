@@ -6,24 +6,23 @@ Run keelson from the repository root:
 npx keelson <command> [arguments] [options]
 ```
 
-Terms are defined in [Concepts](concepts.md). Command names are part of the
-v1 design and are not yet implemented.
+Terms are defined in [Concepts](concepts.md). Command names are part of the v1
+design and are not yet implemented.
 
 ## Common behavior
 
 These rules apply to every command.
 
-- **Nothing is committed.** A command changes the working tree. A person
-  reviews the diff and commits.
+- **Nothing is committed.** A command changes the working tree. A person reviews
+  the diff and commits.
 - **A plan before a change.** Any command that writes shows what it will do
   first and asks to go ahead.
-- **Non-interactive runs take no decisions.** With `--yes`, without a
-  terminal, or in CI, a command never accepts a major version, never installs
-  a newly offered bundle pack, never gives script consent and never replaces
+- **Non-interactive runs take no decisions.** With `--yes`, without a terminal,
+  or in CI, a command never accepts a major version, never installs a newly
+  offered bundle pack, never gives script consent and never replaces
   project-owned content. It reports those and exits non-zero if something was
   left undone ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)).
-- **All or nothing.** A command that fails leaves the repository as it found
-  it.
+- **All or nothing.** A command that fails leaves the repository as it found it.
 - **No telemetry, no model calls, nothing stored outside the repository**
   ([PRD](../product/prd.md)).
 
@@ -49,12 +48,13 @@ These rules apply to every command.
 | The runner and every pack script                            | Node 22 or later, the oldest Node LTS line that still receives security fixes, so an older CI image or install still works. |
 | Commands that fetch (`add`, `update`, `repair`, `outdated`) | git ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)).                                                      |
 
-Each Node floor moves up when its Node line reaches end-of-life: Node 22 ends
-in April 2027, and the runner's floor then becomes Node 24. If Node is missing
-or older than the runner's floor, the runner skips with a one-line notice and
+Each Node floor moves up when its Node line reaches end-of-life: Node 22 ends in
+April 2027, and the runner's floor then becomes Node 24. If Node is missing or
+older than the runner's floor, the runner skips with a one-line notice and
 blocks nothing ([ADR 0031](../adr/0031-node-version-policy.md)). The floors are
-to be confirmed by test before release ([Roadmap](../roadmap.md)). The CLI has few dependencies, all pinned, and none
-with an install script. The runner has none.
+to be confirmed by test before release ([Roadmap](../roadmap.md)). The CLI has
+few dependencies, all pinned, and none with an install script. The runner has
+none.
 
 ## Command summary
 
@@ -100,10 +100,9 @@ keelson adopt
 ```
 
 Brings an existing repository under keelson. It detects what it can (package
-manager, commands, workspaces, tracker host), asks for what it could not
-detect, suggests packs, lists name collisions, installs, and prints the agent
-report and the CI step to add
-([User journeys](../product/user-journeys.md),
+manager, commands, workspaces, tracker host), asks for what it could not detect,
+suggests packs, lists name collisions, installs, and prints the agent report and
+the CI step to add ([User journeys](../product/user-journeys.md),
 [Project layer](project-layer.md#who-fills-the-project-layer)).
 
 **Exit codes:** non-zero if a non-interactive run left a decision undone.
@@ -124,8 +123,8 @@ keelson add <pack>@<version>
 
 Installs a pack, or subscribes to a bundle and installs its packs. Before
 writing, it shows required and suggested packs, missing facts, and what each
-agent cannot use. A pack from a non-official source is validated and, if it
-has scripts, needs script consent
+agent cannot use. A pack from a non-official source is validated and, if it has
+scripts, needs script consent
 ([Sources and trust](sources-and-trust.md#script-consent)).
 
 `<pack>@<version>` installs that version and pins it.
@@ -167,12 +166,12 @@ keelson update [pack]
 
 Updates all installed packs and bundles, or one pack. It shows the plan and
 applies it: newer minor and patch versions apply; a new major version, and a
-pack newly added to a subscribed bundle, are asked about. Pinned packs are
-left alone. See [Lockfile and updates](lockfile-and-updates.md#update-flow).
+pack newly added to a subscribed bundle, are asked about. Pinned packs are left
+alone. See [Lockfile and updates](lockfile-and-updates.md#update-flow).
 
-**Exit codes:** non-zero if any step fails (nothing is written), if a
-pack-owned file was edited and the update would change it, or if a
-non-interactive run left a major version or offered pack undone.
+**Exit codes:** non-zero if any step fails (nothing is written), if a pack-owned
+file was edited and the update would change it, or if a non-interactive run left
+a major version or offered pack undone.
 
 ```
 npx keelson update
@@ -229,9 +228,9 @@ keelson sync
 ```
 
 Regenerates every adapter file, keelson block and config entry from the
-canonical content and the agent table
-([Adapters](adapters.md)). Run it after adding project-owned content, after
-changing agents, or to rebuild the lockfile after a merge conflict
+canonical content and the agent table ([Adapters](adapters.md)). Run it after
+adding project-owned content, after changing agents, or to rebuild the lockfile
+after a merge conflict
 ([Lockfile and updates](lockfile-and-updates.md#conflicts)). Prints the agent
 report.
 
@@ -250,8 +249,8 @@ Checks every hash against the lockfile
 the same code as the runner's `verify`. A failure names the file, what differs,
 and the two ways out: `repair` or `fork`.
 
-**Exit codes:** non-zero on any mismatch, or when the lockfile points at a
-local folder. A secret-looking value in the facts file is a warning only.
+**Exit codes:** non-zero on any mismatch, or when the lockfile points at a local
+folder. A secret-looking value in the facts file is a warning only.
 
 ```
 npx keelson verify
@@ -263,8 +262,8 @@ npx keelson verify
 keelson repair [pack]
 ```
 
-Restores pack-owned files to their locked content by fetching the locked
-version again. Needs access to the source.
+Restores pack-owned files to their locked content by fetching the locked version
+again. Needs access to the source.
 
 ```
 npx keelson repair official/grilling
@@ -276,8 +275,8 @@ npx keelson repair official/grilling
 keelson checks
 ```
 
-Runs the installed and project-owned checks. It is the same code as the
-runner's `checks`.
+Runs the installed and project-owned checks. It is the same code as the runner's
+`checks`.
 
 **Exit codes:** non-zero if any check returned a finding.
 
@@ -293,10 +292,9 @@ npx keelson checks
 keelson fork <pack>
 ```
 
-Turns a pack into project-owned content, in place, and records what it came
-from ([ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)). The files
-are not changed. See
-[Lockfile and updates](lockfile-and-updates.md#forks).
+Turns a pack into project-owned content, in place, and records what it came from
+([ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)). The files are not
+changed. See [Lockfile and updates](lockfile-and-updates.md#forks).
 
 ```
 npx keelson fork official/tdd
@@ -310,8 +308,8 @@ keelson fork diff <name>
 
 Prints the fork's changes as a patch against its base version, and flags lines
 that look project-specific
-([ADR 0025](../adr/0025-sending-improvements-upstream.md)). A user who does
-not maintain the catalog can attach the patch to a GitHub issue on
+([ADR 0025](../adr/0025-sending-improvements-upstream.md)). A user who does not
+maintain the catalog can attach the patch to a GitHub issue on
 `keelson-sh/keelson-catalog`.
 
 ```
@@ -342,9 +340,9 @@ keelson source list
 ```
 
 Manages the sources the repository uses
-([Sources and trust](sources-and-trust.md)). The name `official` is reserved
-for the official catalog. A local folder can be given in place of a URL, for
-trying unreleased packs; a lockfile that points at one fails verify
+([Sources and trust](sources-and-trust.md)). The name `official` is reserved for
+the official catalog. A local folder can be given in place of a URL, for trying
+unreleased packs; a lockfile that points at one fails verify
 ([ADR 0025](../adr/0025-sending-improvements-upstream.md)).
 
 **Exit codes:** non-zero when `official` is given with a URL other than the
@@ -419,8 +417,8 @@ In a source: validates, checks the version rules, and creates the version tags
 `keelson/<pack>/v<version>` for manifests whose version changed. For a source
 with no CI ([Sources and trust](sources-and-trust.md#publishing-in-a-source)).
 
-**Exit codes:** non-zero on a validation error or a version-rule failure; no
-tag is created.
+**Exit codes:** non-zero on a validation error or a version-rule failure; no tag
+is created.
 
 ```
 npx keelson release

@@ -5,10 +5,10 @@
 
 ## Context
 
-A bundle is a named list of packs
-([ADR 0006](0006-small-packs-and-bundles.md)). Bundles change over time: a pack
-is added, dropped or replaced. keelson must decide what happens in a
-repository that installed a bundle when the bundle's list changes.
+A bundle is a named list of packs ([ADR 0006](0006-small-packs-and-bundles.md)).
+Bundles change over time: a pack is added, dropped or replaced. keelson must
+decide what happens in a repository that installed a bundle when the bundle's
+list changes.
 
 ## Decision
 
@@ -22,9 +22,9 @@ repository that installed a bundle when the bundle's list changes.
 - A non-interactive run (CI, a yes-to-all flag, no terminal) never installs a
   newly offered pack. It only reports it.
 - A bundle is published like a pack, with its own version tag, so its list is
-  pinned in the lockfile. Adding a pack to a bundle is a minor version;
-  removing or swapping one is major, and goes through the same ask-before-major
-  gate as a pack.
+  pinned in the lockfile. Adding a pack to a bundle is a minor version; removing
+  or swapping one is major, and goes through the same ask-before-major gate as a
+  pack.
 
 ## Consequences
 

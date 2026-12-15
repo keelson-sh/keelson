@@ -23,8 +23,8 @@ are listed in [To be verified](#to-be-verified).
 
 Every adapter file is generated, committed and hash-checked
 ([ADR 0011](../adr/0011-generated-copies-not-symlinks.md)). `keelson sync`
-regenerates them. A marked block in `.gitattributes` marks them as generated,
-so GitHub and GitLab collapse them in review.
+regenerates them. A marked block in `.gitattributes` marks them as generated, so
+GitHub and GitLab collapse them in review.
 
 ## Support matrix
 
@@ -39,9 +39,9 @@ so GitHub and GitLab collapse them in review.
 | Gemini CLI            | written from docs | `GEMINI.md` ᵐ                                                       | `.gemini/skills/`, `.agents/skills/`                      | to be verified                                                                           | `.gemini/settings.json` ᵐ         | `.gemini/settings.json`                     |
 | Aider                 | written from docs | named in `.aider.conf.yml` ᵐ                                        | none                                                      | none                                                                                     | none                              | none                                        |
 
-"To be verified" means the relevant documentation has not been read yet.
-"None" means the agent has no such feature. "Not found" means the
-documentation read does not describe one.
+"To be verified" means the relevant documentation has not been read yet. "None"
+means the agent has no such feature. "Not found" means the documentation read
+does not describe one.
 
 ᵐ Taken from an earlier review of agent documentation (October 2026). To be
 re-read before the row is relied on.
@@ -50,11 +50,10 @@ re-read before the row is relied on.
 `.codex/skills/` for compatibility, without saying for which of its two
 surfaces.
 
-The Codex and OpenCode `manual` markers were checked against each agent's
-skills documentation on 2026-12-15: Codex nests the key under `policy`, and
-OpenCode reads it from the frontmatter's `metadata`; OpenCode's own
-documentation says version 1 ignores it
-([ADR 0034](../adr/0034-validator-rules.md)).
+The Codex and OpenCode `manual` markers were checked against each agent's skills
+documentation on 2026-12-15: Codex nests the key under `policy`, and OpenCode
+reads it from the frontmatter's `metadata`; OpenCode's own documentation says
+version 1 ignores it ([ADR 0034](../adr/0034-validator-rules.md)).
 
 **Scoped rules.** Three agents have native scoped rules, which keelson fills
 from a rule's `applies-to`:
@@ -70,8 +69,8 @@ Every other agent gets rules through the entry file's rule index.
 ## The agent table
 
 What keelson knows about each agent is data, not code
-([ADR 0013](../adr/0013-all-agents-in-two-tiers.md)). The table lives in the
-CLI repository in v1 ([ADR 0015](../adr/0015-separate-cli-and-catalog-repos.md)).
+([ADR 0013](../adr/0013-all-agents-in-two-tiers.md)). The table lives in the CLI
+repository in v1 ([ADR 0015](../adr/0015-separate-cli-and-catalog-repos.md)).
 
 ### Row format
 
@@ -124,8 +123,8 @@ CLI repository in v1 ([ADR 0015](../adr/0015-separate-cli-and-catalog-repos.md))
 
 ### The generic writer
 
-One generic writer turns a row into adapter files. Adding an agent is a new
-row plus fixture tests.
+One generic writer turns a row into adapter files. Adding an agent is a new row
+plus fixture tests.
 
 A row can name a small piece of code where data is not enough. Two cases are
 known:
@@ -144,8 +143,8 @@ into three states per row ([ADR 0008](../adr/0008-own-adapter-layer.md)):
 | `checked`  | Read from the agent's own documentation, with the date and URL in the row. | Everything the row maps.                |
 | `seeded`   | Copied from another tool's table and not yet checked.                      | Skills and the entry-file pointer only. |
 
-MCP config, hook config and native rule copies touch an agent's own settings,
-so they are written only from a `verified` or `checked` row. The
+MCP config, hook config and native rule copies touch an agent's own settings, so
+they are written only from a `verified` or `checked` row. The
 no-skill-loaded-twice guarantee is likewise claimed only for rows whose full
 list of skill folders is known.
 
@@ -153,24 +152,24 @@ list of skill folders is known.
 
 "All known agents" means, on a stated date, every agent listed by the skills
 CLI's supported-agents page, rulesync's supported-tools reference or Ruler's
-README, less the ones those projects record as ended. On 2026-12-15 those
-lists held 72, 84 and 32 entries. Each seeded row records which list it came
-from and when. The three projects are MIT-licensed, and the CLI repository
-carries a notice crediting them for the seed data.
+README, less the ones those projects record as ended. On 2026-12-15 those lists
+held 72, 84 and 32 entries. Each seeded row records which list it came from and
+when. The three projects are MIT-licensed, and the CLI repository carries a
+notice crediting them for the seed data.
 
 ## Skills folders
 
 The keelson file lists the agents the project uses. From their rows keelson
-computes the smallest set of skill folders such that every agent reads at
-least one:
+computes the smallest set of skill folders such that every agent reads at least
+one:
 
 - `.agents/skills/` is always written. It is the canonical folder.
 - `.claude/skills/` is written only when the project uses an agent that reads
   nothing else. Today that means Claude Code or Cursor's terminal UI.
 
 The `.claude/skills/` copy is a generated copy, not a symlink
-([ADR 0011](../adr/0011-generated-copies-not-symlinks.md)). Project-owned
-skills are copied the same way as pack-owned ones.
+([ADR 0011](../adr/0011-generated-copies-not-symlinks.md)). Project-owned skills
+are copied the same way as pack-owned ones.
 
 ### No skill loaded twice
 
@@ -192,9 +191,9 @@ Until Copilot and Cursor are tested:
   duplicate handling for those agents is unknown.
 - The two copies are byte-identical, so a double load costs context but cannot
   give an agent two different sets of instructions.
-- If either agent loads a skill twice, a fix is chosen before v1 is done.
-  Layout cannot provide one, so it is a setting in that agent or a request to
-  its makers.
+- If either agent loads a skill twice, a fix is chosen before v1 is done. Layout
+  cannot provide one, so it is a setting in that agent or a request to its
+  makers.
 
 A repository whose `.claude/skills` is a symlink to `.agents/skills` has the
 same exposure, because every skill shows at both paths.
@@ -220,26 +219,26 @@ Read when you work on matching files, unless your agent already loaded it:
 ```
 
 The "Project facts" text is given in
-[Project layer](project-layer.md#how-a-skill-uses-a-fact). The block also
-states that files listed in the lockfile are read-only and that changing one
-means forking its pack, and names any unverified packs whose scripts need the
-user's consent before they run
+[Project layer](project-layer.md#how-a-skill-uses-a-fact). The block also states
+that files listed in the lockfile are read-only and that changing one means
+forking its pack, and names any unverified packs whose scripts need the user's
+consent before they run
 ([Sources and trust](sources-and-trust.md#script-consent)).
 
-- **Rule index.** Built from the frontmatter of every rule in
-  `.agents/rules/`, pack-owned and project-owned alike. It is how an agent with
-  no native rule support finds the rules.
+- **Rule index.** Built from the frontmatter of every rule in `.agents/rules/`,
+  pack-owned and project-owned alike. It is how an agent with no native rule
+  support finds the rules.
 - **Missing file.** If `AGENTS.md` does not exist, keelson creates it with only
   the block.
 - **Missing markers.** If someone removed the markers, sync adds the block at
   the end and says so.
 - **Hash.** The block's hash is in the lockfile, so verify notices a hand edit.
 
-**Pointers.** For an agent whose entry file is not `AGENTS.md`, keelson writes
-a pointer: an import line where the agent supports imports, as Claude Code
-does, and one sentence otherwise. When that file already exists with the
-project's own content, as an existing `CLAUDE.md` often does, the pointer goes
-in a marked block of its own and the rest is left alone.
+**Pointers.** For an agent whose entry file is not `AGENTS.md`, keelson writes a
+pointer: an import line where the agent supports imports, as Claude Code does,
+and one sentence otherwise. When that file already exists with the project's own
+content, as an existing `CLAUDE.md` often does, the pointer goes in a marked
+block of its own and the rest is left alone.
 
 **Native rule copies.** For the three agents with native scoped rules, keelson
 also writes a copy of each scoped rule in that agent's format, so the agent
@@ -253,15 +252,14 @@ keelson composes the pack-owned MCP entries (official packs only,
 project-owned ones in `.agents/project/mcp.json`, and writes the result in each
 agent's file and format.
 
-- These files usually hold other settings too. keelson changes only the
-  entries it wrote and keeps everything else. The lockfile records which
-  entries are keelson's, so no marker is needed inside a JSON or TOML file. An
-  entry that is no longer installed is removed.
+- These files usually hold other settings too. keelson changes only the entries
+  it wrote and keeps everything else. The lockfile records which entries are
+  keelson's, so no marker is needed inside a JSON or TOML file. An entry that is
+  no longer installed is removed.
 - Verify hashes keelson's entries, not the whole file.
-- The row gives the file, its format, the key the servers sit under, and how
-  one entry is shaped. For example, OpenCode wants the command as a list and
-  calls the environment `environment` ᵐ, and Copilot wants
-  `"type": "local"`.
+- The row gives the file, its format, the key the servers sit under, and how one
+  entry is shaped. For example, OpenCode wants the command as a list and calls
+  the environment `environment` ᵐ, and Copilot wants `"type": "local"`.
 - One file can serve two agents. `.mcp.json` is read by both Claude Code and
   Copilot, and keelson writes it once.
 
@@ -295,14 +293,13 @@ Notes:
 
 - **Cursor is two rows.** Its documentation says a hook written for one of its
   surfaces does not run on the other as it is.
-- **Copilot takes a command per shell,** under `bash` and `powershell` keys.
-  The same `node` line goes in both, which makes hooks work on Windows.
-- **Codex asks each user to review and trust a hook** before it runs.
-  Teammates see this as a first-run prompt. It gives per-person consent on
-  that agent.
-- **Fail open.** Without Node, with a Node older than the runner's floor, on
-  an unknown payload shape, on a timeout or on an error, the hook allows and
-  prints one warning ([ADR 0023](../adr/0023-checks-are-node-scripts.md),
+- **Copilot takes a command per shell,** under `bash` and `powershell` keys. The
+  same `node` line goes in both, which makes hooks work on Windows.
+- **Codex asks each user to review and trust a hook** before it runs. Teammates
+  see this as a first-run prompt. It gives per-person consent on that agent.
+- **Fail open.** Without Node, with a Node older than the runner's floor, on an
+  unknown payload shape, on a timeout or on an error, the hook allows and prints
+  one warning ([ADR 0023](../adr/0023-checks-are-node-scripts.md),
   [ADR 0024](../adr/0024-canonical-hook-events.md),
   [ADR 0031](../adr/0031-node-version-policy.md)).
 
@@ -327,9 +324,9 @@ windsurf         ok       index    —        —         ← seeded row: not in
 | `none`  | The agent has no such feature.                                 |
 | `—`     | keelson has no confirmed mapping for it yet (seeded row).      |
 
-- When a pack exists mainly for a part an agent cannot use, such as a hook
-  that guards against destructive git commands, keelson says in words that
-  users of that agent are not protected.
+- When a pack exists mainly for a part an agent cannot use, such as a hook that
+  guards against destructive git commands, keelson says in words that users of
+  that agent are not protected.
 - The same information is stored in the lockfile under `notInstalled`
   ([Lockfile and updates](lockfile-and-updates.md#the-lockfile)), and
   `keelson agents` lists it at any time ([CLI](cli.md#agents)).
@@ -346,13 +343,13 @@ Keeping the table current is a routine, not a tool
   again, and the fixtures are refreshed from them.
 - The table states the date of the last comparison.
 - When the agent table changes between CLI versions, sync regenerates the
-  affected adapter files and says the change came from the agent table, not
-  from a pack.
+  affected adapter files and says the change came from the agent table, not from
+  a pack.
 
 **Fixture tests.** Each row has fixtures: for a small sample pack, the exact
 files the writer should produce, and for hooks, one recorded payload per agent
-per event taken from that agent's documentation. An agent that changes a
-format shows up as a failing fixture at the next refresh.
+per event taken from that agent's documentation. An agent that changes a format
+shows up as a failing fixture at the next refresh.
 
 **Real-session checklist.** Run for each verified agent before v1 is done:
 
@@ -365,8 +362,8 @@ format shows up as a failing fixture at the next refresh.
 
 ## To be verified
 
-These items are not settled by documentation and need an experiment or a
-further read. None has been run yet.
+These items are not settled by documentation and need an experiment or a further
+read. None has been run yet.
 
 | Item                                         | What to do                                                                                                                      | Affects                                                           |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |

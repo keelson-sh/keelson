@@ -1,8 +1,8 @@
 # Concepts
 
 This page defines the terms used across the keelson docs. Each term has one
-meaning, and every other page uses it in that meaning. Terms are ordered so
-that each builds on the ones before it.
+meaning, and every other page uses it in that meaning. Terms are ordered so that
+each builds on the ones before it.
 
 ## How the pieces relate
 
@@ -56,9 +56,9 @@ manifest and a semantic version.
 ([ADR 0006](../adr/0006-small-packs-and-bundles.md),
 [ADR 0018](../adr/0018-per-pack-semver-and-tags.md))
 
-**Manifest.** The `pack.json` file in a pack. It states the pack's name,
-version and contents, the facts it needs, and the packs it requires or
-suggests. Reference: [Pack format](pack-format.md#the-manifest).
+**Manifest.** The `pack.json` file in a pack. It states the pack's name, version
+and contents, the facts it needs, and the packs it requires or suggests.
+Reference: [Pack format](pack-format.md#the-manifest).
 
 **Bundle.** A named list of packs with no content of its own. Installing a
 bundle subscribes the repository to it: when the bundle later gains a pack,
@@ -66,21 +66,20 @@ update offers that pack and installs it only if the user agrees.
 ([ADR 0006](../adr/0006-small-packs-and-bundles.md),
 [ADR 0021](../adr/0021-bundles-are-subscriptions.md))
 
-**Source.** A git repository that publishes packs and bundles. A repository
-adds a source by its URL and gives it a short name.
-Reference: [Sources and trust](sources-and-trust.md).
+**Source.** A git repository that publishes packs and bundles. A repository adds
+a source by its URL and gives it a short name. Reference:
+[Sources and trust](sources-and-trust.md).
 
 **Official catalog.** The source at `github.com/keelson-sh/keelson-catalog`. A
 source is official only when its normalised URL matches the one built into the
-CLI, so a fork or mirror of the catalog is not official. In v1 only the
-official catalog may supply hooks, MCP config and checks. Other sources supply
-skills and rules.
-([ADR 0015](../adr/0015-separate-cli-and-catalog-repos.md),
+CLI, so a fork or mirror of the catalog is not official. In v1 only the official
+catalog may supply hooks, MCP config and checks. Other sources supply skills and
+rules. ([ADR 0015](../adr/0015-separate-cli-and-catalog-repos.md),
 [ADR 0017](../adr/0017-executable-content-official-only.md))
 
 **Namespace.** The source's short name in front of a pack's name, as in
-`official/grilling`. It appears in the lockfile and in commands, never in a
-file path. ([ADR 0007](../adr/0007-flat-native-layout.md))
+`official/grilling`. It appears in the lockfile and in commands, never in a file
+path. ([ADR 0007](../adr/0007-flat-native-layout.md))
 
 **Version tag.** The git tag that publishes one version of one pack or bundle,
 in the form `keelson/<pack>/v<version>`.
@@ -107,8 +106,8 @@ agent. ([ADR 0024](../adr/0024-canonical-hook-events.md))
 **MCP config.** The description of an MCP server that agents start for the
 repository.
 
-**Check.** A Node script with no dependencies that enforces one rule in code
-and fails when the rule is broken.
+**Check.** A Node script with no dependencies that enforces one rule in code and
+fails when the rule is broken.
 ([ADR 0023](../adr/0023-checks-are-node-scripts.md))
 
 **Convention.** Lint presets, formatter config, CI workflows and similar files
@@ -134,17 +133,17 @@ carry can also be project-owned.
 
 **Project layer.** The project-owned place for what is specific to this
 repository: its commands, stack, tracker, writing language and domain terms.
-Skills read it and never state such things themselves.
-Reference: [Project layer](project-layer.md).
+Skills read it and never state such things themselves. Reference:
+[Project layer](project-layer.md).
 ([ADR 0002](../adr/0002-read-only-packs-and-project-layer.md),
 [ADR 0009](../adr/0009-skills-read-facts-at-run-time.md))
 
-**Fact.** One piece of project-specific information that a skill needs. A
-short fact, such as a command or the tracker type, lives in the facts file. A
-long fact, such as tracker conventions or the glossary, is a Markdown file.
+**Fact.** One piece of project-specific information that a skill needs. A short
+fact, such as a command or the tracker type, lives in the facts file. A long
+fact, such as tracker conventions or the glossary, is a Markdown file.
 
-**Facts file.** `.agents/project/facts.json`, the small machine-readable file
-of short facts. In a monorepo it can hold a section per workspace path.
+**Facts file.** `.agents/project/facts.json`, the small machine-readable file of
+short facts. In a monorepo it can hold a section per workspace path.
 ([ADR 0020](../adr/0020-one-install-per-monorepo.md))
 
 **Entry file.** The file an agent reads at the start of every session. For most
@@ -166,8 +165,8 @@ hashes, so teammates and CI need Node but not keelson.
 
 **keelson file.** `.agents/keelson/config.json`, the repository's own settings
 for keelson: which agents, sources, bundles and packs it uses, and which packs
-are pinned. It states intent.
-Reference: [Lockfile and updates](lockfile-and-updates.md#the-keelson-file).
+are pinned. It states intent. Reference:
+[Lockfile and updates](lockfile-and-updates.md#the-keelson-file).
 
 **Lockfile.** `.agents/keelson/lock.json`, the committed record of exactly what
 is installed: for every pack its source, version, commit and content hash, and
@@ -176,32 +175,31 @@ for every installed path the pack that owns it. It states fact.
 
 ## Agents
 
-**Agent.** An AI coding tool that works in the repository, such as Claude
-Code, Codex CLI or Cursor.
+**Agent.** An AI coding tool that works in the repository, such as Claude Code,
+Codex CLI or Cursor.
 
 **Agent table.** keelson's data about each agent: the paths it reads, the
 formats it expects, the content types it supports and its entry file. One
-generic writer turns a row into adapter files, so supporting a new agent means
-a new row and a fixture test. Reference: [Adapters](adapters.md).
+generic writer turns a row into adapter files, so supporting a new agent means a
+new row and a fixture test. Reference: [Adapters](adapters.md).
 ([ADR 0008](../adr/0008-own-adapter-layer.md),
 [ADR 0013](../adr/0013-all-agents-in-two-tiers.md))
 
 **Verified tier.** Agents whose adapters are run in real sessions before v1 is
 done: Claude Code, Codex CLI, Cursor, GitHub Copilot and OpenCode.
 
-**Written-from-docs tier.** Every other known agent. Its adapter is written
-from documentation and fixture-tested, but has not been run in a real session.
+**Written-from-docs tier.** Every other known agent. Its adapter is written from
+documentation and fixture-tested, but has not been run in a real session.
 
 **Row state.** The finer status of one row in the agent table: `verified`,
 `checked` (read from the agent's own documentation) or `seeded` (copied from
-another tool's table and not yet checked). The state decides what keelson
-writes for that agent. See [Adapters](adapters.md#row-states).
+another tool's table and not yet checked). The state decides what keelson writes
+for that agent. See [Adapters](adapters.md#row-states).
 
 ## What people do
 
 **Kickoff.** Starting a new project with an interview, run by the user's own
-agent using a skill that keelson installs.
-See [Kickoff](../product/kickoff.md).
+agent using a skill that keelson installs. See [Kickoff](../product/kickoff.md).
 ([ADR 0003](../adr/0003-kickoff-runs-in-the-users-agent.md))
 
 **Adopt.** Bringing an existing repository under keelson: detecting what can be
@@ -214,15 +212,15 @@ apply freely, and a major version asks first.
 that it can be edited. keelson remembers what the fork came from.
 ([ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md))
 
-**Sync.** Regenerating the adapter files from the canonical content, for
-example after someone adds a project-owned skill.
+**Sync.** Regenerating the adapter files from the canonical content, for example
+after someone adds a project-owned skill.
 ([ADR 0011](../adr/0011-generated-copies-not-symlinks.md))
 
 **Verify.** Confirming that every pack-owned file and adapter file matches the
 hash in the lockfile. This is how read-only is enforced. ("Check" is not used
 for this, because it names a content type.)
 
-**Validate.** Running the validator: static checks on a pack's own content,
-such as description length, context budget and hard-coded stack names. It runs
-in a source's CI and when a pack from a non-official source is installed.
-Reference: [Validator](validator.md).
+**Validate.** Running the validator: static checks on a pack's own content, such
+as description length, context budget and hard-coded stack names. It runs in a
+source's CI and when a pack from a non-official source is installed. Reference:
+[Validator](validator.md).
