@@ -1,16 +1,7 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import {
-  cpSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { after, before, describe, it } from "node:test";
+import { before, describe, it } from "node:test";
 import { pathToFileURL } from "node:url";
 import { FACTS_PATH } from "../src/formats/facts.ts";
 import {
@@ -20,26 +11,21 @@ import {
 } from "../src/formats/keelson-files.ts";
 import type { RunnerIo } from "../src/runner/program.ts";
 import type { VerifyReport } from "../src/runner/verify.ts";
-import { root, run, setup, text, write } from "./repo-helpers.ts";
+import {
+  copyRepo,
+  installFromLocalFolder,
+  root,
+  run,
+  spawnRunner,
+  text,
+  write,
+} from "./repo-helpers.ts";
 
 /** A released source's URL, standing in for one until git sources exist. */
 const GIT_SOURCE = "https://git.example.com/acme/packs.git";
 const SKILL = ".agents/skills/example-skill/SKILL.md";
 const RULE = ".agents/rules/example-rule.md";
 const END = "# keelson:end";
-
-const temps: string[] = [];
-after(() => {
-  for (const dir of temps) rmSync(dir, { recursive: true, force: true });
-});
-
-/** A copy of `repo` in a new temporary folder. */
-function copy(repo: string): string {
-  const dir = mkdtempSync(join(tmpdir(), "keelson-verify-"));
-  temps.push(dir);
-  cpSync(repo, join(dir, "repo"), { recursive: true });
-  return join(dir, "repo");
-}
 
 function editJson(
   repo: string,
@@ -56,22 +42,6 @@ function release(repo: string): void {
   editJson(repo, CONFIG_PATH, (config) => {
     config.sources = { dev: GIT_SOURCE };
   });
-}
-
-/**
- * A repository with the fixture source added as `dev` by `source add`, and
- * example-pack added from it with `add --yes`: installed from a local folder.
- */
-async function installFromLocalFolder(): Promise<string> {
-  const repo = setup();
-  for (const args of [
-    ["source", "add", "--yes", "dev", "../catalog"],
-    ["add", "--yes", "dev/example-pack"],
-  ]) {
-    const result = await run(repo, args);
-    assert.equal(result.code, 0, result.err);
-  }
-  return repo;
 }
 
 function report(out: string): VerifyReport {
@@ -103,7 +73,7 @@ describe("keelson verify", () => {
   let released = "";
   before(async () => {
     local = await installFromLocalFolder();
-    released = copy(local);
+    released = copyRepo(local);
     release(released);
   });
 
@@ -270,7 +240,7 @@ describe("keelson verify", () => {
   ];
   for (const [label, change, rule, file] of failures) {
     it(`fails on ${label} and names the file`, async (t) => {
-      const repo = copy(released);
+      const repo = copyRepo(released);
       change(repo);
       const result = await verify(repo);
       assert.equal(result.code, 1);
@@ -283,7 +253,7 @@ describe("keelson verify", () => {
   }
 
   it("warns on a secret-looking value in the facts file and still passes", async (t) => {
-    const repo = copy(released);
+    const repo = copyRepo(released);
     const token = `ghp_${"a1".repeat(18)}`;
     write(
       repo,
@@ -300,7 +270,7 @@ describe("keelson verify", () => {
   });
 
   it("passes with keelson's text files checked out with CRLF", async () => {
-    const repo = copy(released);
+    const repo = copyRepo(released);
     const lock = JSON.parse(text(repo, LOCKFILE_PATH)) as {
       packs: Record<string, { files: Record<string, string> }>;
     };
@@ -318,11 +288,7 @@ describe("keelson verify", () => {
     const result = await verify(repo);
     assert.equal(result.code, 0, result.out);
 
-    const runner = spawnSync(
-      process.execPath,
-      [join(repo, RUNNER_PATH), "verify"],
-      { cwd: tmpdir(), encoding: "utf8" },
-    );
+    const runner = spawnRunner(repo, ["verify"]);
     assert.equal(runner.status, 0, runner.stdout + runner.stderr);
   });
 
@@ -340,7 +306,7 @@ describe("the runner's verify", () => {
     const repo = await installFromLocalFolder();
     release(repo);
     released = repo;
-    edited = copy(repo);
+    edited = copyRepo(repo);
     write(edited, SKILL, "# Changed\n");
   });
 
@@ -348,13 +314,7 @@ describe("the runner's verify", () => {
     for (const repo of [released, edited]) {
       for (const args of [["verify"], ["verify", "--json"]]) {
         const cli = await run(repo, args);
-        const env = { ...process.env };
-        delete env.CI;
-        const runner = spawnSync(
-          process.execPath,
-          [join(repo, RUNNER_PATH), ...args],
-          { cwd: tmpdir(), encoding: "utf8", env },
-        );
+        const runner = spawnRunner(repo, args);
         assert.equal(runner.stderr, "");
         assert.equal(runner.stdout, cli.out);
         assert.equal(runner.status, cli.code);

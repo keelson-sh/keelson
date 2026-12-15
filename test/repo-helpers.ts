@@ -1,8 +1,11 @@
 // Temporary repositories for command tests: a repository next to a copy of
-// the fixture source, a way to run keelson in it, and a snapshot of its
-// files and folders.
+// the fixture source, a way to run keelson and the installed runner in it,
+// and a snapshot of its files and folders.
 
+import assert from "node:assert/strict";
+import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import {
+  chmodSync,
   cpSync,
   mkdirSync,
   mkdtempSync,
@@ -17,14 +20,38 @@ import { after } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { CommandIo } from "../src/cli/command.ts";
 import { main } from "../src/cli/main.ts";
-import { CONFIG_PATH } from "../src/formats/keelson-files.ts";
+import { CONFIG_PATH, RUNNER_PATH } from "../src/formats/keelson-files.ts";
 
 export const root = fileURLToPath(new URL("..", import.meta.url));
 
 const temps: string[] = [];
 after(() => {
-  for (const dir of temps) rmSync(dir, { recursive: true, force: true });
+  for (const dir of temps) removeTemp(dir);
 });
+
+/**
+ * Removes the temporary folder `dir`. Git writes its object files
+ * read-only, and Windows may refuse to delete a read-only file, so on a
+ * failure every file is made writable and the removal is tried again.
+ */
+function removeTemp(dir: string): void {
+  try {
+    rmSync(dir, { recursive: true, force: true });
+  } catch {
+    const entries = readdirSync(dir, { recursive: true, withFileTypes: true });
+    for (const entry of entries) {
+      if (entry.isFile()) chmodSync(join(entry.parentPath, entry.name), 0o666);
+    }
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** A new folder under the OS temp folder, removed after the tests. */
+export function tempDir(prefix = "keelson-test-"): string {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  temps.push(dir);
+  return dir;
+}
 
 export function write(dir: string, path: string, text: string): void {
   mkdirSync(dirname(join(dir, path)), { recursive: true });
@@ -37,8 +64,7 @@ export function write(dir: string, path: string, text: string): void {
  * source's path from the repository is `../catalog`. Returns the repository.
  */
 export function setup(files: Record<string, string> = {}): string {
-  const dir = mkdtempSync(join(tmpdir(), "keelson-repo-"));
-  temps.push(dir);
+  const dir = tempDir("keelson-repo-");
   cpSync(join(root, "test/fixtures/source"), join(dir, "catalog"), {
     recursive: true,
   });
@@ -107,6 +133,47 @@ export async function installed(
     if (result.code !== 0) throw new Error(result.err);
   }
   return repo;
+}
+
+/**
+ * A repository with the fixture source added as `dev` by `source add`, and
+ * example-pack added from it with `add --yes`: installed from a local folder.
+ */
+export async function installFromLocalFolder(): Promise<string> {
+  const repo = setup();
+  for (const args of [
+    ["source", "add", "--yes", "dev", "../catalog"],
+    ["add", "--yes", "dev/example-pack"],
+  ]) {
+    const result = await run(repo, args);
+    assert.equal(result.code, 0, result.err);
+  }
+  return repo;
+}
+
+/** A copy of the repository `repo` in a new temporary folder. */
+export function copyRepo(repo: string): string {
+  const copy = join(tempDir("keelson-copy-"), "repo");
+  cpSync(repo, copy, { recursive: true });
+  return copy;
+}
+
+/**
+ * Runs `node .agents/keelson/runner.mjs` of `repo` with `args`, as CI does:
+ * with the running Node, from a folder outside the repository, and without
+ * the `CI` variable, so only the repository decides the result.
+ */
+export function spawnRunner(
+  repo: string,
+  args: readonly string[],
+): SpawnSyncReturns<string> {
+  const env = { ...process.env };
+  delete env.CI;
+  return spawnSync(process.execPath, [join(repo, RUNNER_PATH), ...args], {
+    cwd: tmpdir(),
+    encoding: "utf8",
+    env,
+  });
 }
 
 /**
