@@ -3,7 +3,9 @@ import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { before, describe, it } from "node:test";
 import { pathToFileURL } from "node:url";
+import { MARKDOWN_MARKERS } from "../src/formats/entry-block.ts";
 import { FACTS_PATH } from "../src/formats/facts.ts";
+import { hashBlock } from "../src/formats/keelson-block.ts";
 import {
   CONFIG_PATH,
   LOCKFILE_PATH,
@@ -42,6 +44,21 @@ function release(repo: string): void {
   editJson(repo, CONFIG_PATH, (config) => {
     config.sources = { dev: GIT_SOURCE };
   });
+}
+
+/**
+ * Writes AGENTS.md with project text around a keelson block, records the
+ * block's hash in the lockfile, then writes the file as `edit` changes it.
+ */
+function withAgentsBlock(repo: string, edit: (text: string) => string): void {
+  const agents = `# Shop\n\n${MARKDOWN_MARKERS.begin}\nOurs.\n${MARKDOWN_MARKERS.end}\n\nMore.\n`;
+  editJson(repo, LOCKFILE_PATH, (lock) => {
+    lock.adapters = {
+      ...(lock.adapters as object),
+      "AGENTS.md#keelson": hashBlock("AGENTS.md", agents, MARKDOWN_MARKERS),
+    };
+  });
+  write(repo, "AGENTS.md", edit(agents));
 }
 
 function report(out: string): VerifyReport {
@@ -173,12 +190,30 @@ describe("keelson verify", () => {
       ".gitattributes",
     ],
     [
+      "a hand edit inside the AGENTS.md block",
+      (repo) => {
+        withAgentsBlock(repo, (agents) => agents.replace("Ours.", "Mine."));
+      },
+      "block-edited",
+      "AGENTS.md",
+    ],
+    [
+      "a removed AGENTS.md block marker",
+      (repo) => {
+        withAgentsBlock(repo, (agents) =>
+          agents.replace(MARKDOWN_MARKERS.end, ""),
+        );
+      },
+      "block-missing",
+      "AGENTS.md",
+    ],
+    [
       "an adapters key verify cannot check",
       (repo) => {
         editJson(repo, LOCKFILE_PATH, (lock) => {
           lock.adapters = {
             ...(lock.adapters as object),
-            "AGENTS.md#keelson": "e".repeat(64),
+            ".mcp.json#mcpServers.example": "e".repeat(64),
           };
         });
       },

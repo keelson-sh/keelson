@@ -10,6 +10,10 @@ exports[`keelson verify > fails on a file added in a pack's skill folder and nam
 ".agents/skills/example-skill/notes.md  error  pack-file-added\\n  This file was added to .agents/skills/example-skill/, a skill folder of dev/example-pack, and the lockfile does not list it.\\n  Fix: Move it out of the skill folder, or fork the pack with keelson fork dev/example-pack to keep it there.\\n\\nverify: 1 pack checked: 1 error, 0 warnings.\\n"
 `;
 
+exports[`keelson verify > fails on a hand edit inside the AGENTS.md block and names the file 1`] = `
+"AGENTS.md  error  block-edited\\n  The keelson block differs from the one keelson wrote.\\n  Fix: Write it again with keelson sync, and keep your own lines outside the block.\\n\\nverify: 1 pack checked: 1 error, 0 warnings.\\n"
+`;
+
 exports[`keelson verify > fails on a keelson file that is not JSON and names the file 1`] = `
 ".agents/keelson/config.json:2  error  keelson-file-invalid\\n  The keelson file is not valid JSON: Expected a key in quotes, found end of file at line 2, column 1.\\n  Fix: Fix the JSON syntax; keelson's files allow no comments or trailing commas.\\n\\nverify: 1 pack checked: 1 error, 0 warnings.\\n"
 `;
@@ -38,12 +42,16 @@ exports[`keelson verify > fails on a missing runner and names the file 1`] = `
 ".agents/keelson/runner.mjs  error  generated-file-missing\\n  This file, which keelson generates, is missing.\\n  Fix: Write it again with keelson sync.\\n\\nverify: 1 pack checked: 1 error, 0 warnings.\\n"
 `;
 
+exports[`keelson verify > fails on a removed AGENTS.md block marker and names the file 1`] = `
+"AGENTS.md  error  block-missing\\n  The keelson block is missing: its begin or end marker line is not in the file.\\n  Fix: Write it again with keelson sync.\\n\\nverify: 1 pack checked: 1 error, 0 warnings.\\n"
+`;
+
 exports[`keelson verify > fails on a source namespace missing from sources and names the file 1`] = `
 ".agents/keelson/config.json  error  source-not-named\\n  The pack dev/example-pack comes from the source dev, which the keelson file does not name.\\n  Fix: Add the source dev with keelson source add, naming a released source.\\n\\nverify: 1 pack checked: 1 error, 0 warnings.\\n"
 `;
 
 exports[`keelson verify > fails on an adapters key verify cannot check and names the file 1`] = `
-".agents/keelson/lock.json  error  adapter-unknown\\n  The adapters entry AGENTS.md#keelson is not one this version of verify can check.\\n  Fix: Run keelson sync to write the lockfile and the runner again.\\n\\nverify: 1 pack checked: 1 error, 0 warnings.\\n"
+".agents/keelson/lock.json  error  adapter-unknown\\n  The adapters entry .mcp.json#mcpServers.example is not one this version of verify can check.\\n  Fix: Run keelson sync to write the lockfile and the runner again.\\n\\nverify: 1 pack checked: 1 error, 0 warnings.\\n"
 `;
 
 exports[`keelson verify > fails on an edited .gitattributes block and names the file 1`] = `

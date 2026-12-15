@@ -8,21 +8,19 @@
 //   1. every pack-owned file exists and matches its hash;
 //   2. no file was added inside a pack-owned skill folder;
 //   3. every `adapters` entry matches: a plain path is a generated file,
-//      `.gitattributes#keelson` is the keelson block (ADR 0041), and any
-//      other entry is one this version cannot check, which fails; and every
-//      copy of a project-owned skill matches its original;
+//      `<path>#keelson` is the keelson block in that file (ADR 0041), with
+//      the `#` markers in `.gitattributes` and the Markdown markers in any
+//      other file, such as `AGENTS.md`, and any other entry is one this
+//      version cannot check, which fails; and every copy of a project-owned
+//      skill matches its original;
 //   4. no locked pack or bundle comes from a local folder source (ADR 0038);
 //   5. warning only: a line of the facts file looks like a secret.
 
 import type { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { blockFileOf, markersOf } from "../formats/entry-block.ts";
 import { FACTS_PATH } from "../formats/facts.ts";
-import {
-  GITATTRIBUTES_KEY,
-  GITATTRIBUTES_MARKERS,
-  GITATTRIBUTES_PATH,
-} from "../formats/gitattributes.ts";
 import { hashBlock } from "../formats/keelson-block.ts";
 import {
   CONFIG_PATH,
@@ -160,24 +158,24 @@ function packFiles(root: string, lockfile: Lockfile): VerifyFinding[] {
 
 const SYNC_FIX = "Write it again with keelson sync.";
 
-/** Check 3 for the `.gitattributes` block. */
-function gitattributesBlock(root: string, hash: string): VerifyFinding[] {
-  const bytes = readOrUndefined(join(root, GITATTRIBUTES_PATH));
+/** Check 3 for the keelson block in the file at `path`. */
+function keelsonBlock(
+  root: string,
+  path: string,
+  hash: string,
+): VerifyFinding[] {
+  const bytes = readOrUndefined(join(root, path));
   const actual =
     bytes === undefined
       ? undefined
-      : hashBlock(
-          GITATTRIBUTES_PATH,
-          bytes.toString("utf8"),
-          GITATTRIBUTES_MARKERS,
-        );
+      : hashBlock(path, bytes.toString("utf8"), markersOf(path));
   if (actual === hash) return [];
   if (actual === undefined) {
     return [
       {
         rule: "block-missing",
         severity: "error",
-        file: GITATTRIBUTES_PATH,
+        file: path,
         message:
           bytes === undefined
             ? "The file is missing, and with it the keelson block."
@@ -190,7 +188,7 @@ function gitattributesBlock(root: string, hash: string): VerifyFinding[] {
     {
       rule: "block-edited",
       severity: "error",
-      file: GITATTRIBUTES_PATH,
+      file: path,
       message: "The keelson block differs from the one keelson wrote.",
       fix: "Write it again with keelson sync, and keep your own lines outside the block.",
     },
@@ -203,8 +201,9 @@ function adapters(root: string, lockfile: Lockfile): VerifyFinding[] {
   for (const [key, hash] of Object.entries(lockfile.adapters ?? {}).sort(
     byKey,
   )) {
-    if (key === GITATTRIBUTES_KEY) {
-      found.push(...gitattributesBlock(root, hash));
+    const block = blockFileOf(key);
+    if (block !== undefined) {
+      found.push(...keelsonBlock(root, block, hash));
     } else if (key.includes("#")) {
       found.push({
         rule: "adapter-unknown",
