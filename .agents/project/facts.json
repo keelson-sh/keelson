@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "project": { "name": "keelson", "kind": "cli" },
+  "language": { "prose": "en" },
+  "stack": { "packageManager": "npm", "manifests": ["package.json"] },
+  "commands": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "test": "npm test",
+    "lint": "npm run lint",
+    "format": "npm run format"
+  },
+  "tracker": { "type": "github", "cli": "gh" },
+  "docs": {
+    "brief": "README.md",
+    "decisions": "docs/adr/README.md",
+    "glossary": "docs/spec/concepts.md"
+  }
+}
