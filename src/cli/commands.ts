@@ -2,6 +2,11 @@
 // text is generated from this list.
 
 import { addCommand } from "./add.ts";
+import {
+  agentsAddCommand,
+  agentsCommand,
+  agentsRemoveCommand,
+} from "./agents.ts";
 import type { Command } from "./command.ts";
 import { listCommand } from "./list.ts";
 import { releaseCommand } from "./release.ts";
@@ -29,6 +34,9 @@ export const COMMANDS: readonly Command[] = [
   sourceAddCommand,
   sourceRemoveCommand,
   sourceListCommand,
+  agentsCommand,
+  agentsAddCommand,
+  agentsRemoveCommand,
   validateCommand,
   releaseCommand,
 ];

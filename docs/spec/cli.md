@@ -10,9 +10,9 @@ Terms are defined in [Concepts](concepts.md). Command names are part of the v1
 design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
 [`remove`](#remove), [`update`](#update), [`outdated`](#outdated),
 [`list`](#list), [`why`](#why), [`sync`](#sync), [`verify`](#verify),
-[`release`](#release) and the runner's `verify` ([The runner](#the-runner)) are
-implemented so far. `source add` takes a git URL or a local folder, and `add`
-reads packs from both
+[`agents`](#agents), [`release`](#release) and the runner's `verify`
+([The runner](#the-runner)) are implemented so far. `source add` takes a git URL
+or a local folder, and `add` reads packs from both
 ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). `add`
 installs one pack, with the packs it requires, or subscribes to one bundle.
 `update` and `sync` have the limits their sections list.
@@ -719,6 +719,25 @@ keelson agents remove <id>
 Shows the agents the project uses, with each agent table row's state and the
 agent report ([Adapters](adapters.md#reporting-what-an-agent-cannot-use)), and
 changes the list. Changing the list runs sync.
+
+- `agents` shows the report for the repository as it is, as `sync` would write
+  it, and writes nothing. With `--json`, it prints `agents`, one entry per agent
+  with its id, state and one value per column, `notInstalled` and `notes`.
+- `agents add <id>` adds the agent at the end of the keelson file's `agents`,
+  and `agents remove <id>` takes it out. Either writes the keelson file and
+  everything [`sync`](#sync) writes for the new list in one plan, all or
+  nothing, shows the agent report, and refuses in the cases `sync` refuses.
+- An id the agent table does not have is refused, and the refusal lists the
+  known ids. `agents remove` also takes an id the table does not have when the
+  keelson file lists it. Adding an agent that is listed, or removing one that is
+  not, changes nothing and says so.
+- Without a keelson file, `agents` says that the repository lists no agents, and
+  `agents add` and `agents remove` refuse: `source add` creates the file.
+
+**Exit codes:** non-zero when `agents add` or `agents remove` refuses, and when
+a non-interactive run without `--yes` only showed the plan. `2` when `agents` is
+given an argument, or `agents add` or `agents remove` is not given exactly one
+id.
 
 ```
 npx keelson agents
