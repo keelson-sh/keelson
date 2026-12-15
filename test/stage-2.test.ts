@@ -17,7 +17,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { devNull } from "node:os";
 import { dirname, join } from "node:path";
 import { before, describe, it } from "node:test";
 import { resolveLocal } from "../src/cli/local-source.ts";
@@ -153,6 +152,21 @@ async function assertVerify(
   }
 }
 
+let emptyGitConfig = "";
+
+/**
+ * An empty file in a temporary folder, made on first use, that git reads as
+ * its global configuration. A real file rather than the null device, because
+ * Git for Windows cannot open `\\.\nul` as a configuration file.
+ */
+function globalGitConfig(): string {
+  if (emptyGitConfig === "") {
+    emptyGitConfig = join(tempDir("keelson-git-"), "gitconfig");
+    writeFileSync(emptyGitConfig, "");
+  }
+  return emptyGitConfig;
+}
+
 /**
  * The environment git runs in: the machine's system and global git
  * configuration are ignored, and no GIT_* variable of the caller leaks in,
@@ -163,7 +177,11 @@ function gitEnv(): NodeJS.ProcessEnv {
   for (const [key, value] of Object.entries(process.env)) {
     if (!key.toUpperCase().startsWith("GIT_")) env[key] = value;
   }
-  return { ...env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: devNull };
+  return {
+    ...env,
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_CONFIG_GLOBAL: globalGitConfig(),
+  };
 }
 
 const GIT_IDENTITY = [
