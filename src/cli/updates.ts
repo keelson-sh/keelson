@@ -853,7 +853,7 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
       via === undefined ? install.entry : { ...install.entry, via };
   }
   for (const name of bundled.keeping) {
-    const { version, commit, hash, requires, files, consent } = locked[
+    const { version, commit, hash, requires, mcp, files, consent } = locked[
       name
     ] as LockedPack;
     locked[name] = {
@@ -861,6 +861,7 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
       commit,
       hash,
       ...(requires === undefined ? {} : { requires }),
+      ...(mcp === undefined ? {} : { mcp }),
       files,
       ...(consent === undefined ? {} : { consent }),
     };

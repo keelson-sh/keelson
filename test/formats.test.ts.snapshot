@@ -44,6 +44,9 @@ exports[`keelson, lock and facts files > reports findings with lines, messages a
   "lock/invalid/lock-field-hash.json": [
     "error lock-field line 9: packs[\\"official/grilling\\"].hash is \\"5d41…\\"; it must be a content hash: 64 lowercase hex characters. Fix: Change packs[\\"official/grilling\\"].hash to a content hash: 64 lowercase hex characters."
   ],
+  "lock/invalid/lock-field-mcp.json": [
+    "error lock-field line 10: packs[\\"official/notes\\"].mcp[0].command is missing; it is required. Fix: Add the \`command\` field."
+  ],
   "lock/invalid/lock-field-pack-key.json": [
     "error lock-field line 6: The key \\"grilling\\" in packs is not valid; keys must be a source name and a pack name, as in \\"official/grilling\\". Fix: Rename the key to a source name and a pack name, as in \\"official/grilling\\"."
   ],

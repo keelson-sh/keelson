@@ -166,6 +166,17 @@ function lockedPack(pack: LockedPack): Ordered {
     ["hash", pack.hash],
     ["via", pack.via],
     ["requires", pack.requires],
+    [
+      "mcp",
+      pack.mcp?.map((entry) =>
+        fields([
+          ["name", entry.name],
+          ["command", entry.command],
+          ["args", entry.args],
+          ["env", entry.env],
+        ]),
+      ),
+    ],
     ["files", sorted(pack.files, asIs)],
     [
       "consent",
