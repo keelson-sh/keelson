@@ -253,7 +253,7 @@ describe("keelson update", () => {
     });
   });
 
-  it("changes nothing and exits 0 when every pack is up to date", async () => {
+  it("changes nothing and exits 0 when every pack is up to date", async (t) => {
     const repository = release(sourceRepository(), notes("1.0.0"));
     const { repo, env } = consumer(repository);
     await add(repo, env, "acme/notes");
@@ -264,6 +264,7 @@ describe("keelson update", () => {
     assert.deepEqual(tree(repo), before);
     const outdated = await runIn(repo, env, ["outdated"]);
     assert.equal(outdated.code, 0, outdated.err);
+    t.assert.snapshot(outdated.out);
   });
 
   it("ignores pre-release versions", async () => {
@@ -447,6 +448,22 @@ describe("keelson update", () => {
         [SCRIPT],
       );
       await verifies(repo);
+    });
+
+    it("leaves undone a named version that needs consent with --yes, naming the add to run", async (t) => {
+      const repository = release(sourceRepository(), notes("1.0.0"));
+      const { repo, env } = consumer(repository);
+      await add(repo, env, "acme/notes");
+      release(repository, notes("1.1.0", { script: "print(1)\n" }));
+      const before = tree(repo);
+      const result = await runIn(repo, env, [
+        "add",
+        "--yes",
+        "acme/notes@1.1.0",
+      ]);
+      assert.equal(result.code, 1, result.err);
+      t.assert.snapshot(result.out);
+      assert.deepEqual(tree(repo), before);
     });
 
     it("asks again for a changed script, and not for an unchanged one", async () => {
@@ -690,9 +707,10 @@ describe("keelson update", () => {
     ["update", "a/b", "c/d"],
     ["outdated", "acme/notes"],
   ]) {
-    it(`exits 2 for ${JSON.stringify(args)}`, async () => {
+    it(`exits 2 for ${JSON.stringify(args)}`, async (t) => {
       const result = await run(setup(), args);
       assert.equal(result.code, 2);
+      t.assert.snapshot(result.err.split("\n")[0]);
     });
   }
 });

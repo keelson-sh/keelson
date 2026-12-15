@@ -89,7 +89,7 @@ function packArgument(
   const [name] = args;
   if (args.length > 1 || (name !== undefined && !NAMESPACED.test(name))) {
     io.err(
-      `keelson ${command}: give at most one pack name, such as dev/example-pack.\n\n${usage}`,
+      `keelson ${command}: give at most one pack name, as <source>/<pack>, such as dev/example-pack.\n\n${usage}`,
     );
     return undefined;
   }

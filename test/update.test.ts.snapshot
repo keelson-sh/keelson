@@ -14,6 +14,22 @@ exports[`keelson update > a pinned pack > is left alone by update, also when nam
 "Nothing to change.\\nNote: acme/notes is pinned at 1.0.0, and 1.1.0 is available, so update leaves it alone; keelson add acme/notes unpins it and updates it.\\n"
 `;
 
+exports[`keelson update > changes nothing and exits 0 when every pack is up to date 1`] = `
+"Nothing to change.\\nEvery pack is up to date.\\n"
+`;
+
+exports[`keelson update > exits 2 for [\"outdated\",\"acme/notes\"] 1`] = `
+"keelson outdated: takes no arguments."
+`;
+
+exports[`keelson update > exits 2 for [\"update\",\"a/b\",\"c/d\"] 1`] = `
+"keelson update: give at most one pack name, as <source>/<pack>, such as dev/example-pack."
+`;
+
+exports[`keelson update > exits 2 for [\"update\",\"notes\"] 1`] = `
+"keelson update: give at most one pack name, as <source>/<pack>, such as dev/example-pack."
+`;
+
 exports[`keelson update > installs a pack a new version requires into packs, and records the new requires 1`] = `
 "Updates:\\n  acme/notes 1.0.0 -> 1.1.0\\n  acme/drafts 1.0.0, new, required by acme/notes\\n    create  .agents/rules/drafts.md\\nPlan:\\n  create  .agents/rules/drafts.md\\n  change  .agents/keelson/config.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: acme/notes is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: acme/drafts is added too, required by acme/notes.\\nNote: acme/drafts is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
 `;
@@ -48,6 +64,10 @@ exports[`keelson update > scripts from a git source that is not official > asks 
 
 exports[`keelson update > scripts from a git source that is not official > asks consent for a script a new version adds, and leaves the pack undone with --yes 2`] = `
 "Updates:\\n  acme/notes 1.0.0 -> 1.1.0\\n    change  .agents/skills/notes-skill/SKILL.md\\n    create  .agents/skills/notes-skill/scripts/tally.py\\n    executable change: new script .agents/skills/notes-skill/scripts/tally.py\\nPlan:\\n  change  .agents/skills/notes-skill/SKILL.md\\n  create  .agents/skills/notes-skill/scripts/tally.py\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNeeds your yes: the scripts of acme/notes, which an agent may run when a skill says so:\\n  .agents/skills/notes-skill/scripts/tally.py  9 bytes  python\\nNote: acme/notes is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nWarning: acme/notes: packs/notes/skills/notes-skill/SKILL.md:4 warning stack-name: The text names \\"python\\", which the pack's stack field does not list.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson update > scripts from a git source that is not official > leaves undone a named version that needs consent with --yes, naming the add to run 1`] = `
+"Left undone:\\n  acme/notes 1.0.0 -> 1.1.0: Needs your yes: the scripts of acme/notes, which an agent may run when a skill says so.\\n    .agents/skills/notes-skill/scripts/tally.py  9 bytes  python\\n    Fix: Run keelson add acme/notes@1.1.0 in a terminal and answer yes to apply it.\\nNothing to change.\\n"
 `;
 
 exports[`keelson update > stops on a validation error in a new version from a source that is not official, writing nothing 1`] = `
