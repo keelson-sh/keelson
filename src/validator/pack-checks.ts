@@ -15,6 +15,7 @@ import {
   TEXT_EXTENSIONS,
 } from "./heuristics.ts";
 import { findImports } from "./js-imports.ts";
+import { IMPLICIT_FILES, isListedFile } from "./listed-files.ts";
 import { packFilePath, type LoadedPack } from "./load.ts";
 import { splitLines } from "./text.ts";
 
@@ -31,9 +32,6 @@ export const SKILL_FIELDS = new Set([
 ]);
 
 const RULE_FIELDS = new Set(["description", "applies-to", "always"]);
-
-/** Root files a pack may hold without listing them. */
-const IMPLICIT_FILES = new Set(["pack.json", "README.md", "NOTICE.md"]);
 
 export interface ParsedSkill {
   readonly name: string;
@@ -140,28 +138,22 @@ export function checkPackContent(
     fix: `Add ${path}, or remove it from the manifest.`,
   });
 
-  // Listed paths, and the set of files the manifest accounts for.
-  const listed = new Set(IMPLICIT_FILES);
-  const skillDirs = new Set<string>();
+  // Listed paths must exist.
   (manifest.skills ?? []).forEach((skill, i) => {
     const dir = `skills/${skill.name}`;
-    skillDirs.add(dir);
     if (!pack.folders.has(dir))
       report(missing(`/skills/${i}/name`, `${dir}/`, "the skill folder"));
     else if (!exists(`${dir}/SKILL.md`))
       report(missing(`/skills/${i}/name`, `${dir}/SKILL.md`, "the skill file"));
   });
   (manifest.rules ?? []).forEach((path, i) => {
-    listed.add(path);
     if (!exists(path)) report(missing(`/rules/${i}`, path, "the rule"));
   });
   (manifest.hooks ?? []).forEach((hook, i) => {
-    listed.add(hook.module);
     if (!exists(hook.module))
       report(missing(`/hooks/${i}/module`, hook.module, "the hook module"));
   });
   (manifest.checks ?? []).forEach((check, i) => {
-    listed.add(check.script);
     if (!exists(check.script))
       report(missing(`/checks/${i}/script`, check.script, "the check script"));
   });
@@ -169,7 +161,6 @@ export function checkPackContent(
   // Origin: the upstream license, and NOTICE for Apache 2.0.
   const origin = manifest.origin;
   if (origin !== undefined) {
-    listed.add(origin.licenseFile);
     if (!exists(origin.licenseFile)) {
       report({
         rule: "origin-license-file",
@@ -182,7 +173,6 @@ export function checkPackContent(
     }
     const apache = /(?:^|[\s(])Apache-2\.0(?:$|[\s)])/.test(origin.license);
     if (origin.noticeFile !== undefined) {
-      listed.add(origin.noticeFile);
       if (!exists(origin.noticeFile)) {
         report({
           rule: "origin-license-file",
@@ -208,14 +198,8 @@ export function checkPackContent(
 
   // Every other file must be listed.
   for (const path of pack.files.keys()) {
-    if (listed.has(path)) continue;
+    if (IMPLICIT_FILES.has(path) || isListedFile(manifest, path)) continue;
     const parts = path.split("/");
-    if (
-      parts[0] === "skills" &&
-      parts.length > 2 &&
-      skillDirs.has(`skills/${parts[1] ?? ""}`)
-    )
-      continue;
     const unlistedSkill = parts[0] === "skills" && parts.length > 2;
     report({
       rule: "unlisted-file",

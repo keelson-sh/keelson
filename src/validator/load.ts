@@ -52,6 +52,11 @@ export interface LoadedBundle {
 
 export interface Target {
   readonly kind: "pack" | "source";
+  /**
+   * The folder that holds packs/ and bundles/: the folder `keelson-source.json`
+   * names as `root`, or else the given folder. For a pack, the pack folder.
+   */
+  readonly contentRoot: string;
   readonly packs: readonly LoadedPack[];
   readonly bundles: readonly LoadedBundle[];
   readonly sourceFile?: LoadedDocument;
@@ -150,7 +155,13 @@ export function loadTarget(path: string): Target {
       path,
       toPosix(path).split("/").filter(Boolean).at(-1) ?? ".",
     );
-    return { kind: "pack", packs: [pack], bundles: [], strayFolders: [] };
+    return {
+      kind: "pack",
+      contentRoot: path,
+      packs: [pack],
+      bundles: [],
+      strayFolders: [],
+    };
   }
 
   let contentRoot = path;
@@ -193,6 +204,7 @@ export function loadTarget(path: string): Target {
   }
   return {
     kind: "source",
+    contentRoot,
     packs,
     bundles,
     strayFolders,

@@ -76,3 +76,4 @@ rejected options, not who proposed what.
 | [0035](0035-hash-inputs-consent-optional-facts.md)  | Hash inputs, script consent in the lockfile, and optional short facts         | Accepted |
 | [0036](0036-keelson-uses-its-own-layout.md)         | keelson's own repository uses keelson's layout                                | Accepted |
 | [0037](0037-no-terminal-runs-and-command-rule.md)   | Writing commands without a terminal, and a rule for commands                  | Accepted |
+| [0038](0038-resolve-apart-from-install.md)          | Resolve apart from install, and local-folder sources first                    | Accepted |

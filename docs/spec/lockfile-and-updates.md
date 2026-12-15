@@ -265,6 +265,12 @@ patch in the source, release, install again
 
 ## Fetch mechanics
 
+Fetching is how keelson reads a pack from a git source: its manifest, version,
+commit and files. Install, the lockfile and verify work on the pack as read, so
+they are the same for a pack read from a local folder, which keelson reads
+without git ([ADR 0038](../adr/0038-resolve-apart-from-install.md),
+[Sources and trust](sources-and-trust.md#local-folder-sources)).
+
 To fetch one pack at one version
 ([ADR 0018](../adr/0018-per-pack-semver-and-tags.md)):
 

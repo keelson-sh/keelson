@@ -26,6 +26,13 @@ keelson add myteam/release-notes
   a repository, whatever source they came from, because the folders are flat
   ([ADR 0007](../adr/0007-flat-native-layout.md)).
 - The namespace appears in the lockfile and in commands, never in a file path.
+- A source's value in the keelson file decides its kind: a git URL is a git
+  source, official when it is the official catalog's
+  ([below](#the-official-source)); any other value is a local folder
+  ([below](#local-folder-sources)). The kind decides how keelson reads a pack
+  from the source: by fetching it, or from the folder. Installing works on the
+  pack as read, whatever its source
+  ([ADR 0038](../adr/0038-resolve-apart-from-install.md)).
 
 ## The official source
 
@@ -139,6 +146,10 @@ A source can be a local folder instead of a URL:
 trying an unreleased pack, hooks included, in a real repository before it is
 tagged ([ADR 0025](../adr/0025-sending-improvements-upstream.md)).
 
+- keelson reads the pack's files from the folder as they are, without git. The
+  folder has no commit that describes them, so the lockfile records git's null
+  object id, 40 zeros, as the pack's `commit`
+  ([ADR 0038](../adr/0038-resolve-apart-from-install.md)).
 - Installing from a local folder may include hooks, MCP config and checks, after
   a prompt.
 - Install warns that the result should not be committed.

@@ -2,6 +2,8 @@
 // the run mode, and the error a command throws to stop (docs/spec/cli.md,
 // "Common behavior").
 
+import type { Resolver } from "./resolver.ts";
+
 /** Where a command prints. Library code never prints; commands use this. */
 export interface Output {
   out(text: string): void;
@@ -21,6 +23,12 @@ export interface CommandIo extends Output {
    * only in an interactive run ({@link runMode}).
    */
   ask(question: string): Promise<boolean>;
+  /**
+   * Resolves packs from git URL sources, the official catalog included.
+   * Absent in the CLI as shipped, which cannot read git sources yet
+   * (ADR 0038). Tests inject one; `resolverFor` in resolver.ts uses it.
+   */
+  readonly gitResolver?: Resolver;
 }
 
 /** The options every command accepts (docs/spec/cli.md#global-options). */
