@@ -143,6 +143,33 @@ describe("keelson source add", () => {
     assert.equal(result.code, 0);
   });
 
+  it("adds git URLs, official only for the official catalog's, without running git, and lists their kinds", async () => {
+    const repo = setup();
+    // git cannot be found here, so a command that ran it would fail.
+    const env = { PATH: join(repo, "no-git") };
+    for (const [name, url] of [
+      ["acme", "git@git.example.com:acme/agent-packs.git"],
+      ["myteam", "https://git.example.com/team/agent-packs.git"],
+      ["official", "git@github.com:keelson-sh/keelson-catalog.git"],
+    ] as const) {
+      const result = await run(repo, ["source", "add", "--yes", name, url], {
+        env,
+      });
+      assert.equal(result.code, 0, result.err);
+    }
+    const listed = await run(repo, ["source", "list", "--json"]);
+    assert.deepEqual(
+      (
+        JSON.parse(listed.out) as { sources: { name: string; kind: string }[] }
+      ).sources.map(({ name, kind }) => [name, kind]),
+      [
+        ["acme", "git"],
+        ["myteam", "git"],
+        ["official", "official"],
+      ],
+    );
+  });
+
   it("changes nothing when the name already has that location", async () => {
     const repo = setup();
     await run(repo, ["source", "add", "--yes", "dev", "../catalog"]);
@@ -177,11 +204,6 @@ describe("keelson source add", () => {
 
   describe("refuses, exits 1 and writes nothing for", () => {
     const cases: [string, string[], Record<string, string>?][] = [
-      ["a git URL", ["acme", "git@git.example.com:acme/agent-packs.git"]],
-      [
-        "the official catalog's URL, until git sources arrive",
-        ["official", "https://github.com/keelson-sh/keelson-catalog"],
-      ],
       ["official with a path", ["official", "../catalog"]],
       [
         "official with another URL",

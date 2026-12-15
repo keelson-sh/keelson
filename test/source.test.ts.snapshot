@@ -6,10 +6,6 @@ exports[`keelson source add > refuses, exits 1 and writes nothing for > a folder
 "keelson source add: . is not a source: it has no packs/ or bundles/ folder.\\nGive the folder that holds packs/ and bundles/, or the folder whose keelson-source.json names them by root.\\n"
 `;
 
-exports[`keelson source add > refuses, exits 1 and writes nothing for > a git URL 1`] = `
-"keelson source add: git@git.example.com:acme/agent-packs.git is a git URL, and this version of keelson adds only local folders as sources.\\nGive the path of a local source folder; git sources arrive in a later version of keelson.\\n"
-`;
-
 exports[`keelson source add > refuses, exits 1 and writes nothing for > a missing folder 1`] = `
 "keelson source add: ../missing is not a folder.\\nGive the path of a source folder, absolute or relative to the repository root.\\n"
 `;
@@ -40,10 +36,6 @@ exports[`keelson source add > refuses, exits 1 and writes nothing for > official
 
 exports[`keelson source add > refuses, exits 1 and writes nothing for > official with another URL 1`] = `
 "keelson source add: The name \\"official\\" is reserved for the official catalog, https://github.com/keelson-sh/keelson-catalog.\\nGive this source another name.\\n"
-`;
-
-exports[`keelson source add > refuses, exits 1 and writes nothing for > the official catalog's URL, until git sources arrive 1`] = `
-"keelson source add: https://github.com/keelson-sh/keelson-catalog is a git URL, and this version of keelson adds only local folders as sources.\\nGive the path of a local source folder; git sources arrive in a later version of keelson.\\n"
 `;
 
 exports[`keelson source list > prints each source's name, location and kind 1`] = `
