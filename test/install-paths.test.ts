@@ -1,19 +1,22 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bareName, installedPath } from "../src/formats/install-paths.ts";
-import { localResolver } from "../src/cli/local-source.ts";
+import { resolveLocal } from "../src/cli/local-source.ts";
 import type { ResolvedPack } from "../src/cli/resolver.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
-async function resolveFixture(name: string): Promise<ResolvedPack> {
-  const resolution = await localResolver(root).resolve(
-    { name: "dev", location: "test/fixtures/source" },
+/** The fixture pack `name`, read from the fixture source. */
+function resolveFixture(name: string): Promise<ResolvedPack> {
+  const resolution = resolveLocal(
+    join(root, "test/fixtures/source"),
+    "test/fixtures/source",
     name,
   );
   assert.ok(resolution.kind === "pack");
-  return resolution.pack;
+  return Promise.resolve(resolution.pack);
 }
 
 /** Path inside the pack to installed path, for every file of the fixture pack. */

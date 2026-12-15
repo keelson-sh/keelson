@@ -401,10 +401,12 @@ session's context, is a major version.**
 | The code of an existing hook or check changes                 | at least minor; update's summary names it as an executable change |
 | Wording changes that do not change what a skill is for        | patch                                                             |
 
-A source's CI checks the mechanical rows: a removed file or a new hook without a
-major bump fails, and so does content that changed with no version bump. See
-[Validator](validator.md#versions) and
-[ADR 0018](../adr/0018-per-pack-semver-and-tags.md).
+A source's CI, or [`keelson release`](cli.md#release) for a source without CI,
+checks the mechanical rows: a removed file or a new hook without a major bump
+fails, and so does content that changed with no version bump. See
+[Validator](validator.md#versions),
+[ADR 0018](../adr/0018-per-pack-semver-and-tags.md) and
+[ADR 0048](../adr/0048-release-from-a-source-repository.md).
 
 ## Format number
 

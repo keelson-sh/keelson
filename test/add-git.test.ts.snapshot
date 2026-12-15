@@ -1,0 +1,67 @@
+exports[`keelson add from a git source > on an installed pack > add <pack> removes the pin and updates it as update does, leaving the major with --yes 1`] = `
+"Updates:\\n  acme/notes 1.0.0 -> 1.1.0\\n    change  .agents/rules/notes.md\\nLeft undone:\\n  acme/notes: 2.0.0, a new major version, is not applied.\\n    Fix: Run keelson update in a terminal and answer yes to apply it.\\nPlan:\\n  change  .agents/rules/notes.md\\n  change  .agents/keelson/config.json\\n  change  .agents/keelson/lock.json\\nNote: acme/notes is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson add from a git source > on an installed pack > add <pack>@<version> moves it down to that version and pins it 1`] = `
+"Updates:\\n  acme/notes 1.1.0 -> 1.0.0\\n    change  .agents/rules/notes.md\\nPlan:\\n  change  .agents/rules/notes.md\\n  change  .agents/keelson/config.json\\n  change  .agents/keelson/lock.json\\nNote: acme/notes is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson add from a git source > on an installed pack > add <pack>@<version> refuses a pack with an edit it would overwrite, and pins nothing 1`] = `
+"keelson add: acme/notes was not updated, and nothing was changed.\\nThe installed files of acme/notes differ from the lockfile, and keelson never overwrites local edits.\\n  edited: .agents/rules/notes.md\\n  Fix: Restore the files with keelson repair acme/notes, or keep the edits by forking the pack with keelson fork acme/notes.\\nResolve each reason above, then add the pack again.\\n"
+`;
+
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a locked version whose tag moved, showing both commits 1`] = `
+"keelson add: A tag in the source acme points at another commit than the lockfile records, so its content may have changed.\\nacme/example-pack 1.0.0: the tag keelson/example-pack/v1.0.0\\n  lockfile records: <locked>\\n  tag points at:    <moved>\\nAsk the source's maintainers why the tag moved; keelson stops while the tag and the lockfile disagree.\\n"
+`;
+
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a locked version whose tag moved, showing both commits 2`] = `
+"keelson add: A tag in the source acme points at another commit than the lockfile records, so its content may have changed.\\nacme/example-pack 1.0.0: the tag keelson/example-pack/v1.0.0\\n  lockfile records: <locked>\\n  tag points at:    <moved>\\nAsk the source's maintainers why the tag moved; keelson stops while the tag and the lockfile disagree.\\n"
+`;
+
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a machine without git 1`] = `
+"keelson add: git is not installed, or is not on PATH, and keelson needs it to read git sources.\\nInstall git and make sure the git command is on PATH, then run the command again.\\n"
+`;
+
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a manifest that cannot be read at its tag 1`] = `
+"keelson add: The manifest of acme/example-pack cannot be read.\\npacks/example-pack/pack.json:1 error json-syntax: The pack manifest is not valid JSON: Expected a key in quotes, found 'n' at line 1, column 3.\\nFix each error in the pack's source, then add the pack again.\\n"
+`;
+
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a manifest whose version is not the tag's, naming both 1`] = `
+"keelson add: The tag keelson/example-pack/v1.1.0 of the source acme holds example-pack at version 1.0.0, not 1.1.0.\\n  tag version:      1.1.0\\n  manifest version: 1.0.0\\nAsk the source's maintainers to tag each version at the commit whose manifest names it.\\n"
+`;
+
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a pack with only pre-release versions, saying to name a version 1`] = `
+"keelson add: acme/example-pack has only pre-release versions, and add installs a pre-release only when it is named.\\n  1.0.0-rc.1\\n  1.0.0-beta.1\\nName the version to install, as in keelson add acme/example-pack@1.0.0-rc.1.\\n"
+`;
+
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a required pack that cannot be installed: > an official pack while the keelson file has no official source 1`] = `
+"keelson add: acme/notes requires official/guard, and the keelson file has no source named \\"official\\".\\nRun keelson source add official https://github.com/keelson-sh/keelson-catalog, then add the pack again.\\n"
+`;
+
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a required pack that cannot be installed: > one that fails validation 1`] = `
+"keelson add: acme/notes cannot be installed, and nothing was changed.\\nacme/drafts, required by acme/notes:\\nacme/drafts comes from a source that is not official and fails validation.\\n  packs/drafts/rules/drafts.md:1 error rule-frontmatter: The file does not start with a frontmatter block (---).\\n  Fix: Fix each error in the pack's source, then add the pack again.\\nResolve each reason above, then add the pack again.\\n"
+`;
+
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a required pack that cannot be installed: > one whose rule name another pack in the plan uses 1`] = `
+"keelson add: acme/notes cannot be installed, and nothing was changed.\\nacme/drafts, required by acme/notes:\\nThe rule notes of acme/drafts is already used by acme/notes (in this plan), at .agents/rules/notes.md.\\n  .agents/rules/notes.md\\n  Fix: Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.\\nResolve each reason above, then add the pack again.\\n"
+`;
+
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a required pack that cannot be installed: > one with hooks, checks or MCP entries from a git source that is not official 1`] = `
+"keelson add: acme/notes cannot be installed, and nothing was changed.\\nacme/helper-pack, required by acme/notes:\\nacme/helper-pack has hooks, checks or MCP entries, which this version of keelson installs only from the official catalog.\\n  hook warn-on-edit\\n  check has-readme\\n  MCP entry example-server\\n  Fix: Use a version of the pack with skills and rules only, or a pack from the official catalog.\\nResolve each reason above, then add the pack again.\\n"
+`;
+
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a source that cannot be reached 1`] = `
+"keelson add: The source acme cannot be reached at https://git.example.com/acme/packs.git."
+`;
+
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a version the source does not have, naming those it has 1`] = `
+"keelson add: The source has no version 9.9.9 of acme/example-pack.\\n  2.0.0-rc.1\\n  1.1.0\\n  1.0.0\\nName one of the versions it has, listed above, as in keelson add acme/example-pack@2.0.0-rc.1.\\n"
+`;
+
+exports[`keelson add from a git source > with required packs > installs a same-source and an official required pack, records them, and verify passes 1`] = `
+"Plan:\\n  create  .agents/rules/notes.md\\n  create  .agents/rules/drafts.md\\n  create  .agents/rules/guard.md\\n  change  .agents/keelson/config.json\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNote: acme/notes is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: acme/drafts is added too, required by acme/notes.\\nNote: acme/drafts is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: official/guard is added too, required by acme/notes.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson add from a git source > with suggested packs > lists an official suggestion while the keelson file has no official source, without asking 1`] = `
+"Plan:\\n  create  .agents/rules/notes.md\\n  change  .agents/keelson/config.json\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNote: acme/notes is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: acme/notes suggests official/guard, which is not installed; to add it, run keelson source add official https://github.com/keelson-sh/keelson-catalog, then keelson add official/guard.\\nDone. Review the diff, then commit it.\\n"
+`;

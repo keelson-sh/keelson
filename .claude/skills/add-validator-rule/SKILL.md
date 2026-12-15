@@ -14,12 +14,14 @@ description:
    its severity, whether it can be exempted, and a one-line summary.
 3. Create `test/fixtures/invalid/<rule-id>/`: the smallest pack or source that
    fails this rule and nothing else. For a second threshold, add
-   `<rule-id>--error/`.
+   `<rule-id>--error/`. A version rule (group `versions`) compares with tags, so
+   its failing case is built in a git repository in `test/release.test.ts`
+   instead.
 4. Run the test command (`commands.test`) and watch the new fixture fail for the
    right reason.
 5. Implement the check where its group lives: `pack-checks.ts`,
-   `content-checks.ts` or `index.ts` under `src/validator/`. Put thresholds and
-   word lists in `heuristics.ts`.
+   `content-checks.ts`, `version-checks.ts` or `index.ts` under
+   `src/validator/`. Put thresholds and word lists in `heuristics.ts`.
 6. Write the message as one sentence saying what is wrong, and the fix as one
    sentence saying what to do.
 7. Add other branches of the rule to `test/validator-cases.test.ts`.

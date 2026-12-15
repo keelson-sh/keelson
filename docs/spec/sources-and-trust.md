@@ -107,7 +107,8 @@ What protects a repository from a source that changes under it:
   what is installed cannot change without a diff
   ([Lockfile and updates](lockfile-and-updates.md#the-lockfile)).
 - **A moved tag is an error.** If a version's tag points at a different commit
-  than the lockfile recorded, keelson stops and shows both.
+  than the lockfile recorded, keelson stops, writes nothing and shows both
+  ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)).
 - **Updates are reviewed as diffs,** and the plan calls out every executable
   change by name.
 

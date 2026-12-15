@@ -8,6 +8,7 @@
       "commit": "9999999999999999999999999999999999999999",
       "hash": "5555555555555555555555555555555555555555555555555555555555555555",
       "via": "official/software-engineering",
+      "requires": ["official/git-guard"],
       "files": {
         ".agents/skills/grilling/SKILL.md": "93c36952d8843b33e68ae970ebabcc03e1687c9bb0dd1ecaf357060318952f55"
       }

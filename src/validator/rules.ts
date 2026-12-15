@@ -9,7 +9,8 @@ export type RuleGroup =
   | "generic"
   | "links"
   | "source"
-  | "exemptions";
+  | "exemptions"
+  | "versions";
 
 export interface RuleInfo {
   readonly id: string;
@@ -292,6 +293,26 @@ export const RULES: readonly RuleInfo[] = [
     "exemptions",
     "warning",
     "A keelson-ignore comment exempts nothing.",
+  ),
+  // Versions: checked by `keelson release` against the source's tags, and
+  // when a tag is fetched, not by `keelson validate <path>` (ADR 0048).
+  rule(
+    "version-not-raised",
+    "versions",
+    "error",
+    "Content changed and the version did not.",
+  ),
+  rule(
+    "major-not-raised",
+    "versions",
+    "error",
+    "A change that needs a major version has no major bump.",
+  ),
+  rule(
+    "version-tag-mismatch",
+    "versions",
+    "error",
+    "The manifest's version differs from its tag's.",
   ),
 ];
 

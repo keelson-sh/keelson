@@ -162,6 +162,7 @@ describe("writing keelson's files", () => {
             date: "2026-12-15",
           },
           files: { "z/SKILL.md": hash("8"), "a/SKILL.md": hash("9") },
+          requires: ["official/tdd", "official/git-guard"],
           via: "official/web",
           hash: hash("a"),
           commit: commit("9"),
@@ -197,6 +198,10 @@ describe("writing keelson's files", () => {
       "commit": "${commit("9")}",
       "hash": "${hash("a")}",
       "via": "official/web",
+      "requires": [
+        "official/tdd",
+        "official/git-guard"
+      ],
       "files": {
         "a/SKILL.md": "${hash("9")}",
         "z/SKILL.md": "${hash("8")}"

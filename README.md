@@ -4,11 +4,12 @@ keelson is an npm CLI for starting and running projects with AI coding agents.
 It keeps a repository's agent setup engineered and current, for every agent the
 team uses, across every repository the team works in.
 
-> **Status: in development.** Stages 1 and 2 of the [roadmap](docs/roadmap.md)
-> are built: keelson's file formats and `keelson validate`, and installing packs
-> from a local folder with `add`, `remove`, `list`, `why` and `source`, with a
-> lockfile and `verify`. Git sources and agent adapters do not work yet, and
-> nothing is published to npm.
+> **Status: in development.** Stages 1 to 3 of the [roadmap](docs/roadmap.md)
+> are built: keelson's file formats and `keelson validate`; installing packs
+> with `add`, `remove`, `list`, `why` and `source`, with a lockfile and
+> `verify`; and git sources, with versioned packs, `update` and `outdated`,
+> bundles as subscriptions, required and suggested packs, and `release`. Agent
+> adapters do not work yet, and nothing is published to npm.
 
 ## The problem
 
@@ -51,7 +52,7 @@ keelson does two jobs.
 - **No hidden parts.** The CLI makes no model calls, sends no telemetry, runs no
   background process and writes nothing outside the repository.
 
-The planned commands, not yet available:
+The main commands. `init` and `adopt` are planned and not yet available:
 
 ```sh
 npx keelson init      # new project: install the core packs, then start kickoff

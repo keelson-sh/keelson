@@ -1,0 +1,98 @@
+exports[`keelson add <bundle> > leaves a listed pack installed directly as a direct pack, at its version 1`] = `
+"Plan:\\n  create  .agents/rules/p1.md\\n  change  .agents/keelson/config.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: This subscribes the repository to the bundle acme/basics 1.0.0.\\nNote: acme/p2 is installed already, as a direct pack, and stays so at 1.0.0.\\nNote: acme/p1 is added through the bundle acme/basics.\\nNote: acme/p1 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson add <bundle> > refuses, exits 1 and writes nothing for > a bundle named with a version 1`] = `
+"keelson add: acme/basics is a bundle, and a bundle is always followed at its newest allowed version, so add takes no version for it.\\nRun keelson add acme/basics without a version.\\n"
+`;
+
+exports[`keelson add <bundle> > refuses, exits 1 and writes nothing for > a bundle that lists a bundle 1`] = `
+"keelson add: acme/inner is a bundle, where a pack is expected.\\nCheck the name in the source: a pack's requires and a bundle's packs name only packs.\\n"
+`;
+
+exports[`keelson add <bundle> > refuses, exits 1 and writes nothing for > a bundle with a pack that has hooks, from a git source that is not official 1`] = `
+"keelson add: acme/starter cannot be installed, and nothing was changed.\\nacme/helper-pack, through the bundle acme/starter:\\nacme/helper-pack has hooks, checks or MCP entries, which this version of keelson installs only from the official catalog.\\n  hook warn-on-edit\\n  check has-readme\\n  MCP entry example-server\\n  Fix: Use a version of the pack with skills and rules only, or a pack from the official catalog.\\nResolve each reason above, then add the bundle again.\\n"
+`;
+
+exports[`keelson add <bundle> > refuses, exits 1 and writes nothing for > a bundle with only pre-release versions 1`] = `
+"keelson add: The bundle acme/basics has only pre-release versions, and a bundle is followed only at versions that are not.\\n  1.0.0-rc.1\\nAdd the bundle once its source releases a version that is not a pre-release, or add its packs one at a time.\\n"
+`;
+
+exports[`keelson add <bundle> > subscribes and installs each listed pack through the bundle, and verify passes 1`] = `
+"Plan:\\n  create  .agents/rules/p1.md\\n  create  .agents/rules/p2.md\\n  change  .agents/keelson/config.json\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNote: This subscribes the repository to the bundle acme/basics 1.0.0.\\nNote: acme/p1 is added through the bundle acme/basics.\\nNote: acme/p1 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: acme/p2 is added through the bundle acme/basics.\\nNote: acme/p2 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson add <bundle> > writes a pack a bundle's pack requires into packs, saying which requires it 1`] = `
+"Plan:\\n  create  .agents/rules/p1.md\\n  create  .agents/rules/p2.md\\n  create  .agents/rules/p4.md\\n  change  .agents/keelson/config.json\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNote: This subscribes the repository to the bundle acme/basics 1.0.0.\\nNote: acme/p1 is added through the bundle acme/basics.\\nNote: acme/p1 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: acme/p2 is added through the bundle acme/basics.\\nNote: acme/p2 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: acme/p4 is added too, required by acme/p1.\\nNote: acme/p4 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson list and why with a bundle > show the bundle a pack came through 1`] = `
+{
+  "list": "Packs:\\n  acme/p1  1.0.0  acme  https://git.example.com/acme/packs.git  git  unverified  through acme/basics\\n  acme/p2  1.0.0  acme  https://git.example.com/acme/packs.git  git  unverified  through acme/basics\\n  acme/p3  1.0.0  acme  https://git.example.com/acme/packs.git  git  unverified\\nBundles:\\n  acme/basics  1.0.0\\n",
+  "why": ".agents/rules/p1.md belongs to acme/p1 1.0.0, which came through the bundle acme/basics; it is pack-owned and read-only.\\n"
+}
+`;
+
+exports[`keelson outdated with a bundle > counts a bundle with a newer version as behind, and puts bundles in --json 1`] = `
+"Updates:\\n  bundle acme/basics 1.0.0 -> 1.1.0\\nLeft undone:\\n  bundle acme/basics: acme/p3, which the bundle now lists, is not installed without a yes.\\n    Fix: Run keelson update acme/basics in a terminal, and answer yes to install it or no to decline it.\\nPlan:\\n  change  .agents/keelson/lock.json\\nThe repository is behind; keelson update applies this plan.\\n"
+`;
+
+exports[`keelson outdated with a bundle > counts a pack the bundle still offers as behind, with the bundle at its newest version 1`] = `
+"Left undone:\\n  bundle acme/basics: acme/p3, which the bundle now lists, is not installed without a yes.\\n    Fix: Run keelson update acme/basics in a terminal, and answer yes to install it or no to decline it.\\nThe repository is behind; run keelson update in a terminal to decide what is left undone.\\n"
+`;
+
+exports[`keelson remove > refuses a bundle as a whole, writing nothing, when a pack that stays requires one of its packs or one has an edited file 1`] = `
+"keelson remove: The bundle acme/basics cannot be removed, because packs that came through it are required by packs that stay or have edited files.\\nacme/p1 is required by acme/p3\\nacme/p2: edited: .agents/rules/p2.md\\nRemove each pack that requires one of them, and restore each edited file or delete its pack's files by hand, then run keelson remove acme/basics again.\\n"
+`;
+
+exports[`keelson remove > removes a bundle with every pack that came through it, leaves direct packs, and verify passes 1`] = `
+"Plan:\\n  delete  .agents/rules/p1.md\\n  delete  .agents/rules/p2.md\\n  change  .agents/keelson/config.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: This ends the subscription to the bundle acme/basics, and removes the packs that came through it.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson remove > removes a pack that came through a bundle and records it as declined, and verify passes 1`] = `
+"Plan:\\n  delete  .agents/rules/p2.md\\n  change  .agents/keelson/config.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: acme/p2 is recorded as declined for the bundle acme/basics, so update does not offer it again.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson update of a bundle > does not remove a pack the bundle no longer lists when one of its files was edited, exiting 1 1`] = `
+"Updates:\\n  bundle acme/basics 1.1.0 -> 2.0.0\\nLeft undone:\\n  bundle acme/basics: acme/p1, which the bundle no longer lists, is not removed, because files it installed were edited, and keelson never deletes an edit.\\n    edited: .agents/rules/p1.md\\n    Fix: Restore each file, or delete the pack's files by hand, then run keelson update acme/basics again.\\nPlan:\\n  change  .agents/keelson/lock.json\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson update of a bundle > installs a newly listed pack through the bundle after a yes in a terminal 1`] = `
+"Updates:\\n  acme/p3 1.0.0, new, through the bundle acme/basics\\n    create  .agents/rules/p3.md\\nPlan:\\n  create  .agents/rules/p3.md\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: acme/p3 is added through the bundle acme/basics.\\nNote: acme/p3 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson update of a bundle > keeps a pack the bundle no longer lists after a no, as a direct pack 1`] = `
+"Updates:\\n  bundle acme/basics 1.1.0 -> 2.0.0\\n    acme/p1 stays, as a direct pack: the bundle no longer lists it\\nPlan:\\n  change  .agents/keelson/config.json\\n  change  .agents/keelson/lock.json\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson update of a bundle > leaves a newer major version undone with --yes, exiting 1 1`] = `
+"Left undone:\\n  bundle acme/basics: 2.0.0, a new major version, is not applied.\\n    Fix: Run keelson update in a terminal and answer yes to apply it.\\nNothing to change.\\n"
+`;
+
+exports[`keelson update of a bundle > leaves a pack the bundle no longer lists as it is with --yes, exiting 1 1`] = `
+"Updates:\\n  bundle acme/basics 1.0.0 -> 1.1.0\\nLeft undone:\\n  bundle acme/basics: acme/p1, which came through the bundle, is no longer listed by it, and stays until you answer whether to remove it.\\n    Fix: Run keelson update acme/basics in a terminal, and answer yes to remove it or no to keep it as a direct pack.\\nPlan:\\n  change  .agents/keelson/lock.json\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson update of a bundle > moves the bundle to a newer minor version, and reports a newly listed pack as left undone with --yes, exiting 1 1`] = `
+"Updates:\\n  bundle acme/basics 1.0.0 -> 1.1.0\\nLeft undone:\\n  bundle acme/basics: acme/p3, which the bundle now lists, is not installed without a yes.\\n    Fix: Run keelson update acme/basics in a terminal, and answer yes to install it or no to decline it.\\nPlan:\\n  change  .agents/keelson/lock.json\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson update of a bundle > moves to a newer major after a yes, and removes a pack it no longer lists after a yes 1`] = `
+"Updates:\\n  bundle acme/basics 1.1.0 -> 2.0.0\\n    acme/p1 is removed: the bundle no longer lists it\\n      delete  .agents/rules/p1.md\\nPlan:\\n  delete  .agents/rules/p1.md\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson update of a bundle > records a newly listed pack as declined after a no, and never offers it again 1`] = `
+"Updates:\\n  bundle acme/basics 1.0.0 -> 1.1.0\\n    acme/p3 is declined, and not offered again\\nPlan:\\n  change  .agents/keelson/config.json\\n  change  .agents/keelson/lock.json\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson update of a bundle > reports a locked bundle version gone from its source, and exits 0 1`] = `
+"Nothing to change.\\nNote: The bundle acme/basics 1.0.0 is no longer offered by its source; its packs stay installed.\\n"
+`;
+
+exports[`keelson update of a bundle > stops add, update and outdated on a moved bundle tag, showing both commits 1`] = `
+[
+  "keelson add: A tag in the source acme points at another commit than the lockfile records, so its content may have changed.\\nacme/basics 1.0.0: the tag keelson/basics/v1.0.0\\n  lockfile records: <locked>\\n  tag points at:    <moved>\\nAsk the source's maintainers why the tag moved; keelson stops while the tag and the lockfile disagree.\\n",
+  "keelson update: A tag in the source acme points at another commit than the lockfile records, so its content may have changed.\\nacme/basics 1.0.0: the tag keelson/basics/v1.0.0\\n  lockfile records: <locked>\\n  tag points at:    <moved>\\nAsk the source's maintainers why the tag moved; keelson stops while the tag and the lockfile disagree.\\n",
+  "keelson outdated: A tag in the source acme points at another commit than the lockfile records, so its content may have changed.\\nacme/basics 1.0.0: the tag keelson/basics/v1.0.0\\n  lockfile records: <locked>\\n  tag points at:    <moved>\\nAsk the source's maintainers why the tag moved; keelson stops while the tag and the lockfile disagree.\\n"
+]
+`;

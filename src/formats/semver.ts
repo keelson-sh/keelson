@@ -61,3 +61,16 @@ export function compareVersions(a: string, b: string): number {
   }
   return left.prerelease.length - right.prerelease.length;
 }
+
+/**
+ * True when `version`, a semantic version, has a pre-release part, as
+ * `2.0.0-beta.1` has. Build metadata, after `+`, is not a pre-release.
+ */
+export function isPrerelease(version: string): boolean {
+  return parse(version).prerelease.length > 0;
+}
+
+/** The major number of `version`, a semantic version, as `2n` for `2.1.0-rc.1`. */
+export function majorOf(version: string): bigint {
+  return parse(version).core[0] as bigint;
+}

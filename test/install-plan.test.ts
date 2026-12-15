@@ -17,7 +17,7 @@ import {
   type InstallResult,
   type Refusal,
 } from "../src/cli/install-plan.ts";
-import { localResolver } from "../src/cli/local-source.ts";
+import { resolveLocal } from "../src/cli/local-source.ts";
 import type { SourceKind } from "../src/formats/primitives.ts";
 import type { ResolvedPack } from "../src/cli/resolver.ts";
 import { applyChanges } from "../src/cli/writer.ts";
@@ -40,13 +40,15 @@ function repository(): string {
   return dir;
 }
 
-async function fixture(name: string): Promise<ResolvedPack> {
-  const resolution = await localResolver(root).resolve(
-    { name: "dev", location: "test/fixtures/source" },
+/** The fixture pack `name`, read from the fixture source. */
+function fixture(name: string): Promise<ResolvedPack> {
+  const resolution = resolveLocal(
+    join(root, "test/fixtures/source"),
+    "test/fixtures/source",
     name,
   );
   assert.ok(resolution.kind === "pack");
-  return resolution.pack;
+  return Promise.resolve(resolution.pack);
 }
 
 /** The fixture pack with another manifest or other files, hashed again. */
@@ -72,16 +74,12 @@ function variant(
   };
 }
 
-/** adapted-pack with no required pack, which keelson cannot install yet. */
-async function adapted(): Promise<ResolvedPack> {
-  return variant(await fixture("adapted-pack"), { manifest: { requires: [] } });
-}
-
 function input(
   pack: ResolvedPack,
   sourceKind: SourceKind,
   repo: { root: string; lockfile?: Lockfile },
   date = DATE,
+  more: Pick<InstallInput, "requires" | "planned"> = {},
 ): InstallInput {
   const namespace = { official: "official", git: "acme", local: "dev" }[
     sourceKind
@@ -93,6 +91,7 @@ function input(
     sourceKind,
     pack,
     date,
+    ...more,
   };
 }
 
@@ -170,7 +169,7 @@ describe("an install plan", () => {
     for (const [name, pack] of [
       ["example-pack", await fixture("example-pack")],
       ["helper-pack", await fixture("helper-pack")],
-      ["adapted-pack", await adapted()],
+      ["adapted-pack", await fixture("adapted-pack")],
     ] as const) {
       const plan = planOf(
         planInstall(input(pack, "official", { root: repository() })),
@@ -210,7 +209,11 @@ describe("an install plan", () => {
 
   it("lists adapted-pack's license and notice files under licenses/adapted-pack/", async () => {
     const plan = planOf(
-      planInstall(input(await adapted(), "official", { root: repository() })),
+      planInstall(
+        input(await fixture("adapted-pack"), "official", {
+          root: repository(),
+        }),
+      ),
     );
     assert.deepEqual(Object.keys(plan.entry.files).sort(), [
       ".agents/keelson/licenses/adapted-pack/UPSTREAM-LICENSE",
@@ -342,28 +345,42 @@ describe("what each kind of source may supply", () => {
     ]);
     t.assert.snapshot(plan.warnings);
   });
+});
 
-  it("refuses a pack that requires other packs, from any source", async (t) => {
-    for (const kind of ["official", "git", "local"] as const) {
-      const refusals = refusalsOf(
-        planInstall(
-          input(await fixture("adapted-pack"), kind, { root: repository() }),
-        ),
-      );
-      assert.deepEqual(
-        refusals.map((r) => r.code),
-        ["requires"],
-      );
-    }
-    t.assert.snapshot(
-      refusalsOf(
-        planInstall(
-          input(await fixture("adapted-pack"), "official", {
-            root: repository(),
-          }),
-        ),
+describe("required packs", () => {
+  it("records the resolved names in the entry, and nothing when there are none", async () => {
+    const pack = await fixture("adapted-pack");
+    const requires = ["official/git-guard", "acme/notes"];
+    const plan = planOf(
+      planInstall(
+        input(pack, "official", { root: repository() }, DATE, { requires }),
       ),
     );
+    assert.deepEqual(plan.entry.requires, requires);
+    for (const none of [{}, { requires: [] }]) {
+      const bare = planOf(
+        planInstall(
+          input(pack, "official", { root: repository() }, DATE, none),
+        ),
+      );
+      assert.equal(Object.hasOwn(bare.entry, "requires"), false);
+    }
+  });
+
+  it("is not up to date when the recorded names differ", async () => {
+    const pack = await fixture("example-pack");
+    const repo = { root: repository() };
+    const installed = install(
+      repo,
+      planOf(planInstall(input(pack, "local", repo))),
+    );
+    const plan = planOf(
+      planInstall(
+        input(pack, "local", installed, DATE, { requires: ["dev/notes"] }),
+      ),
+    );
+    assert.deepEqual(plan.changes, []);
+    assert.equal(plan.upToDate, false);
   });
 });
 
@@ -371,7 +388,7 @@ describe("script consent", () => {
   const countPy = ".agents/skills/review-code/scripts/count.py";
 
   it("lists every script in a skill folder, with size and language, for a non-official pack", async () => {
-    const pack = await adapted();
+    const pack = await fixture("adapted-pack");
     const bytes = pack.files.get("skills/review-code/scripts/count.py");
     assert.ok(bytes !== undefined);
     for (const kind of ["git", "local"] as const) {
@@ -400,7 +417,7 @@ describe("script consent", () => {
   });
 
   it("finds Node scripts and scripts named by their #! line too", async () => {
-    const pack = variant(await adapted(), {
+    const pack = variant(await fixture("adapted-pack"), {
       files: {
         "skills/review-diff/tool.mjs": "export {};\n",
         "skills/review-diff/run": "#!/bin/sh\necho hi\n",
@@ -423,7 +440,11 @@ describe("script consent", () => {
 
   it("asks nothing and records no consent for an official pack", async () => {
     const plan = planOf(
-      planInstall(input(await adapted(), "official", { root: repository() })),
+      planInstall(
+        input(await fixture("adapted-pack"), "official", {
+          root: repository(),
+        }),
+      ),
     );
     assert.deepEqual(plan.prompts, []);
     assert.equal(plan.entry.consent, undefined);
@@ -439,7 +460,7 @@ describe("script consent", () => {
   });
 
   it("reuses recorded consent on a re-add when no script changed", async () => {
-    const pack = await adapted();
+    const pack = await fixture("adapted-pack");
     const repo = install(
       { root: repository() },
       planOf(planInstall(input(pack, "git", { root: repository() }))),
@@ -454,7 +475,7 @@ describe("script consent", () => {
   });
 
   it("needs a new yes when a script changed, and records it with the new date", async () => {
-    const pack = await adapted();
+    const pack = await fixture("adapted-pack");
     const first = planOf(
       planInstall(input(pack, "git", { root: repository() })),
     );
@@ -481,7 +502,7 @@ describe("script consent", () => {
   });
 });
 
-describe("re-adding an installed pack", () => {
+describe("installing over an installed pack", () => {
   async function installed(): Promise<{
     pack: ResolvedPack;
     repo: { root: string; lockfile: Lockfile };
@@ -524,12 +545,20 @@ describe("re-adding an installed pack", () => {
     assert.equal(plan.entry.hash, next.hash);
   });
 
-  it("refuses after an edit, a deleted file and a file added in a skill folder", async (t) => {
+  it("refuses when it would overwrite an edit, a deleted file or a file added in a skill folder", async (t) => {
     const { pack, repo } = await installed();
     writeIn(repo.root, ".agents/rules/example-rule.md", "Edited.\n");
     unlinkSync(join(repo.root, ".agents/skills/example-skill/reference.md"));
     writeIn(repo.root, ".agents/skills/example-skill/notes/extra.md", "New.\n");
-    const refusals = refusalsOf(planInstall(input(pack, "local", repo)));
+    const next = variant(pack, {
+      manifest: { version: "1.1.0" },
+      files: {
+        "rules/example-rule.md": "---\ndescription: New.\n---\n",
+        "skills/example-skill/reference.md": "New reference.\n",
+        "skills/example-skill/notes/extra.md": "Extra.\n",
+      },
+    });
+    const refusals = refusalsOf(planInstall(input(next, "local", repo)));
     assert.deepEqual(
       refusals.map((r) => r.code),
       ["local-edit"],
@@ -540,6 +569,69 @@ describe("re-adding an installed pack", () => {
       "missing: .agents/skills/example-skill/reference.md",
     ]);
     t.assert.snapshot(refusals);
+  });
+
+  it("refuses when it would delete an edited file", async () => {
+    const { pack, repo } = await installed();
+    writeIn(repo.root, ".agents/skills/example-skill/reference.md", "Ours.\n");
+    const next = variant(pack, {
+      manifest: { version: "1.1.0" },
+      files: { "skills/example-skill/reference.md": undefined },
+    });
+    const refusals = refusalsOf(planInstall(input(next, "local", repo)));
+    assert.deepEqual(refusals[0]?.details, [
+      "edited: .agents/skills/example-skill/reference.md",
+    ]);
+  });
+
+  it("leaves alone the edits it would not overwrite, and skips deleting a file already gone", async () => {
+    const { pack, repo } = await installed();
+    writeIn(repo.root, ".agents/rules/example-rule.md", "Edited.\n");
+    unlinkSync(join(repo.root, ".agents/skills/example-skill/reference.md"));
+    writeIn(repo.root, ".agents/skills/example-skill/notes/extra.md", "New.\n");
+    const next = variant(pack, {
+      manifest: { version: "1.1.0" },
+      files: {
+        "skills/example-skill/SKILL.md": "---\nname: example-skill\n---\n",
+        "skills/example-skill/reference.md": undefined,
+      },
+    });
+    const plan = planOf(planInstall(input(next, "local", repo)));
+    assert.deepEqual(
+      plan.changes.map((change) => [change.action, change.path]),
+      [["change", ".agents/skills/example-skill/SKILL.md"]],
+    );
+  });
+
+  it("removes the folders the deleted files leave empty, and names one that stays", async (t) => {
+    const pack = await fixture("helper-pack");
+    const empty = { root: repository() };
+    const repo = install(
+      empty,
+      planOf(planInstall(input(pack, "official", empty))),
+    );
+    writeIn(
+      repo.root,
+      ".agents/keelson/hooks/helper-pack/notes.txt",
+      "Ours.\n",
+    );
+    const next = variant(pack, {
+      manifest: { version: "3.0.0", checks: [], hooks: [] },
+      files: {
+        "checks/has-readme.mjs": undefined,
+        "hooks/warn-on-edit.mjs": undefined,
+      },
+    });
+    const plan = planOf(planInstall(input(next, "official", repo)));
+    assert.deepEqual(
+      plan.changes.map((change) => [change.action, change.path]),
+      [
+        ["delete", ".agents/keelson/checks/helper-pack/has-readme.mjs"],
+        ["delete", ".agents/keelson/hooks/helper-pack/warn-on-edit.mjs"],
+        ["remove-folder", ".agents/keelson/checks/helper-pack"],
+      ],
+    );
+    t.assert.snapshot(plan.notes);
   });
 });
 
@@ -556,6 +648,24 @@ describe("name and path collisions", () => {
       planOf(planInstall(input(pack, "official", repo))),
     );
     const refusals = refusalsOf(planInstall(input(pack, "git", installed)));
+    assert.deepEqual(codes(refusals), [
+      "name-collision .agents/skills/example-skill/",
+      "name-collision .agents/rules/example-rule.md",
+    ]);
+    t.assert.snapshot(refusals);
+  });
+
+  it("refuses a skill and a rule name another pack in the same plan uses, naming both", async (t) => {
+    const pack = await fixture("example-pack");
+    const repo = { root: repository() };
+    const first = planOf(planInstall(input(pack, "official", repo)));
+    const refusals = refusalsOf(
+      planInstall(
+        input(pack, "git", repo, DATE, {
+          planned: { "official/example-pack": first.entry },
+        }),
+      ),
+    );
     assert.deepEqual(codes(refusals), [
       "name-collision .agents/skills/example-skill/",
       "name-collision .agents/rules/example-rule.md",
@@ -610,7 +720,7 @@ describe("name and path collisions", () => {
     const license = ".agents/keelson/licenses/adapted-pack/UPSTREAM-LICENSE";
     writeIn(repo.root, license, "Someone else's license.\n");
     const refusals = refusalsOf(
-      planInstall(input(await adapted(), "official", repo)),
+      planInstall(input(await fixture("adapted-pack"), "official", repo)),
     );
     assert.deepEqual(codes(refusals), [`path-collision ${license}`]);
     t.assert.snapshot(refusals);

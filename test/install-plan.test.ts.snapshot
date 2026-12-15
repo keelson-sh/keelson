@@ -4,6 +4,28 @@ exports[`an install plan > says in a note that MCP entries are not written yet 1
 ]
 `;
 
+exports[`installing over an installed pack > refuses when it would overwrite an edit, a deleted file or a file added in a skill folder 1`] = `
+[
+  {
+    "code": "local-edit",
+    "message": "The installed files of dev/example-pack differ from the lockfile, and keelson never overwrites local edits.",
+    "fix": "Restore the files with keelson repair dev/example-pack, or keep the edits by forking the pack with keelson fork dev/example-pack.",
+    "details": [
+      "edited: .agents/rules/example-rule.md",
+      "added: .agents/skills/example-skill/notes/extra.md",
+      "missing: .agents/skills/example-skill/reference.md"
+    ]
+  }
+]
+`;
+
+exports[`installing over an installed pack > removes the folders the deleted files leave empty, and names one that stays 1`] = `
+[
+  "official/helper-pack's MCP entries (example-server) are not written to any agent's config yet; a later version of keelson writes them.",
+  ".agents/keelson/hooks/helper-pack/ stays, because it holds files official/helper-pack did not install: .agents/keelson/hooks/helper-pack/notes.txt."
+]
+`;
+
 exports[`name and path collisions > refuses a hooks folder a pack of the same name from another source uses 1`] = `
 [
   {
@@ -30,6 +52,27 @@ exports[`name and path collisions > refuses a skill and a rule name another inst
   {
     "code": "name-collision",
     "message": "The rule example-rule of acme/example-pack is already used by official/example-pack, at .agents/rules/example-rule.md.",
+    "fix": "Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.",
+    "details": [
+      ".agents/rules/example-rule.md"
+    ]
+  }
+]
+`;
+
+exports[`name and path collisions > refuses a skill and a rule name another pack in the same plan uses, naming both 1`] = `
+[
+  {
+    "code": "name-collision",
+    "message": "The skill example-skill of acme/example-pack is already used by official/example-pack (in this plan), at .agents/skills/example-skill/.",
+    "fix": "Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.",
+    "details": [
+      ".agents/skills/example-skill/"
+    ]
+  },
+  {
+    "code": "name-collision",
+    "message": "The rule example-rule of acme/example-pack is already used by official/example-pack (in this plan), at .agents/rules/example-rule.md.",
     "fix": "Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.",
     "details": [
       ".agents/rules/example-rule.md"
@@ -72,21 +115,6 @@ exports[`name and path collisions > refuses any other path that exists without b
 ]
 `;
 
-exports[`re-adding an installed pack > refuses after an edit, a deleted file and a file added in a skill folder 1`] = `
-[
-  {
-    "code": "local-edit",
-    "message": "The installed files of dev/example-pack differ from the lockfile, and keelson never overwrites local edits.",
-    "fix": "Restore the files with keelson repair dev/example-pack, or keep the edits by forking the pack with keelson fork dev/example-pack.",
-    "details": [
-      "edited: .agents/rules/example-rule.md",
-      "added: .agents/skills/example-skill/notes/extra.md",
-      "missing: .agents/skills/example-skill/reference.md"
-    ]
-  }
-]
-`;
-
 exports[`what each kind of source may supply > asks a yes for a local folder's hooks, checks and MCP entries, and warns not to commit 1`] = `
 [
   "dev/helper-pack comes from a local folder, so do not commit the result: verify fails on another machine until the pack is installed from a released source."
@@ -108,19 +136,6 @@ exports[`what each kind of source may supply > refuses a file whose installed pa
     "fix": "Rename the files in the pack's source, then add the pack again.",
     "details": [
       "\\".agents/skills/example-skill/step one.md\\""
-    ]
-  }
-]
-`;
-
-exports[`what each kind of source may supply > refuses a pack that requires other packs, from any source 1`] = `
-[
-  {
-    "code": "requires",
-    "message": "official/adapted-pack requires other packs, and this version of keelson cannot install required packs yet.",
-    "fix": "Use a pack that requires no other packs until keelson installs required packs.",
-    "details": [
-      "requires official/git-guard"
     ]
   }
 ]

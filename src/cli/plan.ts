@@ -22,14 +22,31 @@ export interface PlanQuestion {
 
 /** What a writing command will do, shown before anything is written. */
 export interface Plan {
+  /**
+   * Lines shown before the files, as they are, such as an update's packs
+   * with their old and new versions.
+   */
+  readonly summary?: readonly string[];
   /** The files to create, change or delete, applied in this order. */
   readonly changes: readonly FileChange[];
+  /**
+   * Work other than file changes, such as creating git tags, one line each,
+   * shown after the files. A plan with steps has `apply`, which does them
+   * after the files are written.
+   */
+  readonly steps?: readonly string[];
+  /** Does the {@link Plan.steps}, all or nothing; throws a CommandError on failure. */
+  readonly apply?: () => Promise<void>;
+  /** The lines printed once the plan is applied, instead of the default. */
+  readonly done?: readonly string[];
   /** Facts the person should know, one sentence each. */
   readonly notes: readonly string[];
   /** Things the person should check, one sentence each. */
   readonly warnings: readonly string[];
   /** Decisions that each need a yes before the plan is applied, in order. */
   readonly questions?: readonly PlanQuestion[];
+  /** More fields for the `--json` report, such as an update's packs. */
+  readonly data?: Readonly<Record<string, unknown>>;
 }
 
 /**
@@ -58,17 +75,28 @@ const EXIT_CODES: Readonly<Record<PlanOutcome, number>> = {
 };
 
 /**
- * The plan as text: one line per file, then what each question is about with
- * its items, then notes and warnings.
+ * The plan as text: the summary lines, then one line per file and step, then what
+ * each question is about with its items, then notes and warnings. A plan
+ * with no file or step says "Nothing to change." in place of the files,
+ * unless `options.nothingToChange` is false, for a caller that says
+ * instead why nothing changes.
  */
-export function formatPlan(plan: Plan): string {
-  const lines =
-    plan.changes.length === 0
-      ? ["Nothing to change."]
-      : [
-          "Plan:",
-          ...plan.changes.map((change) => `  ${change.action}  ${change.path}`),
-        ];
+export function formatPlan(
+  plan: Plan,
+  options: { readonly nothingToChange?: boolean } = {},
+): string {
+  const steps = [
+    ...plan.changes.map((change) => `${change.action}  ${change.path}`),
+    ...(plan.steps ?? []),
+  ];
+  const nothing =
+    options.nothingToChange === false ? [] : ["Nothing to change."];
+  const lines = [
+    ...(plan.summary ?? []),
+    ...(steps.length === 0
+      ? nothing
+      : ["Plan:", ...steps.map((step) => `  ${step}`)]),
+  ];
   for (const question of plan.questions ?? []) {
     lines.push(
       `Needs your yes: ${question.about}:`,
@@ -80,6 +108,11 @@ export function formatPlan(plan: Plan): string {
   return `${lines.join("\n")}\n`;
 }
 
+/** True when the plan has a file to change or a step to do. */
+export function hasWork(plan: Plan): boolean {
+  return plan.changes.length > 0 || (plan.steps ?? []).length > 0;
+}
+
 function report(plan: Plan, outcome: PlanOutcome): string {
   const data = {
     outcome,
@@ -89,6 +122,7 @@ function report(plan: Plan, outcome: PlanOutcome): string {
     ...(plan.questions === undefined || plan.questions.length === 0
       ? {}
       : { questions: plan.questions.map((question) => question.about) }),
+    ...plan.data,
   };
   return `${JSON.stringify(data, null, 2)}\n`;
 }
@@ -98,7 +132,7 @@ async function decide(
   globals: GlobalOptions,
   io: CommandIo,
 ): Promise<PlanOutcome> {
-  if (plan.changes.length === 0) return "unchanged";
+  if (!hasWork(plan)) return "unchanged";
   const mode = runMode(globals, io);
   const questions = plan.questions ?? [];
   if (questions.length > 0 && mode !== "interactive") {
@@ -133,11 +167,13 @@ async function decide(
       }
   }
   applyChanges(io.cwd, plan.changes);
+  await plan.apply?.();
   return "applied";
 }
 
 /**
- * Prints the plan, then applies it under `io.cwd` as the run mode allows:
+ * Prints the plan, then applies it as the run mode allows, writing its
+ * files under `io.cwd` and then doing its steps with `plan.apply`:
  * an interactive run asks the plan's questions in order, then whether to
  * apply it, and applies only when every answer is yes; `--yes` applies
  * without asking; a run without a terminal, or in CI, without `--yes` writes
@@ -146,7 +182,8 @@ async function decide(
  * nothing and names the missing consent. It takes no other decision.
  * With `--json`, stdout gets one JSON document with the outcome and the plan,
  * and the plan text an interactive run asks about goes to stderr. A failed
- * write is rolled back and thrown as a CommandError.
+ * write is rolled back and thrown as a CommandError. Once applied, it prints
+ * `plan.done`, or says to review the diff and commit it.
  */
 export async function runPlan(
   plan: Plan,
@@ -155,11 +192,13 @@ export async function runPlan(
 ): Promise<PlanResult> {
   const text = formatPlan(plan);
   if (!globals.json) io.out(text);
-  else if (runMode(globals, io) === "interactive" && plan.changes.length > 0)
+  else if (runMode(globals, io) === "interactive" && hasWork(plan))
     io.err(text);
   const outcome = await decide(plan, globals, io);
   if (globals.json) io.out(report(plan, outcome));
   else if (outcome === "applied")
-    io.out("Done. Review the diff, then commit it.\n");
+    io.out(
+      `${(plan.done ?? ["Done. Review the diff, then commit it."]).join("\n")}\n`,
+    );
   return { outcome, exitCode: EXIT_CODES[outcome] };
 }

@@ -34,7 +34,7 @@ const KEELSON_LABELS: Readonly<Record<KeelsonFile, string>> = {
 
 /**
  * - `pack`: a file the lockfile lists for `pack`, or one of its skill
- *   folders;
+ *   folders, with the bundle the pack came through, if any;
  * - `keelson`: one of keelson's own files; for `.gitattributes`, only its
  *   keelson block is keelson's;
  * - `project`: anything else, with the pack's skill folder it sits in, if
@@ -45,6 +45,7 @@ type Answer =
       readonly owner: "pack";
       readonly pack: string;
       readonly version: string;
+      readonly via?: string;
     }
   | { readonly owner: "keelson"; readonly file: KeelsonFile }
   | {
@@ -81,8 +82,15 @@ function answerFor(root: string, path: string): Answer {
   const folders = skillFolderOwners(packs);
   const pack = ownersByPath(packs).get(path) ?? folders.get(path);
   const locked = pack === undefined ? undefined : packs[pack];
-  if (pack !== undefined && locked !== undefined)
-    return { owner: "pack", pack, version: locked.version };
+  if (pack !== undefined && locked !== undefined) {
+    const { version, via } = locked;
+    return {
+      owner: "pack",
+      pack,
+      version,
+      ...(via === undefined ? {} : { via }),
+    };
+  }
   for (const [folder, owner] of folders) {
     if (path.startsWith(`${folder}/`))
       return { owner: "project", insidePackFolder: { pack: owner, folder } };
@@ -93,7 +101,7 @@ function answerFor(root: string, path: string): Answer {
 function sentence(path: string, answer: Answer): string {
   switch (answer.owner) {
     case "pack":
-      return `${path} belongs to ${answer.pack} ${answer.version}; it is pack-owned and read-only.`;
+      return `${path} belongs to ${answer.pack} ${answer.version}${answer.via === undefined ? "" : `, which came through the bundle ${answer.via}`}; it is pack-owned and read-only.`;
     case "keelson":
       return answer.file === "gitattributes-block"
         ? `${path} is project-owned, except its keelson block, which keelson writes.`

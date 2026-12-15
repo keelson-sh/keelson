@@ -376,6 +376,110 @@ describe("keelson add", () => {
     });
   });
 
+  it("installs a local folder's one version when it is named, pre-release included, and pins it", async () => {
+    const repo = withSource();
+    const manifest = join(repo, "../catalog/packs/example-pack/pack.json");
+    const data = JSON.parse(readFileSync(manifest, "utf8")) as Record<
+      string,
+      unknown
+    >;
+    writeFileSync(manifest, JSON.stringify({ ...data, version: "1.1.0-rc.1" }));
+    const result = await run(repo, [
+      "add",
+      "--yes",
+      "dev/example-pack@1.1.0-rc.1",
+    ]);
+    assert.equal(result.code, 0, result.err);
+    const config = JSON.parse(text(repo, CONFIG_PATH)) as {
+      packs: string[];
+      pinned: Record<string, string>;
+    };
+    assert.deepEqual(config.packs, ["dev/example-pack"]);
+    assert.deepEqual(config.pinned, { "dev/example-pack": "1.1.0-rc.1" });
+  });
+
+  it("asks about a required pack's content that runs on its own, from a local folder", async () => {
+    const repo = withSource();
+    const manifest = join(repo, "../catalog/packs/example-pack/pack.json");
+    const data = JSON.parse(readFileSync(manifest, "utf8")) as Record<
+      string,
+      unknown
+    >;
+    writeFileSync(
+      manifest,
+      JSON.stringify({ ...data, requires: ["helper-pack"] }, null, 2),
+    );
+    const result = await run(repo, ["add", "dev/example-pack"], {
+      answers: [true, true],
+    });
+    assert.equal(result.code, 0, result.err);
+    assert.deepEqual(result.questions, [
+      "Install the content of dev/helper-pack that runs on its own?",
+      "Apply this plan?",
+    ]);
+    assert.deepEqual(Object.keys(lockOf(repo).packs).sort(), [
+      "dev/example-pack",
+      "dev/helper-pack",
+    ]);
+  });
+
+  describe("a suggested pack", () => {
+    it("is asked about in an interactive run, and a yes installs it into packs", async (t) => {
+      const repo = withSource();
+      const result = await run(repo, ["add", "dev/example-pack"], {
+        answers: [true, true, true],
+      });
+      assert.equal(result.code, 0, result.err);
+      assert.deepEqual(result.questions, [
+        "Install dev/helper-pack too, which dev/example-pack suggests?",
+        "Install the content of dev/helper-pack that runs on its own?",
+        "Apply this plan?",
+      ]);
+      assert.deepEqual(Object.keys(lockOf(repo).packs).sort(), [
+        "dev/example-pack",
+        "dev/helper-pack",
+      ]);
+      const config = JSON.parse(text(repo, CONFIG_PATH)) as { packs: string[] };
+      assert.deepEqual(config.packs, ["dev/example-pack", "dev/helper-pack"]);
+      t.assert.snapshot(result.out);
+    });
+
+    it("is not installed after a no, which is not recorded", async () => {
+      const repo = withSource();
+      const result = await run(repo, ["add", "dev/example-pack"], {
+        answers: [false, true],
+      });
+      assert.equal(result.code, 0, result.err);
+      assert.deepEqual(Object.keys(lockOf(repo).packs), ["dev/example-pack"]);
+      assert.equal(
+        text(repo, CONFIG_PATH),
+        `${JSON.stringify({ schema: 1, agents: [], sources: { dev: "../catalog" }, packs: ["dev/example-pack"] }, null, 2)}\n`,
+      );
+    });
+
+    it("is listed, not installed, with --yes, and the add still exits 0", async () => {
+      const repo = withSource();
+      const result = await run(repo, ["add", "--yes", "dev/example-pack"]);
+      assert.equal(result.code, 0, result.err);
+      assert.match(result.out, /suggests dev\/helper-pack/);
+      assert.deepEqual(Object.keys(lockOf(repo).packs), ["dev/example-pack"]);
+    });
+
+    it("is not offered when it is installed", async () => {
+      const repo = withSource();
+      const helper = await run(repo, ["add", "dev/helper-pack"], {
+        answers: [true, true],
+      });
+      assert.equal(helper.code, 0, helper.err);
+      const result = await run(repo, ["add", "dev/example-pack"], {
+        answers: [true],
+      });
+      assert.equal(result.code, 0, result.err);
+      assert.deepEqual(result.questions, ["Apply this plan?"]);
+      assert.doesNotMatch(result.out, /suggests/);
+    });
+  });
+
   it("changes nothing and touches no file when the pack is already installed", async () => {
     const repo = withSource();
     assert.equal(
@@ -387,6 +491,23 @@ describe("keelson add", () => {
     assert.equal(result.code, 0);
     assert.equal(result.out, "Nothing to change.\n");
     assert.deepEqual(tree(repo), before);
+  });
+
+  it("installs again when the local folder holds other content at the same version", async () => {
+    const repo = withSource();
+    assert.equal(
+      (await run(repo, ["add", "--yes", "dev/example-pack"])).code,
+      0,
+    );
+    write(
+      repo,
+      "../catalog/packs/example-pack/rules/example-rule.md",
+      '---\ndescription: Planning notes. Read before writing a plan file.\napplies-to: ["**/PLAN.md"]\n---\n\nKeep plans very short.\n',
+    );
+    const result = await run(repo, ["add", "--yes", "dev/example-pack"]);
+    assert.equal(result.code, 0, result.err);
+    assert.match(text(repo, ".agents/rules/example-rule.md"), /very short/);
+    assert.deepEqual(Object.keys(lockOf(repo).packs), ["dev/example-pack"]);
   });
 
   it("leaves the repository as it was when a write fails part-way", async () => {
@@ -411,18 +532,15 @@ describe("keelson add", () => {
         { [CONFIG_PATH]: devConfig },
       ],
       [
-        "a git URL source, which keelson cannot read yet",
-        "acme/example-pack",
-        {
-          [CONFIG_PATH]: JSON.stringify({
-            schema: 1,
-            agents: [],
-            sources: { acme: "git@git.example.com:acme/agent-packs.git" },
-          }),
-        },
+        "a version other than the one a local folder holds",
+        "dev/example-pack@2.0.0",
+        { [CONFIG_PATH]: devConfig },
       ],
-      ["a version", "dev/example-pack@1.0.0", { [CONFIG_PATH]: devConfig }],
-      ["a bundle", "dev/starter", { [CONFIG_PATH]: devConfig }],
+      [
+        "a pack that requires an official pack without an official source",
+        "dev/adapted-pack",
+        { [CONFIG_PATH]: devConfig },
+      ],
       ["an unknown pack", "dev/missing-pack", { [CONFIG_PATH]: devConfig }],
       [
         "a manifest that cannot be read",
@@ -481,12 +599,20 @@ describe("keelson add", () => {
     ["add"],
     ["add", "example-pack"],
     ["add", "a/b", "c/d"],
+    ["add", "dev/example-pack@latest"],
+    ["add", "dev/example-pack@"],
   ]) {
     it(`exits 2 for ${JSON.stringify(args.slice(1))}`, async () => {
       const result = await run(withSource(), args);
       assert.equal(result.code, 2);
     });
   }
+
+  it("says how to name a version when the one given is not a semantic version", async (t) => {
+    const result = await run(withSource(), ["add", "dev/example-pack@latest"]);
+    assert.equal(result.code, 2);
+    t.assert.snapshot(result.err.split("\n")[0]);
+  });
 
   it("says when keelson's own runner is missing", () => {
     assert.throws(

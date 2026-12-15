@@ -50,6 +50,9 @@ exports[`keelson, lock and facts files > reports findings with lines, messages a
   "lock/invalid/lock-field-path.json": [
     "error lock-field line 12: The key \\"../outside/SKILL.md\\" in packs[\\"official/grilling\\"].files is not valid; keys must be a relative path with \\"/\\" separators and no \\".\\" or \\"..\\" parts. Fix: Rename the key to a relative path with \\"/\\" separators and no \\".\\" or \\"..\\" parts."
   ],
+  "lock/invalid/lock-field-requires.json": [
+    "error lock-field line 10: packs[\\"acme/notes\\"].requires[0] is \\"git-guard\\"; it must be a source name and a pack name, as in \\"official/grilling\\". Fix: Change packs[\\"acme/notes\\"].requires[0] to a source name and a pack name, as in \\"official/grilling\\"."
+  ],
   "lock/invalid/lock-field-written-by.json": [
     "error lock-field line 3: writtenBy is \\"1.4.0\\"; it must be \\"keelson <version>\\", such as \\"keelson 1.4.0\\". Fix: Change writtenBy to \\"keelson <version>\\", such as \\"keelson 1.4.0\\"."
   ],

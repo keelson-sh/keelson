@@ -1,0 +1,19 @@
+exports[`stage 3 done criteria > 1. a test source with two versions of a pack and one major bump works end to end > applies the major and installs the newly listed pack after a yes to each in a terminal 1`] = `
+[
+  "Install acme/more, which the bundle acme/starter now lists?",
+  "Update acme/notes from 1.1.0 to 2.0.0, a new major version?",
+  "Apply this plan?"
+]
+`;
+
+exports[`stage 3 done criteria > 1. a test source with two versions of a pack and one major bump works end to end > applies the minors with update --yes, leaves the major and the newly listed pack undone, and exits 1 1`] = `
+"Updates:\\n  bundle acme/starter 1.0.0 -> 1.1.0\\n  acme/notes 1.0.0 -> 1.1.0\\n    change  .agents/rules/notes.md\\nLeft undone:\\n  bundle acme/starter: acme/more, which the bundle now lists, is not installed without a yes.\\n    Fix: Run keelson update acme/starter in a terminal, and answer yes to install it or no to decline it.\\n  acme/notes: 2.0.0, a new major version, is not applied.\\n    Fix: Run keelson update in a terminal and answer yes to apply it.\\nPlan:\\n  change  .agents/rules/notes.md\\n  change  .agents/keelson/lock.json\\nNote: acme/notes is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`stage 3 done criteria > 1. a test source with two versions of a pack and one major bump works end to end > shows outdated as behind, exiting 1 and writing nothing 1`] = `
+"Updates:\\n  bundle acme/starter 1.0.0 -> 1.1.0\\n  acme/notes 1.0.0 -> 1.1.0\\n    change  .agents/rules/notes.md\\nLeft undone:\\n  bundle acme/starter: acme/more, which the bundle now lists, is not installed without a yes.\\n    Fix: Run keelson update acme/starter in a terminal, and answer yes to install it or no to decline it.\\n  acme/notes: 2.0.0, a new major version, is not applied.\\n    Fix: Run keelson update in a terminal and answer yes to apply it.\\nPlan:\\n  change  .agents/rules/notes.md\\n  change  .agents/keelson/lock.json\\nNote: acme/notes is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nThe repository is behind; keelson update applies this plan.\\n"
+`;
+
+exports[`stage 3 done criteria > 2. a moved tag is caught > stops update, outdated and add with exit 1, showing both commits 1`] = `
+"keelson update: A tag in the source acme points at another commit than the lockfile records, so its content may have changed.\\nacme/notes 1.0.0: the tag keelson/notes/v1.0.0\\n  lockfile records: <locked>\\n  tag points at:    <moved>\\nAsk the source's maintainers why the tag moved; keelson stops while the tag and the lockfile disagree.\\n"
+`;

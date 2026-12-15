@@ -1,5 +1,5 @@
-// The source commands: `keelson source add <name> <path>`, `source remove
-// <name>` and `source list` (docs/spec/cli.md#source, ADR 0038).
+// The source commands: `keelson source add <name> <url | path>`, `source
+// remove <name>` and `source list` (docs/spec/cli.md#source, ADR 0038).
 
 import { Buffer } from "node:buffer";
 import { resolve } from "node:path";
@@ -58,12 +58,12 @@ function sameLocation(root: string, a: string, b: string): boolean {
 }
 
 /**
- * Adds the source `name` at the local folder `location` to the keelson file,
- * creating the file with no agents when it is missing. Refuses an invalid
- * name, `official` for anything but the official catalog, a name already
- * used for another location, a git URL (until git sources arrive), and a
- * folder that is not a source. The same name and location is nothing to
- * change.
+ * Adds the source `name` at `location`, a git URL or a local folder, to the
+ * keelson file, creating the file with no agents when it is missing.
+ * Refuses an invalid name, `official` for anything but the official
+ * catalog, a name already used for another location, and a folder that is
+ * not a source. A git URL is recorded without reaching it: only a folder
+ * is checked. The same name and location is nothing to change.
  */
 async function addSource(
   name: string,
@@ -92,13 +92,9 @@ async function addSource(
       `Run keelson source remove ${name} first, then add it again.`,
     );
   }
-  if (GIT_URL.test(location)) {
-    throw new CommandError(
-      `${location} is a git URL, and this version of keelson adds only local folders as sources.`,
-      "Give the path of a local source folder; git sources arrive in a later version of keelson.",
-    );
+  if (sourceKind(location) === "local") {
+    openSourceFolder(resolve(io.cwd, location), location);
   }
-  openSourceFolder(resolve(io.cwd, location), location);
   const next: KeelsonConfig =
     config === undefined
       ? { schema: 1, agents: [], sources: { [name]: location } }
@@ -201,13 +197,13 @@ function listSources(json: boolean, io: CommandIo): number {
 
 export const sourceAddCommand: Command = {
   name: "source add",
-  args: "<name> <path>",
-  summary: "Add a local folder as a source of packs.",
+  args: "<name> <url | path>",
+  summary: "Add a git URL or a local folder as a source of packs.",
   run({ args, globals, usage }, io) {
     const [name, location] = args;
     if (args.length !== 2 || name === undefined || location === undefined) {
       io.err(
-        `keelson source add: give a name and the path of a source folder.\n\n${usage}`,
+        `keelson source add: give a name and a git URL or the path of a source folder.\n\n${usage}`,
       );
       return 2;
     }

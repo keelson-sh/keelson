@@ -14,20 +14,20 @@ exports[`keelson add > a pack with hooks and checks from a local folder > report
 "Nothing was changed, because keelson gives no consent with --yes, without a terminal or in CI.\\nMissing consent: the content of dev/helper-pack that runs on its own.\\nRun the command again in a terminal and answer each question to apply this plan.\\n"
 `;
 
-exports[`keelson add > refuses, exits 1 and writes nothing for > a bundle 1`] = `
-"keelson add: dev/starter is a bundle, and this version of keelson cannot install bundles yet.\\nAdd the bundle's packs one at a time; bundles arrive in a later version of keelson.\\n"
+exports[`keelson add > a suggested pack > is asked about in an interactive run, and a yes installs it into packs 1`] = `
+"Plan:\\n  create  .agents/rules/example-rule.md\\n  create  .agents/skills/example-skill/SKILL.md\\n  create  .agents/skills/example-skill/reference.md\\n  create  .agents/keelson/checks/helper-pack/has-readme.mjs\\n  create  .agents/keelson/hooks/helper-pack/warn-on-edit.mjs\\n  create  .agents/rules/helper-always.md\\n  create  .agents/skills/helper-skill/SKILL.md\\n  create  .agents/skills/helper-skill/agents/openai.yaml\\n  change  .agents/keelson/config.json\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNeeds your yes: the content of dev/helper-pack that runs on its own:\\n  hook warn-on-edit  .agents/keelson/hooks/helper-pack/warn-on-edit.mjs\\n  check has-readme  .agents/keelson/checks/helper-pack/has-readme.mjs\\n  MCP entry example-server\\nNote: dev/example-pack is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: dev/helper-pack is added too, suggested by dev/example-pack.\\nNote: dev/helper-pack is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: dev/helper-pack's MCP entries (example-server) are not written to any agent's config yet; a later version of keelson writes them.\\nNote: dev/helper-pack's hooks and checks are installed, but this version of keelson does not run them yet; a later version does.\\nWarning: dev/example-pack: packs/example-pack/skills/example-skill/SKILL.md:15 warning link-unchecked: The link ../helper-skill/SKILL.md points outside this pack, into skills/helper-skill/SKILL.md; it may belong to helper-pack, which cannot be checked from here.\\nWarning: dev/example-pack comes from a local folder, so do not commit the result: verify fails on another machine until the pack is installed from a released source.\\nWarning: dev/helper-pack comes from a local folder, so do not commit the result: verify fails on another machine until the pack is installed from a released source.\\nDone. Review the diff, then commit it.\\n"
 `;
 
 exports[`keelson add > refuses, exits 1 and writes nothing for > a file whose path is not plain 1`] = `
 "keelson add: dev/example-pack cannot be installed, and nothing was changed.\\ndev/example-pack comes from a source that is not official and fails validation.\\n  packs/example-pack/skills/example-skill/step one.md:1 error file-path-invalid: The path \\"skills/example-skill/step one.md\\" has a character other than ASCII letters, digits, \\".\\", \\"_\\", \\"-\\" and \\"/\\" only, so keelson cannot write it plainly in .gitattributes.\\n  Fix: Fix each error in the pack's source, then add the pack again.\\ndev/example-pack has files whose installed paths use characters other than ASCII letters, digits, \\".\\", \\"_\\", \\"-\\" and \\"/\\" only.\\n  \\".agents/skills/example-skill/step one.md\\"\\n  Fix: Rename the files in the pack's source, then add the pack again.\\nResolve each reason above, then add the pack again.\\n"
 `;
 
-exports[`keelson add > refuses, exits 1 and writes nothing for > a git URL source, which keelson cannot read yet 1`] = `
-"keelson add: The source acme is a git URL, and this version of keelson cannot read git sources yet.\\nUse a local folder source for now; git sources arrive in a later version of keelson.\\n"
-`;
-
 exports[`keelson add > refuses, exits 1 and writes nothing for > a manifest that cannot be read 1`] = `
 "keelson add: The manifest of dev/broken-pack cannot be read.\\npacks/broken-pack/pack.json:1 error json-syntax: The pack manifest is not valid JSON: Expected a key in quotes, found 'n' at line 1, column 3.\\nFix each error in the pack's source, then add the pack again.\\n"
+`;
+
+exports[`keelson add > refuses, exits 1 and writes nothing for > a pack that requires an official pack without an official source 1`] = `
+"keelson add: dev/adapted-pack requires official/git-guard, and the keelson file has no source named \\"official\\".\\nRun keelson source add official https://github.com/keelson-sh/keelson-catalog, then add the pack again.\\n"
 `;
 
 exports[`keelson add > refuses, exits 1 and writes nothing for > a repository without a keelson file 1`] = `
@@ -42,14 +42,18 @@ exports[`keelson add > refuses, exits 1 and writes nothing for > a source the ke
 "keelson add: The keelson file has no source named \\"acme\\".\\nRun keelson source add acme <path> first, then add the pack.\\n"
 `;
 
-exports[`keelson add > refuses, exits 1 and writes nothing for > a version 1`] = `
-"keelson add: dev/example-pack@1.0.0 names a version, and this version of keelson installs only the version its source holds.\\nRun keelson add dev/example-pack; versions arrive with git sources in a later version of keelson.\\n"
+exports[`keelson add > refuses, exits 1 and writes nothing for > a version other than the one a local folder holds 1`] = `
+"keelson add: The source has no version 2.0.0 of dev/example-pack.\\n  1.0.0\\nName one of the versions it has, listed above, as in keelson add dev/example-pack@1.0.0.\\n"
 `;
 
 exports[`keelson add > refuses, exits 1 and writes nothing for > an unknown pack 1`] = `
 "keelson add: The source dev has no pack named missing-pack.\\nCheck the pack's name in the source, then run the command again.\\n"
 `;
 
+exports[`keelson add > says how to name a version when the one given is not a semantic version 1`] = `
+"keelson add: \\"dev/example-pack@latest\\" is not a pack or bundle name; give <source>/<name>, or <source>/<pack>@<version>, such as dev/example-pack@1.0.0."
+`;
+
 exports[`keelson add > writes the pack's files, the keelson file, the lockfile, the runner and .gitattributes 1`] = `
-"Plan:\\n  create  .agents/rules/example-rule.md\\n  create  .agents/skills/example-skill/SKILL.md\\n  create  .agents/skills/example-skill/reference.md\\n  change  .agents/keelson/config.json\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNote: dev/example-pack is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nWarning: dev/example-pack: packs/example-pack/skills/example-skill/SKILL.md:15 warning link-unchecked: The link ../helper-skill/SKILL.md points outside this pack, into skills/helper-skill/SKILL.md; it may belong to helper-pack, which cannot be checked from here.\\nWarning: dev/example-pack comes from a local folder, so do not commit the result: verify fails on another machine until the pack is installed from a released source.\\nDone. Review the diff, then commit it.\\n"
+"Plan:\\n  create  .agents/rules/example-rule.md\\n  create  .agents/skills/example-skill/SKILL.md\\n  create  .agents/skills/example-skill/reference.md\\n  change  .agents/keelson/config.json\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNote: dev/example-pack is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: dev/example-pack suggests dev/helper-pack, which is not installed; add it with keelson add dev/helper-pack.\\nWarning: dev/example-pack: packs/example-pack/skills/example-skill/SKILL.md:15 warning link-unchecked: The link ../helper-skill/SKILL.md points outside this pack, into skills/helper-skill/SKILL.md; it may belong to helper-pack, which cannot be checked from here.\\nWarning: dev/example-pack comes from a local folder, so do not commit the result: verify fails on another machine until the pack is installed from a released source.\\nDone. Review the diff, then commit it.\\n"
 `;

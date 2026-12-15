@@ -8,11 +8,13 @@ npx keelson <command> [arguments] [options]
 
 Terms are defined in [Concepts](concepts.md). Command names are part of the v1
 design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
-[`remove`](#remove), [`list`](#list), [`why`](#why), [`verify`](#verify) and the
-runner's `verify` ([The runner](#the-runner)) are implemented so far.
-`source add` takes only a local folder until git sources arrive
-([ADR 0038](../adr/0038-resolve-apart-from-install.md)), and `add` installs one
-pack at a time. `add` and `remove` have the limits their sections list.
+[`remove`](#remove), [`update`](#update), [`outdated`](#outdated),
+[`list`](#list), [`why`](#why), [`verify`](#verify), [`release`](#release) and
+the runner's `verify` ([The runner](#the-runner)) are implemented so far.
+`source add` takes a git URL or a local folder, and `add` reads packs from both
+([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). `add`
+installs one pack, with the packs it requires, or subscribes to one bundle.
+`update` has the limits its section lists.
 
 ## Common behavior
 
@@ -29,7 +31,9 @@ These rules apply to every command.
   or in CI, a command never accepts a major version, never installs a newly
   offered bundle pack, never gives script consent and never replaces
   project-owned content. It reports those and exits non-zero if something was
-  left undone ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)).
+  left undone ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)). It also
+  never installs a suggested pack; it lists it, and the exit code does not
+  change for it ([`add`](#add)).
 - **All or nothing.** A command that fails leaves the repository as it found it.
 - **No telemetry, no model calls, nothing stored outside the repository**
   ([PRD](../product/prd.md)).
@@ -144,8 +148,63 @@ Besides the pack's files, `add` writes the pack into `packs` in the keelson
 file, its entry into the lockfile, the runner, and the keelson block in
 `.gitattributes` ([Lockfile and updates](lockfile-and-updates.md#content-hash),
 [ADR 0041](../adr/0041-keelsons-generated-files.md)). The keelson file must
-exist and name the pack's source; `source add` creates it. Adding a pack that is
-installed and unchanged changes nothing.
+exist and name the pack's source; `source add` creates it.
+
+On a pack that is installed, `add <pack>` removes any pin, then does exactly
+what [`update <pack>`](#update) does: the newest newer version of the same major
+is applied, and a newer major version is asked about, or with `--yes`, without a
+terminal or in CI, reported and left undone. An installed, unpinned pack that is
+up to date changes nothing. `add <pack>@<version>` on an installed pack moves it
+to that version and pins it, with no major question, also with `--yes`; a lower
+version is allowed. The edited-file refusal applies as for `update`. When the
+pack's update is refused, or left undone for a yes it does not get, `add` writes
+nothing, the pin included, and names each reason; only a newer major version
+left undone in a non-interactive run lets `add <pack>` still remove the pin and
+apply what `update` applies
+([ADR 0046](../adr/0046-add-on-an-installed-pack-and-unpinning.md)). A pack that
+came through a bundle keeps its bundle.
+
+`add <bundle>` subscribes the repository to the bundle
+([ADR 0021](../adr/0021-bundles-are-subscriptions.md)). It reads the bundle at
+its newest version that is not a pre-release, of any major, and writes the
+bundle into `bundles` in the keelson file and into the lockfile's `bundles` with
+that version and commit. Each pack the bundle lists that is not declined for it
+is installed at the pack's newest version that is not a pre-release, with the
+bundle as `via` in its lockfile entry, and is not written into `packs`. A listed
+pack that is already installed keeps its version and how it came: a direct pack
+stays direct, and a pack that came through another bundle keeps that bundle. The
+listed packs, the packs they require and the suggestions accepted are installed
+in one plan, all or nothing, and each follows every rule below as if it were
+added on its own. A bundle is always followed at its newest allowed version, so
+`add <bundle>@<version>` is refused, and so is a bundle whose source has only
+pre-release versions of it.
+
+A pack's required packs are installed with it, in the same plan, all or nothing
+([ADR 0022](../adr/0022-dependencies-by-name.md)). A bare name in `requires` is
+a pack of the same source, and `official/<name>` is a pack of the keelson file's
+`official` source; when the keelson file has no `official` source, `add` refuses
+and says to run `keelson source add official <url>`. Each required pack that is
+not installed is installed at its newest version that is not a pre-release,
+together with the packs it requires in turn. A required pack that is already
+installed is left at its version. Each required pack is validated, needs consent
+and follows its source's rules as if it were added on its own, and name
+collisions are checked across every pack in the plan. The plan names each
+required pack with "required by" and the pack that requires it. A required pack
+is written into `packs` like a direct add, and stays installed when the pack
+that required it is removed. The lockfile entry of each installed pack records
+the packs it requires, as `requires`
+([ADR 0045](../adr/0045-required-packs-in-the-lockfile-and-packs.md)).
+
+Suggested packs are offered once per add, for every pack the plan installs: the
+named pack or the bundle's packs, and their required packs. An interactive run
+asks one yes/no question, default no, for each suggested pack that is not
+installed and not already in the plan. A yes installs it like a direct add, into
+`packs`, with the packs it requires; the packs it suggests are not offered. A no
+is not recorded. With `--yes`, without a terminal or in CI, the plan lists each
+suggested pack and installs none, and a suggestion does not by itself make the
+exit non-zero: it is optional, not a decision left undone. A suggested
+`official/<name>` while the keelson file has no `official` source is listed with
+the way to add the source, and not asked about.
 
 Hooks, checks and MCP entries from a local folder need a yes that names each
 one, and scripts from a non-official source need script consent. A run with
@@ -155,12 +214,19 @@ Installed hooks and checks are not run, and MCP entries are not written to any
 agent's config, until hooks, checks and adapters are built
 ([Roadmap](../roadmap.md)).
 
-For now, `add` refuses a bundle, `<pack>@<version>`, and a pack that requires
-other packs. They arrive with git sources
-([ADR 0038](../adr/0038-resolve-apart-from-install.md)).
+Without a version, `add` installs the newest version of the pack that is not a
+pre-release, of any major. When the source has only pre-release versions of it,
+`add` refuses and says to name a version. `<pack>@<version>` installs that exact
+version, a pre-release included, and writes the pack into both `packs` and
+`pinned`. A version the source does not have is refused, and the refusal lists
+the versions it has. A local folder holds one version of each pack, so only that
+version can be named. Like `update`, `add` stops, writing nothing, when the tag
+of a version the lockfile records from a git source it lists has moved
+([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)).
 
 **Exit codes:** non-zero on a validation error, a name collision that was not
-resolved, missing consent, or a refused install.
+resolved, missing consent, a refused install, a moved tag, or a version named
+for a bundle. On an installed pack, the exit codes of [`update`](#update) apply.
 
 ```
 npx keelson add official/software-engineering
@@ -175,10 +241,21 @@ keelson remove <pack | bundle>
 ```
 
 Removes a pack's files and its entries in the lockfile and adapter files.
-Refuses while another installed pack requires it, and names the dependant
-([ADR 0022](../adr/0022-dependencies-by-name.md)). Removing a pack that came
-through a bundle records it as declined for that bundle
+Refuses while another installed pack requires it, and names each dependant
+([ADR 0022](../adr/0022-dependencies-by-name.md)). It reads that from the
+`requires` of each pack's lockfile entry, so it needs no access to the sources
+([ADR 0045](../adr/0045-required-packs-in-the-lockfile-and-packs.md)). Removing
+a pack that came through a bundle records it under `declined` for that bundle in
+the keelson file, so `update` does not offer it again
 ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)).
+
+`remove <bundle>` ends the subscription: it takes the bundle out of `bundles` in
+the keelson file, with its `declined` list, and out of the lockfile, and removes
+every pack that came through it (its `via`), as `remove <pack>` does. Packs
+added directly stay, also when the bundle lists them. When a pack that came
+through the bundle is required by a pack that stays, or has an edited file,
+`remove` refuses as a whole, names each such pack with its dependant or file,
+and writes nothing ([ADR 0047](../adr/0047-remove-a-bundle.md)).
 
 Besides deleting the pack's files, `remove` removes the folders the deletes
 leave empty inside the pack's skill folders and its folders under
@@ -194,37 +271,137 @@ file, and writes nothing. The ways out are restoring the file, or deleting the
 pack's files by hand and running `remove` again; an edit is never lost by a
 command ([ADR 0043](../adr/0043-remove-refuses-edited-files.md)).
 
-For now, `remove` refuses a bundle and a pack that came through a bundle. They
-arrive with bundles in a later version
-([ADR 0038](../adr/0038-resolve-apart-from-install.md)).
-
 **Exit codes:** non-zero when another pack requires it, when a file it would
-delete was edited, when the pack is not installed, for a bundle or a pack that
-came through one, or when a non-interactive run without `--yes` only showed the
-plan.
+delete was edited, when the pack or bundle is not installed, or when a
+non-interactive run without `--yes` only showed the plan.
 
 ```
 npx keelson remove official/tdd
+npx keelson remove official/software-engineering
 ```
 
 ### update
 
 ```
-keelson update [pack]
+keelson update [pack | bundle]
 ```
 
-Updates all installed packs and bundles, or one pack. It shows the plan and
-applies it: newer minor and patch versions apply; a new major version, and a
-pack newly added to a subscribed bundle, are asked about. Pinned packs are left
-alone. See [Lockfile and updates](lockfile-and-updates.md#update-flow).
+Updates all installed packs and subscribed bundles, or the one pack or bundle
+named. It shows the plan and applies it: newer minor and patch versions apply; a
+new major version, a pack newly added to a subscribed bundle, and a pack a
+bundle no longer lists, are asked about. Pinned packs are left alone. See
+[Lockfile and updates](lockfile-and-updates.md#update-flow).
+
+For each pack, `update` lists its source's versions, each source once, and stops
+when a tag of a locked version moved
+([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). Pre-release
+versions are ignored. The newest newer version of the same major is applied.
+When a newer major version exists, an interactive run asks about the newest
+version of the newest major. On a no, or in a run with `--yes`, without a
+terminal or in CI, the newest newer version of the same major is applied when
+there is one, and the major version is reported as left undone.
+
+A pinned pack is left alone, also when it is named; `update <pack>` on a pinned
+pack says that it is pinned and that `keelson add <pack>` unpins it
+([ADR 0046](../adr/0046-add-on-an-installed-pack-and-unpinning.md)). A locked
+version that its source no longer offers is reported; its files stay, and it is
+not an error. A local folder offers one version of each pack, the one it holds:
+at the installed version with the same content hash the pack is up to date, at
+the installed version with other content it is installed again, and another
+version follows the rules above. A pack that came through a bundle is updated
+like any other and keeps its bundle.
+
+A subscribed bundle follows the same version rules as a pack, and is never
+pinned: its newest newer version of the same major is applied, and a newer major
+version is asked about, or reported as left undone
+([ADR 0021](../adr/0021-bundles-are-subscriptions.md)). The bundle's new version
+and commit go into the lockfile's `bundles`, and a locked bundle version that
+its source no longer offers is reported, as for a pack. `update <bundle>`
+updates the bundle and every pack that came through it, and `add <bundle>` on a
+subscribed bundle does exactly the same. Update reads each bundle at the version
+it moves to, or at its locked version, and compares its list with what is
+installed:
+
+- A pack the bundle lists that is not installed and not declined for it is
+  offered. An interactive run asks whether to install it. A yes installs it at
+  its newest version that is not a pre-release, with the bundle as its `via` and
+  with the packs it requires, as part of the plan. A no records it under
+  `declined` for the bundle in the keelson file, and a declined pack is never
+  offered again. A run with `--yes`, without a terminal or in CI reports it and
+  leaves it undone. A listed pack that is installed directly stays direct and is
+  not offered.
+- A pack that came through the bundle and that the bundle no longer lists, which
+  arrives only with a new major version of the bundle
+  ([Pack format](pack-format.md#version-numbers)), is asked about in an
+  interactive run. A yes removes it as `remove` does; a no keeps it and moves it
+  into `packs`, without `via`. A run without questions reports it and leaves it
+  as it is.
+
+The plan shows, per pack, the old and new version, the files it creates, changes
+and deletes, and every executable change by name: a hook, a check, or a script
+in a skill folder that is new or changed. Files a new version no longer has are
+deleted, with the folders that leaves empty, as `remove` does. A new version
+that requires a pack that is not installed installs it as part of the plan, into
+`packs`, and the plan names it with "required by"
+([ADR 0045](../adr/0045-required-packs-in-the-lockfile-and-packs.md)). Each
+updated pack's lockfile entry gets its new version, commit, hash, files,
+`requires` and consent. The plan does not yet name a fact a new version
+requires, which arrives with the facts check in roadmap stage 6, or what each
+agent cannot use, which arrives in stage 4 ([Roadmap](../roadmap.md)).
+
+A new version from a non-official source is validated, and its scripts need
+script consent when a script is new or its hash changed; scripts already
+consented to are not asked about again
+([Sources and trust](sources-and-trust.md#script-consent)). Hooks, checks and
+MCP entries from a local folder need their yes as at [`add`](#add). An
+interactive run asks for each yes before it shows the plan, with what it covers.
+
+For each script that needs a new yes, the question and the plan show a unified
+diff against the installed script, with three lines of context, headed
+`--- <installed path> (<old version>)` and
+`+++ <installed path> (<new version>)`. Lines are compared after the content
+hash's line-ending rule
+([Lockfile and updates](lockfile-and-updates.md#content-hash)). A new script is
+shown as all added lines, and a binary script, one with a NUL byte, as one line
+saying that it changed. With `--json`, each diff is in the report as text.
+
+Some items are left undone while the rest of the plan applies. The plan names
+each, with the reason and the way out:
+
+- a pack with an edited or deleted file that the update would change or delete,
+  or a file added to one of its skill folders at a path the update writes; the
+  ways out are `keelson repair` and `keelson fork`
+  ([Lockfile and updates](lockfile-and-updates.md#conflicts));
+- a pack whose new version, or a pack it newly requires, uses a name or path
+  that another pack or project-owned content uses
+  ([ADR 0040](../adr/0040-name-collisions.md));
+- a pack a bundle no longer lists that the person said yes to removing, while a
+  pack that stays requires it or one of its files was edited; it stays as it is,
+  with its `via`;
+- in a run with `--yes`, without a terminal or in CI: a newer major version of a
+  pack or bundle, a pack whose new version needs script consent or a yes for a
+  local folder's hooks, checks or MCP entries, a pack a bundle newly lists, and
+  a pack a bundle no longer lists;
+- in an interactive run: a pack whose new version needs a yes that the person
+  says no to. It stays at its installed version, and the plan names it as
+  declined.
+
+A validation error, or any other step that fails, stops the whole update, and
+nothing is written.
 
 **Exit codes:** non-zero if any step fails (nothing is written), if a pack-owned
-file was edited and the update would change it, or if a non-interactive run left
-a major version or offered pack undone.
+file was edited and the update would change it, if a new version collides, if a
+pack a bundle no longer lists could not be removed, if a non-interactive run
+left a major version, consent, an offered pack or a pack a bundle no longer
+lists undone, or when a non-interactive run without `--yes` only showed the
+plan. An interactive no to a major version, to a yes, to an offered pack or to
+removing a pack is a decision and exits 0, and so do a pinned pack and a version
+gone from its source.
 
 ```
 npx keelson update
 npx keelson update official/grilling
+npx keelson update official/software-engineering
 ```
 
 ### outdated
@@ -233,9 +410,23 @@ npx keelson update official/grilling
 keelson outdated
 ```
 
-Shows the same plan as `update` and changes nothing.
+Shows the same plan as `update` and changes nothing. It asks nothing: a newer
+major version, and a pack a bundle newly lists or no longer lists, are shown as
+left undone, as in a run with `--yes`. A pinned pack's newer version is shown as
+information. With `--json` it prints the plan as data: whether the repository is
+behind, the files, notes and warnings; per pack the installed version, the
+version update would install, a newer major version, the pin and a pinned pack's
+newer version, a version gone from its source, the files, the executable changes
+and what is left undone; and per bundle the locked version, the version update
+would move it to, a newer major version, a version gone from its source, the
+packs it offers and what is left undone.
 
-**Exit codes:** non-zero when the repository is behind.
+**Exit codes:** non-zero when the repository is behind: `update` would apply or
+ask about something. That is a newer version of a pack that is not pinned or of
+a bundle, a pack a bundle lists that is not installed and not declined, also
+when the bundle is already at its newest version, and a pack a bundle no longer
+lists. A pinned pack's newer version and a version gone from its source do not
+count. Also non-zero when a step fails, as for `update`.
 
 ```
 npx keelson outdated --json
@@ -247,10 +438,10 @@ npx keelson outdated --json
 keelson list
 ```
 
-Shows what is installed: packs with versions and sources, bundles, forks,
-project-owned content, and the repository's passive context cost
-([Validator](validator.md#size-and-context-cost)). Packs from non-official
-sources are labelled unverified.
+Shows what is installed: packs with versions, sources and the bundle each came
+through, bundles, forks, project-owned content, and the repository's passive
+context cost ([Validator](validator.md#size-and-context-cost)). Packs from
+non-official sources are labelled unverified.
 
 Project-owned content is each folder under `.agents/skills/` and each `.md` file
 under `.agents/rules/` that no installed pack owns. The passive cost adds up the
@@ -272,12 +463,13 @@ keelson why <path>
 
 Says which pack owns a file, or that it is project-owned.
 
-The answer names the pack and its version, or says that the file is one of
-keelson's own: the keelson file, the lockfile, the runner, or, for
-`.gitattributes`, the keelson block in it. A file inside a pack's skill folder
-that the lockfile does not list is project-owned, and the answer says which
-pack's folder it sits in, because verify reports it. The path is read from the
-repository root; `./` and `\` separators are accepted. `why` never writes.
+The answer names the pack and its version, with the bundle the pack came
+through, or says that the file is one of keelson's own: the keelson file, the
+lockfile, the runner, or, for `.gitattributes`, the keelson block in it. A file
+inside a pack's skill folder that the lockfile does not list is project-owned,
+and the answer says which pack's folder it sits in, because verify reports it.
+The path is read from the repository root; `./` and `\` separators are accepted.
+`why` never writes.
 
 **Exit codes:** `2` when the path is outside the repository.
 
@@ -503,13 +695,37 @@ keelson release
 
 In a source: validates, checks the version rules, and creates the version tags
 `keelson/<pack>/v<version>` for manifests whose version changed. For a source
-with no CI ([Sources and trust](sources-and-trust.md#publishing-in-a-source)).
+with no CI ([Sources and trust](sources-and-trust.md#publishing-in-a-source)),
+and for a source's CI, run with `--yes`
+([ADR 0048](../adr/0048-release-from-a-source-repository.md)):
+
+1. It runs at the root of the source's git repository and reads the source as
+   committed at HEAD, from git's object store, under the `root` that HEAD's
+   `keelson-source.json` names. It refuses uncommitted changes under that root,
+   untracked files included, because the tags must name what was validated, and
+   says to commit or stash them. Changes outside the root do not count.
+2. It validates the whole source with `--strict`, as a source's CI does
+   ([Validator](validator.md)). Any error stops it.
+3. It checks the [version rules](validator.md#versions) of each pack and bundle
+   against the repository's own `keelson/<name>/v<version>` tags, read locally
+   with no network; an annotated tag counts as the commit it points at. A
+   shallow repository is refused: fetch the full history with tags first.
+4. It prints the findings as [`validate`](#validate) does, then a plan with each
+   tag to create, by name, version and commit, and asks. After a yes it creates
+   lightweight tags at HEAD, all or none. It pushes nothing, and prints the
+   command that pushes the tags, naming the repository's only remote, or
+   `origin`. With every pack and bundle tagged at its version, it says there is
+   nothing to release.
 
 **Exit codes:** non-zero on a validation error or a version-rule failure; no tag
-is created.
+is created. Also non-zero, with no tag, outside the root of a git repository, in
+a repository with no commit, in a shallow repository, with uncommitted changes
+under the source root, and without a terminal and without `--yes`, when it only
+shows the plan.
 
 ```
 npx keelson release
+npx keelson release --yes --json
 ```
 
 ## The runner
