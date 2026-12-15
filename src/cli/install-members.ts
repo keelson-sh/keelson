@@ -7,7 +7,7 @@ import type { KeelsonConfig } from "../formats/config.ts";
 import type { Lockfile } from "../formats/lockfile.ts";
 import { OFFICIAL_SOURCE, type SourceKind } from "../formats/primitives.ts";
 import { CommandError } from "./command.ts";
-import type { InstallPlan, InstallPrompt } from "./install-plan.ts";
+import type { InstallPlan, InstallPrompt, Refusal } from "./install-plan.ts";
 import type { PackReader } from "./pack-reader.ts";
 import type { PlanQuestion } from "./plan.ts";
 import type { ResolvedPack } from "./resolver.ts";
@@ -176,4 +176,30 @@ export function memberNotes(member: Member, install: InstallPlan): string[] {
     );
   }
   return notes;
+}
+
+/**
+ * The refusals of the members of a plan, with their details and their way
+ * out, as one error saying `message` and `fix`. A member read for another
+ * pack is named with its reason.
+ */
+export function refusalError(
+  message: string,
+  fix: string,
+  refusals: readonly { member: Member; refusals: readonly Refusal[] }[],
+): CommandError {
+  return new CommandError(
+    message,
+    fix,
+    refusals.flatMap(({ member, refusals: reasons }) => [
+      ...(member.reason === undefined
+        ? []
+        : [`${member.name}, ${member.reason.kind} by ${member.reason.by}:`]),
+      ...reasons.flatMap((refusal) => [
+        refusal.message,
+        ...refusal.details.map((detail) => `  ${detail}`),
+        `  Fix: ${refusal.fix}`,
+      ]),
+    ]),
+  );
 }

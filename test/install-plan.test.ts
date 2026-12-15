@@ -502,7 +502,7 @@ describe("script consent", () => {
   });
 });
 
-describe("re-adding an installed pack", () => {
+describe("installing over an installed pack", () => {
   async function installed(): Promise<{
     pack: ResolvedPack;
     repo: { root: string; lockfile: Lockfile };
@@ -545,12 +545,20 @@ describe("re-adding an installed pack", () => {
     assert.equal(plan.entry.hash, next.hash);
   });
 
-  it("refuses after an edit, a deleted file and a file added in a skill folder", async (t) => {
+  it("refuses when it would overwrite an edit, a deleted file or a file added in a skill folder", async (t) => {
     const { pack, repo } = await installed();
     writeIn(repo.root, ".agents/rules/example-rule.md", "Edited.\n");
     unlinkSync(join(repo.root, ".agents/skills/example-skill/reference.md"));
     writeIn(repo.root, ".agents/skills/example-skill/notes/extra.md", "New.\n");
-    const refusals = refusalsOf(planInstall(input(pack, "local", repo)));
+    const next = variant(pack, {
+      manifest: { version: "1.1.0" },
+      files: {
+        "rules/example-rule.md": "---\ndescription: New.\n---\n",
+        "skills/example-skill/reference.md": "New reference.\n",
+        "skills/example-skill/notes/extra.md": "Extra.\n",
+      },
+    });
+    const refusals = refusalsOf(planInstall(input(next, "local", repo)));
     assert.deepEqual(
       refusals.map((r) => r.code),
       ["local-edit"],
@@ -561,6 +569,69 @@ describe("re-adding an installed pack", () => {
       "missing: .agents/skills/example-skill/reference.md",
     ]);
     t.assert.snapshot(refusals);
+  });
+
+  it("refuses when it would delete an edited file", async () => {
+    const { pack, repo } = await installed();
+    writeIn(repo.root, ".agents/skills/example-skill/reference.md", "Ours.\n");
+    const next = variant(pack, {
+      manifest: { version: "1.1.0" },
+      files: { "skills/example-skill/reference.md": undefined },
+    });
+    const refusals = refusalsOf(planInstall(input(next, "local", repo)));
+    assert.deepEqual(refusals[0]?.details, [
+      "edited: .agents/skills/example-skill/reference.md",
+    ]);
+  });
+
+  it("leaves alone the edits it would not overwrite, and skips deleting a file already gone", async () => {
+    const { pack, repo } = await installed();
+    writeIn(repo.root, ".agents/rules/example-rule.md", "Edited.\n");
+    unlinkSync(join(repo.root, ".agents/skills/example-skill/reference.md"));
+    writeIn(repo.root, ".agents/skills/example-skill/notes/extra.md", "New.\n");
+    const next = variant(pack, {
+      manifest: { version: "1.1.0" },
+      files: {
+        "skills/example-skill/SKILL.md": "---\nname: example-skill\n---\n",
+        "skills/example-skill/reference.md": undefined,
+      },
+    });
+    const plan = planOf(planInstall(input(next, "local", repo)));
+    assert.deepEqual(
+      plan.changes.map((change) => [change.action, change.path]),
+      [["change", ".agents/skills/example-skill/SKILL.md"]],
+    );
+  });
+
+  it("removes the folders the deleted files leave empty, and names one that stays", async (t) => {
+    const pack = await fixture("helper-pack");
+    const empty = { root: repository() };
+    const repo = install(
+      empty,
+      planOf(planInstall(input(pack, "official", empty))),
+    );
+    writeIn(
+      repo.root,
+      ".agents/keelson/hooks/helper-pack/notes.txt",
+      "Ours.\n",
+    );
+    const next = variant(pack, {
+      manifest: { version: "3.0.0", checks: [], hooks: [] },
+      files: {
+        "checks/has-readme.mjs": undefined,
+        "hooks/warn-on-edit.mjs": undefined,
+      },
+    });
+    const plan = planOf(planInstall(input(next, "official", repo)));
+    assert.deepEqual(
+      plan.changes.map((change) => [change.action, change.path]),
+      [
+        ["delete", ".agents/keelson/checks/helper-pack/has-readme.mjs"],
+        ["delete", ".agents/keelson/hooks/helper-pack/warn-on-edit.mjs"],
+        ["remove-folder", ".agents/keelson/checks/helper-pack"],
+      ],
+    );
+    t.assert.snapshot(plan.notes);
   });
 });
 

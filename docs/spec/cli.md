@@ -8,12 +8,13 @@ npx keelson <command> [arguments] [options]
 
 Terms are defined in [Concepts](concepts.md). Command names are part of the v1
 design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
-[`remove`](#remove), [`list`](#list), [`why`](#why), [`verify`](#verify) and the
-runner's `verify` ([The runner](#the-runner)) are implemented so far.
-`source add` takes a git URL or a local folder, and `add` reads packs from both
+[`remove`](#remove), [`update`](#update), [`outdated`](#outdated),
+[`list`](#list), [`why`](#why), [`verify`](#verify) and the runner's `verify`
+([The runner](#the-runner)) are implemented so far. `source add` takes a git URL
+or a local folder, and `add` reads packs from both
 ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). `add`
-installs one pack at a time, with the packs it requires. `add` and `remove` have
-the limits their sections list.
+installs one pack at a time, with the packs it requires. `add`, `remove` and
+`update` have the limits their sections list.
 
 ## Common behavior
 
@@ -258,9 +259,69 @@ applies it: newer minor and patch versions apply; a new major version, and a
 pack newly added to a subscribed bundle, are asked about. Pinned packs are left
 alone. See [Lockfile and updates](lockfile-and-updates.md#update-flow).
 
+For each pack, `update` lists its source's versions, each source once, and stops
+when a tag of a locked version moved
+([Lockfile and updates](lockfile-and-updates.md#conflicts)). Pre-release
+versions are ignored. The newest newer version of the same major is applied.
+When a newer major version exists, an interactive run asks about the newest
+version of the newest major. On a no, or in a run with `--yes`, without a
+terminal or in CI, the newest newer version of the same major is applied when
+there is one, and the major version is reported as left undone.
+
+A pinned pack is left alone, also when it is named; `update <pack>` on a pinned
+pack says that it is pinned and that `keelson add <pack>` unpins it. A locked
+version that its source no longer offers is reported; its files stay, and it is
+not an error. A local folder offers one version of each pack, the one it holds:
+at the installed version with the same content hash the pack is up to date, at
+the installed version with other content it is installed again, and another
+version follows the rules above. A pack that came through a bundle is updated
+like any other and keeps its bundle.
+
+The plan shows, per pack, the old and new version, the files it creates, changes
+and deletes, and every executable change by name: a hook, a check, or a script
+in a skill folder that is new or changed. Files a new version no longer has are
+deleted, with the folders that leaves empty, as `remove` does. A new version
+that requires a pack that is not installed installs it as part of the plan, into
+`packs`, and the plan names it with "required by"
+([ADR 0045](../adr/0045-required-packs-in-the-lockfile-and-packs.md)). Each
+updated pack's lockfile entry gets its new version, commit, hash, files,
+`requires` and consent. The plan does not yet name a fact a new version
+requires, which arrives with the facts check in roadmap stage 6, or what each
+agent cannot use, which arrives in stage 4 ([Roadmap](../roadmap.md)).
+
+A new version from a non-official source is validated, and its scripts need
+script consent when a script is new or its hash changed; scripts already
+consented to are not asked about again
+([Sources and trust](sources-and-trust.md#script-consent)). Hooks, checks and
+MCP entries from a local folder need their yes as at [`add`](#add).
+
+Some items are left undone while the rest of the plan applies. The plan names
+each, with the reason and the way out:
+
+- a pack with an edited or deleted file that the update would change or delete,
+  or a file added to one of its skill folders at a path the update writes; the
+  ways out are `keelson repair` and `keelson fork`
+  ([Lockfile and updates](lockfile-and-updates.md#conflicts));
+- a pack whose new version, or a pack it newly requires, uses a name or path
+  that another pack or project-owned content uses
+  ([ADR 0040](../adr/0040-name-collisions.md));
+- in a run with `--yes`, without a terminal or in CI: a newer major version, and
+  a pack whose new version needs script consent or a yes for a local folder's
+  hooks, checks or MCP entries.
+
+A validation error, or any other step that fails, stops the whole update, and
+nothing is written.
+
+For now, `update` refuses a bundle, does not update bundle versions and offers
+no pack newly added to a bundle. They arrive later in roadmap stage 3
+([Roadmap](../roadmap.md)).
+
 **Exit codes:** non-zero if any step fails (nothing is written), if a pack-owned
-file was edited and the update would change it, or if a non-interactive run left
-a major version or offered pack undone.
+file was edited and the update would change it, if a new version collides, if a
+non-interactive run left a major version, consent or offered pack undone, or
+when a non-interactive run without `--yes` only showed the plan. An interactive
+no to a major version is a decision and exits 0, and so do a pinned pack and a
+version gone from its source.
 
 ```
 npx keelson update
@@ -273,9 +334,18 @@ npx keelson update official/grilling
 keelson outdated
 ```
 
-Shows the same plan as `update` and changes nothing.
+Shows the same plan as `update` and changes nothing. It asks nothing: a newer
+major version is shown as left undone, as in a run with `--yes`. A pinned pack's
+newer version is shown as information. With `--json` it prints the plan as data:
+whether the repository is behind, the files, notes and warnings, and per pack
+the installed version, the version update would install, a newer major version,
+the pin and a pinned pack's newer version, a version gone from its source, the
+files, the executable changes and what is left undone.
 
-**Exit codes:** non-zero when the repository is behind.
+**Exit codes:** non-zero when the repository is behind: a pack that is not
+pinned has a newer version that `update` would apply or ask about. A pinned
+pack's newer version and a version gone from its source do not count. Also
+non-zero when a step fails, as for `update`.
 
 ```
 npx keelson outdated --json

@@ -262,8 +262,11 @@ For each installed pack:
 | Pack is pinned                   | Left alone.                                           |
 | Pre-release version              | Ignored unless asked for by name.                     |
 
-Bundles follow the same rule. What counts as major, minor and patch is defined
-in [Pack format](pack-format.md#version-numbers).
+The question about a newer major offers the newest version of the newest major.
+On a no, or in a non-interactive run, the newest newer version of the same major
+is applied when there is one ([CLI](cli.md#update)). Bundles follow the same
+rule. What counts as major, minor and patch is defined in
+[Pack format](pack-format.md#version-numbers).
 
 ## Update flow
 
@@ -299,7 +302,7 @@ Installing a bundle subscribes the repository to it
 | Situation                                                                       | What keelson does                                                                                                                                                                        |
 | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Two packs, or a pack and project-owned content, use the same skill or rule name | Refuses and names both sides; nothing is replaced ([ADR 0040](../adr/0040-name-collisions.md)). Asking which to keep is [open](#open-questions).                                         |
-| A pack-owned file was edited, and an update would change it                     | Refuses that pack and names the file. The ways out are repair or fork. Local edits are never overwritten silently.                                                                       |
+| A pack-owned file was edited, and an update would change it                     | Refuses that pack and names the file; the other packs are updated. The ways out are repair or fork. Local edits are never overwritten silently.                                          |
 | A pack-owned file was edited, and remove would delete it                        | Refuses and names the file. The ways out are restoring the file, or deleting the pack's files by hand and running remove again ([ADR 0043](../adr/0043-remove-refuses-edited-files.md)). |
 | A fork exists and the original pack is installed again                          | Asks, then replaces the fork. Git still has the fork's content.                                                                                                                          |
 | A pack is removed while another requires it                                     | Refuses and names the dependant ([ADR 0022](../adr/0022-dependencies-by-name.md)).                                                                                                       |
@@ -307,7 +310,7 @@ Installing a bundle subscribes the repository to it
 | A keelson-written entry in an agent's config was edited by hand                 | Verify fails. Sync rewrites the entry.                                                                                                                                                   |
 | The lockfile was written by a newer CLI than the one running                    | The older CLI refuses to write and says to upgrade. Verify is not affected, because the runner in the repository matches the lockfile.                                                   |
 | The agent table changed between CLI versions                                    | Sync regenerates the affected adapter files and says the change came from the agent table, not from a pack.                                                                              |
-| An installed version disappeared from its source                                | The installed files stay. Update reports it.                                                                                                                                             |
+| An installed version disappeared from its source                                | The installed files stay. Update and outdated report it, and it is not an error.                                                                                                         |
 | A tag points at a different commit than the lockfile recorded                   | Error. keelson stops and shows both commits.                                                                                                                                             |
 
 ## Forks

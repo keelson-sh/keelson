@@ -21,7 +21,7 @@ import type {
   Resolution,
   SourceListing,
 } from "../src/cli/resolver.ts";
-import { newestRelease } from "../src/cli/versions.ts";
+import { newestRelease, updateChoice } from "../src/cli/versions.ts";
 import type { Lockfile } from "../src/formats/lockfile.ts";
 import {
   FIXTURE_SOURCE,
@@ -126,6 +126,50 @@ describe("choosing a version", () => {
       newestRelease(offered("1.0.0-beta.1", "2.0.0-rc.1")),
       undefined,
     );
+  });
+
+  describe("for an update", () => {
+    const versions = (choice: ReturnType<typeof updateChoice>) => ({
+      current: choice.current?.version,
+      sameMajor: choice.sameMajor?.version,
+      major: choice.major?.version,
+    });
+
+    it("offers the newest same-major release and the newest release of the newest major, never a pre-release", () => {
+      const listed = offered(
+        "1.0.0",
+        "1.1.0",
+        "1.2.0-rc.1",
+        "2.0.0",
+        "3.0.0",
+        "3.1.0",
+        "4.0.0-beta.1",
+      );
+      assert.deepEqual(versions(updateChoice("1.0.0", listed)), {
+        current: "1.0.0",
+        sameMajor: "1.1.0",
+        major: "3.1.0",
+      });
+    });
+
+    it("offers nothing newer for the newest release, and no current version when it is gone", () => {
+      assert.deepEqual(
+        versions(updateChoice("1.1.0", offered("1.0.0", "1.1.0"))),
+        { current: "1.1.0", sameMajor: undefined, major: undefined },
+      );
+      assert.deepEqual(versions(updateChoice("1.0.0", offered("2.0.0"))), {
+        current: undefined,
+        sameMajor: undefined,
+        major: "2.0.0",
+      });
+    });
+
+    it("moves an installed pre-release to its release", () => {
+      assert.deepEqual(
+        versions(updateChoice("2.0.0-rc.1", offered("2.0.0", "2.0.0-rc.1"))),
+        { current: "2.0.0-rc.1", sameMajor: "2.0.0", major: undefined },
+      );
+    });
   });
 });
 

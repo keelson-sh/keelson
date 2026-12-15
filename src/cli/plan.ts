@@ -22,6 +22,11 @@ export interface PlanQuestion {
 
 /** What a writing command will do, shown before anything is written. */
 export interface Plan {
+  /**
+   * Lines shown before the files, as they are, such as an update's packs
+   * with their old and new versions.
+   */
+  readonly summary?: readonly string[];
   /** The files to create, change or delete, applied in this order. */
   readonly changes: readonly FileChange[];
   /** Facts the person should know, one sentence each. */
@@ -30,6 +35,8 @@ export interface Plan {
   readonly warnings: readonly string[];
   /** Decisions that each need a yes before the plan is applied, in order. */
   readonly questions?: readonly PlanQuestion[];
+  /** More fields for the `--json` report, such as an update's packs. */
+  readonly data?: Readonly<Record<string, unknown>>;
 }
 
 /**
@@ -58,17 +65,19 @@ const EXIT_CODES: Readonly<Record<PlanOutcome, number>> = {
 };
 
 /**
- * The plan as text: one line per file, then what each question is about with
- * its items, then notes and warnings.
+ * The plan as text: the summary lines, then one line per file, then what
+ * each question is about with its items, then notes and warnings.
  */
 export function formatPlan(plan: Plan): string {
-  const lines =
-    plan.changes.length === 0
+  const lines = [
+    ...(plan.summary ?? []),
+    ...(plan.changes.length === 0
       ? ["Nothing to change."]
       : [
           "Plan:",
           ...plan.changes.map((change) => `  ${change.action}  ${change.path}`),
-        ];
+        ]),
+  ];
   for (const question of plan.questions ?? []) {
     lines.push(
       `Needs your yes: ${question.about}:`,
@@ -89,6 +98,7 @@ function report(plan: Plan, outcome: PlanOutcome): string {
     ...(plan.questions === undefined || plan.questions.length === 0
       ? {}
       : { questions: plan.questions.map((question) => question.about) }),
+    ...plan.data,
   };
   return `${JSON.stringify(data, null, 2)}\n`;
 }

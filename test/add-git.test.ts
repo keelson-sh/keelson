@@ -12,6 +12,8 @@ import type { Lockfile } from "../src/formats/lockfile.ts";
 import {
   FIXTURE_SOURCE,
   fixtureRepository,
+  released,
+  rulePack,
   servedEnv,
   sourceRepository,
   type SourceRepository,
@@ -33,42 +35,6 @@ function consumer(
     repo: setup({ [CONFIG_PATH]: config, ...files }),
     env: servedEnv({ [URL]: repository }),
   };
-}
-
-/**
- * The files of a pack with one rule named after it, as a source holds them,
- * with `manifest` merged into its pack.json.
- */
-function rulePack(
-  name: string,
-  manifest: Record<string, unknown> = {},
-): Record<string, string> {
-  const pack = {
-    schema: 1,
-    name,
-    version: "1.0.0",
-    description: `A rule for ${name}.`,
-    license: "MIT",
-    rules: [`rules/${name}.md`],
-    ...manifest,
-  };
-  return {
-    [`packs/${name}/pack.json`]: `${JSON.stringify(pack, null, 2)}\n`,
-    [`packs/${name}/rules/${name}.md`]: `---\ndescription: Notes about ${name}. Read before editing ${name} files.\napplies-to: ["**/${name}/**"]\n---\n\nKeep ${name} notes short.\n`,
-  };
-}
-
-/** A source holding `files`, committed, with each pack tagged at the version its manifest names. */
-function released(files: Readonly<Record<string, string>>): SourceRepository {
-  const repository = sourceRepository().write(files);
-  repository.commit();
-  for (const [path, content] of Object.entries(files)) {
-    const match = /^packs\/([^/]+)\/pack\.json$/.exec(path);
-    if (match === null) continue;
-    const { version } = JSON.parse(content) as { version: string };
-    repository.tag(match[1] as string, version);
-  }
-  return repository.publish();
 }
 
 /** A repository naming acme and the official catalog, and the env that serves both. */

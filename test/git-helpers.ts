@@ -225,3 +225,53 @@ export function fixtureRepository(): SourceRepository {
   }
   return repository.publish();
 }
+
+/**
+ * The files of a pack with one rule named after it, as a source holds them,
+ * with `manifest` merged into its pack.json.
+ */
+export function rulePack(
+  name: string,
+  manifest: Record<string, unknown> = {},
+): Record<string, string> {
+  const pack = {
+    schema: 1,
+    name,
+    version: "1.0.0",
+    description: `A rule for ${name}.`,
+    license: "MIT",
+    rules: [`rules/${name}.md`],
+    ...manifest,
+  };
+  return {
+    [`packs/${name}/pack.json`]: `${JSON.stringify(pack, null, 2)}\n`,
+    [`packs/${name}/rules/${name}.md`]: `---\ndescription: Notes about ${name}. Read before editing ${name} files.\napplies-to: ["**/${name}/**"]\n---\n\nKeep ${name} notes short.\n`,
+  };
+}
+
+/** A source holding `files`, committed, with each pack tagged at the version its manifest names. */
+export function released(
+  files: Readonly<Record<string, string | null>>,
+): SourceRepository {
+  return release(sourceRepository(), files);
+}
+
+/**
+ * Writes `files` into `repository` (`null` deletes), commits, tags each
+ * pack whose pack.json is among them at the version it names, and
+ * publishes: one release of those packs.
+ */
+export function release(
+  repository: SourceRepository,
+  files: Readonly<Record<string, string | null>>,
+): SourceRepository {
+  repository.write(files);
+  repository.commit();
+  for (const [path, content] of Object.entries(files)) {
+    const match = /^packs\/([^/]+)\/pack\.json$/.exec(path);
+    if (match === null || content === null) continue;
+    const { version } = JSON.parse(content) as { version: string };
+    repository.tag(match[1] as string, version);
+  }
+  return repository.publish();
+}

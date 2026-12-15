@@ -4,6 +4,28 @@ exports[`an install plan > says in a note that MCP entries are not written yet 1
 ]
 `;
 
+exports[`installing over an installed pack > refuses when it would overwrite an edit, a deleted file or a file added in a skill folder 1`] = `
+[
+  {
+    "code": "local-edit",
+    "message": "The installed files of dev/example-pack differ from the lockfile, and keelson never overwrites local edits.",
+    "fix": "Restore the files with keelson repair dev/example-pack, or keep the edits by forking the pack with keelson fork dev/example-pack.",
+    "details": [
+      "edited: .agents/rules/example-rule.md",
+      "added: .agents/skills/example-skill/notes/extra.md",
+      "missing: .agents/skills/example-skill/reference.md"
+    ]
+  }
+]
+`;
+
+exports[`installing over an installed pack > removes the folders the deleted files leave empty, and names one that stays 1`] = `
+[
+  "official/helper-pack's MCP entries (example-server) are not written to any agent's config yet; a later version of keelson writes them.",
+  ".agents/keelson/hooks/helper-pack/ stays, because it holds files official/helper-pack did not install: .agents/keelson/hooks/helper-pack/notes.txt."
+]
+`;
+
 exports[`name and path collisions > refuses a hooks folder a pack of the same name from another source uses 1`] = `
 [
   {
@@ -88,21 +110,6 @@ exports[`name and path collisions > refuses any other path that exists without b
     "fix": "Remove the other side if the pack should have the path, then add the pack again; keelson replaces neither.",
     "details": [
       ".agents/keelson/licenses/adapted-pack/UPSTREAM-LICENSE"
-    ]
-  }
-]
-`;
-
-exports[`re-adding an installed pack > refuses after an edit, a deleted file and a file added in a skill folder 1`] = `
-[
-  {
-    "code": "local-edit",
-    "message": "The installed files of dev/example-pack differ from the lockfile, and keelson never overwrites local edits.",
-    "fix": "Restore the files with keelson repair dev/example-pack, or keep the edits by forking the pack with keelson fork dev/example-pack.",
-    "details": [
-      "edited: .agents/rules/example-rule.md",
-      "added: .agents/skills/example-skill/notes/extra.md",
-      "missing: .agents/skills/example-skill/reference.md"
     ]
   }
 ]

@@ -87,3 +87,17 @@ export function emptiedFolders(
     }));
   return { removed: ordered.filter((folder) => removed.has(folder)), kept };
 }
+
+/**
+ * One note for each of `kept`, the pack `name`'s folders that stay because
+ * they hold files it did not install, naming those files.
+ */
+export function keptFolderNotes(
+  name: string,
+  kept: FolderPlan["kept"],
+): string[] {
+  return kept.map(
+    ({ folder, files }) =>
+      `${folder}/ stays, because it holds files ${name} did not install${files.length === 0 ? "" : `: ${files.join(", ")}`}.`,
+  );
+}

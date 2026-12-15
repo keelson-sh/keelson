@@ -1,7 +1,8 @@
-// Reading the packs one add installs (docs/spec/cli.md#add): each from the
-// source its namespace names in the keelson file, at the version add picks.
-// Each source is listed once per add, and a git source is checked for moved
-// tags when it is listed (docs/spec/lockfile-and-updates.md#conflicts).
+// Reading the packs one add or update installs (docs/spec/cli.md#add,
+// docs/spec/cli.md#update): each from the source its namespace names in the
+// keelson file, at the version the command picks. Each source is listed
+// once per command, and a git source is checked for moved tags when it is
+// listed (docs/spec/lockfile-and-updates.md#conflicts).
 
 import type { KeelsonConfig } from "../formats/config.ts";
 import type { Lockfile } from "../formats/lockfile.ts";
@@ -20,14 +21,28 @@ import {
 } from "./resolver.ts";
 import { newestRelease } from "./versions.ts";
 
-/** A pack read for an add, with the kind of the source it came from. */
+/** A pack read for an add or update, with the kind of the source it came from. */
 export interface ReadPack {
   readonly pack: ResolvedPack;
   readonly kind: SourceKind;
 }
 
-/** Reads packs for one add. */
+/** The versions a source offers of one pack. */
+export interface PackVersions {
+  /** Newest first; none when the source has no pack of that name. */
+  readonly versions: readonly SourceVersion[];
+  readonly kind: SourceKind;
+}
+
+/** Reads packs for one add or update. */
 export interface PackReader {
+  /**
+   * The versions the source of `name` (`<source>/<pack>`) offers of it,
+   * listing the source the first time. Throws a CommandError when the
+   * keelson file has no such source, a tag moved, or the pack's manifest
+   * cannot be read.
+   */
+  versions(name: string): Promise<PackVersions>;
   /**
    * Reads the pack `name` (`<source>/<pack>`) at the version
    * {@link chooseVersion} picks for `wanted`. Throws a CommandError saying
@@ -118,35 +133,54 @@ export function packReader(
     return { source, resolver, listing };
   }
 
+  async function listed(name: string): Promise<{
+    open: OpenSource;
+    namespace: string;
+    bare: string;
+    versions: readonly SourceVersion[] | undefined;
+  }> {
+    const [namespace, bare] = name.split("/") as [string, string];
+    const location = Object.hasOwn(config.sources, namespace)
+      ? config.sources[namespace]
+      : undefined;
+    if (location === undefined) {
+      throw new CommandError(
+        `The keelson file has no source named "${namespace}".`,
+        `Run keelson source add ${namespace} <path> first, then add the pack.`,
+      );
+    }
+    let opening = opened.get(namespace);
+    if (opening === undefined) {
+      opening = open(namespace, location);
+      opened.set(namespace, opening);
+    }
+    const source = await opening;
+    const versions = source.listing.versions.get(bare);
+    const findings = source.listing.unreadable.get(bare);
+    if (versions === undefined && findings !== undefined) {
+      throw unreadable(name, findings);
+    }
+    return { open: source, namespace, bare, versions };
+  }
+
   return {
+    async versions(name) {
+      const { open: source, versions } = await listed(name);
+      return {
+        versions: versions ?? [],
+        kind: sourceKind(source.source.location),
+      };
+    },
     async read(name, wanted) {
-      const [namespace, bare] = name.split("/") as [string, string];
-      const location = Object.hasOwn(config.sources, namespace)
-        ? config.sources[namespace]
-        : undefined;
-      if (location === undefined) {
-        throw new CommandError(
-          `The keelson file has no source named "${namespace}".`,
-          `Run keelson source add ${namespace} <path> first, then add the pack.`,
-        );
-      }
-      let opening = opened.get(namespace);
-      if (opening === undefined) {
-        opening = open(namespace, location);
-        opened.set(namespace, opening);
-      }
-      const { source, resolver, listing } = await opening;
-      const versions = listing.versions.get(bare);
-      const findings = listing.unreadable.get(bare);
-      if (versions === undefined && findings !== undefined) {
-        throw unreadable(name, findings);
-      }
+      const found = await listed(name);
+      const { namespace, bare, versions } = found;
+      const { source, resolver } = found.open;
       if (versions === undefined) throw notFound(namespace, bare);
       const chosen = chooseVersion(name, versions, wanted);
       const resolution = await resolver.resolve(source, bare, chosen.version);
       switch (resolution.kind) {
         case "pack":
-          return { pack: resolution.pack, kind: sourceKind(location) };
+          return { pack: resolution.pack, kind: sourceKind(source.location) };
         case "bundle":
           throw new CommandError(
             `${name} is a bundle, and this version of keelson cannot install bundles yet.`,

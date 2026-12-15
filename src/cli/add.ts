@@ -27,6 +27,7 @@ import {
   dependencyName,
   memberNotes,
   questionOf,
+  refusalError,
   writtenFiles,
   type Member,
 } from "./install-members.ts";
@@ -45,27 +46,6 @@ function requireConfig(
   throw new CommandError(
     "This repository has no keelson file, so it has no source to add a pack from.",
     `Run keelson source add ${namespace} <path> first, then add the pack.`,
-  );
-}
-
-/** Every refusal, with its details and its way out, as one error. */
-function refused(
-  name: string,
-  refusals: readonly { member: Member; refusals: readonly Refusal[] }[],
-): CommandError {
-  return new CommandError(
-    `${name} cannot be installed, and nothing was changed.`,
-    "Resolve each reason above, then add the pack again.",
-    refusals.flatMap(({ member, refusals: reasons }) => [
-      ...(member.reason === undefined
-        ? []
-        : [`${member.name}, ${member.reason.kind} by ${member.reason.by}:`]),
-      ...reasons.flatMap((refusal) => [
-        refusal.message,
-        ...refusal.details.map((detail) => `  ${detail}`),
-        `  Fix: ${refusal.fix}`,
-      ]),
-    ]),
   );
 }
 
@@ -99,7 +79,13 @@ function planMembers(
     plans.push(result.plan);
     planned[member.name] = result.plan.entry;
   }
-  if (refusals.length > 0) throw refused(named, refusals);
+  if (refusals.length > 0) {
+    throw refusalError(
+      `${named} cannot be installed, and nothing was changed.`,
+      "Resolve each reason above, then add the pack again.",
+      refusals,
+    );
+  }
   return plans;
 }
 

@@ -13,7 +13,7 @@ import { NAMESPACED } from "../formats/primitives.ts";
 import { CommandError, type Command, type CommandIo } from "./command.ts";
 import { generatedFiles } from "./generated.ts";
 import { lockedFileDifferences } from "../runner/installed-files.ts";
-import { emptiedFolders } from "./pack-folders.ts";
+import { emptiedFolders, keptFolderNotes } from "./pack-folders.ts";
 import { runPlan, type Plan } from "./plan.ts";
 import { loadForWriting } from "./repository.ts";
 import { writeChange, type FileChange } from "./writer.ts";
@@ -151,10 +151,7 @@ async function removePack(
   ];
   const plan: Plan = {
     changes,
-    notes: folders.kept.map(
-      ({ folder, files }) =>
-        `${folder}/ stays, because it holds files ${name} did not install${files.length === 0 ? "" : `: ${files.join(", ")}`}.`,
-    ),
+    notes: keptFolderNotes(name, folders.kept),
     warnings: [],
   };
   return (await runPlan(plan, globals, io)).exitCode;

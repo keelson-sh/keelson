@@ -4,8 +4,9 @@
 // shows the plan, asks, and writes the files, the lockfile and the rest.
 //
 // What each kind of source may supply, validation and script consent follow
-// docs/spec/sources-and-trust.md; re-adding an installed pack follows
-// docs/spec/lockfile-and-updates.md ("Read-only enforcement", "Conflicts").
+// docs/spec/sources-and-trust.md; installing over an installed pack, as an
+// update or a second add does, follows docs/spec/lockfile-and-updates.md
+// ("Read-only enforcement", "Conflicts").
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -29,6 +30,7 @@ import {
   lockedFileDifferences,
   unlistedInSkillFolders,
 } from "../runner/installed-files.ts";
+import { emptiedFolders, keptFolderNotes } from "./pack-folders.ts";
 import type { Plan } from "./plan.ts";
 import type { ResolvedPack } from "./resolver.ts";
 import type { FileChange } from "./writer.ts";
@@ -70,8 +72,9 @@ export interface InstallInput {
  * - `path-collision`: another path the pack installs to is used by another
  *   installed or planned pack, or exists without belonging to the pack
  *   (ADR 0040);
- * - `local-edit`: the pack is installed and one of its files was edited,
- *   deleted, or added to one of its skill folders;
+ * - `local-edit`: the pack is installed, and the install would change or
+ *   delete one of its files that was edited, change one that was deleted,
+ *   or write over a file added to one of its skill folders;
  * - `path-invalid`: a file would install at a path that is not plain
  *   (`PLAIN_PATH`, ADR 0042), so its `.gitattributes` line would not be
  *   exact. Checked for every source, official included, whose validator
@@ -253,21 +256,32 @@ function pathRefusal(
 }
 
 /**
- * The refusal for an installed pack whose files no longer match the
- * lockfile: a file edited or deleted, or a file added to one of its skill
- * folders (docs/spec/lockfile-and-updates.md#what-verify-checks).
+ * The refusal for an installed pack whose local edits the install would
+ * overwrite (docs/spec/lockfile-and-updates.md#conflicts): a locked file
+ * that was edited and that the install changes or deletes, a locked file
+ * that was deleted and that it writes again, and a file added to one of the
+ * pack's skill folders at a path it writes. An edit the install leaves
+ * alone does not stop it.
  */
 function localEdits(
   input: InstallInput,
   previous: LockedPack,
+  targets: ReadonlyMap<string, Target>,
 ): Refusal | undefined {
+  const writes = (path: string): boolean => {
+    const target = targets.get(path);
+    return target !== undefined && target.hash !== previous.files[path];
+  };
   const found: [path: string, what: string][] = [
-    ...lockedFileDifferences(input.root, previous.files).map(
-      ({ path, state }): [string, string] => [path, state],
-    ),
-    ...unlistedInSkillFolders(input.root, previous.files).map(
-      (path): [string, string] => [path, "added"],
-    ),
+    ...lockedFileDifferences(input.root, previous.files)
+      .filter(
+        ({ path, state }) =>
+          writes(path) || (state === "edited" && !targets.has(path)),
+      )
+      .map(({ path, state }): [string, string] => [path, state]),
+    ...unlistedInSkillFolders(input.root, previous.files)
+      .filter((path) => targets.has(path))
+      .map((path): [string, string] => [path, "added"]),
   ];
   const details = found
     .sort(([a], [b]) => (a < b ? -1 : 1))
@@ -404,16 +418,25 @@ function scriptsOf(
   return scripts.sort((a, b) => (a.path < b.path ? -1 : 1));
 }
 
-/** Deletes first, then writes, each sorted by path. */
+/**
+ * The changes that install `targets` over the pack as `previous` locked it,
+ * and the notes about its folders: first the deletes of locked files the
+ * pack no longer has, leaving out those already missing; then the removal
+ * of the pack's folders that leaves empty, as remove does, unless the
+ * install writes into them; then the writes of files that are new or whose
+ * hash changed, each group sorted by path. A note names each of the pack's
+ * folders that would be emptied but still holds files the pack did not
+ * install.
+ */
 function changesOf(
+  input: InstallInput,
   targets: ReadonlyMap<string, Target>,
   previous: LockedPack | undefined,
-): FileChange[] {
+): { changes: FileChange[]; notes: string[] } {
   const locked = previous?.files ?? {};
-  const deletes: FileChange[] = Object.keys(locked)
-    .filter((path) => !targets.has(path))
-    .sort()
-    .map((path) => ({ action: "delete", path }));
+  const deleted = Object.keys(locked)
+    .filter((path) => !targets.has(path) && existsSync(join(input.root, path)))
+    .sort();
   const writes: FileChange[] = [...targets]
     .filter(([path, { hash }]) => locked[path] !== hash)
     .sort(([a], [b]) => (a < b ? -1 : 1))
@@ -422,7 +445,29 @@ function changesOf(
       path,
       content: bytes,
     }));
-  return [...deletes, ...writes];
+  if (previous === undefined || deleted.length === 0)
+    return { changes: writes, notes: [] };
+  const folders = emptiedFolders(
+    input.root,
+    input.name,
+    previous,
+    new Set(deleted),
+  );
+  const filled = (folder: string): boolean =>
+    [...targets.keys()].some((path) => path.startsWith(`${folder}/`));
+  return {
+    changes: [
+      ...deleted.map((path): FileChange => ({ action: "delete", path })),
+      ...folders.removed
+        .filter((folder) => !filled(folder))
+        .map((path): FileChange => ({ action: "remove-folder", path })),
+      ...writes,
+    ],
+    notes: keptFolderNotes(
+      input.name,
+      folders.kept.filter(({ folder }) => !filled(folder)),
+    ),
+  };
 }
 
 function sameEntry(a: LockedPack, b: LockedPack): boolean {
@@ -470,24 +515,26 @@ function warningsOf(input: InstallInput): string[] {
 }
 
 /**
- * Plans the install of `input.pack` as `input.name`, or re-installs it when
- * the lockfile already has it. Reads files under `input.root` and writes
- * nothing.
+ * Plans the install of `input.pack` as `input.name`, or installs it over
+ * the installed pack when the lockfile already has it, at the same version
+ * or another one. Reads files under `input.root` and writes nothing.
  *
- * It is refused when a pack from a non-official source has validator errors; when a file would install at a
- * path that is not plain (ADR 0042), whatever the source; when a pack from a non-official
- * git source has hooks, checks or MCP entries; when one of its skill or rule
- * names, or another path it installs to, is used by another installed or
- * planned pack or by content that is not the pack's (ADR 0040); or when the pack is
- * installed and one of its files was edited, deleted, or added to one of its
- * skill folders. Every refusal found is returned, and nothing is replaced.
+ * It is refused when a pack from a non-official source has validator
+ * errors; when a file would install at a path that is not plain (ADR 0042),
+ * whatever the source; when a pack from a non-official git source has
+ * hooks, checks or MCP entries; when one of its skill or rule names, or
+ * another path it installs to, is used by another installed or planned pack
+ * or by content that is not the pack's (ADR 0040); or when the pack is
+ * installed and the install would overwrite a local edit (localEdits).
+ * Every refusal found is returned, and nothing is replaced.
  *
- * Otherwise the plan creates, changes and deletes the pack's files (nothing
- * when it is up to date), carries the lockfile entry, and lists the prompts
- * that need a yes: hooks, checks and MCP entries from a local folder, and
- * scripts from a non-official source that recorded consent does not cover.
- * Validator findings of an official pack, and warnings of any pack, are
- * shown as warnings and never stop the install.
+ * Otherwise the plan creates and changes the pack's files, deletes those it
+ * no longer has with the folders that leaves empty (nothing when it is up
+ * to date), carries the lockfile entry, and lists the prompts that need a
+ * yes: hooks, checks and MCP entries from a local folder, and scripts from
+ * a non-official source that recorded consent does not cover. Validator
+ * findings of an official pack, and warnings of any pack, are shown as
+ * warnings and never stop the install.
  */
 export function planInstall(input: InstallInput): InstallResult {
   const previous = input.lockfile?.packs[input.name];
@@ -499,7 +546,7 @@ export function planInstall(input: InstallInput): InstallResult {
   const paths = pathRefusal(input, targets);
   if (paths !== undefined) refusals.push(paths);
   const edits =
-    previous === undefined ? undefined : localEdits(input, previous);
+    previous === undefined ? undefined : localEdits(input, previous, targets);
   if (edits !== undefined) refusals.push(edits);
   if (refusals.length > 0) return { kind: "refused", refusals };
 
@@ -539,13 +586,13 @@ export function planInstall(input: InstallInput): InstallResult {
     ),
     ...(consent === undefined ? {} : { consent }),
   };
-  const changes = changesOf(targets, previous);
+  const { changes, notes } = changesOf(input, targets, previous);
   return {
     kind: "plan",
     plan: {
       name: input.name,
       changes,
-      notes: notesOf(input),
+      notes: [...notesOf(input), ...notes],
       warnings: warningsOf(input),
       entry,
       previous,

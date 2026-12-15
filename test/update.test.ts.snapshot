@@ -1,0 +1,75 @@
+exports[`keelson update > a pack from a local folder > installs again when the folder holds other content at the same version 1`] = `
+"Updates:\\n  dev/notes 1.0.0 again: its source holds other content at the same version\\n    change  .agents/rules/notes.md\\nPlan:\\n  change  .agents/rules/notes.md\\n  change  .agents/keelson/lock.json\\nNote: dev/notes is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nWarning: dev/notes comes from a local folder, so do not commit the result: verify fails on another machine until the pack is installed from a released source.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson update > a pack with local edits > is refused when the update would change an edited file, naming it, and the rest applies, exiting 1 1`] = `
+"Updates:\\n  acme/drafts 1.0.0 -> 1.1.0\\nLeft undone:\\n  acme/notes 1.0.0 -> 1.1.0: The installed files of acme/notes differ from the lockfile, and keelson never overwrites local edits.\\n    edited: .agents/rules/notes.md\\n    Fix: Restore the files with keelson repair acme/notes, or keep the edits by forking the pack with keelson fork acme/notes.\\nPlan:\\n  change  .agents/keelson/lock.json\\nNote: acme/drafts is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson update > a pinned pack > is left alone by update, also when named, which says how to unpin it 1`] = `
+"Nothing to change.\\nNote: acme/notes is pinned at 1.0.0, and 1.1.0 is available, so update leaves it alone; keelson add acme/notes unpins it and updates it.\\n"
+`;
+
+exports[`keelson update > a pinned pack > is left alone by update, also when named, which says how to unpin it 2`] = `
+"Nothing to change.\\nNote: acme/notes is pinned at 1.0.0, and 1.1.0 is available, so update leaves it alone; keelson add acme/notes unpins it and updates it.\\n"
+`;
+
+exports[`keelson update > installs a pack a new version requires into packs, and records the new requires 1`] = `
+"Updates:\\n  acme/notes 1.0.0 -> 1.1.0\\n  acme/drafts 1.0.0, new, required by acme/notes\\n    create  .agents/rules/drafts.md\\nPlan:\\n  create  .agents/rules/drafts.md\\n  change  .agents/keelson/config.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: acme/notes is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: acme/drafts is added too, required by acme/notes.\\nNote: acme/drafts is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson update > names every executable change in the plan 1`] = `
+"Updates:\\n  official/guard 1.0.0 -> 1.1.0\\n    change  .agents/keelson/checks/guard/ok.mjs\\n    create  .agents/keelson/hooks/guard/warn.mjs\\n    executable change: changed check .agents/keelson/checks/guard/ok.mjs\\n    executable change: new hook .agents/keelson/hooks/guard/warn.mjs\\nPlan:\\n  change  .agents/keelson/checks/guard/ok.mjs\\n  create  .agents/keelson/hooks/guard/warn.mjs\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: official/guard's hooks and checks are installed, but this version of keelson does not run them yet; a later version does.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson update > refuses a pack whose new version collides with project-owned content, and applies the rest 1`] = `
+"Updates:\\n  acme/plans 1.0.0 -> 1.1.0\\nLeft undone:\\n  acme/drafts 1.0.0 -> 1.1.0: The rule ours of acme/drafts is already used by project-owned content, at .agents/rules/ours.md.\\n    .agents/rules/ours.md\\n    Fix: Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.\\nPlan:\\n  change  .agents/keelson/lock.json\\nNote: acme/plans is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson update > refuses, exits 1 and writes nothing for > a bundle 1`] = `
+"keelson update: acme/starter is a bundle, and this version of keelson cannot update bundles yet.\\nUpdate the bundle's packs by name for now; updating bundles arrives in a later version of keelson.\\n"
+`;
+
+exports[`keelson update > refuses, exits 1 and writes nothing for > a pack that is not installed 1`] = `
+"keelson update: acme/notes is not installed in this repository.\\nGive the name of a pack the lockfile lists, or install it with keelson add acme/notes.\\n"
+`;
+
+exports[`keelson update > refuses, exits 1 and writes nothing for > installed packs without a keelson file 1`] = `
+"keelson update: This repository has packs installed but no keelson file, so keelson does not know their sources.\\nRestore .agents/keelson/config.json from git, or add each source with keelson source add, then run the command again.\\n"
+`;
+
+exports[`keelson update > reports a locked version gone from its source, keeps its files and exits 0 1`] = `
+"Nothing to change.\\nNote: acme/notes 1.0.0 is no longer offered by its source; its installed files stay.\\n"
+`;
+
+exports[`keelson update > scripts from a git source that is not official > asks consent for a script a new version adds, and leaves the pack undone with --yes 1`] = `
+"Left undone:\\n  acme/notes 1.0.0 -> 1.1.0: Needs your yes: the scripts of acme/notes, which an agent may run when a skill says so.\\n    .agents/skills/notes-skill/scripts/tally.py  9 bytes  python\\n    Fix: Run keelson update acme/notes in a terminal and answer yes to apply it.\\nNothing to change.\\n"
+`;
+
+exports[`keelson update > scripts from a git source that is not official > asks consent for a script a new version adds, and leaves the pack undone with --yes 2`] = `
+"Updates:\\n  acme/notes 1.0.0 -> 1.1.0\\n    change  .agents/skills/notes-skill/SKILL.md\\n    create  .agents/skills/notes-skill/scripts/tally.py\\n    executable change: new script .agents/skills/notes-skill/scripts/tally.py\\nPlan:\\n  change  .agents/skills/notes-skill/SKILL.md\\n  create  .agents/skills/notes-skill/scripts/tally.py\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNeeds your yes: the scripts of acme/notes, which an agent may run when a skill says so:\\n  .agents/skills/notes-skill/scripts/tally.py  9 bytes  python\\nNote: acme/notes is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nWarning: acme/notes: packs/notes/skills/notes-skill/SKILL.md:4 warning stack-name: The text names \\"python\\", which the pack's stack field does not list.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson update > stops on a validation error in a new version from a source that is not official, writing nothing 1`] = `
+"keelson update: The packs cannot be updated, and nothing was changed.\\nacme/drafts comes from a source that is not official and fails validation.\\n  packs/drafts/rules/drafts.md:1 error rule-frontmatter: The file does not start with a frontmatter block (---).\\n  Fix: Fix each error in the pack's source, then add the pack again.\\nResolve each reason above, then run the command again.\\n"
+`;
+
+exports[`keelson update > stops update and outdated on a moved tag, showing both commits 1`] = `
+"keelson update: A tag in the source acme points at another commit than the lockfile records, so its content may have changed.\\nacme/notes 1.0.0: the tag keelson/notes/v1.0.0\\n  lockfile records: <locked>\\n  tag points at:    <moved>\\nAsk the source's maintainers why the tag moved; keelson stops while the tag and the lockfile disagree.\\n"
+`;
+
+exports[`keelson update > stops update and outdated on a moved tag, showing both commits 2`] = `
+"keelson outdated: A tag in the source acme points at another commit than the lockfile records, so its content may have changed.\\nacme/notes 1.0.0: the tag keelson/notes/v1.0.0\\n  lockfile records: <locked>\\n  tag points at:    <moved>\\nAsk the source's maintainers why the tag moved; keelson stops while the tag and the lockfile disagree.\\n"
+`;
+
+exports[`keelson update > with 1.0.0 installed and 1.1.0 and 2.0.0 released > applies 1.1.0 with --yes, reports 2.0.0 as left undone and exits 1, and verify passes 1`] = `
+"Updates:\\n  acme/notes 1.0.0 -> 1.1.0\\n    change  .agents/rules/notes.md\\nLeft undone:\\n  acme/notes: 2.0.0, a new major version, is not applied.\\n    Fix: Run keelson update in a terminal and answer yes to apply it.\\nPlan:\\n  change  .agents/rules/notes.md\\n  change  .agents/keelson/lock.json\\nNote: acme/notes is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson update > with 1.0.0 installed and 1.1.0 and 2.0.0 released > installs 2.0.0 after a yes in a terminal, deleting the files and folders it no longer has, and verify passes 1`] = `
+"Updates:\\n  acme/notes 1.0.0 -> 2.0.0\\n    delete  .agents/skills/notes-skill/SKILL.md\\n    delete  .agents/skills/notes-skill/reference.md\\n    remove-folder  .agents/skills/notes-skill\\nPlan:\\n  delete  .agents/skills/notes-skill/SKILL.md\\n  delete  .agents/skills/notes-skill/reference.md\\n  remove-folder  .agents/skills/notes-skill\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: acme/notes is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson update > with 1.0.0 installed and 1.1.0 and 2.0.0 released > outdated shows the plan, writes nothing and exits 1, and 0 once updated 1`] = `
+"Updates:\\n  acme/notes 1.0.0 -> 1.1.0\\n    change  .agents/rules/notes.md\\nLeft undone:\\n  acme/notes: 2.0.0, a new major version, is not applied.\\n    Fix: Run keelson update in a terminal and answer yes to apply it.\\nPlan:\\n  change  .agents/rules/notes.md\\n  change  .agents/keelson/lock.json\\nNote: acme/notes is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nThe repository is behind; keelson update applies this plan.\\n"
+`;
