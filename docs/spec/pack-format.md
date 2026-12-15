@@ -1,0 +1,341 @@
+# Pack format
+
+This page is the reference for how a source lays out packs and bundles, and
+for the `pack.json` manifest. Terms are defined in [Concepts](concepts.md).
+
+## File formats
+
+All of keelson's own files are JSON: manifests, bundle files, the keelson
+file, the lockfile and the facts file. The runner has no dependencies, and JSON
+is the only common format that Node parses without one
+([ADR 0023](../adr/0023-checks-are-node-scripts.md)). JSON has no comments.
+
+Skills and rules are Markdown with YAML frontmatter. Only the CLI and the
+agents read them.
+
+## Source layout
+
+A source is a git repository with packs and bundles in two folders:
+
+```
+packs/
+  tdd/
+    pack.json
+    skills/tdd/SKILL.md
+    rules/testing.md
+    checks/tests-exist.mjs
+    NOTICE.md
+bundles/
+  software-engineering/
+    bundle.json
+```
+
+- A repository that holds other things can keep both folders under a
+  subfolder. A file at the repository root, `keelson-source.json`, names that
+  subfolder. Without the file, keelson looks at the repository root.
+  `keelson-source.json` may also suggest a short name for the source
+  ([Sources and trust](sources-and-trust.md#sources-and-namespaces)).
+- Pack names and bundle names share one set of names within a source, because
+  both are published with the same tag form
+  ([ADR 0018](../adr/0018-per-pack-semver-and-tags.md)). A pack and a bundle
+  may not have the same name.
+
+## The manifest
+
+Each pack has a `pack.json` at the root of its folder.
+
+### Fields
+
+| Field            | Type             | Required | Meaning                                                                                                                                                                          | Example                                     |
+| ---------------- | ---------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `schema`         | integer          | yes      | The manifest format number. The CLI refuses a number it does not know and says to upgrade.                                                                                       | `1`                                         |
+| `name`           | string           | yes      | The pack's name: lowercase letters, digits and single hyphens.                                                                                                                   | `"tdd"`                                     |
+| `version`        | string           | yes      | Semantic version. It must equal the version in the tag that publishes it.                                                                                                        | `"1.2.0"`                                   |
+| `description`    | string           | yes      | One sentence for people, shown in listings. Agents do not read it.                                                                                                               | `"Test-first development."`                 |
+| `license`        | string           | yes      | An SPDX identifier.                                                                                                                                                              | `"MIT"`                                     |
+| `skills`         | array of objects | no       | The skill folders under `skills/`, each with its invocation. See [Skills](#skills).                                                                                              | `[{ "name": "tdd", "invocation": "auto" }]` |
+| `rules`          | array of strings | no       | Rule files under `rules/`. See [Rules](#rules).                                                                                                                                  | `["rules/testing.md"]`                      |
+| `hooks`          | array of objects | no       | Hooks, each with an id, an event and a module. See [Hooks](#hooks).                                                                                                              | see below                                   |
+| `mcp`            | array of objects | no       | MCP server entries. See [MCP config](#mcp-config).                                                                                                                               | see below                                   |
+| `checks`         | array of objects | no       | Checks, each with an id, a script and a one-line description. See [Checks](#checks).                                                                                             | see below                                   |
+| `facts.requires` | array of strings | no       | Short facts the pack cannot work without. Install reports missing ones. Only keys from the fixed set in [Project layer](project-layer.md#short-fact-keys).                       | `["commands.test"]`                         |
+| `facts.reads`    | array of strings | no       | Long facts, by name, that the pack's skills read when present.                                                                                                                   | `["testing-conventions"]`                   |
+| `requires`       | array of strings | no       | Packs that must be installed alongside this one.                                                                                                                                 | `["official/git-guard"]`                    |
+| `suggests`       | array of strings | no       | Packs that are offered alongside this one, not forced.                                                                                                                           | `["official/grilling"]`                     |
+| `detect`         | array of objects | no       | Hints that tell adopt when this pack is worth suggesting for a repository.                                                                                                       | `[{ "anyFile": ["package.json"] }]`         |
+| `stack`          | array of strings | no       | The stack or tool names this pack is about. The validator allows these names in the pack's text and flags any other.                                                             | `["react"]`                                 |
+| `origin`         | object           | no       | For adapted third-party content: upstream repository, path and commit, its license, and a statement that the files were modified. See [Origin and license](#origin-and-license). |                                             |
+| `minKeelson`     | string           | no       | The lowest CLI version that can install this pack, for a pack that uses a feature newer than its schema number.                                                                  | `"1.4.0"`                                   |
+
+### What a manifest does not contain
+
+- **Per-agent paths and formats.** Those belong to the agent table
+  ([Adapters](adapters.md)). A pack is written once and knows nothing about
+  agents ([ADR 0013](../adr/0013-all-agents-in-two-tiers.md)).
+- **Context cost.** The validator measures it. A pack does not declare it.
+- **A project's stack, commands or tracker.** A pack names facts. It never
+  states their values ([ADR 0009](../adr/0009-skills-read-facts-at-run-time.md)).
+
+### Full example
+
+```json
+{
+  "schema": 1,
+  "name": "tdd",
+  "version": "1.2.0",
+  "description": "Test-first development: one skill, one rule, one check.",
+  "license": "MIT",
+  "skills": [{ "name": "tdd", "invocation": "auto" }],
+  "rules": ["rules/testing.md"],
+  "checks": [
+    {
+      "id": "tests-exist",
+      "script": "checks/tests-exist.mjs",
+      "description": "Changed source files have a test file."
+    }
+  ],
+  "facts": { "requires": ["commands.test"], "reads": ["testing-conventions"] },
+  "suggests": ["official/grilling"],
+  "detect": [{ "anyFile": ["package.json", "pyproject.toml", "Cargo.toml"] }]
+}
+```
+
+## Content types
+
+### Skills
+
+A skill is a folder under `skills/` whose name is the skill's name, holding a
+`SKILL.md` in the Agent Skills format. As of 2026-12-15, that format's
+frontmatter has two required fields and four optional ones:
+
+| Field           | Required | Constraint                                                                                |
+| --------------- | -------- | ----------------------------------------------------------------------------------------- |
+| `name`          | yes      | At most 64 characters: lowercase letters, digits and hyphens. Must equal the folder name. |
+| `description`   | yes      | At most 1024 characters.                                                                  |
+| `license`       | no       |                                                                                           |
+| `compatibility` | no       | Names any non-Node script the skill uses.                                                 |
+| `metadata`      | no       |                                                                                           |
+| `allowed-tools` | no       |                                                                                           |
+
+**Unique names.** Skill folders are flat
+([ADR 0007](../adr/0007-flat-native-layout.md)), so two installed packs cannot
+both ship a skill called `review`, and a pack skill cannot share a name with a
+project-owned skill. Install stops and asks.
+
+**Other files.** A skill folder may hold reference files next to `SKILL.md`.
+It may also hold scripts in any language, which the agent runs when the skill
+tells it to. A script that is not Node must be named in the skill's
+`compatibility` field. The validator warns about it without failing the pack
+([ADR 0027](../adr/0027-adapt-third-party-skills.md)). Hooks and checks run
+automatically, so they must be Node
+([ADR 0023](../adr/0023-checks-are-node-scripts.md)).
+
+**Referring to a fact.** A skill names the fact where it needs it, for example
+"run the project's test command (`commands.test`)". See
+[Project layer](project-layer.md#how-a-skill-uses-a-fact) for the wording and
+what happens when the fact is missing.
+
+### `auto` and `manual`
+
+The manifest gives each skill an `invocation` of `auto` or `manual`:
+
+| Invocation | Who loads it                      | Context cost                                                  |
+| ---------- | --------------------------------- | ------------------------------------------------------------- |
+| `auto`     | The agent may load it on its own. | Its name and description sit in the context of every session. |
+| `manual`   | Only when the user calls it.      | Nothing until it is called.                                   |
+
+Agents express `manual` differently. Claude Code and Cursor use a
+`disable-model-invocation` frontmatter key. Codex reads a small file inside
+the skill folder. The `SKILL.md` in a source already contains every known
+agent's marker, so the installed file is byte-identical to the source's
+([ADR 0002](../adr/0002-read-only-packs-and-project-layer.md)). The source's
+release step writes the markers from the manifest, and the validator fails a
+pack where markers and manifest disagree. The marker per agent is listed in
+[Adapters](adapters.md#support-matrix).
+
+### Rules
+
+A rule is a Markdown file under `rules/` with a short frontmatter:
+
+```
+---
+description: Testing rules. Read before adding or changing tests.
+applies-to: ["**/*.test.*", "**/tests/**"]
+---
+```
+
+| Key           | Meaning                                                                                         |
+| ------------- | ----------------------------------------------------------------------------------------------- |
+| `description` | One line saying what the rule covers and when to read it. The entry file's rule index shows it. |
+| `applies-to`  | A list of file patterns the rule applies to.                                                    |
+| `always`      | `true` for a rule that always applies. Used in place of `applies-to`.                           |
+
+- A rule installs to `.agents/rules/<name>.md`. Rule names are unique in a
+  repository, like skill names.
+- The canonical form is plain Markdown with these keys, not Cursor's `.mdc`
+  with `globs` and `alwaysApply`. Every agent's native rule format differs,
+  and plain `.md` renders everywhere. Native copies for agents with scoped
+  rules are generated as adapter files ([Adapters](adapters.md#entry-files-and-rules)).
+
+### Hooks
+
+A hook is declared in the manifest and shipped as a Node module
+([ADR 0024](../adr/0024-canonical-hook-events.md)):
+
+```json
+{
+  "id": "block-destructive-git",
+  "event": "before-shell-command",
+  "module": "hooks/block-destructive-git.mjs"
+}
+```
+
+v1 has two events. The module exports one function, which receives a
+normalised input and returns a decision:
+
+| Event                  | Input                                | Return                                                                    | Can block                                                                                   |
+| ---------------------- | ------------------------------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `before-shell-command` | `{ "event", "command", "cwd" }`      | `{ "decision": "allow" }` or `{ "decision": "block", "reason": "…" }`     | yes                                                                                         |
+| `after-file-edit`      | `{ "event", "files": ["…"], "cwd" }` | `{ "decision": "allow" }` or `{ "decision": "feedback", "message": "…" }` | no; it can only tell the agent something, such as a lint failure in the file it just edited |
+
+- A hook on `after-file-edit` may add `"match": ["**/*.ts"]` to run only for
+  matching files.
+- The module imports nothing outside `node:*`.
+- The runner gives each hook a time limit. A hook that runs over it, throws,
+  or returns anything else is treated as `allow`, with a visible warning.
+- In v1, hooks come only from the official catalog, or are project-owned
+  ([ADR 0017](../adr/0017-executable-content-official-only.md),
+  [ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)).
+
+### MCP config
+
+An MCP entry describes a server that agents start for the repository:
+
+```json
+{
+  "name": "playwright",
+  "command": "node",
+  "args": ["node_modules/@playwright/mcp/cli.js", "--headless"],
+  "env": ["PLAYWRIGHT_BROWSERS_PATH"]
+}
+```
+
+| Key               | Meaning                                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`            | The server's name.                                                                                                                         |
+| `command`, `args` | The local command that starts the server.                                                                                                  |
+| `env`             | Names of environment variables passed through from the user's own environment. Never values, so no secret can be committed through a pack. |
+
+- v1 supports servers started by a local command. Remote servers, reached by
+  URL, are not in the v1 format.
+- keelson does not install packages. When a server needs one, the pack's skill
+  tells the agent to add it as a project dev dependency (a convention), and
+  the MCP entry runs the locally installed copy
+  ([ADR 0029](../adr/0029-mcp-packages-as-dev-dependencies.md)). Until the
+  dependency is added, the entry points at something that is not there.
+- In v1, MCP entries come only from the official catalog, or are
+  project-owned.
+
+### Checks
+
+A check is a Node script under `checks/`
+([ADR 0023](../adr/0023-checks-are-node-scripts.md)), declared in the manifest
+with an id and a one-line description of the rule it enforces. It exports one
+function:
+
+```
+input:  { "root", "files": ["…"] or null, "facts": { … } }
+return: [ { "file", "line", "message" }, … ]      an empty list means pass
+```
+
+- `files` is the list of changed files when the runner is called for a
+  commit, and `null` when it is called for the whole repository, as in CI.
+- `facts` is the content of the facts file, so a check can use a project's
+  command or path without stating it.
+- The runner prints each finding with the pack and the check's description,
+  and exits non-zero if any check returned a finding.
+- In v1, checks come only from the official catalog, or are project-owned.
+
+## Requires and suggests
+
+`requires` and `suggests` name other packs by namespaced name
+([ADR 0022](../adr/0022-dependencies-by-name.md)).
+
+- A required pack is installed together with the pack that requires it, and
+  cannot be removed while it is needed. `remove` refuses and names the
+  dependant.
+- A suggested pack is offered at install. It is never installed without a
+  yes.
+- A link from a skill into another pack is allowed only when that pack is
+  required or suggested. A link into a suggested pack must sit in a
+  conditional sentence ([Validator](validator.md#triggers-and-links)).
+- Before a shared pack's new major version is tagged, the source's CI
+  validates every pack that requires it against the new version.
+
+## Origin and license
+
+A pack that adapts third-party content declares `origin`: the upstream
+repository, path and commit, its license, and a statement that the files were
+modified ([ADR 0027](../adr/0027-adapt-third-party-skills.md)).
+
+A pack that declares an origin ships the upstream license text, and also the
+upstream NOTICE file when the license is Apache 2.0. The validator fails the
+pack otherwise.
+
+## Bundles
+
+A bundle is a `bundle.json` under `bundles/<name>/`:
+
+```json
+{
+  "schema": 1,
+  "name": "software-engineering",
+  "version": "1.3.0",
+  "description": "Everyday engineering skills for any stack.",
+  "packs": ["grilling", "tdd", "fix-bug", "code-review"]
+}
+```
+
+- A bundle lists packs from its own source only.
+- A bundle does not contain other bundles.
+
+Both limits keep "what does this bundle install?" answerable from one file.
+
+## Version numbers
+
+Update applies minor and patch versions without asking and asks before a major
+one ([Lockfile and updates](lockfile-and-updates.md#version-selection)). A
+version number therefore means the same thing in every pack. The rule:
+**anything that changes what runs on a teammate's machine, or what sits in
+every session's context, is a major version.**
+
+| Change                                                        | Version                                                           |
+| ------------------------------------------------------------- | ----------------------------------------------------------------- |
+| A skill, rule, hook, check or MCP entry is removed or renamed | major                                                             |
+| A hook or an MCP entry is added                               | major                                                             |
+| An `auto` skill is added, or a `manual` skill becomes `auto`  | major                                                             |
+| A pack is removed from a bundle or swapped for another        | major                                                             |
+| A `manual` skill, a rule or a check is added                  | minor                                                             |
+| A new fact is required                                        | minor; update reports the fact that is now needed                 |
+| A pack is added to a bundle                                   | minor                                                             |
+| The code of an existing hook or check changes                 | at least minor; update's summary names it as an executable change |
+| Wording changes that do not change what a skill is for        | patch                                                             |
+
+A source's CI checks the mechanical rows: a removed file or a new hook without
+a major bump fails, and so does content that changed with no version bump.
+See [Validator](validator.md#versions) and
+[ADR 0018](../adr/0018-per-pack-semver-and-tags.md).
+
+## Format number
+
+`schema` is the manifest format number, currently `1`. Bundle files, the
+keelson file, the lockfile and the facts file carry the same field. The CLI
+refuses a manifest whose `schema` it does not know, and says to upgrade. A pack that uses a feature newer than its
+schema number sets `minKeelson`.
+
+## Open questions
+
+- **Shape of `detect`.** The example uses "any of these files exists". The
+  full shape is settled together with the adopt journey
+  ([User journeys](../product/user-journeys.md)).
+- **Remote MCP servers.** Not in the v1 format.

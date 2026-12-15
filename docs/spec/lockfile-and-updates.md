@@ -1,0 +1,287 @@
+# Lockfile and updates
+
+keelson copies pack files into the repository and pins them with a lockfile
+([ADR 0001](../adr/0001-copy-packs-into-the-repo.md)). This page is the
+reference for keelson's own files, the content hash, read-only enforcement,
+version selection, update, conflicts, forks and fetching. Terms are defined in
+[Concepts](concepts.md).
+
+## keelson's files in a repository
+
+Everything keelson owns sits in one folder:
+
+```
+.agents/keelson/
+  config.json        the keelson file: what this repository wants
+  lock.json          the lockfile: exactly what is installed
+  runner.mjs         the runner
+  hooks/<pack>/      hook modules from installed packs
+  checks/<pack>/     check scripts from installed packs
+```
+
+## The keelson file
+
+`.agents/keelson/config.json` states intent. People change it through
+commands, and it changes rarely.
+
+```json
+{
+  "schema": 1,
+  "agents": ["claude-code", "codex", "cursor", "copilot", "opencode"],
+  "sources": { "official": "https://github.com/keelson-sh/keelson-catalog" },
+  "bundles": {
+    "official/software-engineering": { "declined": ["official/tdd"] }
+  },
+  "packs": ["official/git-guard"],
+  "pinned": { "official/grilling": "1.2.0" }
+}
+```
+
+| Field     | Meaning                                                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `schema`  | Format number.                                                                                                            |
+| `agents`  | Agent ids the project uses. Decides which adapter files exist ([Adapters](adapters.md#skills-folders)).                   |
+| `sources` | Short name to URL for each source. `official` is written at init ([Sources and trust](sources-and-trust.md)).             |
+| `bundles` | Bundle subscriptions, each with the packs the repository declined ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)). |
+| `packs`   | Packs added directly, not through a bundle.                                                                               |
+| `pinned`  | Packs held at one version until someone unpins them.                                                                      |
+
+## The lockfile
+
+`.agents/keelson/lock.json` states fact. Only keelson writes it.
+
+```json
+{
+  "schema": 1,
+  "writtenBy": "keelson 1.4.0",
+  "agentTable": "2026-12-15",
+  "packs": {
+    "official/grilling": {
+      "version": "1.2.0",
+      "commit": "9f2c1e…",
+      "hash": "5d41…",
+      "via": "official/software-engineering",
+      "files": { ".agents/skills/grilling/SKILL.md": "93c3…" }
+    }
+  },
+  "bundles": {
+    "official/software-engineering": { "version": "1.3.0", "commit": "77ab…" }
+  },
+  "forks": {
+    "tdd": {
+      "from": "official/tdd",
+      "version": "1.1.0",
+      "commit": "c04d…",
+      "hash": "b22c…"
+    }
+  },
+  "adapters": {
+    ".claude/skills/grilling/SKILL.md": "93c3…",
+    "AGENTS.md#keelson": "e3b0…"
+  },
+  "notInstalled": { "aider": ["skills", "mcp", "hooks"] }
+}
+```
+
+| Field          | Meaning                                                                                                                                                                                                                                                                                                                                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `schema`       | Format number.                                                                                                                                                                                                                                                                                                                                                                       |
+| `writtenBy`    | The CLI version that wrote the file.                                                                                                                                                                                                                                                                                                                                                 |
+| `agentTable`   | The date of the agent table used to generate adapter files.                                                                                                                                                                                                                                                                                                                          |
+| `packs`        | Per installed pack: version, commit, content hash, the bundle it came through (`via`), and every installed path with its file hash. This answers "which pack owns this file?" ([ADR 0007](../adr/0007-flat-native-layout.md)). For a pack with scripts from a non-official source, the entry also records script consent ([Sources and trust](sources-and-trust.md#script-consent)). |
+| `bundles`      | Per subscribed bundle: version and commit.                                                                                                                                                                                                                                                                                                                                           |
+| `forks`        | Per fork: the pack it came from, its version and commit, and the content hash at the moment of forking ([ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)).                                                                                                                                                                                                                 |
+| `adapters`     | The hash of every generated file, of each keelson block inside a project-owned file, and of each MCP and hook entry keelson wrote into an agent's config.                                                                                                                                                                                                                            |
+| `notInstalled` | Per agent, the content types it does not get. The record behind the agent report ([Adapters](adapters.md#reporting-what-an-agent-cannot-use)).                                                                                                                                                                                                                                       |
+
+Keys are sorted and each pack is one block, so two branches that changed
+different packs merge without touching each other.
+
+## Content hash
+
+keelson uses the content-hash algorithm documented by the skills CLI, with its
+published test vectors, and applies it to the files a pack installs:
+
+1. Paths are written with `/`.
+2. In text files, CRLF becomes LF.
+3. Files are sorted by the bytes of their path.
+4. Each file's path, length and content go into one SHA-256.
+
+Normalising line endings means the hash still matches when git checks a file
+out with CRLF on Windows. Because the algorithm is specified and tested
+elsewhere, other tools can reproduce it.
+
+A file's executable bit is not part of the hash, because Windows does not keep
+it. Nothing in keelson depends on it: hooks and checks are started with
+`node`.
+
+keelson writes a marked block into the repository's `.gitattributes`. It marks
+adapter copies as generated, so review tools collapse them, and asks git to
+keep pack-owned files with LF endings.
+
+## Read-only enforcement
+
+Pack-owned files are read-only
+([ADR 0002](../adr/0002-read-only-packs-and-project-layer.md)). Read-only is a
+rule that is checked, not a file permission. Permissions do not survive git
+and mean little on Windows.
+
+### What verify checks
+
+1. Every pack-owned file exists and matches its hash.
+2. No file has been added inside a pack-owned skill folder.
+3. Every adapter file, keelson block and keelson-written config entry matches
+   its hash, and every copy of a project-owned skill matches its original.
+4. The lockfile does not point at a local folder
+   ([Sources and trust](sources-and-trust.md#local-folder-sources)).
+5. Warning only: a value in the facts file looks like a secret.
+
+### Where verify runs
+
+- **In CI**, as `node .agents/keelson/runner.mjs verify`. This is the
+  enforcement point, and it needs Node and nothing else
+  ([ADR 0023](../adr/0023-checks-are-node-scripts.md)). keelson prints the one
+  step to add for GitHub Actions and for GitLab CI. It does not edit CI files,
+  which are project-owned.
+- **Before each commit**, optionally, through the same line in a pre-commit
+  hook.
+- **By hand**, at any time, with `keelson verify` or the runner.
+
+### Failure output
+
+A failure names the file, says what differs, and gives the two ways out:
+restore the file (`keelson repair`), or fork the pack to edit it
+(`keelson fork`).
+
+### Preventing violations early
+
+- The keelson block in the entry file says that files listed in the lockfile
+  are read-only and that changing one means forking its pack.
+- The core pack ships an edit hook that tells the agent, right after it edits
+  a pack-owned file, that the edit will fail verify.
+
+### Repair
+
+`keelson repair [pack]` restores pack-owned files to their locked content by
+fetching the locked version again. It needs access to the source, so it is for
+the person who manages packs, not for every teammate.
+
+## Version selection
+
+Versions are per pack, one git tag per version
+([ADR 0018](../adr/0018-per-pack-semver-and-tags.md)). For each source, keelson
+lists the tags under `refs/tags/keelson/`. That gives every published version
+of every pack and bundle, with its commit, without downloading content.
+
+For each installed pack:
+
+| Situation                        | Result                                                |
+| -------------------------------- | ----------------------------------------------------- |
+| Newer version, same major number | The newest one is applied.                            |
+| Newer major version              | Asked about. In a non-interactive run, only reported. |
+| Pack is pinned                   | Left alone.                                           |
+| Pre-release version              | Ignored unless asked for by name.                     |
+
+Bundles follow the same rule. What counts as major, minor and patch is defined
+in [Pack format](pack-format.md#version-numbers).
+
+## Update flow
+
+Update is all-or-nothing:
+
+1. Fetch each chosen version.
+2. Validate anything from a non-official source
+   ([Sources and trust](sources-and-trust.md#validation-and-the-unverified-label)).
+3. Show the plan: per pack the old and new version, the files that change,
+   every executable change called out by name, any fact that is now required,
+   and what each agent cannot use.
+4. Write the files, regenerate the adapter files, write the lockfile.
+
+If any step fails, nothing is left half-written. Update never commits. The
+result is a working-tree change that a person reviews as a diff and commits.
+
+`keelson outdated` shows the same plan and changes nothing
+([CLI](cli.md#outdated)).
+
+## Bundles as subscriptions
+
+Installing a bundle subscribes the repository to it
+([ADR 0021](../adr/0021-bundles-are-subscriptions.md)):
+
+- A pack that joins the bundle in a later version is offered at update, never
+  added by itself.
+- A pack the user says no to, or removes with `keelson remove`, is recorded
+  under `declined` for that bundle in the keelson file.
+- In a non-interactive run, a newly offered pack is reported, not installed.
+
+## Conflicts
+
+| Situation                                                                       | What keelson does                                                                                                                                   |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Two packs, or a pack and project-owned content, use the same skill or rule name | Stops and asks which to keep. Nothing is replaced without confirmation.                                                                             |
+| A pack-owned file was edited, and an update would change it                     | Refuses that pack and names the file. The ways out are repair or fork. Local edits are never overwritten silently.                                  |
+| A fork exists and the original pack is installed again                          | Asks, then replaces the fork. Git still has the fork's content.                                                                                     |
+| A pack is removed while another requires it                                     | Refuses and names the dependant ([ADR 0022](../adr/0022-dependencies-by-name.md)).                                                                  |
+| Two branches both changed the lockfile and git reports a merge conflict         | Take either side and run `keelson sync`. keelson rebuilds the lockfile from the keelson file and what is on disk. Nobody merges a lockfile by hand. |
+| A keelson-written entry in an agent's config was edited by hand                 | Verify fails. Sync rewrites the entry.                                                                                                              |
+| The lockfile was written by a newer CLI than the one running                    | The older CLI refuses to write and says to upgrade. Verify is not affected, because the runner in the repository matches the lockfile.              |
+| The agent table changed between CLI versions                                    | Sync regenerates the affected adapter files and says the change came from the agent table, not from a pack.                                         |
+| An installed version disappeared from its source                                | The installed files stay. Update reports it.                                                                                                        |
+| A tag points at a different commit than the lockfile recorded                   | Error. keelson stops and shows both commits.                                                                                                        |
+
+## Forks
+
+Forking makes a pack project-owned, in place
+([ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)). `keelson fork
+<pack>` moves the pack from `packs` to `forks` in the lockfile and does nothing
+to the files. From then on:
+
+- Verify no longer checks the files against a hash, only that their adapter
+  copies match.
+- Update leaves them alone and reports when the pack they came from has a
+  newer version.
+- `keelson fork upstream <name>` prints the upstream diff from the fork's base
+  version to the newest one.
+- `keelson fork diff <name>` prints the fork's own changes as a patch against
+  its base, and flags lines that look project-specific
+  ([ADR 0025](../adr/0025-sending-improvements-upstream.md)).
+- A fork whose content still equals the recorded hash is reported as
+  unmodified, with the suggestion to install the pack again.
+
+Installing the original pack again asks, then replaces the fork. This is the
+last step of sending an improvement back: fork, edit, `fork diff`, apply the
+patch in the source, release, install again
+([User journeys](../product/user-journeys.md)).
+
+## Fetch mechanics
+
+To fetch one pack at one version
+([ADR 0018](../adr/0018-per-pack-semver-and-tags.md)):
+
+1. `git ls-remote --tags <url> "refs/tags/keelson/*"` lists the versions.
+2. In a temporary bare repository, `git fetch --depth 1 <url> <tag>` downloads
+   that one commit. Where the host supports partial clone, a blob filter makes
+   the download smaller. Otherwise the plain shallow fetch is used, which works
+   on any git host.
+3. The pack's files are read straight from git's object store (`git ls-tree`,
+   `git cat-file`), never from a checked-out working tree, so no line-ending
+   conversion touches the bytes.
+4. The manifest's version must equal the tag's. When a locked version is
+   fetched again, the commit must equal the one in the lockfile. A tag that
+   moved is an error that shows both commits.
+5. The temporary repository is deleted.
+
+**Authentication** is whatever the user's own git already has: SSH keys or a
+credential helper. keelson holds no tokens.
+
+**git version.** These commands are old and widely supported. keelson assumes
+nothing newer than git 2.25 (January 2020). The real minimum on Windows, macOS
+and Linux is to be fixed by test ([Roadmap](../roadmap.md)).
+
+## Who needs what
+
+| Person or machine                           | Needs                                                                                    |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| A teammate who only works in the repository | git. Node, to run hooks and checks locally; without it those are skipped with a warning. |
+| CI                                          | Node, for verify and checks.                                                             |
+| Whoever adds, updates or forks packs        | Node and npm to run keelson, git, and access to the sources.                             |

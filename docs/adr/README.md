@@ -1,0 +1,71 @@
+# Architecture decision records
+
+This folder holds keelson's architecture decision records (ADRs). Each ADR
+records one significant decision about keelson's design: the problem, what
+keelson does, the consequences, and the alternatives that were considered and
+rejected. Product and spec docs state behavior and link here for the reasons.
+
+ADRs are not rewritten when a decision changes. A new ADR records the new
+decision, and the old one's status becomes `Superseded by ADR NNNN`.
+
+## Proposing a new ADR
+
+1. Copy the format of an existing ADR:
+
+   ```
+   # ADR NNNN: <Title>
+
+   - **Status:** Proposed
+   - **Date:** YYYY-MM-DD
+
+   ## Context
+   ## Decision
+   ## Consequences
+   ## Alternatives considered
+   ## Related            (optional)
+   ```
+
+2. Use the next free number, zero-padded to four digits, and a short
+   kebab-case slug: `0031-short-title.md`.
+3. Keep the status `Proposed` while it is under discussion. Change it to
+   `Accepted` when it is merged as a decision, and add it to the index below.
+4. If it replaces an earlier decision, set the earlier ADR's status to
+   `Superseded by ADR NNNN` and link both ways.
+
+Write in the present tense about what keelson does. Record the reasons and the
+rejected options, not who proposed what.
+
+## Index
+
+| ADR | Title | Status |
+| --- | --- | --- |
+| [0001](0001-copy-packs-into-the-repo.md) | Copy pack files into the repository, pinned by a lockfile | Accepted |
+| [0002](0002-read-only-packs-and-project-layer.md) | Installed pack files are read-only; project specifics live in a project layer | Accepted |
+| [0003](0003-kickoff-runs-in-the-users-agent.md) | Kickoff runs inside the user's own agent; the CLI makes no model calls | Accepted |
+| [0004](0004-official-generators-for-scaffolding.md) | Scaffold with each stack's official generator | Accepted |
+| [0005](0005-pack-distribution-first.md) | Pack distribution is the core; kickoff is built on top | Accepted |
+| [0006](0006-small-packs-and-bundles.md) | Small packs, grouped into bundles | Accepted |
+| [0007](0007-flat-native-layout.md) | A flat layout at the paths agents read natively | Accepted |
+| [0008](0008-own-adapter-layer.md) | Own adapter layer, seeded from community agent tables | Accepted |
+| [0009](0009-skills-read-facts-at-run-time.md) | Skills read project facts at run time | Accepted |
+| [0010](0010-v1-scope.md) | v1 scope and done criteria, including a watched non-technical kickoff | Accepted |
+| [0011](0011-generated-copies-not-symlinks.md) | Generated copies instead of symlinks | Accepted |
+| [0012](0012-no-skill-loaded-twice.md) | No agent loads a skill twice | Accepted |
+| [0013](0013-all-agents-in-two-tiers.md) | Support all known agents, in verified and documented tiers | Accepted |
+| [0014](0014-team-content-is-project-owned.md) | Team-specific content is project-owned, not a pack | Accepted |
+| [0015](0015-separate-cli-and-catalog-repos.md) | Separate repositories for the CLI and the official catalog | Accepted |
+| [0016](0016-curated-catalog-plus-git-sources.md) | A curated official catalog plus user-added git sources | Accepted |
+| [0017](0017-executable-content-official-only.md) | Hooks, MCP config and checks only from the official catalog in v1 | Accepted |
+| [0018](0018-per-pack-semver-and-tags.md) | Per-pack semantic versions, one git tag per pack version | Accepted |
+| [0019](0019-fork-makes-a-pack-project-owned.md) | Forking a pack makes it project-owned | Accepted |
+| [0020](0020-one-install-per-monorepo.md) | One install per monorepo, with path-scoped facts | Accepted |
+| [0021](0021-bundles-are-subscriptions.md) | Bundles are subscriptions, and update asks | Accepted |
+| [0022](0022-dependencies-by-name.md) | Pack dependencies by name: requires and suggests | Accepted |
+| [0023](0023-checks-are-node-scripts.md) | Checks are dependency-free Node scripts run by a committed runner | Accepted |
+| [0024](0024-canonical-hook-events.md) | Canonical hook events, translated per agent by the runner | Accepted |
+| [0025](0025-sending-improvements-upstream.md) | Sending improvements back: fork, patch, release | Accepted |
+| [0026](0026-first-backlog-is-optional.md) | The first backlog is a separate, optional pack | Accepted |
+| [0027](0027-adapt-third-party-skills.md) | Third-party skills are adapted to the bar, never mirrored | Accepted |
+| [0028](0028-write-rules-and-skills-fresh.md) | keelson's own rules and skills are written fresh | Accepted |
+| [0029](0029-mcp-packages-as-dev-dependencies.md) | MCP servers that need a package are installed as project dev dependencies | Accepted |
+| [0030](0030-static-checks-now-evals-later.md) | Static checks now, behavior evals later | Accepted |

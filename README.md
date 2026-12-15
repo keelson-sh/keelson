@@ -1,0 +1,69 @@
+# keelson
+
+keelson is an npm CLI for starting and running projects with AI coding agents.
+It keeps a repository's agent setup engineered and current, for every agent
+the team uses, across every repository the team works in.
+
+> **Status: design stage.** keelson is not built yet. This repository holds
+> the product and technical design. Nothing is published to npm.
+
+## The problem
+
+Teams that use several AI coding agents across several repositories carry
+skills and rules in each repository. Sharing them fails in two ways:
+
+- Kept in one person's agent setup, the skills never reach teammates.
+- Copied into every repository, each change has to be repeated by hand, and
+  the copies drift apart.
+
+A second problem starts before any code exists. People who start a project
+with an agent often describe something other than what they want, and the
+agent builds what was described.
+
+## What keelson does
+
+keelson does two jobs.
+
+- **Packs.** keelson installs versioned packs of skills, rules, hooks, MCP
+  config and checks into a repository, for every supported agent at once, and
+  keeps them updated with one command and one reviewable diff.
+- **Kickoff.** A skill that keelson installs lets your own agent interview you
+  like a product manager before any code exists. It writes the project brief,
+  decisions and glossary into the repository, then scaffolds the project with
+  the stack's official generator.
+
+## How it works
+
+- **Installed into the repository.** Packs are copied in and committed, pinned
+  by a lockfile. Teammates get everything through git, with no keelson and no
+  setup.
+- **Read-only packs plus a project layer.** Installed pack files are never
+  edited in place. What is specific to one repository, such as its commands,
+  stack, tracker and language, lives in a project layer that skills read at
+  run time. Changing a pack's wording means forking it.
+- **All agents.** Content lands at the paths agents already read. Claude Code,
+  Codex CLI, Cursor, GitHub Copilot and OpenCode are verified in real
+  sessions. Every other known agent is supported from its documentation, and
+  keelson states which tier each agent is in.
+- **No hidden parts.** The CLI makes no model calls, sends no telemetry, runs
+  no background process and writes nothing outside the repository.
+
+The planned commands, not yet available:
+
+```sh
+npx keelson init      # new project: install the core packs, then start kickoff
+npx keelson adopt     # existing repository: detect, ask, install packs
+npx keelson update    # show the update plan and apply it as a diff
+```
+
+## Documentation
+
+Start at [docs/README.md](docs/README.md). The product requirements are in
+[docs/product/prd.md](docs/product/prd.md).
+
+The official packs will live in
+[keelson-sh/keelson-catalog](https://github.com/keelson-sh/keelson-catalog).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

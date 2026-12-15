@@ -1,0 +1,240 @@
+# Project layer
+
+The project layer is everything in a repository that tells generic pack
+content about this particular project. It is project-owned: keelson creates it
+once and never overwrites it afterwards
+([ADR 0002](../adr/0002-read-only-packs-and-project-layer.md)). Terms are
+defined in [Concepts](concepts.md).
+
+## Layout
+
+```
+.agents/
+  skills/            pack-owned and project-owned skills, side by side
+  rules/             the same, for rules
+  project/
+    facts.json       short facts
+    hooks/           project-owned hooks
+    checks/          project-owned checks
+    mcp.json         project-owned MCP entries
+```
+
+Long facts are Markdown files that can live anywhere in the repository. The
+facts file records where each one is, so an existing file such as
+`docs/tracker-conventions.md` stays where it is.
+
+## The facts file
+
+`.agents/project/facts.json` holds the short facts and the paths of the long
+facts. It is plain JSON, committed, and edited by hand, by an agent or by
+`keelson facts set`.
+
+### Short fact keys
+
+Short facts use a fixed set of keys that keelson defines. A pack's
+`facts.requires` may name only these keys. The fixed set is what lets install
+check a pack's needs against a repository, and lets two packs mean the same
+thing by `commands.test`.
+
+| Key                    | Type             | Meaning                                                                      | Example            |
+| ---------------------- | ---------------- | ---------------------------------------------------------------------------- | ------------------ |
+| `schema`               | integer          | Format number.                                                               | `1`                |
+| `project.name`         | string           | The project's name.                                                          | `"Corner Shop"`    |
+| `project.kind`         | string           | What kind of project it is.                                                  | `"website"`        |
+| `language.prose`       | string           | Language for docs and prose.                                                 | `"en"`             |
+| `language.ui`          | string           | Language of the product's interface.                                         | `"fa"`             |
+| `stack.packageManager` | string           | The package manager.                                                         | `"npm"`            |
+| `stack.manifests`      | array of strings | Paths of the package manifests. These stay authoritative for exact versions. | `["package.json"]` |
+| `commands.install`     | string           | Install dependencies.                                                        | `"npm ci"`         |
+| `commands.dev`         | string           | Start the development server.                                                | `"npm run dev"`    |
+| `commands.build`       | string           | Build.                                                                       | `"npm run build"`  |
+| `commands.test`        | string           | Run the tests.                                                               | `"npm test"`       |
+| `commands.lint`        | string           | Lint.                                                                        | `"npm run lint"`   |
+| `commands.format`      | string           | Format.                                                                      | `"npm run format"` |
+| `tracker.type`         | string           | Issue tracker host.                                                          | `"github"`         |
+| `tracker.cli`          | string           | The tracker's command-line tool.                                             | `"gh"`             |
+| `docs`                 | object           | Map of long-fact names to paths. See [Long facts](#long-facts).              |                    |
+| `workspaces`           | object           | Path-scoped overrides. See [Workspaces](#workspaces).                        |                    |
+
+The set grows with CLI releases. The v1 catalog decides which further keys it
+needs ([Catalog](../catalog.md)).
+
+The facts file does not copy stack versions. A version written in two places
+drifts, so `stack` names the package manager and points at the manifests, and
+a skill that needs a version reads it from the manifest.
+
+### Long facts
+
+A long fact is a Markdown file. The `docs` map gives each one a name and a
+path. Names are free. A pack's `facts.reads` lists the names its skills use.
+
+These names are shared by convention, so that official packs agree on them:
+
+| Name                  | Holds                                   |
+| --------------------- | --------------------------------------- |
+| `brief`               | What the project is and who it is for.  |
+| `decisions`           | The project's decision log.             |
+| `glossary`            | Domain terms.                           |
+| `tracker-conventions` | How the project uses its issue tracker. |
+
+### Workspaces
+
+One keelson install serves a whole monorepo
+([ADR 0020](../adr/0020-one-install-per-monorepo.md)). A key under
+`workspaces` is a path from the repository root, and its value holds facts in
+the same shape as the root.
+
+Resolution for a given file:
+
+1. Find every workspace path that contains the file.
+2. Take the longest matching path.
+3. Use a fact set there. Anything not set there falls back to the root value.
+
+A task that touches two workspaces uses each file's own facts.
+
+### Secrets
+
+The facts file is committed. A value that looks like a token makes verify warn
+([Lockfile and updates](lockfile-and-updates.md#read-only-enforcement)).
+
+### Example
+
+```json
+{
+  "schema": 1,
+  "project": { "name": "Corner Shop", "kind": "website" },
+  "language": { "prose": "en", "ui": "fa" },
+  "stack": { "packageManager": "npm", "manifests": ["package.json"] },
+  "commands": {
+    "install": "npm ci",
+    "dev": "npm run dev",
+    "build": "npm run build",
+    "test": "npm test",
+    "lint": "npm run lint",
+    "format": "npm run format"
+  },
+  "tracker": { "type": "github", "cli": "gh" },
+  "docs": {
+    "brief": "docs/brief.md",
+    "decisions": "docs/decisions.md",
+    "glossary": "docs/glossary.md",
+    "tracker-conventions": "docs/tracker-conventions.md"
+  },
+  "workspaces": {
+    "services/api": {
+      "stack": {
+        "packageManager": "uv",
+        "manifests": ["services/api/pyproject.toml"]
+      },
+      "commands": { "test": "uv run pytest", "lint": "uv run ruff check" }
+    }
+  }
+}
+```
+
+For a file under `services/api/`, `commands.test` is `uv run pytest` and
+`commands.build` is `npm run build` (from the root).
+
+## How a skill uses a fact
+
+Skills read facts at run time
+([ADR 0009](../adr/0009-skills-read-facts-at-run-time.md)). A skill names the
+fact at the point where it needs it:
+
+> Run the project's test command (`commands.test`) and read the output before
+> you change anything.
+
+A skill does not say where facts are stored. The keelson block in the entry
+file says that once, for every skill and every agent:
+
+> Project facts are in `.agents/project/facts.json`. When a skill names a fact
+> such as `commands.test`, read it there. For a file inside a path listed under
+> `workspaces`, use that workspace's value. If a fact is missing, ask the user,
+> write the answer into the facts file, then continue. Never guess a fact.
+
+### Missing facts at run time
+
+When a skill needs a fact that is not in the facts file, the agent asks the
+user, writes the answer into the facts file, and continues. It never guesses.
+
+### What the validator enforces
+
+- A skill or rule may not state a command, stack or tracker itself.
+- Every fact a skill names must be listed in its pack's manifest.
+- Every fact the manifest lists must be named somewhere in the pack.
+
+See [Validator](validator.md#generic-content).
+
+### The entry file carries no facts in v1
+
+The entry file's keelson block holds only fixed text: where the facts are and
+what to do when one is missing. It does not inline fact values such as the
+test command.
+
+A generated copy would go stale the moment someone edits the facts file, and
+agents edit it at run time. Regenerating the copy needs keelson, which
+teammates do not install
+([ADR 0023](../adr/0023-checks-are-node-scripts.md)). The cost is one small
+file read when a skill names a fact. If agents turn out to skip that read,
+inlining can be added later without a format change.
+
+## Install-time facts check
+
+When a pack is added or updated, keelson compares its `facts.requires` with
+the facts file:
+
+- Each missing short fact is reported by name, with the pack that needs it.
+- In a terminal, keelson offers to ask for the value there and then, with a
+  plain prompt.
+- A missing fact does not stop the install. The skill asks for it at run time
+  anyway.
+- A missing long fact is only reported.
+
+`keelson facts` shows the facts file against what installed packs need at any
+time ([CLI](cli.md#facts)).
+
+## Project-owned content
+
+A repository's own skills, rules, hooks, checks and MCP entries are
+first-class ([ADR 0014](../adr/0014-team-content-is-project-owned.md),
+[ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)). Team-specific
+skills, such as skills for a team's tracker CLI or its house writing style,
+are content of this kind.
+
+| Content     | Where it lives             |
+| ----------- | -------------------------- |
+| Skills      | `.agents/skills/<name>/`   |
+| Rules       | `.agents/rules/<name>.md`  |
+| Hooks       | `.agents/project/hooks/`   |
+| Checks      | `.agents/project/checks/`  |
+| MCP entries | `.agents/project/mcp.json` |
+
+- **Same formats as pack content** ([Pack format](pack-format.md#content-types)).
+  A fork therefore needs no conversion, and promoting a project-owned skill to
+  a pack later is a move plus a manifest.
+- **Ownership.** The lockfile lists every pack-owned path. Anything else in
+  `.agents/skills/` or `.agents/rules/` is project-owned. That covers skills
+  the team wrote and skills another tool installed, such as the skills CLI.
+- **Every agent gets them.** Sync copies project-owned skills to the second
+  skills folder, lists project-owned rules in the entry file's rule index, and
+  writes project-owned hooks and MCP entries into each agent's config next to
+  the pack-owned ones ([Adapters](adapters.md)).
+- **Never overwritten, never pinned.** keelson does not overwrite them or pin
+  them to a hash. Verify only confirms that their generated copies match the
+  originals.
+- **Lighter validation.** Structural problems are errors; quality findings are
+  warnings; the rule against naming a stack or command does not apply
+  ([Validator](validator.md#project-owned-content)).
+- **Nested instruction files stay as they are**
+  ([ADR 0020](../adr/0020-one-install-per-monorepo.md)). Per-package
+  `AGENTS.md` files and READMEs are project-owned. keelson does not edit them
+  and never creates a `.agents/` folder below the repository root.
+
+## Who fills the project layer
+
+| Who     | When                | What                                                                                                                                                                                                                                                                                                                                       |
+| ------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kickoff | New project         | The interview's answers become the facts file and the long facts ([Kickoff](../product/kickoff.md)).                                                                                                                                                                                                                                       |
+| Adopt   | Existing repository | The CLI fills what it can read without judgment: the package manager from lockfiles, commands from script entries, workspaces from workspace manifests, the tracker host from the git remote. It shows what it found for confirmation. What needs judgment, such as the conventions a codebase follows, is left to a skill the agent runs. |
+| Anyone  | Any time            | Edits the plain JSON by hand or through an agent.                                                                                                                                                                                                                                                                                          |
+| A skill | At run time         | Writes a missing fact after asking the user.                                                                                                                                                                                                                                                                                               |

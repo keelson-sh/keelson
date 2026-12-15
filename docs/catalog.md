@@ -1,0 +1,203 @@
+# Official catalog
+
+The official catalog is the set of packs that keelson's maintainers publish in
+`keelson-sh/keelson-catalog`. The CLI treats it as one git source among others
+([ADR 0015](adr/0015-separate-cli-and-catalog-repos.md),
+[ADR 0016](adr/0016-curated-catalog-plus-git-sources.md)). This page lists
+what the catalog contains at launch, what follows later, what stays out, and
+the rules for adapting and licensing third-party content.
+
+The packs in the bundle tables are candidates. Each upstream skill is read in
+full before it is adapted, and the [launch set](#launch-set) is the subset
+that ships in v1.
+
+## Principles
+
+- **Small first.** The launch catalog is the smallest set that meets the
+  [v1 done criteria](roadmap.md#v1-done-criteria), and it grows from use.
+  (gstack, for comparison, installs ten of its 66 skills by default and
+  publishes why.)
+- **Adapted, not mirrored.** A third-party skill enters only when it is worth
+  having and has been rewritten to pass the validator
+  ([ADR 0027](adr/0027-adapt-third-party-skills.md)).
+- **One skill per pack,** unless skills only work together
+  ([ADR 0006](adr/0006-small-packs-and-bundles.md)).
+- **Everything starts as untested.** Every pack ships with the evidence status
+  "untested" until evals exist
+  ([ADR 0030](adr/0030-static-checks-now-evals-later.md),
+  [validator](spec/validator.md)).
+- **keelson's own rules and skills are written fresh.** Where a row says
+  "written fresh", the pack is written from scratch, or adapted from a
+  third-party source whose license allows it, after comparing the best
+  community options for the topic
+  ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)).
+
+## Bundles and candidate packs
+
+Packs are grouped into bundles
+([ADR 0006](adr/0006-small-packs-and-bundles.md)). Adding a bundle subscribes
+the repository to it ([ADR 0021](adr/0021-bundles-are-subscriptions.md)).
+
+### `core`
+
+Installed by `init` and `adopt`.
+
+| Pack                 | What it is                                                                                                                           | Source / license                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| `kickoff`            | The kickoff interview ([kickoff](product/kickoff.md)). Manual. Requires `grilling`.                                                  | New                                                                  |
+| `grilling`           | The questioning technique, usable on its own                                                                                         | mattpocock/skills (MIT)                                              |
+| `first-backlog`      | The optional backlog step after kickoff ([ADR 0026](adr/0026-first-backlog-is-optional.md)). Manual. Suggested by `kickoff`.         | New                                                                  |
+| `discover`           | Reads a codebase and drafts project-owned rules for its conventions ([adopting an existing repo](product/user-journeys.md)). Manual. | New. The idea comes from Agent OS's discover-standards.              |
+| `read-only-guard`    | An edit hook that tells the agent when it edited a pack-owned file ([read-only enforcement](spec/lockfile-and-updates.md))           | New                                                                  |
+| `working-agreements` | Two rules: decisions made with the user are written into the repository, and the agent asks instead of guessing                      | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)) |
+
+### `software-engineering`
+
+| Pack                    | What it is                                                                                                                               | Source / license                                                                                               |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `git-guard`             | A hook that blocks destructive git commands. The first real test of hooks across agents ([ADR 0024](adr/0024-canonical-hook-events.md)). | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)), after mattpocock/skills' git guard (MIT) |
+| `fix-bug`               | Reproduce, find the root cause, fix, prove it                                                                                            | Superpowers' systematic-debugging (MIT) or mattpocock's diagnosing-bugs (MIT)                                  |
+| `implement-feature`     | Build a change from a named data shape                                                                                                   | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                           |
+| `tdd`                   | Test-first development                                                                                                                   | Superpowers (MIT)                                                                                              |
+| `code-review`           | Asking for and responding to review                                                                                                      | Superpowers (MIT)                                                                                              |
+| `prove-it-works`        | Verify against the real artifact before calling a task done                                                                              | Superpowers' verification-before-completion (MIT); the same idea appears in pstack                             |
+| `to-spec`, `to-tickets` | Turn a conversation into a spec, and a spec into tracker tickets. Manual.                                                                | mattpocock/skills (MIT)                                                                                        |
+| `correct`               | Turn a repeated agent mistake into a check, at the highest level that works                                                              | pstack (MIT)                                                                                                   |
+| `verify-skill`          | Generate a project-owned skill that proves the app behaves                                                                               | pstack's create-verification-skill (MIT)                                                                       |
+| `engineering-quality`   | A rule: a definition of done in proportion to the change                                                                                 | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                           |
+| `writing-for-agents`    | How to write skills, rules and entry files                                                                                               | mattpocock/skills (MIT)                                                                                        |
+
+### `web-frontend`
+
+| Pack                                         | What it is                                                          | Source / license                                                                                                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `typescript`                                 | Rule                                                                | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                                                              |
+| `react`                                      | Rule, plus best-practice and composition skills                     | Rule written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)); skills adapted from vercel-labs/agent-skills (license to be confirmed) |
+| `frontend-design`                            | Design guidance that rejects generated-looking defaults             | Anthropic's skill (Apache 2.0 for most of that repository; to be confirmed for this skill)                                                        |
+| `webapp-testing`                             | Drive a real browser to test a web app, with a Playwright MCP entry | Anthropic's skill (license to be confirmed)                                                                                                       |
+| `semantic-html`, `break-ui`, `mobile-native` | Markup, worst-case data, mobile browser quirks                      | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)); Emil Kowalski's skills (MIT) for `break-ui` and `mobile-native`             |
+| `storybook`                                  | Rule and a stories skill                                            | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                                                              |
+
+### `backend`
+
+| Pack               | What it is                                         | Source / license                                                                                         |
+| ------------------ | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `python-django`    | Rule                                               | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                     |
+| `rust`             | Rule                                               | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                     |
+| `testing`          | Rule: what to test and how coverage is judged      | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                     |
+| `error-reporting`  | Rule for error reporting and tracing               | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)), vendor-neutral or as a Sentry pack |
+| `interface-design` | Compare a small and a wide API shape before coding | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                     |
+
+### `websites-marketing`
+
+| Pack                                       | What it is                 | Source / license       |
+| ------------------------------------------ | -------------------------- | ---------------------- |
+| `copywriting`, `copy-editing`              | Page copy                  | Marketing Skills (MIT) |
+| `seo-audit`, `site-architecture`, `schema` | Search and site structure  | Marketing Skills (MIT) |
+| `cro`, `analytics`                         | Conversion and measurement | Marketing Skills (MIT) |
+
+### `dashboards`
+
+A sub-bundle of the frontend packs. It has no content yet. It starts as the
+`web-frontend` packs plus one new skill on presenting data, which is still to
+be written.
+
+### Later
+
+Game-development packs come after v1.
+
+## Launch set
+
+v1 ships about twenty packs: the ones the [test plan](roadmap.md#test-plan)
+exercises.
+
+| Bundle                 | Packs in the launch set                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| `core`                 | all: `kickoff`, `grilling`, `first-backlog`, `discover`, `read-only-guard`, `working-agreements` |
+| `software-engineering` | `git-guard`, `fix-bug`, `implement-feature`, `tdd`, `code-review`, `engineering-quality`         |
+| `web-frontend`         | `typescript`, `react`, `frontend-design`, `webapp-testing`                                       |
+| `backend`              | `python-django`, `testing`                                                                       |
+| `websites-marketing`   | `copywriting`, `seo-audit`, `site-architecture`                                                  |
+
+The remaining candidate packs follow after launch, one pack at a time.
+
+Packs marked "written fresh" are written from scratch or adapted from a
+third-party source under [ADR 0028](adr/0028-write-rules-and-skills-fresh.md).
+This roughly doubles the writing needed before v1 compared with adapting
+existing text.
+
+## What stays out
+
+| Content                                                                                                                                    | Why                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Team-specific skills, such as a team's tracker CLI or house writing style                                                                  | Project-owned, not a pack ([ADR 0014](adr/0014-team-content-is-project-owned.md))                                                  |
+| Impeccable (a large folder with its own engine download), the Caveman skills, prompt-master, and the Marketing Skills that are not adapted | Left to the skills CLI, unchanged ([ADR 0027](adr/0027-adapt-third-party-skills.md))                                               |
+| The Superpowers skills for writing and executing plans, running subagents, git worktrees and finishing a branch                            | Agents now do this themselves. Agent OS retired the same kind of feature in its version 3 ([positioning](product/positioning.md)). |
+
+## Making a third-party skill generic
+
+Every adapted skill or rule goes through these steps:
+
+1. Commands, stack names and tracker names become facts read from the
+   [project layer](spec/project-layer.md). Setup steps whose only job is to
+   record such facts (for example mattpocock's `setup-matt-pocock-skills`) are
+   removed, because the project layer does that job
+   ([ADR 0009](adr/0009-skills-read-facts-at-run-time.md)).
+2. Names of the source project's product, its paths, fonts and locale
+   specifics are removed.
+3. Bundled collections are split into one pack per skill
+   ([ADR 0006](adr/0006-small-packs-and-bundles.md)).
+4. Shell hooks are rewritten as Node modules against the two canonical events
+   ([ADR 0023](adr/0023-checks-are-node-scripts.md),
+   [ADR 0024](adr/0024-canonical-hook-events.md)).
+5. `.mdc` rules become plain Markdown with `applies-to`
+   ([pack format](spec/pack-format.md)).
+6. Descriptions are cut to the budget, and each skill is marked `auto` or
+   `manual` ([pack format](spec/pack-format.md),
+   [validator](spec/validator.md)).
+7. Links between skills follow the `requires` and `suggests` rules
+   ([ADR 0022](adr/0022-dependencies-by-name.md)).
+
+Rules need the most care. A project's rules mix general engineering judgment
+with that project's own architecture, and only the general part belongs in a
+public catalog.
+
+## Licensing and attribution
+
+`keelson-catalog` is MIT-licensed. Each adapted pack keeps its upstream's
+terms ([ADR 0027](adr/0027-adapt-third-party-skills.md)):
+
+- The manifest's `origin` field names the upstream repository, path and
+  commit ([pack format](spec/pack-format.md)).
+- The pack ships the upstream license text.
+- The validator fails a pack that declares an `origin` without a license text
+  ([validator](spec/validator.md)).
+
+Per license:
+
+- **MIT:** the copyright and permission notice stay with the pack.
+- **Apache 2.0:** the pack also carries the upstream NOTICE file and a
+  prominent statement that the files were changed.
+- **Unknown terms, or terms that do not allow redistributing a changed
+  copy:** the skill is not adapted. The pack is written fresh from the idea,
+  or left out.
+
+keelson's rules are written
+fresh after comparing the best community rule sets for each topic
+([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)).
+
+## Upstream licenses
+
+As checked on 2026-12-15.
+
+| Upstream                      | License                                                                         | Basis                                                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| obra/superpowers              | MIT                                                                             | License file                                                                                                        |
+| mattpocock/skills             | MIT                                                                             | License file                                                                                                        |
+| coreyhaines31/marketingskills | MIT                                                                             | License file                                                                                                        |
+| emilkowalski/skills           | MIT                                                                             | License file                                                                                                        |
+| cursor/plugins (pstack)       | MIT                                                                             | README                                                                                                              |
+| garrytan/gstack               | MIT                                                                             | README. Ideas only; no content taken.                                                                               |
+| pbakaus/impeccable            | Apache 2.0                                                                      | Its repository. Not adapted in v1.                                                                                  |
+| anthropics/skills             | Mixed: its README says many skills are Apache 2.0 and some are source-available | No repository-level license file. Each skill's own license is checked before anything derived from it is published. |
+| vercel-labs/agent-skills      | Unknown                                                                         | No repository-level license file. Nothing derived from it is published until its terms are confirmed.               |

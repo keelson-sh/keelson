@@ -1,0 +1,439 @@
+# CLI reference
+
+Run keelson from the repository root:
+
+```
+npx keelson <command> [arguments] [options]
+```
+
+Terms are defined in [Concepts](concepts.md). Command names are part of the
+v1 design and are not yet implemented.
+
+## Common behavior
+
+These rules apply to every command.
+
+- **Nothing is committed.** A command changes the working tree. A person
+  reviews the diff and commits.
+- **A plan before a change.** Any command that writes shows what it will do
+  first and asks to go ahead.
+- **Non-interactive runs take no decisions.** With `--yes`, without a
+  terminal, or in CI, a command never accepts a major version, never installs
+  a newly offered bundle pack, never gives script consent and never replaces
+  project-owned content. It reports those and exits non-zero if something was
+  left undone ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)).
+- **All or nothing.** A command that fails leaves the repository as it found
+  it.
+- **No telemetry, no model calls, nothing stored outside the repository**
+  ([PRD](../product/prd.md)).
+
+### Global options
+
+| Option   | Effect                                                                      |
+| -------- | --------------------------------------------------------------------------- |
+| `--yes`  | Accept the plan without asking. Decisions listed above are still not taken. |
+| `--json` | Print the command's report as data.                                         |
+
+### Exit codes
+
+| Code     | Meaning                                                                                                                                                  |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`      | The command did everything it was asked to do.                                                                                                           |
+| non-zero | The command failed and changed nothing, or a check failed, or a non-interactive run left a decision undone. Each command below lists its specific cases. |
+
+### Requirements
+
+| Component                                                   | Runs on                                                                           |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| The CLI                                                     | Node 22 or later, on Linux, macOS and Windows.                                    |
+| The runner and every pack script                            | Node 20 or later, so an older CI image or a teammate's older install still works. |
+| Commands that fetch (`add`, `update`, `repair`, `outdated`) | git ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)).            |
+
+These version floors are to be confirmed by test before release
+([Roadmap](../roadmap.md)). The CLI has few dependencies, all pinned, and none
+with an install script. The runner has none.
+
+## Command summary
+
+| Group                  | Commands                                                                                                         |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Setting up             | [`init`](#init), [`adopt`](#adopt)                                                                               |
+| Packs                  | [`add`](#add), [`remove`](#remove), [`update`](#update), [`outdated`](#outdated), [`list`](#list), [`why`](#why) |
+| Consistency            | [`sync`](#sync), [`verify`](#verify), [`repair`](#repair), [`checks`](#checks)                                   |
+| Forks                  | [`fork`](#fork), [`fork diff`](#fork-diff), [`fork upstream`](#fork-upstream)                                    |
+| Sources, agents, facts | [`source`](#source), [`agents`](#agents), [`facts`](#facts)                                                      |
+| Pack authors           | [`validate`](#validate), [`release`](#release)                                                                   |
+| Without keelson        | [The runner](#the-runner)                                                                                        |
+
+## Setting up
+
+### init
+
+```
+keelson init
+```
+
+Sets up keelson in an empty folder:
+
+1. Asks which agents the project uses.
+2. Offers to create a git repository.
+3. Installs the core bundle.
+4. Writes the project layer skeleton and the adapter files.
+5. Prints how to start kickoff ([Kickoff](../product/kickoff.md)).
+
+In a folder that already has code, `init` stops and points to `adopt`.
+
+**Exit codes:** non-zero when the folder already has code.
+
+```
+mkdir corner-shop && cd corner-shop
+npx keelson init
+```
+
+### adopt
+
+```
+keelson adopt
+```
+
+Brings an existing repository under keelson. It detects what it can (package
+manager, commands, workspaces, tracker host), asks for what it could not
+detect, suggests packs, lists name collisions, installs, and prints the agent
+report and the CI step to add
+([User journeys](../product/user-journeys.md),
+[Project layer](project-layer.md#who-fills-the-project-layer)).
+
+**Exit codes:** non-zero if a non-interactive run left a decision undone.
+
+```
+cd services-monorepo
+npx keelson adopt
+```
+
+## Packs
+
+### add
+
+```
+keelson add <pack | bundle>
+keelson add <pack>@<version>
+```
+
+Installs a pack, or subscribes to a bundle and installs its packs. Before
+writing, it shows required and suggested packs, missing facts, and what each
+agent cannot use. A pack from a non-official source is validated and, if it
+has scripts, needs script consent
+([Sources and trust](sources-and-trust.md#script-consent)).
+
+`<pack>@<version>` installs that version and pins it.
+
+Adding a pack that was forked asks, then replaces the fork.
+
+**Exit codes:** non-zero on a validation error, a name collision that was not
+resolved, missing consent, or a refused install.
+
+```
+npx keelson add official/software-engineering
+npx keelson add official/grilling@1.2.0
+npx keelson add myteam/release-notes
+```
+
+### remove
+
+```
+keelson remove <pack | bundle>
+```
+
+Removes a pack's files and its entries in the lockfile and adapter files.
+Refuses while another installed pack requires it, and names the dependant
+([ADR 0022](../adr/0022-dependencies-by-name.md)). Removing a pack that came
+through a bundle records it as declined for that bundle
+([ADR 0021](../adr/0021-bundles-are-subscriptions.md)).
+
+**Exit codes:** non-zero when another pack requires it.
+
+```
+npx keelson remove official/tdd
+```
+
+### update
+
+```
+keelson update [pack]
+```
+
+Updates all installed packs and bundles, or one pack. It shows the plan and
+applies it: newer minor and patch versions apply; a new major version, and a
+pack newly added to a subscribed bundle, are asked about. Pinned packs are
+left alone. See [Lockfile and updates](lockfile-and-updates.md#update-flow).
+
+**Exit codes:** non-zero if any step fails (nothing is written), if a
+pack-owned file was edited and the update would change it, or if a
+non-interactive run left a major version or offered pack undone.
+
+```
+npx keelson update
+npx keelson update official/grilling
+```
+
+### outdated
+
+```
+keelson outdated
+```
+
+Shows the same plan as `update` and changes nothing.
+
+**Exit codes:** non-zero when the repository is behind.
+
+```
+npx keelson outdated --json
+```
+
+### list
+
+```
+keelson list
+```
+
+Shows what is installed: packs with versions and sources, bundles, forks,
+project-owned content, and the repository's passive context cost
+([Validator](validator.md#size-and-context-cost)). Packs from non-official
+sources are labelled unverified.
+
+```
+npx keelson list
+```
+
+### why
+
+```
+keelson why <path>
+```
+
+Says which pack owns a file, or that it is project-owned.
+
+```
+npx keelson why .agents/skills/grilling/SKILL.md
+```
+
+## Consistency
+
+### sync
+
+```
+keelson sync
+```
+
+Regenerates every adapter file, keelson block and config entry from the
+canonical content and the agent table
+([Adapters](adapters.md)). Run it after adding project-owned content, after
+changing agents, or to rebuild the lockfile after a merge conflict
+([Lockfile and updates](lockfile-and-updates.md#conflicts)). Prints the agent
+report.
+
+```
+npx keelson sync
+```
+
+### verify
+
+```
+keelson verify
+```
+
+Checks every hash against the lockfile
+([Lockfile and updates](lockfile-and-updates.md#read-only-enforcement)). It is
+the same code as the runner's `verify`. A failure names the file, what differs,
+and the two ways out: `repair` or `fork`.
+
+**Exit codes:** non-zero on any mismatch, or when the lockfile points at a
+local folder. A secret-looking value in the facts file is a warning only.
+
+```
+npx keelson verify
+```
+
+### repair
+
+```
+keelson repair [pack]
+```
+
+Restores pack-owned files to their locked content by fetching the locked
+version again. Needs access to the source.
+
+```
+npx keelson repair official/grilling
+```
+
+### checks
+
+```
+keelson checks
+```
+
+Runs the installed and project-owned checks. It is the same code as the
+runner's `checks`.
+
+**Exit codes:** non-zero if any check returned a finding.
+
+```
+npx keelson checks
+```
+
+## Forks
+
+### fork
+
+```
+keelson fork <pack>
+```
+
+Turns a pack into project-owned content, in place, and records what it came
+from ([ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)). The files
+are not changed. See
+[Lockfile and updates](lockfile-and-updates.md#forks).
+
+```
+npx keelson fork official/tdd
+```
+
+### fork diff
+
+```
+keelson fork diff <name>
+```
+
+Prints the fork's changes as a patch against its base version, and flags lines
+that look project-specific
+([ADR 0025](../adr/0025-sending-improvements-upstream.md)). A user who does
+not maintain the catalog can attach the patch to a GitHub issue on
+`keelson-sh/keelson-catalog`.
+
+```
+npx keelson fork diff tdd > tdd.patch
+```
+
+### fork upstream
+
+```
+keelson fork upstream <name>
+```
+
+Prints the upstream diff from the fork's base version to the newest version of
+the pack it came from.
+
+```
+npx keelson fork upstream tdd
+```
+
+## Sources, agents, facts
+
+### source
+
+```
+keelson source add <name> <url | path>
+keelson source remove <name>
+keelson source list
+```
+
+Manages the sources the repository uses
+([Sources and trust](sources-and-trust.md)). The name `official` is reserved
+for the official catalog. A local folder can be given in place of a URL, for
+trying unreleased packs; a lockfile that points at one fails verify
+([ADR 0025](../adr/0025-sending-improvements-upstream.md)).
+
+**Exit codes:** non-zero when `official` is given with a URL other than the
+official catalog's.
+
+```
+npx keelson source add myteam git@git.example.com:team/agent-packs.git
+npx keelson source add dev ../keelson-catalog
+npx keelson source list
+```
+
+### agents
+
+```
+keelson agents
+keelson agents add <id>
+keelson agents remove <id>
+```
+
+Shows the agents the project uses, with each agent table row's state and the
+agent report ([Adapters](adapters.md#reporting-what-an-agent-cannot-use)), and
+changes the list. Changing the list runs sync.
+
+```
+npx keelson agents
+npx keelson agents add aider
+```
+
+### facts
+
+```
+keelson facts
+keelson facts set <key> <value>
+```
+
+Shows the facts file against what installed packs need, and sets a short fact
+([Project layer](project-layer.md)).
+
+```
+npx keelson facts
+npx keelson facts set commands.test "npm test"
+```
+
+## For pack authors
+
+### validate
+
+```
+keelson validate <path>
+```
+
+Runs the validator on a pack or a whole source ([Validator](validator.md)).
+
+**Exit codes:** non-zero if any finding is an error.
+
+```
+npx keelson validate packs/tdd
+npx keelson validate . --json
+```
+
+### release
+
+```
+keelson release
+```
+
+In a source: validates, checks the version rules, and creates the version tags
+`keelson/<pack>/v<version>` for manifests whose version changed. For a source
+with no CI ([Sources and trust](sources-and-trust.md#publishing-in-a-source)).
+
+**Exit codes:** non-zero on a validation error or a version-rule failure; no
+tag is created.
+
+```
+npx keelson release
+```
+
+## The runner
+
+Teammates and CI use the committed runner instead of keelson
+([ADR 0023](../adr/0023-checks-are-node-scripts.md)):
+
+```
+node .agents/keelson/runner.mjs verify
+node .agents/keelson/runner.mjs checks
+node .agents/keelson/runner.mjs sync
+node .agents/keelson/runner.mjs hook <agent> <event>
+```
+
+| Subcommand             | What it does                                                                                                                             |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `verify`               | Same as `keelson verify`. The CI enforcement point.                                                                                      |
+| `checks`               | Same as `keelson checks`.                                                                                                                |
+| `sync`                 | Only copies project-owned skills to the second skills folder, so a teammate without keelson can add a skill.                             |
+| `hook <agent> <event>` | Called by an agent's hook config. Runs the matching hooks and answers in that agent's format ([Adapters](adapters.md#hook-translation)). |
