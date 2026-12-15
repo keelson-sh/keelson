@@ -193,8 +193,37 @@ mean little on Windows.
 
 ### Failure output
 
-A failure names the file, says what differs, and gives the two ways out: restore
-the file (`keelson repair`), or fork the pack to edit it (`keelson fork`).
+A failure names the file, says what differs, and gives the way out. For a
+pack-owned file the two ways out are restoring the file (`keelson repair`) and
+forking the pack to edit it (`keelson fork`). Each finding is printed as its
+file (with a line where there is one), severity and id, then what differs, then
+the fix; a summary line counts the packs checked, the errors and the warnings.
+With `keelson verify --json`, the same findings are data. Verify exits non-zero
+on any error; warnings alone exit 0.
+
+| Id                       | File                     | What differs                                                                             | Way out                                                                     |
+| ------------------------ | ------------------------ | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `lockfile-missing`       | the lockfile             | There is no lockfile.                                                                    | Restore it from git, or install packs with `keelson add`.                   |
+| `lockfile-invalid`       | the lockfile             | It is not JSON or fails its schema; one finding per issue, with its line.                | As the issue says.                                                          |
+| `keelson-file-invalid`   | the keelson file         | The same, for the keelson file.                                                          | As the issue says.                                                          |
+| `pack-file-edited`       | the file                 | Its hash differs from the locked one.                                                    | `keelson repair <pack>`, or `keelson fork <pack>` to change it.             |
+| `pack-file-missing`      | the file                 | A locked file is missing.                                                                | `keelson repair <pack>`, or `keelson fork <pack>` to change it.             |
+| `pack-file-added`        | the file                 | A file the lockfile does not list sits in a pack-owned skill folder.                     | Move it out of the skill folder, or `keelson fork <pack>` to keep it there. |
+| `generated-file-edited`  | the file                 | A generated file in `adapters`, such as the runner, differs from its hash.               | `keelson sync`.                                                             |
+| `generated-file-missing` | the file                 | A generated file in `adapters` is missing.                                               | `keelson sync`.                                                             |
+| `block-edited`           | `.gitattributes`         | The keelson block, markers included, differs from its hash.                              | `keelson sync`, with your own lines outside the block.                      |
+| `block-missing`          | `.gitattributes`         | The file, or a marker line of the block, is missing.                                     | `keelson sync`.                                                             |
+| `adapter-unknown`        | the lockfile             | An `adapters` entry is not one this version of verify can check. It fails, never passes. | `keelson sync`, which writes the lockfile and the runner again.             |
+| `source-local-folder`    | the lockfile             | A locked pack or bundle comes from a source that is a local folder.                      | Install it again from a released source before committing.                  |
+| `source-not-named`       | the keelson file         | A locked pack or bundle's source is not in the keelson file's `sources`.                 | Add the source with `keelson source add`, naming a released source.         |
+| `facts-secret` (warning) | the facts file, its line | The line looks like it holds a secret, by the validator's patterns.                      | Remove the value and rotate it.                                             |
+
+A local folder is any `sources` value that is not a git URL, the same rule
+install uses ([ADR 0038](../adr/0038-resolve-apart-from-install.md)). Without a
+valid lockfile, only the facts check runs; without a valid keelson file, the
+source check is skipped. Verify reads a lockfile written by a newer keelson
+without refusing it, because the runner in the repository matches the lockfile
+([Conflicts](#conflicts)).
 
 ### Preventing violations early
 

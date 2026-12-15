@@ -8,10 +8,11 @@ npx keelson <command> [arguments] [options]
 
 Terms are defined in [Concepts](concepts.md). Command names are part of the v1
 design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
-[`remove`](#remove), [`list`](#list) and [`why`](#why) are implemented so far.
-`source add` takes only a local folder until git sources arrive
-([ADR 0038](../adr/0038-resolve-apart-from-install.md)), and `add` installs one
-pack at a time. `add` and `remove` have the limits their sections list.
+[`remove`](#remove), [`list`](#list), [`why`](#why) and [`verify`](#verify) are
+implemented so far. `source add` takes only a local folder until git sources
+arrive ([ADR 0038](../adr/0038-resolve-apart-from-install.md)), and `add`
+installs one pack at a time. `add` and `remove` have the limits their sections
+list.
 
 ## Common behavior
 
@@ -309,12 +310,16 @@ keelson verify
 ```
 
 Checks every hash against the lockfile
-([Lockfile and updates](lockfile-and-updates.md#read-only-enforcement)). It is
-the same code as the runner's `verify`. A failure names the file, what differs,
-and the two ways out: `repair` or `fork`.
+([Lockfile and updates](lockfile-and-updates.md#read-only-enforcement)) in the
+folder it runs in. It is the same code as the runner's `verify` and prints the
+same text: one block per finding, with the file, the severity, the finding's id,
+what differs and the way out, then a summary line
+([Failure output](lockfile-and-updates.md#failure-output)). With `--json` it
+prints the findings as data. It never writes.
 
-**Exit codes:** non-zero on any mismatch, or when the lockfile points at a local
-folder. A secret-looking value in the facts file is a warning only.
+**Exit codes:** `1` on any mismatch, when the lockfile is missing or not valid,
+or when the lockfile points at a local folder. A secret-looking value in the
+facts file is a warning only. `2` when given an argument.
 
 ```
 npx keelson verify
