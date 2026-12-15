@@ -23,11 +23,11 @@ All known agents are supported from v1, in two tiers.
 
 Each row in the agent table carries one of three states:
 
-| State | Meaning | What keelson installs for it |
-| --- | --- | --- |
-| verified | Run in a real session | Everything the row maps |
-| checked | Read from the agent's own documentation, with date and URL in the row | Everything the row maps |
-| seeded | Copied from another tool's table and not yet checked | Skills and the entry-file pointer only |
+| State    | Meaning                                                               | What keelson installs for it           |
+| -------- | --------------------------------------------------------------------- | -------------------------------------- |
+| verified | Run in a real session                                                 | Everything the row maps                |
+| checked  | Read from the agent's own documentation, with date and URL in the row | Everything the row maps                |
+| seeded   | Copied from another tool's table and not yet checked                  | Skills and the entry-file pointer only |
 
 - MCP config, hook config and native rule copies touch an agent's own settings,
   so they are written only for checked or verified rows.

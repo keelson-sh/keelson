@@ -10,14 +10,14 @@ that reads both meets every skill twice. A duplicated skill costs context and
 can confuse triggering. What agents document about two skills with the same
 name, as of 2026-12-15:
 
-| Agent | Reads both folders | Documented duplicate handling |
-| --- | --- | --- |
-| OpenCode | yes | Skills are selected by ID and the later source wins; `.agents/skills/` registers after `.claude/skills/`, so one copy loads |
-| GitHub Copilot | yes | Not described on the pages read |
-| Cursor | yes | Not described on the page read |
-| Gemini CLI | no (does not read `.claude/skills/`) | Higher-precedence location wins |
-| Codex CLI | no (reads only `.agents/skills/`) | Does not merge; both can appear. Applies to nested `.agents/skills/` folders |
-| Claude Code | no (reads only `.claude/skills/`) | Not affected |
+| Agent          | Reads both folders                   | Documented duplicate handling                                                                                               |
+| -------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| OpenCode       | yes                                  | Skills are selected by ID and the later source wins; `.agents/skills/` registers after `.claude/skills/`, so one copy loads |
+| GitHub Copilot | yes                                  | Not described on the pages read                                                                                             |
+| Cursor         | yes                                  | Not described on the page read                                                                                              |
+| Gemini CLI     | no (does not read `.claude/skills/`) | Higher-precedence location wins                                                                                             |
+| Codex CLI      | no (reads only `.agents/skills/`)    | Does not merge; both can appear. Applies to nested `.agents/skills/` folders                                                |
+| Claude Code    | no (reads only `.claude/skills/`)    | Not affected                                                                                                                |
 
 ## Decision
 

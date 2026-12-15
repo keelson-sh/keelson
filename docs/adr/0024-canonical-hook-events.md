@@ -18,7 +18,7 @@ work.
 - v1 has two events:
   - `before-shell-command`, which may block;
   - `after-file-edit`, which may report back to the agent.
-  Session start and stop are added only when a concrete pack needs them.
+    Session start and stop are added only when a concrete pack needs them.
 - The adapter writes each agent's hook config so that it calls the committed
   runner: `node .agents/keelson/runner.mjs hook <agent> <event>`. The runner
   translates that agent's payload and reply format

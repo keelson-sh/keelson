@@ -15,16 +15,16 @@ folders (`.cursor/skills/`, `.gemini/skills/`, `.github/skills/`,
 
 Per each agent's skills documentation as of 2026-12-15:
 
-| Agent | Project skill folders read |
-| --- | --- |
-| Codex CLI | `.agents/skills/`, from the working directory up to the repository root |
-| Cursor, Agents window | `.agents/skills/`, `.cursor/skills/` |
-| Cursor, terminal UI | `.grok/skills/`, and for compatibility `.claude/skills/` and `.codex/skills/`; not `.agents/skills/` at project level |
-| Gemini CLI | `.gemini/skills/` or the `.agents/skills/` alias, which takes precedence |
-| GitHub Copilot | `.github/skills/`, `.claude/skills/`, `.agents/skills/` |
-| OpenCode | `.opencode/skills/`, and for compatibility `.claude/skills/` and `.agents/skills/` |
-| Claude Code | `.claude/skills/` only |
-| Aider | No skills mechanism (from an earlier documentation review, not re-checked) |
+| Agent                 | Project skill folders read                                                                                            |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Codex CLI             | `.agents/skills/`, from the working directory up to the repository root                                               |
+| Cursor, Agents window | `.agents/skills/`, `.cursor/skills/`                                                                                  |
+| Cursor, terminal UI   | `.grok/skills/`, and for compatibility `.claude/skills/` and `.codex/skills/`; not `.agents/skills/` at project level |
+| Gemini CLI            | `.gemini/skills/` or the `.agents/skills/` alias, which takes precedence                                              |
+| GitHub Copilot        | `.github/skills/`, `.claude/skills/`, `.agents/skills/`                                                               |
+| OpenCode              | `.opencode/skills/`, and for compatibility `.claude/skills/` and `.agents/skills/`                                    |
+| Claude Code           | `.claude/skills/` only                                                                                                |
+| Aider                 | No skills mechanism (from an earlier documentation review, not re-checked)                                            |
 
 ## Decision
 

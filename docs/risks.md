@@ -35,11 +35,11 @@ most of these are in the [roadmap](roadmap.md#test-plan).
 
 ### Kickoff
 
-| Risk                               | Impact                                                                                         | Mitigation                                                                                                                                       |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The model sets the ceiling         | A weak model asks poor questions and builds poor mocks                                         | The watched kickoff records the agent and model it ran on ([roadmap](roadmap.md#watched-kickoff-with-a-non-technical-person)).                   |
+| Risk                               | Impact                                                                                         | Mitigation                                                                                                                                               |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The model sets the ceiling         | A weak model asks poor questions and builds poor mocks                                         | The watched kickoff records the agent and model it ran on ([roadmap](roadmap.md#watched-kickoff-with-a-non-technical-person)).                           |
 | Agents' plan modes do the same job | Agent OS removed its planning features for this reason ([positioning](product/positioning.md)) | Kickoff stops at the project brief and the scaffold. The backlog is a separate pack that can be cut ([ADR 0026](adr/0026-first-backlog-is-optional.md)). |
-| One watched test is one person     | It cannot show how often kickoff works                                                         | Stated as a limit of the test. Evals come later ([ADR 0030](adr/0030-static-checks-now-evals-later.md)).                                         |
+| One watched test is one person     | It cannot show how often kickoff works                                                         | Stated as a limit of the test. Evals come later ([ADR 0030](adr/0030-static-checks-now-evals-later.md)).                                                 |
 
 ### Platform and tooling
 

@@ -19,12 +19,12 @@ identity the CLI can check.
 - In v1, hooks, MCP config and checks come only from the official catalog, or
   are project-owned. Other sources are limited to skills and rules.
 
-  | Source | Skills and rules | Hooks, MCP config, checks |
-  | --- | --- | --- |
-  | Official catalog | yes | yes |
-  | Any other git source | yes, after validation | no, in v1 |
-  | A local folder | yes | yes, with a prompt; never passes `verify` elsewhere |
-  | The project itself | yes | yes |
+  | Source               | Skills and rules      | Hooks, MCP config, checks                           |
+  | -------------------- | --------------------- | --------------------------------------------------- |
+  | Official catalog     | yes                   | yes                                                 |
+  | Any other git source | yes, after validation | no, in v1                                           |
+  | A local folder       | yes                   | yes, with a prompt; never passes `verify` elsewhere |
+  | The project itself   | yes                   | yes                                                 |
 
 - **Official is a URL.** A source is official when its normalised URL (HTTPS or
   SSH form, with or without `.git`) equals
