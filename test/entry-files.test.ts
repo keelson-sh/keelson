@@ -3,14 +3,12 @@
 // write them.
 
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { before, describe, it } from "node:test";
-import { renderBlock } from "../scripts/agent-files.ts";
-import { entryBlock, MARKDOWN_MARKERS } from "../src/formats/entry-block.ts";
+import { MARKDOWN_MARKERS } from "../src/formats/entry-block.ts";
 import { hashBlock } from "../src/formats/keelson-block.ts";
 import { CONFIG_PATH, LOCKFILE_PATH } from "../src/formats/keelson-files.ts";
-import { readRule } from "../src/formats/rule-file.ts";
 import type { VerifyReport } from "../src/runner/verify.ts";
 import {
   copyRepo,
@@ -18,7 +16,6 @@ import {
   editJson,
   filesIn,
   installed,
-  root,
   run,
   spawnRunner,
   text,
@@ -59,17 +56,6 @@ async function findings(repo: string): Promise<[string, string][]> {
   ]);
 }
 
-/** The lines of a block from `## Rules` up to the next section or the end marker. */
-function rulesSection(block: string): string[] {
-  const lines = block.split("\n");
-  const start = lines.indexOf("## Rules");
-  const end = lines.findIndex(
-    (line, i) =>
-      i > start && (line.startsWith("## ") || line === MARKDOWN_MARKERS.end),
-  );
-  return lines.slice(start, end);
-}
-
 /**
  * A repository with example-pack (a scoped rule) and helper-pack (an
  * always rule) installed, the source named by a git URL, and two
@@ -108,23 +94,6 @@ describe("the keelson block in AGENTS.md", () => {
     assert.equal(
       adapters(prepared)["AGENTS.md#keelson"],
       hashBlock("AGENTS.md", agents, MARKDOWN_MARKERS),
-    );
-  });
-
-  it("lists this repository's own rules in the format of scripts/agent-files.ts", () => {
-    const folder = join(root, ".agents/rules");
-    const rules = readdirSync(folder)
-      .filter((name) => name.endsWith(".md"))
-      .sort()
-      .map((name) => {
-        const path = `.agents/rules/${name}`;
-        const result = readRule(path, readFileSync(join(folder, name)));
-        assert.ok(result.ok, path);
-        return result.rule;
-      });
-    assert.deepEqual(
-      rulesSection(entryBlock(rules, [])),
-      rulesSection(renderBlock(root)),
     );
   });
 

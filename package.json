@@ -18,7 +18,7 @@
   },
   "scripts": {
     "schemas": "node scripts/generate-schemas.ts",
-    "agents": "node scripts/sync-agents.ts",
+    "agents": "npm run build && node dist/cli/bin.js sync --yes",
     "build": "tsc -p tsconfig.build.json && node scripts/build-runner.ts",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",

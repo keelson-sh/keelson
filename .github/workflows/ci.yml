@@ -23,6 +23,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # This repository runs on keelson's own sync (ADR 0052): the step
+      # keelson prints for others, here run by keelson itself.
+      - run: node .agents/keelson/runner.mjs verify
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck

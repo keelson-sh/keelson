@@ -1,56 +1,69 @@
-// keelson's own agent setup (ADR 0036): generated files are current, the
-// facts file is valid, and the repository's skills and rules pass the
-// validator's structural checks, the lighter set for project-owned content
+// keelson's own agent setup (ADR 0036, ADR 0052): the repository is in
+// sync with keelson's own sync, the facts file is valid, and the
+// repository's skills and rules pass the validator's structural checks,
+// the lighter set for project-owned content
 // (docs/spec/validator.md#project-owned-content).
 
 import assert from "node:assert/strict";
-import {
-  cpSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { appendFileSync, cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { after, describe, it } from "node:test";
-import { fileURLToPath } from "node:url";
+import { describe, it } from "node:test";
 import { parseFrontmatter } from "../src/formats/frontmatter.ts";
 import { checkText } from "../src/formats/document.ts";
 import { FORMATS } from "../src/formats/index.ts";
+import { filesUnder } from "../src/runner/installed-files.ts";
 import { validatePath } from "../src/validator/index.ts";
 import { RULES_BY_ID } from "../src/validator/rules.ts";
-import { readTree, renderAgentsMd } from "../scripts/agent-files.ts";
+import { root, run, spawnRunner, tempDir } from "./repo-helpers.ts";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const temps: string[] = [];
-after(() => {
-  for (const dir of temps) rmSync(dir, { recursive: true, force: true });
-});
+/** Folders of the checkout that are not part of the repository's content. */
+const NOT_CONTENT = new Set([".git", "coverage", "dist", "node_modules"]);
+
+/**
+ * Whether the repository at `dir` is in sync: its committed runner's
+ * `verify` passes, and the sync plan keelson would show there is empty.
+ * Sync runs without a terminal and without --yes, so it writes nothing.
+ */
+async function inSync(
+  dir: string,
+): Promise<{ verify: number | null; outcome: string }> {
+  const verify = spawnRunner(dir, ["verify"]).status;
+  const sync = await run(dir, ["sync", "--json"]);
+  return {
+    verify,
+    outcome: (JSON.parse(sync.out) as { outcome: string }).outcome,
+  };
+}
+
+/** A copy of this repository's content in a new temporary folder. */
+function copyOfRepository(): string {
+  const dir = join(tempDir("keelson-own-"), "repo");
+  cpSync(root, dir, {
+    recursive: true,
+    filter: (path) =>
+      !NOT_CONTENT.has(path.slice(root.length).split(/[\\/]/)[0] ?? ""),
+  });
+  return dir;
+}
 
 describe("keelson's own agent setup", () => {
-  it("has a current keelson block in AGENTS.md (run npm run agents)", async () => {
-    assert.equal(
-      readFileSync(join(root, "AGENTS.md"), "utf8"),
-      await renderAgentsMd(root),
-    );
+  it("is in sync: the runner's verify passes and a sync plan is empty (run npm run agents)", async () => {
+    assert.deepEqual(await inSync(root), { verify: 0, outcome: "unchanged" });
   });
 
-  it("has .claude/skills identical to .agents/skills (run npm run agents)", () => {
-    const original = readTree(join(root, ".agents/skills"));
-    const copy = readTree(join(root, ".claude/skills"));
-    assert.deepEqual([...copy.keys()].sort(), [...original.keys()].sort());
-    for (const [path, bytes] of original) {
-      assert.ok(
-        copy.get(path)?.equals(bytes),
-        `.claude/skills/${path} differs`,
-      );
-    }
-  });
-
-  it("points CLAUDE.md at AGENTS.md", () => {
-    assert.equal(readFileSync(join(root, "CLAUDE.md"), "utf8"), "@AGENTS.md\n");
-  });
+  const edits: [label: string, path: string][] = [
+    ["a skill", ".agents/skills/record-decision/SKILL.md"],
+    ["a scoped rule", ".agents/rules/testing.md"],
+  ];
+  for (const [label, path] of edits) {
+    it(`is out of sync when ${label} changes without npm run agents`, async () => {
+      const dir = copyOfRepository();
+      assert.deepEqual(await inSync(dir), { verify: 0, outcome: "unchanged" });
+      appendFileSync(join(dir, path), "\nOne more line.\n");
+      const after = await inSync(dir);
+      assert.equal(after.outcome, "needs-yes");
+    });
+  }
 
   it("has a valid facts file", () => {
     const result = checkText(
@@ -61,29 +74,24 @@ describe("keelson's own agent setup", () => {
   });
 
   it("has skills and rules that pass the structural checks", () => {
-    const dir = mkdtempSync(join(tmpdir(), "keelson-own-agents-"));
-    temps.push(dir);
+    const dir = tempDir("keelson-own-agents-");
     cpSync(join(root, ".agents/skills"), join(dir, "skills"), {
       recursive: true,
     });
     cpSync(join(root, ".agents/rules"), join(dir, "rules"), {
       recursive: true,
     });
-    const skills = [...readTree(join(dir, "skills")).keys()]
+    const skills = filesUnder(dir, "skills")
       .filter((path) => path.endsWith("/SKILL.md"))
       .map((path) => {
-        const name = path.split("/")[0] ?? "";
-        const parsed = parseFrontmatter(
-          readFileSync(join(dir, "skills", path), "utf8"),
-        );
+        const name = path.split("/")[1] ?? "";
+        const parsed = parseFrontmatter(readFileSync(join(dir, path), "utf8"));
         const manual =
           parsed.ok &&
           parsed.frontmatter.data["disable-model-invocation"] === true;
         return { name, invocation: manual ? "manual" : "auto" };
       });
-    const rules = [...readTree(join(dir, "rules")).keys()].map(
-      (name) => `rules/${name}`,
-    );
+    const rules = filesUnder(dir, "rules");
     writeFileSync(
       join(dir, "pack.json"),
       JSON.stringify({

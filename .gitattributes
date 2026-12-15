@@ -1,3 +1,26 @@
 # Keep every text file LF in the working tree on every platform, so tests,
 # snapshots and fixture hashes see the same bytes on Windows.
 * text=auto eol=lf
+# keelson:begin — generated, edit outside this block
+.agents/keelson/runner.mjs text eol=lf
+.claude/rules/cli-commands.md text eol=lf linguist-generated=true gitlab-generated=true
+.claude/rules/docs-style.md text eol=lf linguist-generated=true gitlab-generated=true
+.claude/rules/testing.md text eol=lf linguist-generated=true gitlab-generated=true
+.claude/rules/typescript.md text eol=lf linguist-generated=true gitlab-generated=true
+.claude/rules/validator-rules.md text eol=lf linguist-generated=true gitlab-generated=true
+.claude/skills/add-validator-rule/SKILL.md text eol=lf linguist-generated=true gitlab-generated=true
+.claude/skills/implement-stage/SKILL.md text eol=lf linguist-generated=true gitlab-generated=true
+.claude/skills/implement-stage/agents/openai.yaml text eol=lf linguist-generated=true gitlab-generated=true
+.claude/skills/record-decision/SKILL.md text eol=lf linguist-generated=true gitlab-generated=true
+.cursor/rules/cli-commands.mdc text eol=lf linguist-generated=true gitlab-generated=true
+.cursor/rules/docs-style.mdc text eol=lf linguist-generated=true gitlab-generated=true
+.cursor/rules/testing.mdc text eol=lf linguist-generated=true gitlab-generated=true
+.cursor/rules/typescript.mdc text eol=lf linguist-generated=true gitlab-generated=true
+.cursor/rules/validator-rules.mdc text eol=lf linguist-generated=true gitlab-generated=true
+.github/instructions/cli-commands.instructions.md text eol=lf linguist-generated=true gitlab-generated=true
+.github/instructions/docs-style.instructions.md text eol=lf linguist-generated=true gitlab-generated=true
+.github/instructions/testing.instructions.md text eol=lf linguist-generated=true gitlab-generated=true
+.github/instructions/typescript.instructions.md text eol=lf linguist-generated=true gitlab-generated=true
+.github/instructions/validator-rules.instructions.md text eol=lf linguist-generated=true gitlab-generated=true
+CLAUDE.md text eol=lf linguist-generated=true gitlab-generated=true
+# keelson:end
