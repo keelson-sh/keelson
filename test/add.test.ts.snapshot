@@ -22,10 +22,6 @@ exports[`keelson add > refuses, exits 1 and writes nothing for > a file whose pa
 "keelson add: dev/example-pack cannot be installed, and nothing was changed.\\ndev/example-pack comes from a source that is not official and fails validation.\\n  packs/example-pack/skills/example-skill/step one.md:1 error file-path-invalid: The path \\"skills/example-skill/step one.md\\" has a character other than ASCII letters, digits, \\".\\", \\"_\\", \\"-\\" and \\"/\\" only, so keelson cannot write it plainly in .gitattributes.\\n  Fix: Fix each error in the pack's source, then add the pack again.\\ndev/example-pack has files whose installed paths use characters other than ASCII letters, digits, \\".\\", \\"_\\", \\"-\\" and \\"/\\" only.\\n  \\".agents/skills/example-skill/step one.md\\"\\n  Fix: Rename the files in the pack's source, then add the pack again.\\nResolve each reason above, then add the pack again.\\n"
 `;
 
-exports[`keelson add > refuses, exits 1 and writes nothing for > a git URL source, which keelson cannot read yet 1`] = `
-"keelson add: The source acme is a git URL, and this version of keelson cannot read git sources yet.\\nUse a local folder source for now; git sources arrive in a later version of keelson.\\n"
-`;
-
 exports[`keelson add > refuses, exits 1 and writes nothing for > a manifest that cannot be read 1`] = `
 "keelson add: The manifest of dev/broken-pack cannot be read.\\npacks/broken-pack/pack.json:1 error json-syntax: The pack manifest is not valid JSON: Expected a key in quotes, found 'n' at line 1, column 3.\\nFix each error in the pack's source, then add the pack again.\\n"
 `;

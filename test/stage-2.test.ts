@@ -8,19 +8,17 @@
 // Each criterion is shown through both `keelson verify` and the installed
 // runner, `node .agents/keelson/runner.mjs verify`, as CI runs it.
 //
-// The packs come from sources the keelson file names by git URL. A test
-// resolver serves them from the fixture source and reports a fixed commit,
-// as stage 3's git resolver will (ADR 0038). The CRLF checkouts are real git
-// clones of a local repository, made with an isolated git configuration. No
-// test uses the network.
+// The packs come from sources the keelson file names by https URL, the
+// official catalog's included. git fetches them from a local bare
+// repository built from the fixture source, which a test-only global git
+// configuration puts behind those URLs. The CRLF checkouts are
+// real git clones of a local repository, made with an isolated git
+// configuration. No test uses the network.
 
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { before, describe, it } from "node:test";
-import { resolveLocal } from "../src/cli/local-source.ts";
-import type { Resolution, Resolver } from "../src/cli/resolver.ts";
 import {
   CONFIG_PATH,
   LOCKFILE_PATH,
@@ -29,9 +27,15 @@ import {
 import type { Lockfile } from "../src/formats/lockfile.ts";
 import type { VerifyReport } from "../src/runner/verify.ts";
 import {
+  FIXTURE_SOURCE,
+  fixtureRepository,
+  git,
+  servedEnv,
+  type SourceRepository,
+} from "./git-helpers.ts";
+import {
   copyRepo,
   installFromLocalFolder,
-  root,
   run,
   setup,
   spawnRunner,
@@ -39,13 +43,10 @@ import {
   type Run,
 } from "./repo-helpers.ts";
 
-const FIXTURE_SOURCE = join(root, "test/fixtures/source");
 /** A non-official git source. */
 const ACME_URL = "https://git.example.com/acme/packs.git";
 /** The official catalog. */
 const OFFICIAL_URL = "https://github.com/keelson-sh/keelson-catalog";
-/** The commit the test resolver reports, standing in for a fetched tag's. */
-const TEST_COMMIT = "5e3c1a9f0b7d2e4c6a8f1b3d5e7c9a0b2d4f6e81";
 
 const SKILL = ".agents/skills/example-skill/SKILL.md";
 
@@ -71,24 +72,7 @@ const INSTALLED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   },
 };
 
-/**
- * The test resolver: serves every git URL source from the fixture source,
- * as a git resolver would serve a fetched tag, and reports TEST_COMMIT.
- */
-const testResolver: Resolver = {
-  resolve(source, name) {
-    return Promise.resolve().then((): Resolution => {
-      const resolution = resolveLocal(FIXTURE_SOURCE, source.location, name);
-      if (resolution.kind !== "pack") return resolution;
-      return {
-        kind: "pack",
-        pack: { ...resolution.pack, commit: TEST_COMMIT },
-      };
-    });
-  },
-};
-
-/** The keelson file, written by hand: `source add` refuses git URLs until stage 3. */
+/** The keelson file, naming both sources by https URL. */
 const gitConfig = `${JSON.stringify(
   {
     schema: 1,
@@ -152,64 +136,6 @@ async function assertVerify(
   }
 }
 
-let emptyGitConfig = "";
-
-/**
- * An empty file in a temporary folder, made on first use, that git reads as
- * its global configuration. A real file rather than the null device, because
- * Git for Windows cannot open `\\.\nul` as a configuration file.
- */
-function globalGitConfig(): string {
-  if (emptyGitConfig === "") {
-    emptyGitConfig = join(tempDir("keelson-git-"), "gitconfig");
-    writeFileSync(emptyGitConfig, "");
-  }
-  return emptyGitConfig;
-}
-
-/**
- * The environment git runs in: the machine's system and global git
- * configuration are ignored, and no GIT_* variable of the caller leaks in,
- * so the machine's settings cannot change the checkouts.
- */
-function gitEnv(): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = {};
-  for (const [key, value] of Object.entries(process.env)) {
-    if (!key.toUpperCase().startsWith("GIT_")) env[key] = value;
-  }
-  return {
-    ...env,
-    GIT_CONFIG_NOSYSTEM: "1",
-    GIT_CONFIG_GLOBAL: globalGitConfig(),
-  };
-}
-
-const GIT_IDENTITY = [
-  "-c",
-  "user.name=keelson tests",
-  "-c",
-  "user.email=tests@example.com",
-  "-c",
-  "commit.gpgsign=false",
-  "-c",
-  "init.defaultBranch=main",
-];
-
-/** Runs git in `cwd` without a shell; fails the test when git is missing or fails. */
-function git(cwd: string, args: readonly string[]): void {
-  const result = spawnSync("git", [...GIT_IDENTITY, ...args], {
-    cwd,
-    encoding: "utf8",
-    env: gitEnv(),
-  });
-  if (result.error !== undefined) {
-    throw new Error(
-      `git could not be started (${result.error.message}). The CRLF done criterion needs git on PATH.`,
-    );
-  }
-  assert.equal(result.status, 0, `git ${args.join(" ")}\n${result.stderr}`);
-}
-
 /** A copy of `repo` made a git repository, with everything committed with LF endings. */
 function commitAll(repo: string): string {
   const origin = copyRepo(repo);
@@ -228,12 +154,16 @@ function clonePath(): string {
 describe("stage 2 done criteria", () => {
   /** example-pack from acme, then helper-pack from official, both from git URL sources. */
   let repo = "";
+  let source: SourceRepository | undefined;
   const notRun: Run = { code: -1, out: "", err: "", questions: [] };
   let acme = notRun;
   let official = notRun;
   before(async () => {
     repo = setup({ [CONFIG_PATH]: gitConfig });
-    const io = { gitResolver: testResolver };
+    source = fixtureRepository();
+    const io = {
+      env: servedEnv({ [ACME_URL]: source, [OFFICIAL_URL]: source }),
+    };
     acme = await run(repo, ["add", "--yes", "acme/example-pack"], { io });
     official = await run(repo, ["add", "official/helper-pack"], {
       answers: [true],
@@ -256,12 +186,14 @@ describe("stage 2 done criteria", () => {
       );
     });
 
-    it("installs every file byte for byte as the source holds it, and locks the resolved commit", () => {
+    it("installs every file byte for byte as the source holds it, and locks the tag's commit", () => {
       const lock = readLockfile(repo);
       assert.deepEqual(Object.keys(lock.packs).sort(), Object.keys(INSTALLED));
       for (const [pack, files] of Object.entries(INSTALLED)) {
         const locked = lock.packs[pack];
-        assert.equal(locked?.commit, TEST_COMMIT, pack);
+        assert.ok(locked !== undefined, pack);
+        const tag = `keelson/${pack.split("/")[1] ?? ""}/v${locked.version}`;
+        assert.equal(locked.commit, source?.commitOf(tag), pack);
         assert.deepEqual(
           Object.keys(locked.files).sort(),
           Object.keys(files).sort(),

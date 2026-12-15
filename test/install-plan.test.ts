@@ -17,7 +17,7 @@ import {
   type InstallResult,
   type Refusal,
 } from "../src/cli/install-plan.ts";
-import { localResolver } from "../src/cli/local-source.ts";
+import { resolveLocal } from "../src/cli/local-source.ts";
 import type { SourceKind } from "../src/formats/primitives.ts";
 import type { ResolvedPack } from "../src/cli/resolver.ts";
 import { applyChanges } from "../src/cli/writer.ts";
@@ -40,13 +40,15 @@ function repository(): string {
   return dir;
 }
 
-async function fixture(name: string): Promise<ResolvedPack> {
-  const resolution = await localResolver(root).resolve(
-    { name: "dev", location: "test/fixtures/source" },
+/** The fixture pack `name`, read from the fixture source. */
+function fixture(name: string): Promise<ResolvedPack> {
+  const resolution = resolveLocal(
+    join(root, "test/fixtures/source"),
+    "test/fixtures/source",
     name,
   );
   assert.ok(resolution.kind === "pack");
-  return resolution.pack;
+  return Promise.resolve(resolution.pack);
 }
 
 /** The fixture pack with another manifest or other files, hashed again. */

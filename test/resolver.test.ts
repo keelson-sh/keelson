@@ -18,9 +18,11 @@ import {
   type Resolution,
   type ResolvedPack,
   type Resolver,
+  type SourceRef,
 } from "../src/cli/resolver.ts";
 import { sourceKind } from "../src/formats/primitives.ts";
 import { hashFiles } from "../src/hash/content-hash.ts";
+import { fixtureRepository, servedEnv } from "./git-helpers.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const fixtureSource = join(root, "test/fixtures/source");
@@ -35,12 +37,24 @@ function tempDir(): string {
   return dir;
 }
 
+/**
+ * Resolves `name` with `resolver` at the one version the source lists for
+ * it, or at 0.0.0 when it lists none.
+ */
+async function resolveHeld(
+  resolver: Resolver,
+  source: SourceRef,
+  name: string,
+): Promise<Resolution> {
+  const listed = (await resolver.list(source)).versions.get(name);
+  return resolver.resolve(source, name, listed?.[0]?.version ?? "0.0.0");
+}
+
+const fixtureRef = { name: "dev", location: "test/fixtures/source" };
+
 /** Resolves `name` from the fixture source, named by a path relative to the repository root. */
 async function resolveFixture(name: string): Promise<Resolution> {
-  return localResolver(root).resolve(
-    { name: "dev", location: "test/fixtures/source" },
-    name,
-  );
+  return resolveHeld(localResolver(root), fixtureRef, name);
 }
 
 function packOf(resolution: Resolution): ResolvedPack {
@@ -152,8 +166,39 @@ describe("the local-folder resolver", () => {
     );
   });
 
-  it("says when the name is a bundle", async () => {
-    assert.deepEqual(await resolveFixture("starter"), { kind: "bundle" });
+  it("reads a bundle's bundle.json, with the all-zero commit", async () => {
+    const resolution = await resolveFixture("starter");
+    assert.ok(resolution.kind === "bundle");
+    assert.equal(resolution.bundle.bundle.name, "starter");
+    assert.equal(resolution.bundle.version, "1.0.0");
+    assert.equal(resolution.bundle.commit, NO_COMMIT);
+    assert.deepEqual(resolution.bundle.bundle.packs, [
+      "example-pack",
+      "helper-pack",
+    ]);
+  });
+
+  it("offers each pack and bundle at the one version the folder holds, with the all-zero commit", async () => {
+    const listing = await localResolver(root).list(fixtureRef);
+    assert.deepEqual(
+      Object.fromEntries(listing.versions),
+      Object.fromEntries(
+        [
+          ["adapted-pack", "0.3.0"],
+          ["example-pack", "1.0.0"],
+          ["helper-pack", "2.1.0"],
+          ["starter", "1.0.0"],
+        ].map(([name, version]) => [name, [{ version, commit: NO_COMMIT }]]),
+      ),
+    );
+    assert.equal(listing.unreadable.size, 0);
+  });
+
+  it("says a version the folder does not hold is not found", async () => {
+    assert.deepEqual(
+      await localResolver(root).resolve(fixtureRef, "example-pack", "2.0.0"),
+      { kind: "not-found" },
+    );
   });
 
   it("says when the source has no such pack or bundle", async () => {
@@ -183,6 +228,7 @@ describe("the local-folder resolver", () => {
       join(source, "keelson-source.json"),
       '{ "schema": 1, "root": "agents" }\n',
     );
+    mkdirSync(join(source, "agents/bundles/broken"), { recursive: true });
     const pack = join(source, "agents/packs/example-pack");
     writeFileSync(join(pack, "NOTICE.md"), "Notice.\n");
     const crlf = "# Example rule\r\n\r\nWrite tests first.\r\n";
@@ -191,13 +237,13 @@ describe("the local-folder resolver", () => {
     const ref = { name: "dev", location: relative(root, source) };
 
     it("reads packs under the root keelson-source.json names, leaving out NOTICE.md", async () => {
-      const resolved = packOf(await resolver.resolve(ref, "example-pack"));
+      const resolved = packOf(await resolveHeld(resolver, ref, "example-pack"));
       assert.equal(resolved.files.has("NOTICE.md"), false);
       assert.equal(resolved.files.has("rules/example-rule.md"), true);
     });
 
     it("keeps a file's bytes exactly, CR bytes included", async () => {
-      const resolved = packOf(await resolver.resolve(ref, "example-pack"));
+      const resolved = packOf(await resolveHeld(resolver, ref, "example-pack"));
       assert.deepEqual(
         resolved.files.get("rules/example-rule.md"),
         Buffer.from(crlf, "utf8"),
@@ -205,7 +251,7 @@ describe("the local-folder resolver", () => {
     });
 
     it("returns a pack with an error with its findings, for the caller to decide", async () => {
-      const resolved = packOf(await resolver.resolve(ref, "secret"));
+      const resolved = packOf(await resolveHeld(resolver, ref, "secret"));
       assert.ok(
         resolved.findings.some(
           (f) => f.rule === "secret" && f.severity === "error",
@@ -214,12 +260,32 @@ describe("the local-folder resolver", () => {
     });
 
     it("says a pack whose manifest cannot be read is invalid, with the findings", async () => {
-      const resolution = await resolver.resolve(ref, "manifest-field");
+      const resolution = await resolveHeld(resolver, ref, "manifest-field");
       assert.ok(resolution.kind === "invalid");
       assert.deepEqual(
         resolution.findings.map((f) => f.rule),
         ["manifest-field"],
       );
+    });
+
+    it("lists a pack whose manifest cannot be read as unreadable, by folder name, with the findings", async () => {
+      const listing = await resolver.list(ref);
+      assert.equal(listing.versions.has("manifest-field"), false);
+      assert.deepEqual(
+        listing.unreadable.get("manifest-field")?.map((f) => f.rule),
+        ["manifest-field"],
+      );
+    });
+
+    it("says a bundle whose bundle.json cannot be read is invalid, and lists it as unreadable", async () => {
+      writeFileSync(
+        join(source, "agents/bundles/broken/bundle.json"),
+        '{ "schema": 1, "name": "broken" }\n',
+      );
+      const resolution = await resolveHeld(resolver, ref, "broken");
+      assert.ok(resolution.kind === "invalid");
+      assert.ok(resolution.findings.every((f) => f.rule === "bundle-field"));
+      assert.ok((await resolver.list(ref)).unreadable.has("broken"));
     });
   });
 
@@ -227,7 +293,7 @@ describe("the local-folder resolver", () => {
     const empty = tempDir();
     mkdirSync(join(empty, "docs"));
     await assert.rejects(
-      localResolver(root).resolve({ name: "dev", location: empty }, "x"),
+      localResolver(root).list({ name: "dev", location: empty }),
       CommandError,
     );
   });
@@ -242,58 +308,33 @@ describe("choosing a resolver", () => {
     cwd: root,
     ask: () => Promise.resolve(false),
   };
-  const gitSource = {
-    name: "acme",
-    location: "git@git.example.com:acme/agent-packs.git",
-  };
 
   it("reads a local folder source with the local-folder resolver", async () => {
-    const resolver = resolverFor(
-      { name: "dev", location: "test/fixtures/source" },
-      io,
+    const resolution = await resolveHeld(
+      resolverFor(fixtureRef, io),
+      fixtureRef,
+      "starter",
     );
-    assert.equal(
-      (
-        await resolver.resolve(
-          { name: "dev", location: "test/fixtures/source" },
-          "starter",
-        )
-      ).kind,
-      "bundle",
-    );
+    assert.equal(resolution.kind, "bundle");
   });
 
-  it("uses the injected resolver for a git URL source", async () => {
-    const asked: [string, string][] = [];
-    const fromFixture = localResolver(root);
-    const gitResolver: Resolver = {
-      resolve(source, name) {
-        asked.push([source.location, name]);
-        return fromFixture.resolve(
-          { name: source.name, location: "test/fixtures/source" },
-          name,
-        );
+  it("reads a git URL source, official or not, with git in the command's environment", async () => {
+    const repository = fixtureRepository();
+    const sources = [
+      { name: "acme", location: "https://git.example.com/acme/packs.git" },
+      {
+        name: "official",
+        location: "https://github.com/keelson-sh/keelson-catalog",
       },
-    };
-    const resolver = resolverFor(gitSource, { ...io, gitResolver });
-    const pack = packOf(await resolver.resolve(gitSource, "helper-pack"));
-    assert.equal(pack.version, "2.1.0");
-    assert.deepEqual(asked, [[gitSource.location, "helper-pack"]]);
-  });
-
-  it("refuses a git URL source in the CLI as shipped, which has no git resolver", (t) => {
-    const official = {
-      name: "official",
-      location: "https://github.com/keelson-sh/keelson-catalog",
-    };
-    for (const source of [gitSource, official]) {
-      try {
-        resolverFor(source, io);
-        assert.fail("a git URL source got a resolver");
-      } catch (error) {
-        assert.ok(error instanceof CommandError);
-        t.assert.snapshot([error.message, error.fix]);
-      }
+    ];
+    const env = servedEnv(
+      Object.fromEntries(sources.map(({ location }) => [location, repository])),
+    );
+    for (const source of sources) {
+      const resolver = resolverFor(source, { ...io, env });
+      const pack = packOf(await resolveHeld(resolver, source, "helper-pack"));
+      assert.equal(pack.version, "2.1.0");
+      assert.equal(pack.commit, repository.commitOf("HEAD"));
     }
   });
 });

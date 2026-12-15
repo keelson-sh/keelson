@@ -1,0 +1,27 @@
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a locked version whose tag moved, showing both commits 1`] = `
+"keelson add: A tag in the source acme points at another commit than the lockfile records, so its content may have changed.\\nacme/example-pack 1.0.0: the tag keelson/example-pack/v1.0.0\\n  lockfile records: <locked>\\n  tag points at:    <moved>\\nAsk the source's maintainers why the tag moved; keelson stops while the tag and the lockfile disagree.\\n"
+`;
+
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a locked version whose tag moved, showing both commits 2`] = `
+"keelson add: A tag in the source acme points at another commit than the lockfile records, so its content may have changed.\\nacme/example-pack 1.0.0: the tag keelson/example-pack/v1.0.0\\n  lockfile records: <locked>\\n  tag points at:    <moved>\\nAsk the source's maintainers why the tag moved; keelson stops while the tag and the lockfile disagree.\\n"
+`;
+
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a machine without git 1`] = `
+"keelson add: git is not installed, or is not on PATH, and keelson needs it to read git sources.\\nInstall git and make sure the git command is on PATH, then run the command again.\\n"
+`;
+
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a manifest that cannot be read at its tag 1`] = `
+"keelson add: The manifest of acme/example-pack cannot be read.\\npacks/example-pack/pack.json:1 error json-syntax: The pack manifest is not valid JSON: Expected a key in quotes, found 'n' at line 1, column 3.\\nFix each error in the pack's source, then add the pack again.\\n"
+`;
+
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a manifest whose version is not the tag's, naming both 1`] = `
+"keelson add: The tag keelson/example-pack/v1.1.0 of the source acme holds example-pack at version 1.0.0, not 1.1.0.\\n  tag version:      1.1.0\\n  manifest version: 1.0.0\\nAsk the source's maintainers to tag each version at the commit whose manifest names it.\\n"
+`;
+
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a pack with only pre-release versions, saying to name a version 1`] = `
+"keelson add: acme/example-pack has only pre-release versions, and add installs a pre-release only when it is named.\\n  1.0.0-rc.1\\n  1.0.0-beta.1\\nName the version to install, as in keelson add acme/example-pack@1.0.0-rc.1.\\n"
+`;
+
+exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a source that cannot be reached 1`] = `
+"keelson add: The source acme cannot be reached at https://git.example.com/acme/packs.git."
+`;

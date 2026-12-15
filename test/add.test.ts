@@ -410,17 +410,6 @@ describe("keelson add", () => {
         "acme/example-pack",
         { [CONFIG_PATH]: devConfig },
       ],
-      [
-        "a git URL source, which keelson cannot read yet",
-        "acme/example-pack",
-        {
-          [CONFIG_PATH]: JSON.stringify({
-            schema: 1,
-            agents: [],
-            sources: { acme: "git@git.example.com:acme/agent-packs.git" },
-          }),
-        },
-      ],
       ["a version", "dev/example-pack@1.0.0", { [CONFIG_PATH]: devConfig }],
       ["a bundle", "dev/starter", { [CONFIG_PATH]: devConfig }],
       ["an unknown pack", "dev/missing-pack", { [CONFIG_PATH]: devConfig }],

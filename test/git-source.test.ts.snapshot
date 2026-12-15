@@ -1,0 +1,60 @@
+exports[`listing a git source > says a source that cannot be reached cannot be reached, with git's message 1`] = `
+[
+  "The source acme cannot be reached at https://git.example.com/acme/packs.git.",
+  "Check the URL in the keelson file and that your git can read the repository, then run the command again."
+]
+`;
+
+exports[`listing a git source > says git is not installed when it cannot be found 1`] = `
+[
+  "git is not installed, or is not on PATH, and keelson needs it to read git sources.",
+  "Install git and make sure the git command is on PATH, then run the command again."
+]
+`;
+
+exports[`resolving from a git source > refuses a commit with a path that has a .. part, which git never writes 1`] = `
+[
+  "The tag keelson/example-pack/v1.0.0 of the source acme holds the path \\"..\\", which keelson does not read.",
+  "Ask the source's maintainers to remove the path from the source's history."
+]
+`;
+
+exports[`resolving from a git source > refuses a manifest whose version is not the tag's, naming both 1`] = `
+[
+  "The tag keelson/example-pack/v1.1.0 of the source acme holds example-pack at version 1.0.0, not 1.1.0.",
+  "  tag version:      1.1.0",
+  "  manifest version: 1.0.0",
+  "Ask the source's maintainers to tag each version at the commit whose manifest names it."
+]
+`;
+
+exports[`resolving from a git source > refuses a tag whose commit has no pack of its name, or is not a source 1`] = `
+[
+  "The tag keelson/example-pack/v1.0.0 of the source acme points at a commit with no pack or bundle named example-pack.",
+  "Ask the source's maintainers to tag only commits that hold the pack or bundle the tag names."
+]
+`;
+
+exports[`resolving from a git source > refuses a tag whose commit has no pack of its name, or is not a source 2`] = `
+[
+  "The commit of keelson/example-pack/v2.0.0 of the source acme is not a source: it has no packs/ or bundles/ folder.",
+  "Ask the source's maintainers to tag only commits that hold packs/ and bundles/, as keelson-source.json says."
+]
+`;
+
+exports[`the moved-tag check > stops on a pack or bundle whose tag moved, showing both commits 1`] = `
+[
+  "A tag in the source acme points at another commit than the lockfile records, so its content may have changed.",
+  "acme/example-pack 1.0.0: the tag keelson/example-pack/v1.0.0",
+  "  lockfile records: cccccccccccccccccccccccccccccccccccccccc",
+  "  tag points at:    aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "acme/starter 1.0.0: the tag keelson/starter/v1.0.0",
+  "  lockfile records: cccccccccccccccccccccccccccccccccccccccc",
+  "  tag points at:    bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "Ask the source's maintainers why the tag moved; keelson stops while the tag and the lockfile disagree."
+]
+`;
+
+exports[`the temporary repository > refuses a fetched commit other than the listed one, showing both 1`] = `
+"The tag keelson/example-pack/v1.0.0 of the source acme moved while keelson read it."
+`;

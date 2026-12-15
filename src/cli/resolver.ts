@@ -2,10 +2,12 @@
 // source, apart from installing it (ADR 0038). Which resolver serves a source
 // depends on its kind (docs/spec/sources-and-trust.md).
 
+import type { Bundle } from "../formats/bundle.ts";
 import type { Manifest } from "../formats/manifest.ts";
 import { sourceKind } from "../formats/primitives.ts";
 import type { Finding } from "../validator/index.ts";
-import { CommandError, type CommandIo } from "./command.ts";
+import type { CommandIo } from "./command.ts";
+import { gitResolver } from "./git-source.ts";
 import { localResolver } from "./local-source.ts";
 
 /** A source as the keelson file names it. */
@@ -14,6 +16,25 @@ export interface SourceRef {
   readonly name: string;
   /** The `sources` value: a git URL, or a folder path as given. */
   readonly location: string;
+}
+
+/** One version of a pack or bundle that a source offers. */
+export interface SourceVersion {
+  readonly version: string;
+  /** The commit its tag points at; 40 zeros for a local folder. */
+  readonly commit: string;
+}
+
+/** What a source offers, without reading any pack's files. */
+export interface SourceListing {
+  /** Each pack and bundle name, with its versions, newest first. */
+  readonly versions: ReadonlyMap<string, readonly SourceVersion[]>;
+  /**
+   * Packs and bundles whose manifest or bundle.json cannot be read, so they
+   * have no version, by name, with the findings that say why. Only a local
+   * folder has them: a git source's versions come from its tags.
+   */
+  readonly unreadable: ReadonlyMap<string, readonly Finding[]>;
 }
 
 /** A pack read from a source, ready to install. */
@@ -38,39 +59,57 @@ export interface ResolvedPack {
   readonly findings: readonly Finding[];
 }
 
+/** A bundle read from a source. */
+export interface ResolvedBundle {
+  /** Its bundle.json: name, version, description and packs. */
+  readonly bundle: Bundle;
+  /** The bundle's version. */
+  readonly version: string;
+  /** The commit bundle.json was read at; 40 zeros for a local folder. */
+  readonly commit: string;
+}
+
 /**
  * - `pack`: the name is a pack, read and validated;
- * - `invalid`: the name is a pack whose manifest cannot be read, with the
- *   findings that say why;
- * - `bundle`: the name is a bundle, not a pack;
- * - `not-found`: the source has no pack or bundle of that name.
+ * - `invalid`: the name is a pack or bundle whose manifest or bundle.json
+ *   cannot be read, with the findings that say why;
+ * - `bundle`: the name is a bundle, read;
+ * - `not-found`: the source has no pack or bundle of that name at that
+ *   version.
  */
 export type Resolution =
   | { readonly kind: "pack"; readonly pack: ResolvedPack }
   | { readonly kind: "invalid"; readonly findings: readonly Finding[] }
-  | { readonly kind: "bundle" }
+  | { readonly kind: "bundle"; readonly bundle: ResolvedBundle }
   | { readonly kind: "not-found" };
 
-/** Reads packs from one kind of source. */
+/** Reads packs and bundles from one kind of source. */
 export interface Resolver {
   /**
-   * Resolves the pack or bundle `name` (without namespace) in `source`. A
+   * What `source` offers: a git source's tags, listed once per resolver; a
+   * local folder's packs and bundles, each at the one version the folder
+   * holds. A source that cannot be read throws a CommandError.
+   */
+  list(source: SourceRef): Promise<SourceListing>;
+  /**
+   * Resolves the pack or bundle `name` (without namespace) at `version`, one
+   * of the versions {@link list} gives; any other version is `not-found`. A
    * source that cannot be read throws a CommandError.
    */
-  resolve(source: SourceRef, name: string): Promise<Resolution>;
+  resolve(
+    source: SourceRef,
+    name: string,
+    version: string,
+  ): Promise<Resolution>;
 }
 
 /**
  * The resolver for `source`'s kind: a local folder is read by the
  * local-folder resolver, relative to `io.cwd`; a git URL, official or not,
- * by `io.gitResolver`. Without one, as in the CLI as shipped, a git URL
- * throws a CommandError that says git sources are not supported yet.
+ * by a new git resolver that runs git with `io.env`.
  */
 export function resolverFor(source: SourceRef, io: CommandIo): Resolver {
-  if (sourceKind(source.location) === "local") return localResolver(io.cwd);
-  if (io.gitResolver !== undefined) return io.gitResolver;
-  throw new CommandError(
-    `The source ${source.name} is a git URL, and this version of keelson cannot read git sources yet.`,
-    "Use a local folder source for now; git sources arrive in a later version of keelson.",
-  );
+  return sourceKind(source.location) === "local"
+    ? localResolver(io.cwd)
+    : gitResolver(io.env);
 }

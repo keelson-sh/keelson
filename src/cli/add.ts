@@ -2,15 +2,19 @@
 // It resolves the pack from the source the keelson file names (ADR 0038),
 // plans its install, and writes the pack's files, the keelson file, the
 // lockfile, the runner and the `.gitattributes` block all or nothing
-// (ADR 0041). Bundles, required packs and versions arrive with git sources.
+// (ADR 0041). From a git source it installs the newest version that is not a
+// pre-release (docs/spec/cli.md#add). Bundles, required packs and named versions
+// arrive in later parts of roadmap stage 3.
 
 import { Buffer } from "node:buffer";
 import type { KeelsonConfig } from "../formats/config.ts";
 import { CONFIG_PATH, renderConfig } from "../formats/keelson-files.ts";
 import type { Lockfile } from "../formats/lockfile.ts";
 import { NAMESPACED, sourceKind } from "../formats/primitives.ts";
+import type { Finding } from "../validator/index.ts";
 import { CommandError, type Command, type CommandIo } from "./command.ts";
 import { generatedFiles } from "./generated.ts";
+import { checkMovedTags } from "./git-source.ts";
 import {
   findingLine,
   planInstall,
@@ -21,6 +25,7 @@ import {
 import { runPlan, type Plan, type PlanQuestion } from "./plan.ts";
 import { loadForWriting } from "./repository.ts";
 import { resolverFor, type ResolvedPack } from "./resolver.ts";
+import { newestRelease } from "./versions.ts";
 import { writeChange, type FileChange } from "./writer.ts";
 
 /** The local date as `YYYY-MM-DD`. */
@@ -41,14 +46,27 @@ function requireConfig(
   );
 }
 
+/** The error for a pack or bundle whose manifest or bundle.json cannot be read. */
+function unreadable(name: string, findings: readonly Finding[]): CommandError {
+  return new CommandError(
+    `The manifest of ${name} cannot be read.`,
+    "Fix each error in the pack's source, then add the pack again.",
+    findings.map(findingLine),
+  );
+}
+
 /**
  * Reads the pack `name` from the source its namespace names in the keelson
- * file, or throws a CommandError saying why it cannot: no such source, a
- * bundle, a manifest that cannot be read, or no such pack.
+ * file, at the newest version that is not a pre-release, of any major
+ * (docs/spec/cli.md#add). For a git source, first checks that no tag of a
+ * version the lockfile records has moved (checkMovedTags). Throws a CommandError
+ * saying why it cannot: no such source, a moved tag, a bundle, a manifest
+ * that cannot be read, no such pack, or only pre-release versions.
  */
 async function resolvePack(
   name: string,
   config: KeelsonConfig,
+  lockfile: Lockfile | undefined,
   io: CommandIo,
 ): Promise<{ pack: ResolvedPack; location: string }> {
   const [namespace, bare] = name.split("/") as [string, string];
@@ -62,7 +80,26 @@ async function resolvePack(
     );
   }
   const source = { name: namespace, location };
-  const resolution = await resolverFor(source, io).resolve(source, bare);
+  const resolver = resolverFor(source, io);
+  const listing = await resolver.list(source);
+  if (sourceKind(location) !== "local") {
+    checkMovedTags(source, listing, lockfile);
+  }
+  const versions = listing.versions.get(bare);
+  const findings = listing.unreadable.get(bare);
+  if (versions === undefined && findings !== undefined) {
+    throw unreadable(name, findings);
+  }
+  if (versions === undefined) throw notFound(namespace, bare);
+  const newest = newestRelease(versions);
+  if (newest === undefined) {
+    throw new CommandError(
+      `${name} has only pre-release versions, and add installs a pre-release only when it is named.`,
+      `Name the version to install, as in keelson add ${name}@${versions[0]?.version ?? ""}.`,
+      versions.map(({ version }) => `  ${version}`),
+    );
+  }
+  const resolution = await resolver.resolve(source, bare, newest.version);
   switch (resolution.kind) {
     case "pack":
       return { pack: resolution.pack, location };
@@ -72,17 +109,18 @@ async function resolvePack(
         "Add the bundle's packs one at a time; bundles arrive in a later version of keelson.",
       );
     case "invalid":
-      throw new CommandError(
-        `The manifest of ${name} cannot be read.`,
-        "Fix each error in the pack's source, then add the pack again.",
-        resolution.findings.map(findingLine),
-      );
+      throw unreadable(name, resolution.findings);
     case "not-found":
-      throw new CommandError(
-        `The source ${namespace} has no pack named ${bare}.`,
-        "Check the pack's name in the source, then run the command again.",
-      );
+      throw notFound(namespace, bare);
   }
+}
+
+/** The error for a name the source has no pack or bundle of. */
+function notFound(namespace: string, bare: string): CommandError {
+  return new CommandError(
+    `The source ${namespace} has no pack named ${bare}.`,
+    "Check the pack's name in the source, then run the command again.",
+  );
 }
 
 /** Every refusal, with its details and its way out, as one error. */
@@ -195,8 +233,9 @@ function addPlan(
 
 /**
  * Adds the pack `name` (`<source>/<pack>`): refuses a newer lockfile, a
- * missing keelson file or source, a bundle, an unknown pack, an unreadable
- * manifest, and every refusal of the install planner, writing nothing;
+ * missing keelson file or source, a moved tag, a bundle, an unknown pack,
+ * an unreadable manifest, only pre-release versions, and every refusal of
+ * the install planner, writing nothing;
  * otherwise shows the whole plan and applies it through runPlan.
  */
 async function addPack(
@@ -206,7 +245,12 @@ async function addPack(
 ): Promise<number> {
   const loaded = loadForWriting(io.cwd);
   const config = requireConfig(loaded.config, name.split("/")[0] as string);
-  const { pack, location } = await resolvePack(name, config, io);
+  const { pack, location } = await resolvePack(
+    name,
+    config,
+    loaded.lockfile,
+    io,
+  );
   const result = planInstall({
     root: io.cwd,
     lockfile: loaded.lockfile,

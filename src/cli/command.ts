@@ -2,8 +2,6 @@
 // the run mode, and the error a command throws to stop (docs/spec/cli.md,
 // "Common behavior").
 
-import type { Resolver } from "./resolver.ts";
-
 /** Where a command prints. Library code never prints; commands use this. */
 export interface Output {
   out(text: string): void;
@@ -14,7 +12,10 @@ export interface Output {
 export interface CommandIo extends Output {
   /** True when both stdin and stdout are terminals. */
   readonly terminal: boolean;
-  /** The environment variables, read for `CI`. */
+  /**
+   * The environment variables: read for `CI`, and the environment git runs
+   * in for git sources.
+   */
   readonly env: Readonly<Record<string, string | undefined>>;
   /** The repository root: the folder keelson runs in. */
   readonly cwd: string;
@@ -23,12 +24,6 @@ export interface CommandIo extends Output {
    * only in an interactive run ({@link runMode}).
    */
   ask(question: string): Promise<boolean>;
-  /**
-   * Resolves packs from git URL sources, the official catalog included.
-   * Absent in the CLI as shipped, which cannot read git sources yet
-   * (ADR 0038). Tests inject one; `resolverFor` in resolver.ts uses it.
-   */
-  readonly gitResolver?: Resolver;
   /**
    * The current time, for the dates keelson records, such as script
    * consent. The system clock when absent; tests inject a fixed one.
