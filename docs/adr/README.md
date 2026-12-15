@@ -75,3 +75,4 @@ rejected options, not who proposed what.
 | [0034](0034-validator-rules.md)                     | Validator rule ids and the details of its checks                              | Accepted |
 | [0035](0035-hash-inputs-consent-optional-facts.md)  | Hash inputs, script consent in the lockfile, and optional short facts         | Accepted |
 | [0036](0036-keelson-uses-its-own-layout.md)         | keelson's own repository uses keelson's layout                                | Accepted |
+| [0037](0037-no-terminal-runs-and-command-rule.md)   | Writing commands without a terminal, and a rule for commands                  | Accepted |

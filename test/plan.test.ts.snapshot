@@ -1,0 +1,20 @@
+exports[`runPlan > asks in an interactive run and applies the plan on yes 1`] = `
+{
+  "out": "Plan:\\n  create  skills/new/SKILL.md\\n  change  keep.md\\nNote: The pack example-pack is added.\\nWarning: The pack comes from a source that is not official.\\nDone. Review the diff, then commit it.\\n",
+  "err": ""
+}
+`;
+
+exports[`runPlan > changes nothing when the answer is no 1`] = `
+{
+  "out": "Plan:\\n  create  skills/new/SKILL.md\\n  change  keep.md\\nNote: The pack example-pack is added.\\nWarning: The pack comes from a source that is not official.\\nNothing was changed.\\n",
+  "err": ""
+}
+`;
+
+exports[`runPlan > shows the plan and changes nothing without a terminal and without --yes 1`] = `
+{
+  "out": "Plan:\\n  create  skills/new/SKILL.md\\n  change  keep.md\\nNote: The pack example-pack is added.\\nWarning: The pack comes from a source that is not official.\\n",
+  "err": "Nothing was changed, because keelson does not ask without a terminal or in CI.\\nRun the command again with --yes to apply this plan.\\n"
+}
+`;

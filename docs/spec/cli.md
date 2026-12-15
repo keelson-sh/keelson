@@ -16,7 +16,10 @@ These rules apply to every command.
 - **Nothing is committed.** A command changes the working tree. A person reviews
   the diff and commits.
 - **A plan before a change.** Any command that writes shows what it will do
-  first and asks to go ahead.
+  first and asks to go ahead. Without a terminal, or in CI, and without `--yes`,
+  it prints the plan, says to run again with `--yes` to apply it, and exits
+  non-zero without writing
+  ([ADR 0037](../adr/0037-no-terminal-runs-and-command-rule.md)).
 - **Non-interactive runs take no decisions.** With `--yes`, without a terminal,
   or in CI, a command never accepts a major version, never installs a newly
   offered bundle pack, never gives script consent and never replaces
