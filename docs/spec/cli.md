@@ -7,10 +7,11 @@ npx keelson <command> [arguments] [options]
 ```
 
 Terms are defined in [Concepts](concepts.md). Command names are part of the v1
-design. Only [`validate`](#validate), [`source`](#source) and [`add`](#add) are
-implemented so far. `source add` takes only a local folder until git sources
-arrive ([ADR 0038](../adr/0038-resolve-apart-from-install.md)), and `add`
-installs one pack at a time, with the limits its section lists.
+design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
+[`remove`](#remove), [`list`](#list) and [`why`](#why) are implemented so far.
+`source add` takes only a local folder until git sources arrive
+([ADR 0038](../adr/0038-resolve-apart-from-install.md)), and `add` installs one
+pack at a time. `add` and `remove` have the limits their sections list.
 
 ## Common behavior
 
