@@ -21,12 +21,19 @@ export function dateOf(time: Date): string {
 /**
  * Why a pack other than the one named on the command line is in the plan:
  * another pack in the plan requires it, or suggests it and the person said
- * yes.
+ * yes, or a bundle lists it and it is installed through that bundle.
  */
 export interface Reason {
-  readonly kind: "required" | "suggested";
-  /** The pack that requires or suggests it. */
+  readonly kind: "required" | "suggested" | "bundle";
+  /** The pack that requires or suggests it, or the bundle that lists it. */
   readonly by: string;
+}
+
+/** The reason as words, such as "required by acme/notes" or "through the bundle acme/basics". */
+export function reasonText(reason: Reason): string {
+  return reason.kind === "bundle"
+    ? `through the bundle ${reason.by}`
+    : `${reason.kind} by ${reason.by}`;
 }
 
 /** One pack a plan installs, read from its source. */
@@ -68,20 +75,21 @@ function noOfficialSource(dependant: string, name: string): CommandError {
 }
 
 /**
- * Reads the pack `start` into `members`, unless it is there already, with
- * every pack it requires that is neither installed nor in `members`,
+ * Reads the packs `starts` into `members`, each unless it is there already,
+ * with every pack they require that is neither installed nor in `members`,
  * transitively, each required pack at the version the reader picks without
  * a name (ADR 0022, ADR 0045). Packs are added in the order they are found,
- * `start` first. A required `official/<name>` is refused when the keelson
- * file has no official source.
+ * `starts` first, so a pack that is both started and required keeps the
+ * reason it is started with. A required `official/<name>` is refused when
+ * the keelson file has no official source.
  */
 export async function collect(
-  start: Wanted,
+  starts: readonly Wanted[],
   members: Map<string, Member>,
   reader: PackReader,
   files: { config: KeelsonConfig; lockfile: Lockfile | undefined },
 ): Promise<void> {
-  const queue: Wanted[] = [start];
+  const queue: Wanted[] = [...starts];
   for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
     if (members.has(next.name)) continue;
     const { reason } = next;
@@ -163,10 +171,10 @@ export function writtenFiles(
 /** The notes for one member's install. */
 export function memberNotes(member: Member, install: InstallPlan): string[] {
   const notes: string[] = [];
-  if (member.reason !== undefined) {
-    notes.push(
-      `${member.name} is added too, ${member.reason.kind} by ${member.reason.by}.`,
-    );
+  if (member.reason?.kind === "bundle") {
+    notes.push(`${member.name} is added ${reasonText(member.reason)}.`);
+  } else if (member.reason !== undefined) {
+    notes.push(`${member.name} is added too, ${reasonText(member.reason)}.`);
   }
   notes.push(...install.notes);
   const { hooks = [], checks = [] } = member.pack.manifest;
@@ -194,7 +202,7 @@ export function refusalError(
     refusals.flatMap(({ member, refusals: reasons }) => [
       ...(member.reason === undefined
         ? []
-        : [`${member.name}, ${member.reason.kind} by ${member.reason.by}:`]),
+        : [`${member.name}, ${reasonText(member.reason)}:`]),
       ...reasons.flatMap((refusal) => [
         refusal.message,
         ...refusal.details.map((detail) => `  ${detail}`),

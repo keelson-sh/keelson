@@ -79,6 +79,11 @@ export interface GeneratedInput {
    * missing counts as text.
    */
   readonly written: ReadonlyMap<string, Uint8Array>;
+  /**
+   * Every subscribed bundle once the command's changes are applied; the
+   * lockfile's earlier bundles when not given.
+   */
+  readonly bundles?: Lockfile["bundles"];
   /** The runner's bytes; {@link builtRunner} when not given. */
   readonly runner?: Uint8Array;
 }
@@ -101,7 +106,8 @@ export interface Generated {
  *   missing, replaced in place, or added at the end when its markers are
  *   missing; the rest of the file is kept byte for byte;
  * - the lockfile: `writtenBy` this CLI, `agentTable` {@link AGENT_TABLE},
- *   the given packs, the earlier bundles, forks, adapters and notInstalled,
+ *   the given packs, the given bundles or else the earlier ones, the
+ *   earlier forks, adapters and notInstalled,
  *   and in `adapters` the file hash of the runner and the block hash of
  *   `.gitattributes#keelson`.
  */
@@ -126,12 +132,15 @@ export function generatedFiles(input: GeneratedInput): Generated {
   );
 
   const previous = input.lockfile;
+  const bundles = input.bundles ?? previous?.bundles;
   const lockfile: Lockfile = {
     schema: 1,
     writtenBy: CLI_WRITTEN_BY,
     agentTable: AGENT_TABLE,
     packs: input.packs,
-    ...(previous?.bundles === undefined ? {} : { bundles: previous.bundles }),
+    ...(bundles === undefined || Object.keys(bundles).length === 0
+      ? {}
+      : { bundles }),
     ...(previous?.forks === undefined ? {} : { forks: previous.forks }),
     adapters: {
       ...previous?.adapters,

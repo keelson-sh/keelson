@@ -13,8 +13,8 @@ design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
 ([The runner](#the-runner)) are implemented so far. `source add` takes a git URL
 or a local folder, and `add` reads packs from both
 ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). `add`
-installs one pack at a time, with the packs it requires. `add`, `remove` and
-`update` have the limits their sections list.
+installs one pack, with the packs it requires, or subscribes to one bundle.
+`remove` and `update` have the limits their sections list.
 
 ## Common behavior
 
@@ -161,7 +161,23 @@ pack's update is refused, or left undone for a yes it does not get, `add` writes
 nothing, the pin included, and names each reason; only a newer major version
 left undone in a non-interactive run lets `add <pack>` still remove the pin and
 apply what `update` applies
-([ADR 0046](../adr/0046-add-on-an-installed-pack-and-unpinning.md)).
+([ADR 0046](../adr/0046-add-on-an-installed-pack-and-unpinning.md)). A pack that
+came through a bundle keeps its bundle.
+
+`add <bundle>` subscribes the repository to the bundle
+([ADR 0021](../adr/0021-bundles-are-subscriptions.md)). It reads the bundle at
+its newest version that is not a pre-release, of any major, and writes the
+bundle into `bundles` in the keelson file and into the lockfile's `bundles` with
+that version and commit. Each pack the bundle lists that is not declined for it
+is installed at the pack's newest version that is not a pre-release, with the
+bundle as `via` in its lockfile entry, and is not written into `packs`. A listed
+pack that is already installed keeps its version and how it came: a direct pack
+stays direct, and a pack that came through another bundle keeps that bundle. The
+listed packs, the packs they require and the suggestions accepted are installed
+in one plan, all or nothing, and each follows every rule below as if it were
+added on its own. A bundle is always followed at its newest allowed version, so
+`add <bundle>@<version>` is refused, and so is a bundle whose source has only
+pre-release versions of it.
 
 A pack's required packs are installed with it, in the same plan, all or nothing
 ([ADR 0022](../adr/0022-dependencies-by-name.md)). A bare name in `requires` is
@@ -180,15 +196,15 @@ the packs it requires, as `requires`
 ([ADR 0045](../adr/0045-required-packs-in-the-lockfile-and-packs.md)).
 
 Suggested packs are offered once per add, for every pack the plan installs: the
-named pack and its required packs. An interactive run asks one yes/no question,
-default no, for each suggested pack that is not installed and not already in the
-plan. A yes installs it like a direct add, into `packs`, with the packs it
-requires; the packs it suggests are not offered. A no is not recorded. With
-`--yes`, without a terminal or in CI, the plan lists each suggested pack and
-installs none, and a suggestion does not by itself make the exit non-zero: it is
-optional, not a decision left undone. A suggested `official/<name>` while the
-keelson file has no `official` source is listed with the way to add the source,
-and not asked about.
+named pack or the bundle's packs, and their required packs. An interactive run
+asks one yes/no question, default no, for each suggested pack that is not
+installed and not already in the plan. A yes installs it like a direct add, into
+`packs`, with the packs it requires; the packs it suggests are not offered. A no
+is not recorded. With `--yes`, without a terminal or in CI, the plan lists each
+suggested pack and installs none, and a suggestion does not by itself make the
+exit non-zero: it is optional, not a decision left undone. A suggested
+`official/<name>` while the keelson file has no `official` source is listed with
+the way to add the source, and not asked about.
 
 Hooks, checks and MCP entries from a local folder need a yes that names each
 one, and scripts from a non-official source need script consent. A run with
@@ -206,12 +222,9 @@ version, a pre-release included, and writes the pack into both `packs` and
 the versions it has. A local folder holds one version of each pack, so only that
 version can be named.
 
-For now, `add` refuses a bundle. Bundles arrive later in roadmap stage 3
-([Roadmap](../roadmap.md)).
-
 **Exit codes:** non-zero on a validation error, a name collision that was not
-resolved, missing consent, or a refused install. On an installed pack, the exit
-codes of [`update`](#update) apply.
+resolved, missing consent, a refused install, or a version named for a bundle.
+On an installed pack, the exit codes of [`update`](#update) apply.
 
 ```
 npx keelson add official/software-engineering

@@ -255,8 +255,8 @@ export function packReader(
       const item = await resolve(name, wanted);
       if (item.type === "pack") return { pack: item.pack, kind: item.kind };
       throw new CommandError(
-        `${name} is a bundle, and this version of keelson cannot install bundles yet.`,
-        "Add the bundle's packs one at a time; bundles arrive in a later version of keelson.",
+        `${name} is a bundle, where a pack is expected.`,
+        "Check the name in the source: a pack's requires and a bundle's packs name only packs.",
       );
     },
   };

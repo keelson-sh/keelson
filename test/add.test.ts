@@ -536,7 +536,6 @@ describe("keelson add", () => {
         "dev/example-pack@2.0.0",
         { [CONFIG_PATH]: devConfig },
       ],
-      ["a bundle", "dev/starter", { [CONFIG_PATH]: devConfig }],
       [
         "a pack that requires an official pack without an official source",
         "dev/adapted-pack",

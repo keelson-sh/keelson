@@ -29,6 +29,7 @@ import {
   dateOf,
   memberNotes,
   questionOf,
+  reasonText,
   refusalError,
   writtenFiles,
   type Member,
@@ -250,7 +251,7 @@ function undoneOf(member: Member, refusal: Refusal): LeftUndone {
     message:
       member.reason === undefined
         ? refusal.message
-        : `${member.name}, required by ${member.reason.by}: ${refusal.message}`,
+        : `${member.name}, ${reasonText(member.reason)}: ${refusal.message}`,
     details: refusal.details,
     fix: refusal.fix,
   };
@@ -365,7 +366,7 @@ async function planUnits(
     for (const { target, next } of active) {
       const version = next?.version;
       await collect(
-        { name: target.name, ...(version === undefined ? {} : { version }) },
+        [{ name: target.name, ...(version === undefined ? {} : { version }) }],
         members,
         reader,
         files,

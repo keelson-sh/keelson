@@ -249,7 +249,28 @@ export function rulePack(
   };
 }
 
-/** A source holding `files`, committed, with each pack tagged at the version its manifest names. */
+/**
+ * The files of the bundle `name` at `version`, listing `packs`, as a source
+ * holds them.
+ */
+export function bundleFiles(
+  name: string,
+  version: string,
+  packs: readonly string[],
+): Record<string, string> {
+  const bundle = {
+    schema: 1,
+    name,
+    version,
+    description: `The ${name} packs together.`,
+    packs,
+  };
+  return {
+    [`bundles/${name}/bundle.json`]: `${JSON.stringify(bundle, null, 2)}\n`,
+  };
+}
+
+/** A source holding `files`, committed, with each pack and bundle tagged at the version it names. */
 export function released(
   files: Readonly<Record<string, string | null>>,
 ): SourceRepository {
@@ -258,8 +279,9 @@ export function released(
 
 /**
  * Writes `files` into `repository` (`null` deletes), commits, tags each
- * pack whose pack.json is among them at the version it names, and
- * publishes: one release of those packs.
+ * pack whose pack.json and each bundle whose bundle.json is among them at
+ * the version it names, and publishes: one release of those packs and
+ * bundles.
  */
 export function release(
   repository: SourceRepository,
@@ -268,10 +290,11 @@ export function release(
   repository.write(files);
   repository.commit();
   for (const [path, content] of Object.entries(files)) {
-    const match = /^packs\/([^/]+)\/pack\.json$/.exec(path);
+    const match =
+      /^(?:packs\/([^/]+)\/pack|bundles\/([^/]+)\/bundle)\.json$/.exec(path);
     if (match === null || content === null) continue;
     const { version } = JSON.parse(content) as { version: string };
-    repository.tag(match[1] as string, version);
+    repository.tag((match[1] ?? match[2]) as string, version);
   }
   return repository.publish();
 }

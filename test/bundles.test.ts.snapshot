@@ -1,0 +1,27 @@
+exports[`keelson add <bundle> > leaves a listed pack installed directly as a direct pack, at its version 1`] = `
+"Plan:\\n  create  .agents/rules/p1.md\\n  change  .agents/keelson/config.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: This subscribes the repository to the bundle acme/basics 1.0.0.\\nNote: acme/p2 is installed already, as a direct pack, and stays so at 1.0.0.\\nNote: acme/p1 is added through the bundle acme/basics.\\nNote: acme/p1 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson add <bundle> > refuses, exits 1 and writes nothing for > a bundle named with a version 1`] = `
+"keelson add: acme/basics is a bundle, and a bundle is always followed at its newest allowed version, so add takes no version for it.\\nRun keelson add acme/basics without a version.\\n"
+`;
+
+exports[`keelson add <bundle> > refuses, exits 1 and writes nothing for > a bundle that lists a bundle 1`] = `
+"keelson add: acme/inner is a bundle, where a pack is expected.\\nCheck the name in the source: a pack's requires and a bundle's packs name only packs.\\n"
+`;
+
+exports[`keelson add <bundle> > refuses, exits 1 and writes nothing for > a bundle with a pack that has hooks, from a git source that is not official 1`] = `
+"keelson add: acme/starter cannot be installed, and nothing was changed.\\nacme/helper-pack, through the bundle acme/starter:\\nacme/helper-pack has hooks, checks or MCP entries, which this version of keelson installs only from the official catalog.\\n  hook warn-on-edit\\n  check has-readme\\n  MCP entry example-server\\n  Fix: Use a version of the pack with skills and rules only, or a pack from the official catalog.\\nResolve each reason above, then add the bundle again.\\n"
+`;
+
+exports[`keelson add <bundle> > refuses, exits 1 and writes nothing for > a bundle with only pre-release versions 1`] = `
+"keelson add: The bundle acme/basics has only pre-release versions, and a bundle is followed only at versions that are not.\\n  1.0.0-rc.1\\nAdd the bundle once its source releases a version that is not a pre-release, or add its packs one at a time.\\n"
+`;
+
+exports[`keelson add <bundle> > subscribes and installs each listed pack through the bundle, and verify passes 1`] = `
+"Plan:\\n  create  .agents/rules/p1.md\\n  create  .agents/rules/p2.md\\n  change  .agents/keelson/config.json\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNote: This subscribes the repository to the bundle acme/basics 1.0.0.\\nNote: acme/p1 is added through the bundle acme/basics.\\nNote: acme/p1 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: acme/p2 is added through the bundle acme/basics.\\nNote: acme/p2 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson add <bundle> > writes a pack a bundle's pack requires into packs, saying which requires it 1`] = `
+"Plan:\\n  create  .agents/rules/p1.md\\n  create  .agents/rules/p2.md\\n  create  .agents/rules/p4.md\\n  change  .agents/keelson/config.json\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNote: This subscribes the repository to the bundle acme/basics 1.0.0.\\nNote: acme/p1 is added through the bundle acme/basics.\\nNote: acme/p1 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: acme/p2 is added through the bundle acme/basics.\\nNote: acme/p2 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: acme/p4 is added too, required by acme/p1.\\nNote: acme/p4 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+`;

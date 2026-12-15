@@ -291,6 +291,11 @@ result is a working-tree change that a person reviews as a diff and commits.
 Installing a bundle subscribes the repository to it
 ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)):
 
+- `keelson add <bundle>` records the bundle in the keelson file's `bundles` and,
+  with its version and commit, in the lockfile's `bundles`. It installs each
+  listed pack that is not declined and not installed, at its newest version,
+  with the bundle as its `via`. A listed pack that is already installed keeps
+  its version and its `via`, or stays direct ([CLI](cli.md#add)).
 - A pack that joins the bundle in a later version is offered at update, never
   added by itself.
 - A pack the user says no to, or removes with `keelson remove`, is recorded

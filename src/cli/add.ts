@@ -8,12 +8,14 @@
 // pins. Required packs are installed at their newest version that is not a
 // pre-release. Suggested packs are offered in an interactive run and listed
 // otherwise. On an installed pack, add unpins and updates it, or moves it to
-// the version named and pins it (ADR 0046). Bundles arrive in a later part
-// of roadmap stage 3.
+// the version named and pins it (ADR 0046). On a bundle, add subscribes the
+// repository to it and installs each pack it lists that is not declined or
+// installed, through the bundle, in the same way and in one plan (ADR 0021).
 
 import type { KeelsonConfig } from "../formats/config.ts";
 import { CONFIG_PATH, renderConfig } from "../formats/keelson-files.ts";
 import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
+import { withBundle, withPacks, withoutPin } from "./config-edits.ts";
 import { NAMESPACED, OFFICIAL_SOURCE, SEMVER } from "../formats/primitives.ts";
 import {
   CommandError,
@@ -32,9 +34,10 @@ import {
   refusalError,
   writtenFiles,
   type Member,
+  type Wanted,
 } from "./install-members.ts";
 import { planInstall, type InstallPlan, type Refusal } from "./install-plan.ts";
-import { packReader, type PackReader } from "./pack-reader.ts";
+import { packReader, type PackReader, type ReadBundle } from "./pack-reader.ts";
 import { runPlan, type Plan } from "./plan.ts";
 import { applyUpdates, type UpdatePlan } from "./updates.ts";
 import { loadForWriting } from "./repository.ts";
@@ -59,7 +62,7 @@ function requireConfig(
  * as one error, so nothing is written unless all can be installed.
  */
 function planMembers(
-  named: string,
+  added: Added,
   members: readonly Member[],
   context: { root: string; lockfile: Lockfile | undefined; date: string },
 ): InstallPlan[] {
@@ -84,8 +87,8 @@ function planMembers(
   }
   if (refusals.length > 0) {
     throw refusalError(
-      `${named} cannot be installed, and nothing was changed.`,
-      "Resolve each reason above, then add the pack again.",
+      `${added.name} cannot be installed, and nothing was changed.`,
+      `Resolve each reason above, then add the ${added.kind} again.`,
       refusals,
     );
   }
@@ -93,59 +96,84 @@ function planMembers(
 }
 
 /**
- * The keelson file once the packs `names` are added: each appended to
- * `packs` when it is not there (ADR 0045), and the pack named on the command
- * line pinned at the version named, if one was (docs/spec/cli.md#add).
+ * What the add names: a pack, pinned at the version named if one is; or a
+ * bundle the repository subscribes to, at the version and commit read.
+ */
+type Added =
+  | {
+      readonly kind: "pack";
+      readonly name: string;
+      readonly version: string | undefined;
+    }
+  | {
+      readonly kind: "bundle";
+      readonly name: string;
+      readonly entry: { readonly version: string; readonly commit: string };
+    };
+
+/**
+ * The keelson file once the members are added: each that is not installed
+ * through a bundle appended to `packs` when it is not there (ADR 0045); and
+ * the pack named on the command line pinned at the version named, if one
+ * was, or the bundle named subscribed to (docs/spec/cli.md#add).
  */
 function addedConfig(
   config: KeelsonConfig,
-  names: readonly string[],
-  pin: { name: string; version: string | undefined },
+  members: readonly Member[],
+  added: Added,
 ): KeelsonConfig {
-  const packs = [...(config.packs ?? [])];
-  for (const name of names) if (!packs.includes(name)) packs.push(name);
+  const direct = withPacks(
+    config,
+    members
+      .filter((member) => member.reason?.kind !== "bundle")
+      .map((member) => member.name),
+  );
+  if (added.kind === "bundle") return withBundle(direct, added.name);
+  if (added.version === undefined) return direct;
   return {
-    ...config,
-    packs,
-    ...(pin.version === undefined
-      ? {}
-      : { pinned: { ...config.pinned, [pin.name]: pin.version } }),
+    ...direct,
+    pinned: { ...direct.pinned, [added.name]: added.version },
   };
 }
 
 /**
  * The whole plan for the add: the members' files, the keelson file from
- * {@link addedConfig}, and keelson's generated files, with each member's
- * notes, warnings and questions, then the `suggested` notes about suggested
- * packs left out. No member is installed yet.
+ * {@link addedConfig}, and keelson's generated files, each member installed
+ * through a bundle recording it as `via`, and a bundle named recorded with
+ * its version and commit; with `notes`, then each member's notes, warnings
+ * and questions, then the `suggested` notes about suggested packs left out.
+ * No member is installed yet.
  */
 function addPlan(
   io: CommandIo,
   files: { config: KeelsonConfig; lockfile: Lockfile | undefined },
   members: readonly Member[],
   installs: readonly InstallPlan[],
-  pin: { name: string; version: string | undefined },
-  suggested: readonly string[],
+  added: Added,
+  notes: { first: readonly string[]; suggested: readonly string[] },
 ): Plan {
   const { config, lockfile } = files;
   const packs: Record<string, LockedPack> = { ...lockfile?.packs };
-  for (const { name, entry } of installs) packs[name] = entry;
+  members.forEach((member, i) => {
+    const { entry } = installs[i] as InstallPlan;
+    packs[member.name] =
+      member.reason?.kind === "bundle"
+        ? { ...entry, via: member.reason.by }
+        : entry;
+  });
   const generated = generatedFiles({
     root: io.cwd,
     lockfile,
     packs,
     written: writtenFiles(installs),
+    ...(added.kind === "bundle"
+      ? { bundles: { ...lockfile?.bundles, [added.name]: added.entry } }
+      : {}),
   });
   const configChange = writeChange(
     io.cwd,
     CONFIG_PATH,
-    renderConfig(
-      addedConfig(
-        config,
-        members.map((member) => member.name),
-        pin,
-      ),
-    ),
+    renderConfig(addedConfig(config, members, added)),
   );
   const changes: FileChange[] = [
     ...installs.flatMap((install) => install.changes),
@@ -159,8 +187,9 @@ function addPlan(
   return {
     changes,
     notes: [
+      ...notes.first,
       ...changed.flatMap(({ member, install }) => memberNotes(member, install)),
-      ...suggested,
+      ...notes.suggested,
     ],
     warnings: changed.flatMap(({ install }) => install.warnings),
     questions: changed.flatMap(({ member, install }) =>
@@ -235,7 +264,7 @@ async function offerSuggestions(
       );
     } else if (await io.ask(`Install ${name} too, which ${by} suggests?`)) {
       await collect(
-        { name, reason: { kind: "suggested", by } },
+        [{ name, reason: { kind: "suggested", by } }],
         members,
         reader,
         files,
@@ -243,16 +272,6 @@ async function offerSuggestions(
     }
   }
   return notes;
-}
-
-/** The keelson file without a pin of `name`; an emptied `pinned` is left out. */
-function withoutPin(config: KeelsonConfig, name: string): KeelsonConfig {
-  const { pinned, ...rest } = config;
-  const kept = Object.entries(pinned ?? {}).filter(([pack]) => pack !== name);
-  return {
-    ...rest,
-    ...(kept.length === 0 ? {} : { pinned: Object.fromEntries(kept) }),
-  };
 }
 
 /**
@@ -281,8 +300,110 @@ function refuseUndone(name: string, update: UpdatePlan): void {
   );
 }
 
+/** The refusal of `add <bundle>@<version>` (docs/spec/cli.md#add). */
+function bundleVersion(name: string): CommandError {
+  return new CommandError(
+    `${name} is a bundle, and a bundle is always followed at its newest allowed version, so add takes no version for it.`,
+    `Run keelson add ${name} without a version.`,
+  );
+}
+
+/** What installing the members needs besides them. */
+interface AddContext {
+  readonly reader: PackReader;
+  readonly files: { config: KeelsonConfig; lockfile: Lockfile | undefined };
+  readonly globals: GlobalOptions;
+  readonly io: CommandIo;
+}
+
 /**
- * Adds the pack `name` (`<source>/<pack>`), at `version` when one is named.
+ * Installs `members` as one plan for `added`: plans each, refusing the
+ * add as a whole when any is refused; offers the suggested packs of every
+ * member (offerSuggestions) and plans again with those accepted; then shows
+ * the plan, with `notes` first, and applies it through runPlan.
+ */
+async function installMembers(
+  added: Added,
+  members: Map<string, Member>,
+  context: AddContext,
+  notes: readonly string[],
+): Promise<number> {
+  const { files, globals, io } = context;
+  const planContext = {
+    root: io.cwd,
+    lockfile: files.lockfile,
+    date: dateOf(io.clock?.() ?? new Date()),
+  };
+  const offered = [...members.values()];
+  const offeredInstalls = planMembers(added, offered, planContext);
+  const suggested = await offerSuggestions(
+    suggestionsOf(offered, files.lockfile),
+    members,
+    context,
+  );
+  const all = [...members.values()];
+  const installs =
+    all.length === offered.length
+      ? offeredInstalls
+      : planMembers(added, all, planContext);
+  const plan = addPlan(io, files, all, installs, added, {
+    first: notes,
+    suggested,
+  });
+  return (await runPlan(plan, globals, io)).exitCode;
+}
+
+/**
+ * Subscribes to the bundle `name`, read at its newest version that is not a
+ * pre-release (docs/spec/cli.md#add): installs each pack it lists, from its
+ * own source, that is neither declined for it in the keelson file nor
+ * installed, at the pack's newest version that is not a pre-release,
+ * through the bundle, with the packs they require and the suggestions
+ * accepted (installMembers). A listed pack that is installed keeps its
+ * version and how it came, directly or through another bundle.
+ */
+async function addBundle(
+  name: string,
+  read: ReadBundle,
+  context: AddContext,
+): Promise<number> {
+  const { config, lockfile } = context.files;
+  const { bundle, version, commit } = read.bundle;
+  const namespace = name.split("/")[0] as string;
+  const declined = config.bundles?.[name]?.declined ?? [];
+  const notes = [
+    `This subscribes the repository to the bundle ${name} ${version}.`,
+  ];
+  const wanted: Wanted[] = [];
+  for (const pack of bundle.packs.map((bare) => `${namespace}/${bare}`)) {
+    const installed = lockfile?.packs[pack];
+    if (declined.includes(pack)) {
+      notes.push(`${pack} is declined for ${name}, so it is not installed.`);
+    } else if (installed?.via !== undefined) {
+      notes.push(
+        `${pack} is installed already, through the bundle ${installed.via}, and stays so at ${installed.version}.`,
+      );
+    } else if (installed !== undefined) {
+      notes.push(
+        `${pack} is installed already, as a direct pack, and stays so at ${installed.version}.`,
+      );
+    } else {
+      wanted.push({ name: pack, reason: { kind: "bundle", by: name } });
+    }
+  }
+  const members = new Map<string, Member>();
+  await collect(wanted, members, context.reader, context.files);
+  return installMembers(
+    { kind: "bundle", name, entry: { version, commit } },
+    members,
+    context,
+    notes,
+  );
+}
+
+/**
+ * Adds the pack or bundle `name` (`<source>/<name>`), at `version` when one
+ * is named.
  *
  * On an installed pack it updates it (ADR 0046): `add <pack>` removes any
  * pin, then does what `update <pack>` does; `add <pack>@<version>` moves it
@@ -290,23 +411,30 @@ function refuseUndone(name: string, update: UpdatePlan): void {
  * When the pack's update is left undone for any reason but a newer major in
  * a run without questions, it writes nothing (refuseUndone).
  *
+ * On a bundle it subscribes (addBundle); a version named for a bundle is
+ * refused.
+ *
  * Otherwise it installs the pack with every pack it requires that is not
  * installed, and the suggested packs accepted in an interactive run
  * (offerSuggestions): refuses a newer lockfile, a missing keelson file or
  * source, a required official pack without an official source, a moved
- * tag, a bundle, an unknown pack, an unreadable manifest, a version the
- * source does not have, only pre-release versions when none is named, and
- * every refusal of the install planner for any of the packs, writing
- * nothing; otherwise shows the whole plan and applies it through runPlan.
+ * tag, an unknown pack, an unreadable manifest, a version the source does
+ * not have, only pre-release versions when none is named, and every
+ * refusal of the install planner for any of the packs, writing nothing;
+ * otherwise shows the whole plan and applies it through runPlan.
  */
 async function addPack(
   name: string,
   version: string | undefined,
-  globals: { yes: boolean; json: boolean },
+  globals: GlobalOptions,
   io: CommandIo,
 ): Promise<number> {
   const loaded = loadForWriting(io.cwd);
   const config = requireConfig(loaded.config, name.split("/")[0] as string);
+  const subscribed =
+    Object.hasOwn(config.bundles ?? {}, name) ||
+    Object.hasOwn(loaded.lockfile?.bundles ?? {}, name);
+  if (subscribed && version !== undefined) throw bundleVersion(name);
   if (loaded.lockfile?.packs[name] !== undefined) {
     return applyUpdates(
       {
@@ -327,43 +455,32 @@ async function addPack(
   }
   const files = { config, lockfile: loaded.lockfile };
   const reader = packReader(config, loaded.lockfile, io);
+  const context = { reader, files, globals, io };
+  const item = await reader.resolve(name, version);
+  if (item.type === "bundle") {
+    if (version !== undefined) throw bundleVersion(name);
+    return addBundle(name, item, context);
+  }
   const members = new Map<string, Member>();
   await collect(
-    { name, ...(version === undefined ? {} : { version }) },
+    [{ name, ...(version === undefined ? {} : { version }) }],
     members,
     reader,
     files,
   );
-  const context = {
-    root: io.cwd,
-    lockfile: loaded.lockfile,
-    date: dateOf(io.clock?.() ?? new Date()),
-  };
-  const offered = [...members.values()];
-  const offeredInstalls = planMembers(name, offered, context);
-  const notes = await offerSuggestions(
-    suggestionsOf(offered, loaded.lockfile),
-    members,
-    { reader, files, globals, io },
-  );
-  const all = [...members.values()];
-  const installs =
-    all.length === offered.length
-      ? offeredInstalls
-      : planMembers(name, all, context);
-  const plan = addPlan(io, files, all, installs, { name, version }, notes);
-  return (await runPlan(plan, globals, io)).exitCode;
+  return installMembers({ kind: "pack", name, version }, members, context, []);
 }
 
 export const addCommand: Command = {
   name: "add",
-  args: "<source>/<pack>[@<version>]",
-  summary: "Install a pack from a source, at a named version if given.",
+  args: "<source>/<name>[@<version>]",
+  summary:
+    "Install a pack, at a named version if given, or subscribe to a bundle.",
   run({ args, globals, usage }, io) {
     const [given] = args;
     if (args.length !== 1 || given === undefined) {
       io.err(
-        `keelson add: give one pack name, such as dev/example-pack.\n\n${usage}`,
+        `keelson add: give one pack or bundle name, such as dev/example-pack.\n\n${usage}`,
       );
       return 2;
     }
@@ -375,7 +492,7 @@ export const addCommand: Command = {
       (version !== undefined && !SEMVER.test(version))
     ) {
       io.err(
-        `keelson add: "${given}" is not a pack name; give <source>/<pack> or <source>/<pack>@<version>, such as dev/example-pack@1.0.0.\n\n${usage}`,
+        `keelson add: "${given}" is not a pack or bundle name; give <source>/<name>, or <source>/<pack>@<version>, such as dev/example-pack@1.0.0.\n\n${usage}`,
       );
       return 2;
     }
