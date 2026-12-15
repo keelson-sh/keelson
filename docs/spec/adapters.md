@@ -294,10 +294,11 @@ Notes:
 - **Codex asks each user to review and trust a hook** before it runs.
   Teammates see this as a first-run prompt. It gives per-person consent on
   that agent.
-- **Fail open.** Without Node, on an unknown payload shape, on a timeout or on
-  an error, the hook allows and prints one warning
-  ([ADR 0023](../adr/0023-checks-are-node-scripts.md),
-  [ADR 0024](../adr/0024-canonical-hook-events.md)).
+- **Fail open.** Without Node, with a Node older than the runner's floor, on
+  an unknown payload shape, on a timeout or on an error, the hook allows and
+  prints one warning ([ADR 0023](../adr/0023-checks-are-node-scripts.md),
+  [ADR 0024](../adr/0024-canonical-hook-events.md),
+  [ADR 0031](../adr/0031-node-version-policy.md)).
 
 ## Reporting what an agent cannot use
 

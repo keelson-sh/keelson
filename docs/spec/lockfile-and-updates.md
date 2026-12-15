@@ -280,8 +280,8 @@ and Linux is to be fixed by test ([Roadmap](../roadmap.md)).
 
 ## Who needs what
 
-| Person or machine                           | Needs                                                                                    |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| A teammate who only works in the repository | git. Node, to run hooks and checks locally; without it those are skipped with a warning. |
-| CI                                          | Node, for verify and checks.                                                             |
-| Whoever adds, updates or forks packs        | Node and npm to run keelson, git, and access to the sources.                             |
+| Person or machine                           | Needs                                                                                                                                   |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| A teammate who only works in the repository | git. Node, to run hooks and checks locally; without it, or with a Node older than the runner's floor, those are skipped with a warning. |
+| CI                                          | Node, for verify and checks.                                                                                                            |
+| Whoever adds, updates or forks packs        | Node and npm to run keelson, git, and access to the sources.                                                                            |

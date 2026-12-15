@@ -69,3 +69,4 @@ rejected options, not who proposed what.
 | [0028](0028-write-rules-and-skills-fresh.md) | keelson's own rules and skills are written fresh | Accepted |
 | [0029](0029-mcp-packages-as-dev-dependencies.md) | MCP servers that need a package are installed as project dev dependencies | Accepted |
 | [0030](0030-static-checks-now-evals-later.md) | Static checks now, behavior evals later | Accepted |
+| [0031](0031-node-version-policy.md) | Node version floors follow Node's support schedule | Accepted |

@@ -43,14 +43,17 @@ These rules apply to every command.
 
 ### Requirements
 
-| Component                                                   | Runs on                                                                           |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| The CLI                                                     | Node 22 or later, on Linux, macOS and Windows.                                    |
-| The runner and every pack script                            | Node 20 or later, so an older CI image or a teammate's older install still works. |
-| Commands that fetch (`add`, `update`, `repair`, `outdated`) | git ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)).            |
+| Component                                                   | Runs on                                                                                                                     |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| The CLI                                                     | Node 24 or later, on Linux, macOS and Windows.                                                                              |
+| The runner and every pack script                            | Node 22 or later, the oldest Node LTS line that still receives security fixes, so an older CI image or install still works. |
+| Commands that fetch (`add`, `update`, `repair`, `outdated`) | git ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)).                                                      |
 
-These version floors are to be confirmed by test before release
-([Roadmap](../roadmap.md)). The CLI has few dependencies, all pinned, and none
+Each Node floor moves up when its Node line reaches end-of-life: Node 22 ends
+in April 2027, and the runner's floor then becomes Node 24. If Node is missing
+or older than the runner's floor, the runner skips with a one-line notice and
+blocks nothing ([ADR 0031](../adr/0031-node-version-policy.md)). The floors are
+to be confirmed by test before release ([Roadmap](../roadmap.md)). The CLI has few dependencies, all pinned, and none
 with an install script. The runner has none.
 
 ## Command summary
