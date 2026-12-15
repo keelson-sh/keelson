@@ -1,6 +1,7 @@
 // The CLI's command table. A command exists when it is listed here; the usage
 // text is generated from this list.
 
+import { addCommand } from "./add.ts";
 import type { Command } from "./command.ts";
 import {
   sourceAddCommand,
@@ -10,6 +11,7 @@ import {
 import { validateCommand } from "./validate.ts";
 
 export const COMMANDS: readonly Command[] = [
+  addCommand,
   sourceAddCommand,
   sourceRemoveCommand,
   sourceListCommand,

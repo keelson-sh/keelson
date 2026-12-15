@@ -79,3 +79,4 @@ rejected options, not who proposed what.
 | [0038](0038-resolve-apart-from-install.md)          | Resolve apart from install, and local-folder sources first                    | Accepted |
 | [0039](0039-install-layout.md)                      | Install layout for upstream license files, and names they may not use         | Accepted |
 | [0040](0040-name-collisions.md)                     | Name collisions refuse the install until adopt settles the choice             | Accepted |
+| [0041](0041-keelsons-generated-files.md)            | keelson's generated files                                                     | Accepted |

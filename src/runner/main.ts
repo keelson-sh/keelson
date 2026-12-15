@@ -8,5 +8,13 @@
 export {
   hashFile,
   hashFiles,
+  isBinary,
   normalizeLineEndings,
 } from "../hash/content-hash.ts";
+export {
+  GITATTRIBUTES_KEY,
+  GITATTRIBUTES_MARKERS,
+  GITATTRIBUTES_PATH,
+  gitattributesBlock,
+} from "../formats/gitattributes.ts";
+export { findBlock, hashBlock } from "../formats/keelson-block.ts";

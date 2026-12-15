@@ -7,9 +7,10 @@ npx keelson <command> [arguments] [options]
 ```
 
 Terms are defined in [Concepts](concepts.md). Command names are part of the v1
-design. Only [`validate`](#validate) and [`source`](#source) are implemented so
-far, and `source add` takes only a local folder until git sources arrive
-([ADR 0038](../adr/0038-resolve-apart-from-install.md)).
+design. Only [`validate`](#validate), [`source`](#source) and [`add`](#add) are
+implemented so far. `source add` takes only a local folder until git sources
+arrive ([ADR 0038](../adr/0038-resolve-apart-from-install.md)), and `add`
+installs one pack at a time, with the limits its section lists.
 
 ## Common behavior
 
@@ -135,6 +136,25 @@ scripts, needs script consent
 `<pack>@<version>` installs that version and pins it.
 
 Adding a pack that was forked asks, then replaces the fork.
+
+Besides the pack's files, `add` writes the pack into `packs` in the keelson
+file, its entry into the lockfile, the runner, and the keelson block in
+`.gitattributes` ([Lockfile and updates](lockfile-and-updates.md#content-hash),
+[ADR 0041](../adr/0041-keelsons-generated-files.md)). The keelson file must
+exist and name the pack's source; `source add` creates it. Adding a pack that is
+installed and unchanged changes nothing.
+
+Hooks, checks and MCP entries from a local folder need a yes that names each
+one, and scripts from a non-official source need script consent. A run with
+`--yes`, without a terminal or in CI gives neither: when the plan needs one, it
+prints the plan, names the missing consent, and exits non-zero without writing.
+Installed hooks and checks are not run, and MCP entries are not written to any
+agent's config, until hooks, checks and adapters are built
+([Roadmap](../roadmap.md)).
+
+For now, `add` refuses a bundle, `<pack>@<version>`, and a pack that requires
+other packs. They arrive with git sources
+([ADR 0038](../adr/0038-resolve-apart-from-install.md)).
 
 **Exit codes:** non-zero on a validation error, a name collision that was not
 resolved, missing consent, or a refused install.

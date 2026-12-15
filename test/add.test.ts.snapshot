@@ -1,0 +1,51 @@
+exports[`keelson add > a pack with a script in a skill folder > records the consent with today's date and installs the license files 1`] = `
+"Plan:\\n  create  .agents/keelson/licenses/adapted-pack/UPSTREAM-LICENSE\\n  create  .agents/keelson/licenses/adapted-pack/UPSTREAM-NOTICE\\n  create  .agents/skills/review-code/SKILL.md\\n  create  .agents/skills/review-code/scripts/count.py\\n  create  .agents/skills/review-diff/SKILL.md\\n  change  .agents/keelson/config.json\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNeeds your yes: the scripts of dev/adapted-pack, which an agent may run when a skill says so:\\n  .agents/skills/review-code/scripts/count.py  37 bytes  python\\nNote: dev/adapted-pack is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nWarning: dev/adapted-pack comes from a local folder, so do not commit the result: verify fails on another machine until the pack is installed from a released source.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson add > a pack with hooks and checks from a local folder > is installed after a yes to its content that runs on its own 1`] = `
+"Plan:\\n  create  .agents/keelson/checks/helper-pack/has-readme.mjs\\n  create  .agents/keelson/hooks/helper-pack/warn-on-edit.mjs\\n  create  .agents/rules/helper-always.md\\n  create  .agents/skills/helper-skill/SKILL.md\\n  create  .agents/skills/helper-skill/agents/openai.yaml\\n  change  .agents/keelson/config.json\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNeeds your yes: the content of dev/helper-pack that runs on its own:\\n  hook warn-on-edit  .agents/keelson/hooks/helper-pack/warn-on-edit.mjs\\n  check has-readme  .agents/keelson/checks/helper-pack/has-readme.mjs\\n  MCP entry example-server\\nNote: dev/helper-pack is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: dev/helper-pack's MCP entries (example-server) are not written to any agent's config yet; a later version of keelson writes them.\\nNote: dev/helper-pack's hooks and checks are installed, but this version of keelson does not run them yet; a later version does.\\nWarning: dev/helper-pack comes from a local folder, so do not commit the result: verify fails on another machine until the pack is installed from a released source.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson add > a pack with hooks and checks from a local folder > reports the missing consent and writes nothing with --yes 1`] = `
+"Nothing was changed, because keelson gives no consent with --yes, without a terminal or in CI.\\nMissing consent: the content of dev/helper-pack that runs on its own.\\nRun the command again in a terminal and answer each question to apply this plan.\\n"
+`;
+
+exports[`keelson add > a pack with hooks and checks from a local folder > reports the missing consent and writes nothing without a terminal 1`] = `
+"Nothing was changed, because keelson gives no consent with --yes, without a terminal or in CI.\\nMissing consent: the content of dev/helper-pack that runs on its own.\\nRun the command again in a terminal and answer each question to apply this plan.\\n"
+`;
+
+exports[`keelson add > refuses, exits 1 and writes nothing for > a bundle 1`] = `
+"keelson add: dev/starter is a bundle, and this version of keelson cannot install bundles yet.\\nAdd the bundle's packs one at a time; bundles arrive in a later version of keelson.\\n"
+`;
+
+exports[`keelson add > refuses, exits 1 and writes nothing for > a git URL source, which keelson cannot read yet 1`] = `
+"keelson add: The source acme is a git URL, and this version of keelson cannot read git sources yet.\\nUse a local folder source for now; git sources arrive in a later version of keelson.\\n"
+`;
+
+exports[`keelson add > refuses, exits 1 and writes nothing for > a manifest that cannot be read 1`] = `
+"keelson add: The manifest of dev/broken-pack cannot be read.\\npacks/broken-pack/pack.json:1 error json-syntax: The pack manifest is not valid JSON: Expected a key in quotes, found 'n' at line 1, column 3.\\nFix each error in the pack's source, then add the pack again.\\n"
+`;
+
+exports[`keelson add > refuses, exits 1 and writes nothing for > a repository without a keelson file 1`] = `
+"keelson add: This repository has no keelson file, so it has no source to add a pack from.\\nRun keelson source add dev <path> first, then add the pack.\\n"
+`;
+
+exports[`keelson add > refuses, exits 1 and writes nothing for > a skill name project-owned content already uses 1`] = `
+"keelson add: dev/example-pack cannot be installed, and nothing was changed.\\nThe skill example-skill of dev/example-pack is already used by project-owned content, at .agents/skills/example-skill/.\\n  .agents/skills/example-skill/\\n  Fix: Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.\\nResolve each reason above, then add the pack again.\\n"
+`;
+
+exports[`keelson add > refuses, exits 1 and writes nothing for > a source the keelson file does not name 1`] = `
+"keelson add: The keelson file has no source named \\"acme\\".\\nRun keelson source add acme <path> first, then add the pack.\\n"
+`;
+
+exports[`keelson add > refuses, exits 1 and writes nothing for > a version 1`] = `
+"keelson add: dev/example-pack@1.0.0 names a version, and this version of keelson installs only the version its source holds.\\nRun keelson add dev/example-pack; versions arrive with git sources in a later version of keelson.\\n"
+`;
+
+exports[`keelson add > refuses, exits 1 and writes nothing for > an unknown pack 1`] = `
+"keelson add: The source dev has no pack named missing-pack.\\nCheck the pack's name in the source, then run the command again.\\n"
+`;
+
+exports[`keelson add > writes the pack's files, the keelson file, the lockfile, the runner and .gitattributes 1`] = `
+"Plan:\\n  create  .agents/rules/example-rule.md\\n  create  .agents/skills/example-skill/SKILL.md\\n  create  .agents/skills/example-skill/reference.md\\n  change  .agents/keelson/config.json\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNote: dev/example-pack is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nWarning: dev/example-pack: packs/example-pack/skills/example-skill/SKILL.md:15 warning link-unchecked: The link ../helper-skill/SKILL.md points outside this pack, into skills/helper-skill/SKILL.md; it may belong to helper-pack, which cannot be checked from here.\\nWarning: dev/example-pack comes from a local folder, so do not commit the result: verify fails on another machine until the pack is installed from a released source.\\nDone. Review the diff, then commit it.\\n"
+`;

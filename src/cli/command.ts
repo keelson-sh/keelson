@@ -29,6 +29,11 @@ export interface CommandIo extends Output {
    * (ADR 0038). Tests inject one; `resolverFor` in resolver.ts uses it.
    */
   readonly gitResolver?: Resolver;
+  /**
+   * The current time, for the dates keelson records, such as script
+   * consent. The system clock when absent; tests inject a fixed one.
+   */
+  readonly clock?: () => Date;
 }
 
 /** The options every command accepts (docs/spec/cli.md#global-options). */

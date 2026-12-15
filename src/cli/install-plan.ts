@@ -153,7 +153,8 @@ function targetsOf(input: InstallInput): Map<string, Target> {
   return targets;
 }
 
-function findingLine(finding: Finding): string {
+/** A validator finding as one line: file, line, severity, rule and message. */
+export function findingLine(finding: Finding): string {
   return `${finding.file}:${finding.line} ${finding.severity} ${finding.rule}: ${finding.message}`;
 }
 

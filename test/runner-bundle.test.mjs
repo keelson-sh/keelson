@@ -66,4 +66,19 @@ describe("runner bundle", () => {
       vectors[1].hash,
     );
   });
+
+  it("finds and hashes the .gitattributes block in a CRLF checkout", async () => {
+    const { GITATTRIBUTES_MARKERS, GITATTRIBUTES_PATH, hashBlock, hashFiles } =
+      await import(bundleUrl.href);
+    const block = [
+      GITATTRIBUTES_MARKERS.begin,
+      ".agents/keelson/runner.mjs text eol=lf",
+      GITATTRIBUTES_MARKERS.end,
+    ];
+    const text = ["*.png binary", ...block, ""].join("\r\n");
+    assert.equal(
+      hashBlock(GITATTRIBUTES_PATH, text, GITATTRIBUTES_MARKERS),
+      hashFiles([{ path: ".gitattributes", content: block.join("\n") }]),
+    );
+  });
 });

@@ -20,6 +20,10 @@ Everything keelson owns sits in one folder:
   licenses/<pack>/   upstream license and NOTICE files of adapted packs
 ```
 
+Every command that writes the lockfile also writes `runner.mjs`, from the copy
+built into the CLI package
+([ADR 0041](../adr/0041-keelsons-generated-files.md)).
+
 `<pack>` is the pack's name without its namespace. Skills and rules install to
 `.agents/skills/<name>/` and `.agents/rules/<name>.md`
 ([ADR 0007](../adr/0007-flat-native-layout.md)). An adapted pack's upstream
@@ -83,23 +87,25 @@ and it changes rarely.
     }
   },
   "adapters": {
+    ".agents/keelson/runner.mjs": "8e1f…",
     ".claude/skills/grilling/SKILL.md": "93c3…",
+    ".gitattributes#keelson": "c7d2…",
     "AGENTS.md#keelson": "e3b0…"
   },
   "notInstalled": { "aider": ["skills", "mcp", "hooks"] }
 }
 ```
 
-| Field          | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schema`       | Format number.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `writtenBy`    | The CLI version that wrote the file.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `agentTable`   | The date of the agent table used to generate adapter files.                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `packs`        | Per installed pack: version, commit, content hash, the bundle it came through (`via`), and every installed path with its file hash. This answers "which pack owns this file?" ([ADR 0007](../adr/0007-flat-native-layout.md)). For a pack with scripts from a non-official source, the entry also records script consent as `consent`: `{ "date": "2026-12-15", "scripts": { "<installed path>": "<file hash>" } }` ([Sources and trust](sources-and-trust.md#script-consent)). |
-| `bundles`      | Per subscribed bundle: version and commit.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `forks`        | Per fork: the pack it came from, its version and commit, and the content hash at the moment of forking ([ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)).                                                                                                                                                                                                                                                                                                            |
-| `adapters`     | The hash of every generated file, of each keelson block inside a project-owned file, and of each MCP and hook entry keelson wrote into an agent's config.                                                                                                                                                                                                                                                                                                                       |
-| `notInstalled` | Per agent, the content types it does not get. The record behind the agent report ([Adapters](adapters.md#reporting-what-an-agent-cannot-use)).                                                                                                                                                                                                                                                                                                                                  |
+| Field          | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema`       | Format number.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `writtenBy`    | The CLI version that wrote the file.                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `agentTable`   | The date of the agent table used to generate adapter files. Until the agent table exists, it is `2026-12-15`, the date of the agent facts in [Adapters](adapters.md) ([ADR 0041](../adr/0041-keelsons-generated-files.md)).                                                                                                                                                                                                                                                           |
+| `packs`        | Per installed pack: version, commit, content hash, the bundle it came through (`via`), and every installed path with its file hash. This answers "which pack owns this file?" ([ADR 0007](../adr/0007-flat-native-layout.md)). For a pack with scripts from a non-official source, the entry also records script consent as `consent`: `{ "date": "2026-12-15", "scripts": { "<installed path>": "<file hash>" } }` ([Sources and trust](sources-and-trust.md#script-consent)).       |
+| `bundles`      | Per subscribed bundle: version and commit.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `forks`        | Per fork: the pack it came from, its version and commit, and the content hash at the moment of forking ([ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)).                                                                                                                                                                                                                                                                                                                  |
+| `adapters`     | The hash of every generated file, the runner included, of each keelson block inside a project-owned file, and of each MCP and hook entry keelson wrote into an agent's config. A generated file's hash is its file hash. A keelson block's key is the file's path and `#keelson`, and its hash covers the text from the begin-marker line through the end-marker line, inclusive, as a file hash named by the file's base name ([ADR 0041](../adr/0041-keelsons-generated-files.md)). |
+| `notInstalled` | Per agent, the content types it does not get. The record behind the agent report ([Adapters](adapters.md#reporting-what-an-agent-cannot-use)).                                                                                                                                                                                                                                                                                                                                        |
 
 Keys are sorted and each pack is one block, so two branches that changed
 different packs merge without touching each other.
@@ -135,7 +141,24 @@ it. Nothing in keelson depends on it: hooks and checks are started with `node`.
 
 keelson writes a marked block into the repository's `.gitattributes`. It marks
 adapter copies as generated, so review tools collapse them, and asks git to keep
-pack-owned files with LF endings.
+pack-owned files with LF endings. For that it holds one line per pack-owned file
+in the lockfile, across all installed packs, and one for the runner, sorted by
+path: `<path> text eol=lf` for a text file, and `<path> -text` for a binary
+file, by the same test the hash uses (a file with a NUL byte is binary). Its
+markers copy those of the entry file's block
+([ADR 0041](../adr/0041-keelsons-generated-files.md)):
+
+```
+# keelson:begin — generated, edit outside this block
+.agents/keelson/runner.mjs text eol=lf
+.agents/skills/grilling/SKILL.md text eol=lf
+# keelson:end
+```
+
+A missing `.gitattributes` is created with only the block. The rest of an
+existing file is kept as it is, and when the markers are missing, the block is
+added at the end. The block's hash is in the lockfile's `adapters` as
+`.gitattributes#keelson`, so verify notices a hand edit.
 
 ## Read-only enforcement
 
@@ -148,8 +171,9 @@ mean little on Windows.
 
 1. Every pack-owned file exists and matches its hash.
 2. No file has been added inside a pack-owned skill folder.
-3. Every adapter file, keelson block and keelson-written config entry matches
-   its hash, and every copy of a project-owned skill matches its original.
+3. Every adapter file, the runner, each keelson block and each keelson-written
+   config entry matches its hash, and every copy of a project-owned skill
+   matches its original.
 4. The lockfile does not point at a local folder
    ([Sources and trust](sources-and-trust.md#local-folder-sources)).
 5. Warning only: a value in the facts file looks like a secret.
