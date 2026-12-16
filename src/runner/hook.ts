@@ -10,6 +10,7 @@ import type { AgentRow } from "../formats/agent-table.ts";
 // The runner bundle holds only each row's id and hooks
 // (scripts/build-runner.ts).
 import tableJson from "../formats/agent-table.json" with { type: "json" };
+import { HOOK_EVENTS, type HookEventName } from "../formats/hook-lines.ts";
 import { installedHookModule } from "../formats/install-paths.ts";
 import { readLockfile } from "../formats/keelson-files.ts";
 import type { HookEntry } from "../formats/manifest.ts";
@@ -24,9 +25,6 @@ import {
 import { readHookPayload } from "./hook-payload.ts";
 import { hookReply, type HookAnswer, type HookOutput } from "./hook-reply.ts";
 import { recordHookMismatch } from "./hook-warnings.ts";
-
-const EVENTS = ["before-shell-command", "after-file-edit"] as const;
-type EventName = (typeof EVENTS)[number];
 
 /** What `runHook` reads besides its arguments. Tests inject it. */
 export interface HookIo {
@@ -59,7 +57,7 @@ interface Planned {
 function planHooks(
   root: string,
   packs: Readonly<Record<string, { readonly hooks?: readonly HookEntry[] }>>,
-  event: EventName,
+  event: HookEventName,
   input: Readonly<Record<string, unknown>>,
   files: readonly string[],
 ): Planned[] {
@@ -118,7 +116,7 @@ function failure(
 async function decide(
   root: string,
   agent: string,
-  event: EventName,
+  event: HookEventName,
   planned: readonly Planned[],
   limitMs: number,
 ): Promise<HookAnswer> {
@@ -181,7 +179,7 @@ export async function runHook(
   const hooks: AgentRow["hooks"] = table.agents.find(
     (row) => row.id === agent,
   )?.hooks;
-  const mapping = EVENTS.find((name) => name === event);
+  const mapping = HOOK_EVENTS.find((name) => name === event);
   const row = mapping === undefined ? undefined : hooks?.events[mapping];
   const answer = (value: HookAnswer): HookOutput =>
     hookReply(hooks, row, value);

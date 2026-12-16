@@ -12,21 +12,6 @@ import { isAbsolute as isAbsolute2, join as join3, resolve as resolve2 } from "n
 // src/formats/agent-table.json
 var agent_table_default = { agents: [{ id: "claude-code", hooks: { path: ".claude/settings.json", format: "json", config: "matcher-groups", timeoutKey: "timeout", rootVariable: "${CLAUDE_PROJECT_DIR}", warningKey: "systemMessage", events: { "before-shell-command": { name: "PreToolUse", cwd: "cwd", matcher: "Bash|PowerShell", command: "tool_input.command", reply: "hook-specific-permission-decision", failure: "blocks", failOpen: { onFailure: "continue" }, defaultTimeout: 600 }, "after-file-edit": { name: "PostToolUse", cwd: "cwd", matcher: "Edit|Write", files: "tool_input.file_path", reply: "hook-specific-additional-context", failure: "allows", defaultTimeout: 600 } } } }, { id: "codex", hooks: { path: ".codex/hooks.json", format: "json", config: "matcher-groups", timeoutKey: "timeout", warningKey: "systemMessage", events: { "before-shell-command": { name: "PreToolUse", cwd: "cwd", matcher: "Bash", command: "tool_input.command", reply: "hook-specific-permission-decision", failure: "allows", defaultTimeout: 600 }, "after-file-edit": { name: "PostToolUse", cwd: "cwd", matcher: "apply_patch", patch: "tool_input.command", reply: "hook-specific-additional-context", failure: "allows", defaultTimeout: 600 } } } }, { id: "cursor", hooks: { path: ".cursor/hooks.json", format: "json", config: "event-list", timeoutKey: "timeout", events: { "before-shell-command": { name: "beforeShellExecution", cwd: "cwd", command: "command", reply: "permission-with-messages", failure: "allows" }, "after-file-edit": { name: "afterFileEdit", files: "file_path", failure: "allows" } } } }, { id: "cursor-terminal-ui", hooks: { path: ".grok/hooks/*.json", format: "json", config: "matcher-groups", timeoutKey: "timeout", events: { "before-shell-command": { name: "PreToolUse", cwd: "cwd", matcher: "Bash", reply: "decision-deny", failure: "allows", defaultTimeout: 5 }, "after-file-edit": { name: "PostToolUse", cwd: "cwd", matcher: "Edit", failure: "allows", defaultTimeout: 600 } } } }, { id: "copilot", hooks: { path: ".github/hooks/*.json", format: "json", config: "event-list-per-shell", timeoutKey: "timeoutSec", failOpenSuffix: { bash: " || exit 0", powershell: "; exit 0" }, alwaysJson: true, events: { "before-shell-command": { name: "preToolUse", cwd: "cwd", tools: ["bash", "powershell"], tool: "toolName", command: "toolArgs.command", reply: "top-level-permission-decision", failure: "blocks", defaultTimeout: 30 }, "after-file-edit": { name: "postToolUse", cwd: "cwd", tools: ["edit", "create"], tool: "toolName", reply: "top-level-additional-context", failure: "allows", defaultTimeout: 30 } } } }, { id: "opencode", hooks: { path: ".opencode/plugins", format: "module", config: "plugin-module", events: { "before-shell-command": { name: "execute.before", tools: ["shell"], tool: "tool", reply: "throw-error", failure: "blocks" }, "after-file-edit": { name: "execute.after", tools: ["edit", "write", "patch"], tool: "tool" } } } }, { id: "kimi-code" }] };
 
-// src/formats/install-paths.ts
-var SKILLS_FOLDER = ".agents/skills";
-var HOOKS_FOLDER = ".agents/keelson/hooks";
-function bareName(name) {
-  return name.slice(name.indexOf("/") + 1);
-}
-function underPack(folder, top, name, path2) {
-  if (!path2.startsWith(`${top}/`))
-    throw new Error(`${path2} is not a file under ${top}/.`);
-  return `${folder}/${bareName(name)}/${path2.slice(top.length + 1)}`;
-}
-function installedHookModule(name, module) {
-  return underPack(HOOKS_FOLDER, "hooks", name, module);
-}
-
 // src/formats/keelson-files.ts
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -1187,6 +1172,27 @@ function readLockfile(root) {
   return readDocument(root, LOCKFILE_PATH, lockfileKind);
 }
 
+// src/formats/hook-lines.ts
+var HOOK_EVENTS = ["before-shell-command", "after-file-edit"];
+function payloadPlace(event, mapping) {
+  return event === "before-shell-command" ? mapping.command : mapping.files ?? mapping.patch;
+}
+
+// src/formats/install-paths.ts
+var SKILLS_FOLDER = ".agents/skills";
+var HOOKS_FOLDER = ".agents/keelson/hooks";
+function bareName(name) {
+  return name.slice(name.indexOf("/") + 1);
+}
+function underPack(folder, top, name, path2) {
+  if (!path2.startsWith(`${top}/`))
+    throw new Error(`${path2} is not a file under ${top}/.`);
+  return `${folder}/${bareName(name)}/${path2.slice(top.length + 1)}`;
+}
+function installedHookModule(name, module) {
+  return underPack(HOOKS_FOLDER, "hooks", name, module);
+}
+
 // src/runner/glob.ts
 import { isAbsolute, relative, sep } from "node:path";
 function closingBrace(pattern2, open) {
@@ -1379,7 +1385,7 @@ function patchPaths(patch) {
   return paths;
 }
 function readHookPayload(event, mapping, text2) {
-  const place = event === "before-shell-command" ? mapping.command : mapping.files ?? mapping.patch;
+  const place = payloadPlace(event, mapping);
   if (place === void 0) {
     return {
       kind: "unmapped",
@@ -1536,7 +1542,6 @@ function recordHookMismatch(root, mismatch) {
 }
 
 // src/runner/hook.ts
-var EVENTS = ["before-shell-command", "after-file-edit"];
 function planHooks(root, packs, event, input, files) {
   const planned = [];
   for (const pack of Object.keys(packs).sort()) {
@@ -1607,7 +1612,7 @@ async function runHook(agent, event, io) {
   const hooks = table.agents.find(
     (row2) => row2.id === agent
   )?.hooks;
-  const mapping = EVENTS.find((name) => name === event);
+  const mapping = HOOK_EVENTS.find((name) => name === event);
   const row = mapping === void 0 ? void 0 : hooks?.events[mapping];
   const answer = (value2) => hookReply(hooks, row, value2);
   try {

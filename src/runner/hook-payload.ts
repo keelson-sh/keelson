@@ -4,6 +4,7 @@
 // APIs on the runner's Node floor are used (ADR 0031).
 
 import type { HookEvent } from "../formats/agent-table.ts";
+import { payloadPlace } from "../formats/hook-lines.ts";
 
 /** What the runner found in a payload for one canonical event. */
 export type PayloadReading =
@@ -104,10 +105,7 @@ export function readHookPayload(
   mapping: HookEvent,
   text: string,
 ): PayloadReading {
-  const place =
-    event === "before-shell-command"
-      ? mapping.command
-      : (mapping.files ?? mapping.patch);
+  const place = payloadPlace(event, mapping);
   if (place === undefined) {
     return {
       kind: "unmapped",
