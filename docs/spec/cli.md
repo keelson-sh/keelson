@@ -586,7 +586,10 @@ prints the findings as data. It never writes.
 
 **Exit codes:** `1` on any mismatch, when the lockfile is missing or not valid,
 or when the lockfile points at a local folder. A secret-looking value in the
-facts file is a warning only. `2` when given an argument.
+facts file is a warning only, and so is a hook payload mismatch the runner
+recorded in the git folder
+([ADR 0058](../adr/0058-hook-limit-and-mismatch-record.md)). `2` when given an
+argument.
 
 ```
 npx keelson verify

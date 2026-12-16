@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { before, describe, it } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -17,6 +17,10 @@ import {
   RUNNER_PATH,
 } from "../src/formats/keelson-files.ts";
 import type { RunnerIo } from "../src/runner/program.ts";
+import {
+  HOOK_WARNINGS_FILE,
+  recordHookMismatch,
+} from "../src/runner/hook-warnings.ts";
 import type { VerifyReport } from "../src/runner/verify.ts";
 import {
   copyRepo,
@@ -472,6 +476,39 @@ describe("keelson verify", () => {
       [["facts-secret", "warning", 4]],
     );
     t.assert.snapshot(result.out);
+  });
+
+  it("lists the hook payload mismatches recorded in the git folder as warnings, and still passes (ADR 0058)", async (t) => {
+    const repo = copyRepo(released);
+    mkdirSync(join(repo, ".git"));
+    for (const agent of ["codex", "claude-code"]) {
+      recordHookMismatch(repo, {
+        agent,
+        event: "before-shell-command",
+        missing: "the command at tool_input.command",
+        time: "2026-12-16T10:00:00.000Z",
+      });
+    }
+    const result = await verify(repo);
+    assert.equal(result.code, 0);
+    assert.deepEqual(
+      result.report.findings.map((f) => [f.rule, f.severity, f.file]),
+      [
+        ["hook-payload-mismatch", "warning", `.git/${HOOK_WARNINGS_FILE}`],
+        ["hook-payload-mismatch", "warning", `.git/${HOOK_WARNINGS_FILE}`],
+      ],
+    );
+    assert.equal(result.report.warnings, 2);
+    t.assert.snapshot(result.out);
+
+    write(repo, `.git/${HOOK_WARNINGS_FILE}`, "not json");
+    const unreadable = await verify(repo);
+    assert.equal(unreadable.code, 0);
+    assert.deepEqual(
+      unreadable.report.findings.map((f) => [f.rule, f.severity]),
+      [["hook-warnings-unreadable", "warning"]],
+    );
+    t.assert.snapshot(unreadable.out);
   });
 
   it("passes with keelson's text files checked out with CRLF", async () => {

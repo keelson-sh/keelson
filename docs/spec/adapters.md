@@ -698,6 +698,15 @@ Notes:
   blocks, the row says how keelson keeps it open: Claude Code's `failOpen` and
   GitHub Copilot's `failOpenSuffix`; OpenCode's hook is keelson's own module
   ([ADR 0057](../adr/0057-hook-lines-and-replies-in-agent-rows.md)).
+- **Payload mismatches.** When a payload lacks what the row names, or is not
+  JSON, the hook allows, warns once, and the runner adds the agent, the event,
+  what was missing and the time to `.git/keelson/hook-warnings.json`, one entry
+  for each agent, event and missing field, with the latest time. It finds the
+  git folder from the repository that holds it, following a worktree's `.git`
+  file. Without a git folder it only warns, and a record it cannot write never
+  fails the hook. A local `verify` lists the entries as warnings and says to
+  delete the file to clear them; CI has no such file
+  ([ADR 0058](../adr/0058-hook-limit-and-mismatch-record.md)).
 - **Hooks started from a subfolder.** Codex runs a hook in the session's working
   folder, which can be a subfolder of the project, and the other agents without
   a `rootVariable` do not all say where they run one. There the relative runner

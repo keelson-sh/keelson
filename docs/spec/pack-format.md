@@ -245,8 +245,10 @@ input and returns a decision:
 - A hook on `after-file-edit` may add `"match": ["**/*.ts"]` to run only for
   matching files.
 - The module imports nothing outside `node:*`.
-- The runner gives each hook a time limit. A hook that runs over it, throws, or
-  returns anything else is treated as `allow`, with a visible warning.
+- The runner runs each hook in a worker thread with a time limit of 10 seconds.
+  A hook that runs over it, throws, is missing from the repository, or returns
+  anything else is treated as `allow`, with a visible warning
+  ([ADR 0058](../adr/0058-hook-limit-and-mismatch-record.md)).
 - In v1, hooks come only from the official catalog, or are project-owned
   ([ADR 0017](../adr/0017-executable-content-official-only.md),
   [ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)).

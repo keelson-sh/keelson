@@ -216,6 +216,8 @@ mean little on Windows.
 4. The lockfile does not point at a local folder
    ([Sources and trust](sources-and-trust.md#local-folder-sources)).
 5. Warning only: a value in the facts file looks like a secret.
+6. Warning only: the runner recorded a hook payload whose shape differs from the
+   agent's row ([ADR 0058](../adr/0058-hook-limit-and-mismatch-record.md)).
 
 ### Where verify runs
 
@@ -245,25 +247,27 @@ the fix; a summary line counts the packs checked, the errors and the warnings.
 With `keelson verify --json`, the same findings are data. Verify exits non-zero
 on any error; warnings alone exit 0.
 
-| Id                       | File                     | What differs                                                                                                            | Way out                                                                     |
-| ------------------------ | ------------------------ | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `lockfile-missing`       | the lockfile             | There is no lockfile.                                                                                                   | Restore it from git, or install packs with `keelson add`.                   |
-| `lockfile-invalid`       | the lockfile             | It is not JSON or fails its schema; one finding per issue, with its line.                                               | As the issue says.                                                          |
-| `keelson-file-invalid`   | the keelson file         | The same, for the keelson file.                                                                                         | As the issue says.                                                          |
-| `pack-file-edited`       | the file                 | Its hash differs from the locked one.                                                                                   | `keelson repair <pack>`, or `keelson fork <pack>` to change it.             |
-| `pack-file-missing`      | the file                 | A locked file is missing.                                                                                               | `keelson repair <pack>`, or `keelson fork <pack>` to change it.             |
-| `pack-file-added`        | the file                 | A file the lockfile does not list sits in a pack-owned skill folder.                                                    | Move it out of the skill folder, or `keelson fork <pack>` to keep it there. |
-| `generated-file-edited`  | the file                 | A generated file in `adapters`, such as the runner, a skill or rule copy or a pointer file, differs from its hash.      | `keelson sync`.                                                             |
-| `generated-file-missing` | the file                 | A generated file in `adapters` is missing.                                                                              | `keelson sync`.                                                             |
-| `block-edited`           | the file with the block  | The keelson block, markers included, differs from its hash.                                                             | `keelson sync`, with your own lines outside the block.                      |
-| `block-missing`          | the file with the block  | The file, or a marker line of the block, is missing.                                                                    | `keelson sync`.                                                             |
-| `mcp-entry-edited`       | the config file          | An MCP entry keelson wrote differs from its hash.                                                                       | `keelson sync`, with servers of your own under other names.                 |
-| `mcp-entry-missing`      | the config file          | An MCP entry keelson wrote is not in the file, or the file is missing or cannot be read as JSON or TOML.                | `keelson sync`.                                                             |
-| `skill-copy-stale`       | the copy                 | A copy of a project-owned skill differs from its original, its original is gone, or a file of the original has no copy. | `keelson sync`.                                                             |
-| `adapter-unknown`        | the lockfile             | An `adapters` entry is not one this version of verify can check. It fails, never passes.                                | `keelson sync`, which writes the lockfile and the runner again.             |
-| `source-local-folder`    | the lockfile             | A locked pack or bundle comes from a source that is a local folder.                                                     | Install it again from a released source before committing.                  |
-| `source-not-named`       | the keelson file         | A locked pack or bundle's source is not in the keelson file's `sources`.                                                | Add the source with `keelson source add`, naming a released source.         |
-| `facts-secret` (warning) | the facts file, its line | The line looks like it holds a secret, by the validator's patterns.                                                     | Remove the value and rotate it.                                             |
+| Id                                   | File                         | What differs                                                                                                                                     | Way out                                                                     |
+| ------------------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `lockfile-missing`                   | the lockfile                 | There is no lockfile.                                                                                                                            | Restore it from git, or install packs with `keelson add`.                   |
+| `lockfile-invalid`                   | the lockfile                 | It is not JSON or fails its schema; one finding per issue, with its line.                                                                        | As the issue says.                                                          |
+| `keelson-file-invalid`               | the keelson file             | The same, for the keelson file.                                                                                                                  | As the issue says.                                                          |
+| `pack-file-edited`                   | the file                     | Its hash differs from the locked one.                                                                                                            | `keelson repair <pack>`, or `keelson fork <pack>` to change it.             |
+| `pack-file-missing`                  | the file                     | A locked file is missing.                                                                                                                        | `keelson repair <pack>`, or `keelson fork <pack>` to change it.             |
+| `pack-file-added`                    | the file                     | A file the lockfile does not list sits in a pack-owned skill folder.                                                                             | Move it out of the skill folder, or `keelson fork <pack>` to keep it there. |
+| `generated-file-edited`              | the file                     | A generated file in `adapters`, such as the runner, a skill or rule copy or a pointer file, differs from its hash.                               | `keelson sync`.                                                             |
+| `generated-file-missing`             | the file                     | A generated file in `adapters` is missing.                                                                                                       | `keelson sync`.                                                             |
+| `block-edited`                       | the file with the block      | The keelson block, markers included, differs from its hash.                                                                                      | `keelson sync`, with your own lines outside the block.                      |
+| `block-missing`                      | the file with the block      | The file, or a marker line of the block, is missing.                                                                                             | `keelson sync`.                                                             |
+| `mcp-entry-edited`                   | the config file              | An MCP entry keelson wrote differs from its hash.                                                                                                | `keelson sync`, with servers of your own under other names.                 |
+| `mcp-entry-missing`                  | the config file              | An MCP entry keelson wrote is not in the file, or the file is missing or cannot be read as JSON or TOML.                                         | `keelson sync`.                                                             |
+| `skill-copy-stale`                   | the copy                     | A copy of a project-owned skill differs from its original, its original is gone, or a file of the original has no copy.                          | `keelson sync`.                                                             |
+| `adapter-unknown`                    | the lockfile                 | An `adapters` entry is not one this version of verify can check. It fails, never passes.                                                         | `keelson sync`, which writes the lockfile and the runner again.             |
+| `source-local-folder`                | the lockfile                 | A locked pack or bundle comes from a source that is a local folder.                                                                              | Install it again from a released source before committing.                  |
+| `source-not-named`                   | the keelson file             | A locked pack or bundle's source is not in the keelson file's `sources`.                                                                         | Add the source with `keelson source add`, naming a released source.         |
+| `facts-secret` (warning)             | the facts file, its line     | The line looks like it holds a secret, by the validator's patterns.                                                                              | Remove the value and rotate it.                                             |
+| `hook-payload-mismatch` (warning)    | the record in the git folder | An agent called the runner's `hook` with a payload that lacked what its row names; the hooks allowed. One per agent, event and what was missing. | Update keelson and sync, or report it; delete the record to clear it.       |
+| `hook-warnings-unreadable` (warning) | the record in the git folder | The record cannot be read.                                                                                                                       | Delete it.                                                                  |
 
 The file with the block is the one its `adapters` key names: `.gitattributes`,
 `AGENTS.md`, or an entry pointer's file such as `CLAUDE.md`. Verify finds the
@@ -278,12 +282,19 @@ uses, and any other file as plain JSON, then hashes the entry's canonical form
 `mcp-entry-edited`; a change only to its layout, or to anything else in the
 file, is not a finding.
 
+The record in the git folder is `.git/keelson/hook-warnings.json`, or the same
+path in the git folder a `.git` file points at, as in a worktree. The runner
+writes it when an agent's payload does not have the shape the agent's row
+describes ([Adapters](adapters.md#hook-translation)). git does not track it, so
+CI never has one, and the warnings do not change the exit code
+([ADR 0058](../adr/0058-hook-limit-and-mismatch-record.md)).
+
 A local folder is any `sources` value that is not a git URL, the same rule
 install uses ([ADR 0038](../adr/0038-resolve-apart-from-install.md)). Without a
-valid lockfile, only the facts check runs; without a valid keelson file, the
-source check is skipped. Verify reads a lockfile written by a newer keelson
-without refusing it, because the runner in the repository matches the lockfile
-([Conflicts](#conflicts)).
+valid lockfile, only the facts and hook warning checks run; without a valid
+keelson file, the source check is skipped. Verify reads a lockfile written by a
+newer keelson without refusing it, because the runner in the repository matches
+the lockfile ([Conflicts](#conflicts)).
 
 ### Preventing violations early
 
@@ -478,15 +489,17 @@ and Linux is to be fixed by test ([Roadmap](../roadmap.md)).
   with what choices and in what words, is settled together with adopt in roadmap
   stage 6 ([Roadmap](../roadmap.md)), which meets the same question for the
   skills a repository already has.
-- **A hook or check whose file the entry does not list.** A lockfile entry's
-  `hooks` and `checks` name each module and script by its path inside the pack
+- **A check whose file the entry does not list.** A lockfile entry's `checks`
+  name each script by its path inside the pack
   ([ADR 0056](../adr/0056-hooks-and-checks-in-the-lockfile.md)), and its `files`
   lists what install wrote. Reading the lockfile checks the shape of each field
   and does not compare one field with another, as for `consent` and `requires`.
-  An official pack whose manifest names a module it does not have installs with
+  An official pack whose manifest names a script it does not have installs with
   that validator finding shown as a warning, so keelson itself can write such an
-  entry. Whether reading the lockfile, verify or the runner reports a hook or
-  check with no installed file, and how, is not settled.
+  entry. How the runner's `checks` reports a check with no installed file is not
+  settled. For a hook, reading the lockfile and verify report nothing, and the
+  runner's `hook` allows with one warning
+  ([ADR 0058](../adr/0058-hook-limit-and-mismatch-record.md)).
 - **Project-owned skill files whose paths are not plain.** A copied file needs
   an exact `.gitattributes` line, and a path with a space or a non-ASCII letter
   would need quoting that not every git version reads. A pack's paths are always

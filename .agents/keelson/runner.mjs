@@ -2,12 +2,12 @@
 
 // src/runner/main.ts
 import { realpathSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname as dirname2, resolve as resolve2 } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // src/runner/verify.ts
-import { readFileSync as readFileSync3 } from "node:fs";
-import { join as join3 } from "node:path";
+import { readFileSync as readFileSync4 } from "node:fs";
+import { join as join4, relative, sep } from "node:path";
 
 // src/formats/gitattributes.ts
 import { Buffer as Buffer2 } from "node:buffer";
@@ -1878,11 +1878,63 @@ function secretIn(line) {
   return SECRET_PATTERNS.find(({ pattern: pattern2 }) => pattern2.test(line))?.label;
 }
 
+// src/runner/hook-warnings.ts
+import {
+  mkdirSync,
+  readFileSync as readFileSync2,
+  renameSync,
+  statSync,
+  writeFileSync
+} from "node:fs";
+import { dirname, join as join2, resolve } from "node:path";
+var HOOK_WARNINGS_FILE = "keelson/hook-warnings.json";
+function gitFolder(root) {
+  const dotGit = join2(root, ".git");
+  try {
+    if (statSync(dotGit).isDirectory()) return dotGit;
+    const line = /^gitdir:\s*(.+?)\s*$/m.exec(readFileSync2(dotGit, "utf8"));
+    return line?.[1] === void 0 ? void 0 : resolve(root, line[1]);
+  } catch {
+    return void 0;
+  }
+}
+function hookWarningsPath(root) {
+  const git = gitFolder(root);
+  return git === void 0 ? void 0 : join2(git, HOOK_WARNINGS_FILE);
+}
+function isMismatch(value2) {
+  if (typeof value2 !== "object" || value2 === null) return false;
+  const fields = value2;
+  return ["agent", "event", "missing", "time"].every(
+    (key) => typeof fields[key] === "string"
+  );
+}
+function readHookWarnings(root) {
+  const path2 = hookWarningsPath(root);
+  if (path2 === void 0) return { state: "none" };
+  let text2;
+  try {
+    text2 = readFileSync2(path2, "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT")
+      return { state: "none" };
+    return { state: "unreadable", path: path2 };
+  }
+  try {
+    const value2 = JSON.parse(text2);
+    const list = value2.mismatches;
+    if (Array.isArray(list) && list.every(isMismatch))
+      return { state: "found", path: path2, mismatches: list };
+  } catch {
+  }
+  return { state: "unreadable", path: path2 };
+}
+
 // src/runner/installed-files.ts
-import { existsSync, readdirSync, readFileSync as readFileSync2 } from "node:fs";
-import { join as join2 } from "node:path";
+import { existsSync, readdirSync, readFileSync as readFileSync3 } from "node:fs";
+import { join as join3 } from "node:path";
 function filesUnder(root, folder) {
-  const absolute = join2(root, folder);
+  const absolute = join3(root, folder);
   if (!existsSync(absolute)) return [];
   const out = [];
   for (const entry of readdirSync(absolute, { withFileTypes: true })) {
@@ -1904,9 +1956,9 @@ function skillFolders(files) {
 function lockedFileDifferences(root, files) {
   const found = [];
   for (const [path2, hash2] of Object.entries(files)) {
-    const absolute = join2(root, path2);
+    const absolute = join3(root, path2);
     if (!existsSync(absolute)) found.push({ path: path2, state: "missing" });
-    else if (hashFile(path2, readFileSync2(absolute)) !== hash2)
+    else if (hashFile(path2, readFileSync3(absolute)) !== hash2)
       found.push({ path: path2, state: "edited" });
   }
   return found.sort((a, b) => a.path < b.path ? -1 : 1);
@@ -1931,7 +1983,7 @@ function skillFolderOwners(packs) {
 // src/runner/verify.ts
 function readOrUndefined(path2) {
   try {
-    return readFileSync3(path2);
+    return readFileSync4(path2);
   } catch (error) {
     if (error.code === "ENOENT") return void 0;
     throw error;
@@ -1989,7 +2041,7 @@ function packFiles(root, lockfile) {
 }
 var SYNC_FIX = "Write it again with keelson sync.";
 function keelsonBlock(root, path2, hash2) {
-  const bytes = readOrUndefined(join3(root, path2));
+  const bytes = readOrUndefined(join4(root, path2));
   const actual = bytes === void 0 ? void 0 : hashBlock(path2, bytes.toString("utf8"), markersOf(path2));
   if (actual === hash2) return [];
   if (actual === void 0) {
@@ -2014,7 +2066,7 @@ function keelsonBlock(root, path2, hash2) {
   ];
 }
 function mcpEntry(root, place, hash2) {
-  const bytes = readOrUndefined(join3(root, place.path));
+  const bytes = readOrUndefined(join4(root, place.path));
   const read = bytes === void 0 ? void 0 : readMcpEntry(place, bytes.toString("utf8"));
   if (read?.state === "found" && read.hash === hash2) return [];
   const entry = `keelson's MCP entry ${place.name} under ${place.keys.join(".")}`;
@@ -2066,7 +2118,7 @@ function adapters(root, lockfile) {
         fix: "Run keelson sync to write the lockfile and the runner again."
       });
     } else {
-      const bytes = readOrUndefined(join3(root, key));
+      const bytes = readOrUndefined(join4(root, key));
       if (bytes === void 0) {
         found.push({
           rule: "generated-file-missing",
@@ -2112,7 +2164,7 @@ function projectSkillCopies(root, lockfile) {
     ]);
     for (const rest of rests) {
       const copied = files.get(rest);
-      const bytes = readOrUndefined(join3(root, original, rest));
+      const bytes = readOrUndefined(join4(root, original, rest));
       const message = bytes === void 0 ? `This copy's original, ${original}/${rest}, is gone.` : copied === void 0 ? `The original ${original}/${rest} has no copy at this path.` : hashFile(rest, bytes) !== copied ? `This copy differs from its original, ${original}/${rest}.` : void 0;
       if (message === void 0) continue;
       found.push({
@@ -2161,7 +2213,7 @@ function sources(lockfile, sourcesByName) {
   return found;
 }
 function factsSecrets(root) {
-  const bytes = readOrUndefined(join3(root, FACTS_PATH));
+  const bytes = readOrUndefined(join4(root, FACTS_PATH));
   if (bytes === void 0) return [];
   const found = [];
   bytes.toString("utf8").split(/\r?\n/).forEach((line, index) => {
@@ -2177,6 +2229,29 @@ function factsSecrets(root) {
     });
   });
   return found;
+}
+function hookWarnings(root) {
+  const read = readHookWarnings(root);
+  if (read.state === "none") return [];
+  const file = relative(root, read.path).split(sep).join("/");
+  if (read.state === "unreadable") {
+    return [
+      {
+        rule: "hook-warnings-unreadable",
+        severity: "warning",
+        file,
+        message: "The runner's record of hook payload mismatches cannot be read.",
+        fix: `Delete ${file}; the runner writes it again at the next mismatch.`
+      }
+    ];
+  }
+  return read.mismatches.map((mismatch) => ({
+    rule: "hook-payload-mismatch",
+    severity: "warning",
+    file,
+    message: `At ${mismatch.time}, ${mismatch.agent} called the hook for ${mismatch.event} without ${mismatch.missing}, so the runner allowed it without running the hooks.`,
+    fix: `Update keelson and run keelson sync, or report the agent's new payload; then delete ${file} to clear this warning.`
+  }));
 }
 function verifyRepository(root) {
   const lockRead = readLockfile(root);
@@ -2207,7 +2282,7 @@ function verifyRepository(root) {
       findings.push(...sources(lockfile, named));
     }
   }
-  findings.push(...factsSecrets(root));
+  findings.push(...factsSecrets(root), ...hookWarnings(root));
   const warnings = findings.filter((f) => f.severity === "warning").length;
   return {
     packs: Object.keys(lockfile?.packs ?? {}).length,
@@ -2307,7 +2382,7 @@ function isProgram(moduleUrl, main, script) {
   }
 }
 function runnerRoot(moduleUrl) {
-  return resolve(dirname(fileURLToPath(moduleUrl)), "..", "..");
+  return resolve2(dirname2(fileURLToPath(moduleUrl)), "..", "..");
 }
 if (isProgram(import.meta.url, import.meta.main, process.argv[1])) {
   process.exitCode = runRunner(process.argv.slice(2), {
