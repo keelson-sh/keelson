@@ -17,6 +17,18 @@ exports[`the agent table > reports its problems with messages and fixes 1`] = `
 ]
 `;
 
+exports[`the agent table > takes fail-open fields only where a failed hook blocks 1`] = `
+[
+  {
+    "rule": "agent-table-fail-open",
+    "severity": "error",
+    "pointer": "/agents/0/hooks/events/before-shell-command/failOpen",
+    "message": "The row example-agent gives fail-open fields for before-shell-command, where it does not say that a failed hook blocks.",
+    "fix": "Set \`failure\` to \\"blocks\\", or remove \`failOpen\`."
+  }
+]
+`;
+
 exports[`the agent table > takes no key or reference for an inherited environment, and a key for every other form 1`] = `
 [
   {

@@ -9,6 +9,7 @@ import { DATE, RELATIVE_PATH, RELATIVE_PATH_HINT } from "./primitives.ts";
 import {
   array,
   boolean,
+  integer,
   object,
   oneOf,
   record,
@@ -23,16 +24,19 @@ export type RowState = "verified" | "checked" | "seeded";
 /**
  * How a hook answers the agent, by the shape of its output:
  * - `hook-specific-permission-decision`: `hookSpecificOutput` with
- *   `permissionDecision: "deny"` and `permissionDecisionReason`;
+ *   `hookEventName`, `permissionDecision: "deny"` and
+ *   `permissionDecisionReason`;
  * - `hook-specific-additional-context`: `hookSpecificOutput` with
- *   `additionalContext`;
+ *   `hookEventName` and `additionalContext`;
  * - `decision-block`: `decision: "block"` with `reason`;
  * - `decision-deny`: `decision: "deny"` with `reason`;
  * - `permission-with-messages`: `permission: "deny"` with `user_message`
  *   and `agent_message`;
  * - `top-level-permission-decision`: `permissionDecision: "deny"` with
  *   `permissionDecisionReason`, at the top level;
- * - `top-level-additional-context`: `additionalContext` at the top level.
+ * - `top-level-additional-context`: `additionalContext` at the top level;
+ * - `throw-error`: no output; the hook module throws an `Error` whose
+ *   message is the reason.
  */
 export type HookReply =
   | "hook-specific-permission-decision"
@@ -41,7 +45,8 @@ export type HookReply =
   | "decision-deny"
   | "permission-with-messages"
   | "top-level-permission-decision"
-  | "top-level-additional-context";
+  | "top-level-additional-context"
+  | "throw-error";
 
 const HOOK_REPLIES: readonly HookReply[] = [
   "hook-specific-permission-decision",
@@ -51,6 +56,7 @@ const HOOK_REPLIES: readonly HookReply[] = [
   "permission-with-messages",
   "top-level-permission-decision",
   "top-level-additional-context",
+  "throw-error",
 ];
 
 /** One canonical event as an agent names and delivers it. */
@@ -67,7 +73,21 @@ export interface HookEvent {
   readonly files?: string;
   /** Where patch text sits in the payload; the edited paths are parsed from it. */
   readonly patch?: string;
+  /** How the hook answers; absent when the agent takes no answer. */
   readonly reply?: HookReply;
+  /**
+   * What the agent does when the hook fails: its command does not start,
+   * exits with a code the agent does not read as a block, or the module
+   * throws. `blocks` when it blocks on any platform the agent runs on.
+   */
+  readonly failure?: "allows" | "blocks";
+  /**
+   * The handler fields that keep a failed hook from blocking, where
+   * `failure` is `blocks` and the agent has a setting for it.
+   */
+  readonly failOpen?: Readonly<Record<string, string>>;
+  /** The agent's own time limit for the hook, in seconds, when documented. */
+  readonly defaultTimeout?: number;
 }
 
 export interface AgentRow {
@@ -165,6 +185,8 @@ export interface AgentRow {
       | "event-list"
       | "event-list-per-shell"
       | "plugin-module";
+    /** The handler field that sets a hook's time limit, in seconds. */
+    readonly timeoutKey?: string;
     readonly events: {
       readonly "before-shell-command"?: HookEvent;
       readonly "after-file-edit"?: HookEvent;
@@ -217,6 +239,18 @@ const hookEvent: Schema = object({
       schema: oneOf(HOOK_REPLIES, {
         hint: `one of ${HOOK_REPLIES.join(", ")}`,
       }),
+    },
+    failure: {
+      schema: oneOf(["allows", "blocks"], { hint: "allows or blocks" }),
+    },
+    failOpen: {
+      schema: record(text, {
+        hint: "a map of handler fields to values",
+        key: { hint: "a key name", pattern: /^[A-Za-z][\w-]*$/ },
+      }),
+    },
+    defaultTimeout: {
+      schema: integer({ hint: "a whole number of seconds", minimum: 1 }),
     },
   },
 });
@@ -399,6 +433,7 @@ const rowSchema: Schema = object({
               },
             ),
           },
+          timeoutKey: { schema: text },
           events: {
             required: true,
             schema: object({
@@ -447,9 +482,10 @@ export const agentTableSchema: Schema = object({
 });
 
 /**
- * Checks across fields: a `checked` or `verified` row says where it was read,
- * and an environment `map` has a key and a reference with `NAME` in it, a
- * `names` list a key and no reference, and `inherited` neither.
+ * Checks across fields: a `checked` or `verified` row says where it was read;
+ * an environment `map` has a key and a reference with `NAME` in it, a
+ * `names` list a key and no reference, and `inherited` neither; and a hook
+ * event has fail-open fields only where a failed hook blocks.
  */
 function semantic(value: Record<string, unknown>): Issue[] {
   const table = value as unknown as AgentTable;
@@ -463,6 +499,17 @@ function semantic(value: Record<string, unknown>): Issue[] {
         message: `The ${row.state} row ${row.id} does not say where it was read.`,
         fix: "Add `checked` with the date and the URL of each page read.",
       });
+    }
+    for (const [name, event] of Object.entries(row.hooks?.events ?? {})) {
+      if (event.failOpen !== undefined && event.failure !== "blocks") {
+        issues.push({
+          rule: "agent-table-fail-open",
+          severity: "error",
+          pointer: `/agents/${index}/hooks/events/${name}/failOpen`,
+          message: `The row ${row.id} gives fail-open fields for ${name}, where it does not say that a failed hook blocks.`,
+          fix: 'Set `failure` to "blocks", or remove `failOpen`.',
+        });
+      }
     }
     const env = row.mcp?.entry.env;
     if (env === undefined) return;

@@ -5,7 +5,7 @@
       "id": "claude-code",
       "state": "verified",
       "checked": {
-        "date": "2026-12-15",
+        "date": "2026-12-16",
         "sources": [
           "https://code.claude.com/docs/en/memory",
           "https://code.claude.com/docs/en/skills",
@@ -44,18 +44,24 @@
         "path": ".claude/settings.json",
         "format": "json",
         "config": "matcher-groups",
+        "timeoutKey": "timeout",
         "events": {
           "before-shell-command": {
             "name": "PreToolUse",
-            "matcher": "Bash",
+            "matcher": "Bash|PowerShell",
             "command": "tool_input.command",
-            "reply": "hook-specific-permission-decision"
+            "reply": "hook-specific-permission-decision",
+            "failure": "blocks",
+            "failOpen": { "onFailure": "continue" },
+            "defaultTimeout": 600
           },
           "after-file-edit": {
             "name": "PostToolUse",
             "matcher": "Edit|Write",
             "files": "tool_input.file_path",
-            "reply": "hook-specific-additional-context"
+            "reply": "hook-specific-additional-context",
+            "failure": "allows",
+            "defaultTimeout": 600
           }
         }
       }
@@ -64,12 +70,13 @@
       "id": "codex",
       "state": "verified",
       "checked": {
-        "date": "2026-12-15",
+        "date": "2026-12-16",
         "sources": [
           "https://learn.chatgpt.com/docs/agent-configuration/agents-md",
           "https://learn.chatgpt.com/docs/build-skills",
           "https://learn.chatgpt.com/docs/extend/mcp?surface=cli",
-          "https://learn.chatgpt.com/docs/hooks"
+          "https://learn.chatgpt.com/docs/hooks",
+          "https://github.com/openai/codex/blob/main/codex-rs/core/gpt_5_1_prompt.md"
         ]
       },
       "entry": { "reads": ["AGENTS.override.md", "AGENTS.md"] },
@@ -94,32 +101,44 @@
         "path": ".codex/hooks.json",
         "format": "json",
         "config": "matcher-groups",
+        "timeoutKey": "timeout",
         "events": {
           "before-shell-command": {
             "name": "PreToolUse",
             "matcher": "Bash",
             "command": "tool_input.command",
-            "reply": "hook-specific-permission-decision"
+            "reply": "hook-specific-permission-decision",
+            "failure": "allows",
+            "defaultTimeout": 600
           },
           "after-file-edit": {
             "name": "PostToolUse",
             "matcher": "apply_patch",
             "patch": "tool_input.command",
-            "reply": "decision-block"
+            "reply": "decision-block",
+            "failure": "allows",
+            "defaultTimeout": 600
           }
         }
-      }
+      },
+      "toVerify": [
+        {
+          "field": "hooks.events.before-shell-command.failure",
+          "what": "The hooks page says a failed PreToolUse run lets the tool call continue and names only exit code 2 and a deny reply as blocks; a command that fails to start is not named."
+        }
+      ]
     },
     {
       "id": "cursor",
       "state": "checked",
       "checked": {
-        "date": "2026-12-15",
+        "date": "2026-12-16",
         "sources": [
           "https://docs.grok.com/build/agents-window/rules",
           "https://docs.grok.com/build/agents-window/skills",
           "https://docs.grok.com/build/agents-window/mcp",
-          "https://docs.grok.com/build/agents-window/hooks"
+          "https://docs.grok.com/build/agents-window/hooks",
+          "https://docs.grok.com/build/agents-window/reference/third-party-hooks"
         ]
       },
       "entry": { "reads": ["AGENTS.md"] },
@@ -152,13 +171,19 @@
         "path": ".cursor/hooks.json",
         "format": "json",
         "config": "event-list",
+        "timeoutKey": "timeout",
         "events": {
           "before-shell-command": {
             "name": "beforeShellExecution",
             "command": "command",
-            "reply": "permission-with-messages"
+            "reply": "permission-with-messages",
+            "failure": "allows"
           },
-          "after-file-edit": { "name": "afterFileEdit", "files": "file_path" }
+          "after-file-edit": {
+            "name": "afterFileEdit",
+            "files": "file_path",
+            "failure": "allows"
+          }
         }
       },
       "toVerify": [
@@ -173,6 +198,10 @@
         {
           "field": "hooks.events.after-file-edit",
           "what": "The hooks page gives no output for afterFileEdit, so how a hook reports back to the agent is not documented."
+        },
+        {
+          "field": "hooks.events.before-shell-command.defaultTimeout",
+          "what": "The hooks page gives a hook's default time limit as the platform default, without a value, for both events."
         }
       ]
     },
@@ -180,12 +209,14 @@
       "id": "cursor-terminal-ui",
       "state": "checked",
       "checked": {
-        "date": "2026-12-15",
+        "date": "2026-12-16",
         "sources": [
           "https://docs.grok.com/build/features/project-rules.md",
           "https://docs.grok.com/build/features/skills-plugins-marketplaces.md",
           "https://docs.grok.com/build/features/mcp-servers.md",
           "https://docs.grok.com/build/features/hooks.md",
+          "https://docs.grok.com/build/features/permissions.md",
+          "https://docs.grok.com/build/settings/reference.md",
           "https://docs.grok.com/build/agents-window/rules",
           "https://docs.grok.com/build/agents-window/skills"
         ]
@@ -222,13 +253,21 @@
         "path": ".grok/hooks/*.json",
         "format": "json",
         "config": "matcher-groups",
+        "timeoutKey": "timeout",
         "events": {
           "before-shell-command": {
             "name": "PreToolUse",
             "matcher": "Bash",
-            "reply": "decision-deny"
+            "reply": "decision-deny",
+            "failure": "allows",
+            "defaultTimeout": 5
           },
-          "after-file-edit": { "name": "PostToolUse", "matcher": "Edit" }
+          "after-file-edit": {
+            "name": "PostToolUse",
+            "matcher": "Edit",
+            "failure": "allows",
+            "defaultTimeout": 600
+          }
         }
       },
       "toVerify": [
@@ -242,11 +281,11 @@
         },
         {
           "field": "hooks.events.before-shell-command",
-          "what": "The payload carries toolName and toolInput; the field holding the command is not documented."
+          "what": "The payload carries toolName and toolInput; the field holding the command and the toolName value are not documented."
         },
         {
           "field": "hooks.events.after-file-edit",
-          "what": "The field holding the file path, any tool name for writes besides Edit, and how a PostToolUse hook reports back are not documented."
+          "what": "The field holding the file path and whether a Write matcher reaches the terminal UI's own write tool are not documented."
         }
       ]
     },
@@ -254,7 +293,7 @@
       "id": "copilot",
       "state": "checked",
       "checked": {
-        "date": "2026-12-15",
+        "date": "2026-12-16",
         "sources": [
           "https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions",
           "https://docs.github.com/en/copilot/reference/custom-instructions-support",
@@ -263,11 +302,14 @@
           "https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/create-skills",
           "https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers",
           "https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/extend-coding-agent-with-mcp",
-          "https://docs.github.com/en/copilot/reference/hooks-configuration",
+          "https://docs.github.com/en/copilot/reference/hooks-reference",
+          "https://docs.github.com/en/copilot/tutorials/copilot-cli-hooks",
+          "https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/use-hooks",
+          "https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/use-hooks",
           "https://code.visualstudio.com/docs/agents/reference/agent-skills-reference",
           "https://code.visualstudio.com/docs/copilot/customization/agent-skills",
           "https://code.visualstudio.com/docs/agents/reference/mcp-configuration",
-          "https://code.visualstudio.com/docs/copilot/customization/hooks"
+          "https://code.visualstudio.com/docs/agent-customization/hooks"
         ]
       },
       "entry": {
@@ -306,16 +348,22 @@
         "path": ".github/hooks/*.json",
         "format": "json",
         "config": "event-list-per-shell",
+        "timeoutKey": "timeoutSec",
         "events": {
           "before-shell-command": {
             "name": "preToolUse",
             "tools": ["bash", "powershell"],
-            "reply": "top-level-permission-decision"
+            "command": "toolArgs.command",
+            "reply": "top-level-permission-decision",
+            "failure": "blocks",
+            "defaultTimeout": 30
           },
           "after-file-edit": {
             "name": "postToolUse",
             "tools": ["edit", "create"],
-            "reply": "top-level-additional-context"
+            "reply": "top-level-additional-context",
+            "failure": "allows",
+            "defaultTimeout": 30
           }
         }
       },
@@ -333,12 +381,8 @@
           "what": "The CLI's example writes \"type\": \"local\" and VS Code's writes \"stdio\"; Claude Code, which reads the same .mcp.json, documents no explicit stdio type."
         },
         {
-          "field": "hooks.events.before-shell-command",
-          "what": "toolArgs is typed unknown; the field holding the command is not documented."
-        },
-        {
           "field": "hooks.events.after-file-edit",
-          "what": "The field holding the edited file's path is not documented."
+          "what": "toolArgs is typed unknown, and no page names the edit and create tools' argument that holds the file's path."
         }
       ]
     },
@@ -346,7 +390,7 @@
       "id": "opencode",
       "state": "checked",
       "checked": {
-        "date": "2026-12-15",
+        "date": "2026-12-16",
         "sources": [
           "https://opencode.ai/docs/rules/",
           "https://opencode.ai/docs/skills/",
@@ -354,7 +398,10 @@
           "https://opencode.ai/docs/config/",
           "https://opencode.ai/docs/plugins/",
           "https://opencode.ai/docs/build/plugins/",
-          "https://opencode.ai/docs/build/plugins/server/"
+          "https://opencode.ai/docs/build/plugins/server/",
+          "https://opencode.ai/docs/build/plugins/migrate-v1/",
+          "https://opencode.ai/docs/tools/",
+          "https://opencode.ai/docs/permissions/"
         ]
       },
       "entry": { "reads": ["AGENTS.md", "CLAUDE.md"] },
@@ -387,18 +434,26 @@
         "format": "module",
         "config": "plugin-module",
         "events": {
-          "before-shell-command": { "name": "execute.before" },
-          "after-file-edit": { "name": "execute.after" }
+          "before-shell-command": {
+            "name": "execute.before",
+            "tools": ["shell"],
+            "reply": "throw-error",
+            "failure": "blocks"
+          },
+          "after-file-edit": {
+            "name": "execute.after",
+            "tools": ["edit", "write", "patch"]
+          }
         }
       },
       "toVerify": [
         {
           "field": "hooks.events.before-shell-command",
-          "what": "A tool hook gets the tool's name and input; the shell tool's name and a way for the hook to block a call are not documented."
+          "what": "The shell tool's input field that holds the command, and whether the message of the error a hook throws reaches the model, are not documented."
         },
         {
           "field": "hooks.events.after-file-edit",
-          "what": "The edit tools' names and how a hook's feedback reaches the model are not documented."
+          "what": "The execute.after event shows only status, result and error, so where it holds the tool's name, path or patchText, how a hook's feedback reaches the model and what a thrown error does are not documented."
         }
       ]
     },

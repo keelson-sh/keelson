@@ -190,6 +190,31 @@ export function boolean(opts: Hinted): Schema {
   };
 }
 
+export interface IntegerOptions extends Hinted {
+  /** The smallest value allowed. */
+  readonly minimum: number;
+}
+
+/** A whole number no smaller than `minimum`. */
+export function integer(opts: IntegerOptions): Schema {
+  return {
+    check(value, pointer, ctx) {
+      if (!Number.isInteger(value) || (value as number) < opts.minimum) {
+        return report(
+          ctx,
+          pointer,
+          opts,
+          `${displayPath(pointer)} is ${show(value)}; it must be ${opts.hint}.`,
+        );
+      }
+      return true;
+    },
+    json() {
+      return withDescription({ type: "integer", minimum: opts.minimum }, opts);
+    },
+  };
+}
+
 export function oneOf(values: readonly string[], opts: Hinted): Schema {
   return {
     check(value, pointer, ctx) {
