@@ -148,7 +148,9 @@ ${input.report.trimEnd()}
    passes through: \`export KEELSON_ECHO_PREFIX=env-ok:\`. Start a desktop app
    from that shell too, so it inherits it.
 3. Start a new session for each agent, with this folder as the project root,
-   and record the agent's version.
+   and record the agent's version. Keep this folder out of an agent's own
+   temporary folder: Claude Code does not read \`CLAUDE.md\` under
+   \`/tmp/claude-<uid>/\`.
 4. When the agent asks to trust the folder or to approve the project's MCP
    servers, say yes, and note the question in the results.
 5. Judge each item by the agent's transcript or tool log, not only by the
@@ -256,7 +258,10 @@ servers from the repository's settings rather than from a file.
 
 ### OpenCode
 
-- **Open:** \`cd\` here and run \`opencode\`.
+- **Open:** \`cd\` here and run \`opencode --standalone\`. Without
+  \`--standalone\`, OpenCode 2 works through a background service started
+  earlier, which resolves \`{env:KEELSON_ECHO_PREFIX}\` from its own
+  environment, not this shell's.
 - **Reads:** \`AGENTS.md\`; skills from \`.claude/skills/\`, \`.agents/skills/\`
   and \`.opencode/skills/\`, the later folder winning for a name; the manual
   marker \`opencode/autoinvoke\` under \`metadata\`; MCP servers from
