@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "name": "git-guard",
+  "version": "1.0.0",
+  "description": "Blocks git commands that throw away work that cannot be recovered, or rewrite shared history, before an agent runs them.",
+  "license": "MIT",
+  "hooks": [
+    {
+      "id": "block-destructive-git",
+      "event": "before-shell-command",
+      "module": "hooks/block-destructive-git.mjs"
+    }
+  ]
+}

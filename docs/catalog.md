@@ -41,30 +41,30 @@ the repository to it ([ADR 0021](adr/0021-bundles-are-subscriptions.md)).
 
 Installed by `init` and `adopt`.
 
-| Pack                 | What it is                                                                                                                           | Source / license                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| `kickoff`            | The kickoff interview ([kickoff](product/kickoff.md)). Manual. Requires `grilling`.                                                  | New                                                                  |
-| `grilling`           | The questioning technique, usable on its own                                                                                         | mattpocock/skills (MIT)                                              |
-| `first-backlog`      | The optional backlog step after kickoff ([ADR 0026](adr/0026-first-backlog-is-optional.md)). Manual. Suggested by `kickoff`.         | New                                                                  |
-| `discover`           | Reads a codebase and drafts project-owned rules for its conventions ([adopting an existing repo](product/user-journeys.md)). Manual. | New. The idea comes from Agent OS's discover-standards.              |
-| `read-only-guard`    | An edit hook that tells the agent when it edited a pack-owned file ([read-only enforcement](spec/lockfile-and-updates.md))           | New                                                                  |
-| `working-agreements` | Two rules: decisions made with the user are written into the repository, and the agent asks instead of guessing                      | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)) |
+| Pack                 | What it is                                                                                                                                                                                                                                                             | Source / license                                                     |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `kickoff`            | The kickoff interview ([kickoff](product/kickoff.md)). Manual. Requires `grilling`.                                                                                                                                                                                    | New                                                                  |
+| `grilling`           | The questioning technique, usable on its own                                                                                                                                                                                                                           | mattpocock/skills (MIT)                                              |
+| `first-backlog`      | The optional backlog step after kickoff ([ADR 0026](adr/0026-first-backlog-is-optional.md)). Manual. Suggested by `kickoff`.                                                                                                                                           | New                                                                  |
+| `discover`           | Reads a codebase and drafts project-owned rules for its conventions ([adopting an existing repo](product/user-journeys.md)). Manual.                                                                                                                                   | New. The idea comes from Agent OS's discover-standards.              |
+| `read-only-guard`    | An edit hook that tells the agent when it edited a pack-owned file, a file a lockfile pack entry lists, that the edit will fail verify and that changing it means forking its pack ([read-only enforcement](spec/lockfile-and-updates.md#preventing-violations-early)) | New                                                                  |
+| `working-agreements` | Two rules: decisions made with the user are written into the repository, and the agent asks instead of guessing                                                                                                                                                        | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)) |
 
 ### `software-engineering`
 
-| Pack                    | What it is                                                                                                                               | Source / license                                                                                               |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `git-guard`             | A hook that blocks destructive git commands. The first real test of hooks across agents ([ADR 0024](adr/0024-canonical-hook-events.md)). | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)), after mattpocock/skills' git guard (MIT) |
-| `fix-bug`               | Reproduce, find the root cause, fix, prove it                                                                                            | Superpowers' systematic-debugging (MIT) or mattpocock's diagnosing-bugs (MIT)                                  |
-| `implement-feature`     | Build a change from a named data shape                                                                                                   | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                           |
-| `tdd`                   | Test-first development                                                                                                                   | Superpowers (MIT)                                                                                              |
-| `code-review`           | Asking for and responding to review                                                                                                      | Superpowers (MIT)                                                                                              |
-| `prove-it-works`        | Verify against the real artifact before calling a task done                                                                              | Superpowers' verification-before-completion (MIT); the same idea appears in pstack                             |
-| `to-spec`, `to-tickets` | Turn a conversation into a spec, and a spec into tracker tickets. Manual.                                                                | mattpocock/skills (MIT)                                                                                        |
-| `correct`               | Turn a repeated agent mistake into a check, at the highest level that works                                                              | pstack (MIT)                                                                                                   |
-| `verify-skill`          | Generate a project-owned skill that proves the app behaves                                                                               | pstack's create-verification-skill (MIT)                                                                       |
-| `engineering-quality`   | A rule: a definition of done in proportion to the change                                                                                 | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                           |
-| `writing-for-agents`    | How to write skills, rules and entry files                                                                                               | mattpocock/skills (MIT)                                                                                        |
+| Pack                    | What it is                                                                                                                                                                         | Source / license                                                                                               |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `git-guard`             | A hook that blocks the git commands of the [lose-work set](#git-guards-lose-work-set). The first real test of hooks across agents ([ADR 0024](adr/0024-canonical-hook-events.md)). | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)), after mattpocock/skills' git guard (MIT) |
+| `fix-bug`               | Reproduce, find the root cause, fix, prove it                                                                                                                                      | Superpowers' systematic-debugging (MIT) or mattpocock's diagnosing-bugs (MIT)                                  |
+| `implement-feature`     | Build a change from a named data shape                                                                                                                                             | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                           |
+| `tdd`                   | Test-first development                                                                                                                                                             | Superpowers (MIT)                                                                                              |
+| `code-review`           | Asking for and responding to review                                                                                                                                                | Superpowers (MIT)                                                                                              |
+| `prove-it-works`        | Verify against the real artifact before calling a task done                                                                                                                        | Superpowers' verification-before-completion (MIT); the same idea appears in pstack                             |
+| `to-spec`, `to-tickets` | Turn a conversation into a spec, and a spec into tracker tickets. Manual.                                                                                                          | mattpocock/skills (MIT)                                                                                        |
+| `correct`               | Turn a repeated agent mistake into a check, at the highest level that works                                                                                                        | pstack (MIT)                                                                                                   |
+| `verify-skill`          | Generate a project-owned skill that proves the app behaves                                                                                                                         | pstack's create-verification-skill (MIT)                                                                       |
+| `engineering-quality`   | A rule: a definition of done in proportion to the change                                                                                                                           | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                           |
+| `writing-for-agents`    | How to write skills, rules and entry files                                                                                                                                         | mattpocock/skills (MIT)                                                                                        |
 
 ### `web-frontend`
 
@@ -119,6 +119,40 @@ exercises.
 | `websites-marketing`   | `copywriting`, `seo-audit`, `site-architecture`                                                  |
 
 The remaining candidate packs follow after launch, one pack at a time.
+
+Until stage 7 builds the catalog repository, `git-guard` and `read-only-guard`
+are in a local git folder next to the CLI repository, `keelson-catalog`, with
+`packs/git-guard` and `packs/read-only-guard`. The CLI repository's tests use
+byte-for-byte copies of them in `test/fixtures/catalog/packs/`
+([ADR 0063](adr/0063-guard-packs-local-catalog-and-lose-work-set.md)).
+
+### git-guard's lose-work set
+
+`git-guard` blocks, before an agent runs it, a git command that throws away work
+that cannot be recovered or rewrites shared history
+([ADR 0063](adr/0063-guard-packs-local-catalog-and-lose-work-set.md)):
+
+| Blocked                                                      | Not blocked                                     |
+| ------------------------------------------------------------ | ----------------------------------------------- |
+| `push --force`, `-f`, `--force-with-lease`, or a `+` refspec | `push` without them                             |
+| `push --delete`, `-d`, or a `:branch` refspec                |                                                 |
+| `reset --hard`                                               | `reset` in any other mode                       |
+| `clean -f`                                                   | `clean -n` or `--dry-run`, with or without `-f` |
+| `checkout -- <path>`, `checkout .`                           | `checkout <branch>`, `checkout -b <branch>`     |
+| `restore`, unless with `--staged` and without `--worktree`   | `restore --staged`                              |
+| `branch -D`, or `--delete` with `--force`                    | `branch -d`                                     |
+| `stash drop`, `stash clear`                                  | `stash`, `stash pop`, `stash list`              |
+| `filter-branch`                                              |                                                 |
+| `reflog expire`, `gc --prune=now`                            | `reflog`, `gc`                                  |
+
+It reads the command as a shell splits it: commands joined with `&&`, `||`, `;`,
+`|` or a new line, inside `( )`, `$( )`, backticks, `sh -c` and `eval`; quoted
+words; variable assignments and `sudo`, `env` or `command` before `git`; and
+git's own options before the subcommand, such as `-C <dir>` and
+`-c <key>=<value>`. Combined short options count, as in `clean -xdf`. Text that
+only mentions a command, in a commit message, an `echo` or a here-document, is
+not blocked. The block reason names the command and says the person can run it
+themselves.
 
 Packs marked "written fresh" are written from scratch or adapted from a
 third-party source under [ADR 0028](adr/0028-write-rules-and-skills-fresh.md).

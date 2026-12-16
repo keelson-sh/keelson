@@ -1,0 +1,10 @@
+exports[`git-guard > names each blocked command as written, and says the person can run it 1`] = `
+[
+  "git-guard blocked \`git reset --hard HEAD~1\`: it throws away uncommitted changes, which cannot be recovered. Do not work around this block: if the person wants it, they can run it themselves.",
+  "git-guard blocked \`git push -f origin main\`: it force-pushes, which can overwrite commits others have on the remote; \`git clean -fd\`: it deletes untracked files, which cannot be recovered. Do not work around this block: if the person wants it, they can run it themselves."
+]
+`;
+
+exports[`read-only-guard > gives feedback for an edit of a pack-owned file, naming the file and how to fork its pack 1`] = `
+".agents/skills/example/SKILL.md belongs to the pack official/example-pack and is read-only: this edit will fail \`keelson verify\`. Undo the edit; to change the file, fork its pack with \`keelson fork official/example-pack\` and change the fork."
+`;
