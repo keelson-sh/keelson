@@ -80,7 +80,7 @@ function errors(value: unknown): string[] {
 describe("the agent table", () => {
   const shipped: AgentTable = loadAgentTable();
 
-  it("holds the stage 4 rows, each checked from dated documentation", () => {
+  it("holds the stage 4 rows, read from dated documentation, two of them verified", () => {
     assert.deepEqual(
       shipped.agents.map((agent) => agent.id),
       [
@@ -92,8 +92,14 @@ describe("the agent table", () => {
         "opencode",
       ],
     );
+    // ADR 0054: Claude Code and Codex CLI passed the real-session checklist.
+    const verified = new Set(["claude-code", "codex"]);
     for (const agent of shipped.agents) {
-      assert.equal(agent.state, "checked", agent.id);
+      assert.equal(
+        agent.state,
+        verified.has(agent.id) ? "verified" : "checked",
+        agent.id,
+      );
       assert.ok(agent.checked !== undefined, agent.id);
       assert.ok(agent.checked.sources.length > 0, agent.id);
     }

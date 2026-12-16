@@ -2,9 +2,10 @@
 // agents" (docs/roadmap.md):
 //
 //   1. Fixtures pass for each agent.
-//   2. The real-session checklist for skills, rules and MCP passes on all
-//      five.
-//   3. The duplicate-skill observation is made and recorded.
+//   2. The real-session checklist for skills, rules and MCP passes on the
+//      agents a maintainer can run: Claude Code and Codex CLI (ADR 0054).
+//   3. The other three agents and the duplicate-skill observation wait
+//      for v1 (ADR 0054).
 //
 // The first is shown here (docs/spec/adapters.md#keeping-adapters-current,
 // "Fixture tests"). The sample pack in test/fixtures/adapters/source/ has an
@@ -32,8 +33,8 @@
 // The second and third need the agents themselves, so no test can show
 // them. `npm run session-fixture -- <folder>` builds a fixture repository
 // whose README holds the checklist, the duplicate-skill steps and a table
-// for the results; a maintainer runs it in each agent before the stage is
-// called done (test/session-fixture.test.ts covers the script).
+// for the results; a maintainer runs it in each agent
+// (test/session-fixture.test.ts covers the script).
 
 import assert from "node:assert/strict";
 import {

@@ -3,7 +3,7 @@
   "agents": [
     {
       "id": "claude-code",
-      "state": "checked",
+      "state": "verified",
       "checked": {
         "date": "2026-12-15",
         "sources": [
@@ -62,7 +62,7 @@
     },
     {
       "id": "codex",
-      "state": "checked",
+      "state": "verified",
       "checked": {
         "date": "2026-12-15",
         "sources": [

@@ -63,7 +63,7 @@ describe("keelson agents", () => {
     assert.deepEqual(report.agents, [
       {
         id: "claude-code",
-        state: "checked",
+        state: "verified",
         skills: "ok",
         rules: "ok",
         mcp: "ok",

@@ -11,7 +11,7 @@ exports[`keelson agents > changes nothing when removing an agent that is not lis
 `;
 
 exports[`keelson agents > lists the agents with each row's state and the agent report 1`] = `
-"              state     skills   rules    MCP      hooks\\nclaude-code   checked   ok       ok       ok       —\\nNote: keelson does not write hook config yet, so the hooks of dev/helper-pack reach no agent.\\n"
+"              state      skills   rules    MCP      hooks\\nclaude-code   verified   ok       ok       ok       —\\nNote: keelson does not write hook config yet, so the hooks of dev/helper-pack reach no agent.\\n"
 `;
 
 exports[`keelson agents > refuses a repository without a keelson file, and writes nothing 1`] = `

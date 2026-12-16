@@ -6,7 +6,7 @@ exports[`the agent report > names the agents that may load a skill twice or read
 `;
 
 exports[`the agent report > names what a seeded row and an agent without the feature lack, in column order 1`] = `
-"               state     skills   rules    MCP      hooks\\nseeded-agent   seeded    ok       index    —        —         ← seeded row: not installed\\nbare-agent     checked   ok       index    none     none      ← no MCP or hooks\\ncodex          checked   ok       index    ok       —"
+"               state      skills   rules    MCP      hooks\\nseeded-agent   seeded     ok       index    —        —         ← seeded row: not installed\\nbare-agent     checked    ok       index    none     none      ← no MCP or hooks\\ncodex          verified   ok       index    ok       —"
 `;
 
 exports[`the agent report > says ok for what each agent gets, and index for rules through the index only 1`] = `

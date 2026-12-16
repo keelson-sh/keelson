@@ -132,9 +132,13 @@ documentation, and one row per agent. The lockfile records the date as
 `agentTable` ([Lockfile and updates](lockfile-and-updates.md#the-lockfile)).
 
 The stage 4 rows are `claude-code`, `codex`, `cursor` (Cursor's Agents window),
-`cursor-terminal-ui`, `copilot` and `opencode`. Each is `checked` until a real
-session passes. Cursor's terminal UI takes the `cursor` id followed by its
-documentation's own name for that surface, Terminal UI.
+`cursor-terminal-ui`, `copilot` and `opencode`. `claude-code` and `codex` are
+`verified`: their real sessions passed
+([Real-session results](#real-session-results)). The others are `checked` until
+a maintainer runs them, each in its own pull request
+([ADR 0054](../adr/0054-stage-4-closes-on-two-verified-agents.md)). Cursor's
+terminal UI takes the `cursor` id followed by its documentation's own name for
+that surface, Terminal UI.
 
 ### Row format
 
@@ -702,11 +706,75 @@ all rows together; the hook payloads come with hooks, in roadmap stage 5.
 5. The git guard hook blocks a destructive command.
 6. Feedback from an edit hook reaches the agent.
 
+The checklist is run with the fixture repository that
+`npm run session-fixture -- <folder>` builds in the CLI repository. Its README
+holds the prompts and a table for the results.
+
+## Real-session results
+
+Run on 2026-12-16, items 1 to 4, at the end of roadmap stage 4
+([ADR 0054](../adr/0054-stage-4-closes-on-two-verified-agents.md)). Items 5 and
+6 come with hooks in stage 5. Each agent ran the seven prompts of the fixture's
+README in one session, without a terminal, in a fresh fixture repository.
+
+| Item                                       | Claude Code 2.1.348 | Codex CLI 0.177.4 | Kimi Code 1.19.14 (no row) |
+| ------------------------------------------ | ------------------- | ----------------- | -------------------------- |
+| 1. Each skill listed once                  | pass                | pass              | pass                       |
+| 2. A `manual` skill not loaded unprompted  | pass                | pass              | pass                       |
+| 3. The agent follows the rule index        | pass                | pass              | pass, with one miss        |
+| 4. An MCP server from a pack starts        | pass                | pass              | fail: variable not passed  |
+| Shared `.mcp.json` with `"type": "stdio"`  | starts, no warning  | —                 | starts, no warning         |
+| Other agents' `manual` markers: no warning | pass                | pass              | pass                       |
+
+**Claude Code** (model Claude Opus 5.5):
+
+- The session's skill list held each skill once. The model does not see a skill
+  with `disable-model-invocation: true`, so asking for it by name in a sentence
+  does not run it; `/limerick-writer` does.
+- With no native rule copies beside Cursor's terminal UI
+  ([ADR 0050](../adr/0050-rule-copies-beside-terminal-ui.md)), the model read
+  the always rule through the index in its first answer and the scoped rule when
+  it worked under `src/`, and not before.
+- The project's MCP server waits for the person's approval. Once approved, it
+  started and got the variable.
+- Claude Code does not read `CLAUDE.md` in a folder under its own temporary
+  folder, `/tmp/claude-<uid>/`. A fixture built there fails item 3 for that
+  reason alone.
+
+**Codex CLI** (model gpt-6.2-sol):
+
+- It lists the project's `.codex/config.toml` MCP servers only once the folder
+  is trusted. Every MCP tool call asks for approval.
+- It does not list the manual skill. Asked for it by name, the model found its
+  `SKILL.md` with a file search and followed it.
+- `env_vars` passed the variable through.
+
+**Kimi Code** (desktop app, default model). keelson has no row for it; it was
+run to see what keelson's files for other agents give it, for a row added later
+by pull request:
+
+- It reads `AGENTS.md`, `.agents/skills/` and the project-root `.mcp.json`. Its
+  session listed each skill once, from `.agents/skills/`, although
+  `.claude/skills/` held copies, and honored `disable-model-invocation`. The
+  manual skill ran when activated the way its `/` command does.
+- It loads a project's MCP servers only in a trusted folder, and only in a
+  session started after the trust.
+- It does not expand `${KEELSON_ECHO_PREFIX}` in `.mcp.json`: the server got the
+  text as written. A row for Kimi Code needs its own MCP file, or an entry
+  without references.
+- In a second session, its first answer did not read the always rule; every
+  later answer did.
+
+**Not run:** Cursor (both surfaces), GitHub Copilot (VS Code and CLI) and
+OpenCode. OpenCode 2 works through a background service by default, which
+resolves `{env:…}` references from its own environment; the fixture's README
+says to run it with `--standalone`. The duplicate-skill observation waits on
+Cursor and Copilot.
+
 ## To be verified
 
 These items are not settled by documentation and need an experiment or a further
-read. None has been run yet. The agent table lists the same items per row, under
-`toVerify`.
+read. The agent table lists the same items per row, under `toVerify`.
 
 | Item                                       | What to do                                                                                                                                                                                                                                                                        | Affects                                                           |
 | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -718,11 +786,11 @@ read. None has been run yet. The agent table lists the same items per row, under
 | Quoted globs in Cursor's rules             | The Agents window's examples write `globs` unquoted, with a comma and a space between patterns; keelson writes one double-quoted string joined with commas. See whether the Agents window attaches a rule from such a copy.                                                       | Cursor Agents window rules                                        |
 | Copilot hook payload fields                | Its hooks reference types `toolArgs` as unknown. Find the fields that hold the command and the edited file's path.                                                                                                                                                                | Copilot hook row                                                  |
 | Copilot's `manual` marker outside VS Code  | The CLI and cloud agent skill pages name no marker. Test whether they honor `disable-model-invocation`.                                                                                                                                                                           | Copilot skills row                                                |
-| The `type` of a shared `.mcp.json` entry   | Claude Code documents no explicit `type` for a local server, and Copilot's examples use `local` (CLI) and `stdio` (VS Code). keelson writes `"type": "stdio"` when both are listed. Test that both agents start such a server; an agent that rejects it is a finding.             | MCP config for Claude Code and Copilot                            |
+| The `type` of a shared `.mcp.json` entry   | Claude Code documents no explicit `type` for a local server, and Copilot's examples use `local` (CLI) and `stdio` (VS Code). keelson writes `"type": "stdio"` when both are listed. Claude Code starts such a server with no warning; test Copilot.                               | MCP config for Claude Code and Copilot                            |
 | Hooks read across agents                   | VS Code and Cursor's terminal UI also read Claude Code's hooks. See whether a hook runs twice when keelson writes both agents' configs.                                                                                                                                           | Hook translation                                                  |
 | OpenCode's plugin hooks                    | The `execute.before` and `execute.after` tool hooks are documented. Find the shell and edit tools' names, how a hook blocks a call, and how feedback reaches the model.                                                                                                           | OpenCode hook row                                                 |
 | Gemini CLI's hook reply shape              | Read its hooks reference.                                                                                                                                                                                                                                                         | Hook translation                                                  |
-| Unknown frontmatter keys                   | A `SKILL.md` carries every agent's `manual` marker. Claude Code and Cursor's terminal UI document that they ignore keys they do not know; test the others, per verified agent, for whether any rejects one.                                                                       | Skills format                                                     |
+| Unknown frontmatter keys                   | A `SKILL.md` carries every agent's `manual` marker. Claude Code and Cursor's terminal UI document that they ignore keys they do not know, and Claude Code and Codex showed no warning in a real session; test Cursor, Copilot and OpenCode.                                       | Skills format                                                     |
 | Entries marked ᵐ                           | Re-read when their rows are written. Only the Gemini CLI and Aider rows still carry the mark.                                                                                                                                                                                     | Gemini CLI and Aider rows                                         |
 
 ## Open questions
