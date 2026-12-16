@@ -16,3 +16,22 @@ exports[`the agent table > reports its problems with messages and fixes 1`] = `
   }
 ]
 `;
+
+exports[`the agent table > takes no key or reference for an inherited environment, and a key for every other form 1`] = `
+[
+  {
+    "rule": "agent-table-env",
+    "severity": "error",
+    "pointer": "/agents/0/mcp/entry/env",
+    "message": "The row example-agent gives servers the agent's own environment, which takes no key or reference.",
+    "fix": "Remove \`key\` and \`reference\`."
+  },
+  {
+    "rule": "agent-table-env",
+    "severity": "error",
+    "pointer": "/agents/0/mcp/entry/env",
+    "message": "The row example-agent passes environment variables without the key that holds them.",
+    "fix": "Set \`key\` to the entry's field for environment variables, such as \\"env\\"."
+  }
+]
+`;

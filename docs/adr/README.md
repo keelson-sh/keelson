@@ -93,3 +93,4 @@ rejected options, not who proposed what.
 | [0052](0052-keelson-runs-on-its-own-sync.md)              | keelson's repository runs on keelson's own sync                               | Accepted |
 | [0053](0053-cursor-name-and-agent-table-rows.md)          | Cursor keeps its name, and the agent table's row format                       | Accepted |
 | [0054](0054-stage-4-closes-on-two-verified-agents.md)     | Stage 4 closes on two agents run in real sessions                             | Accepted |
+| [0055](0055-kimi-code-row-and-inherited-environment.md)   | A Kimi Code row, and servers that inherit the agent's environment             | Accepted |

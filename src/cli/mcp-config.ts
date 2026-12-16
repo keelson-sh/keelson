@@ -102,9 +102,10 @@ function entryValue(
     value.command = server.command;
     if (server.args !== undefined) value.args = server.args;
   }
-  if (server.env !== undefined) {
+  // An agent that gives the server its own environment needs nothing here.
+  if (server.env !== undefined && shape.env.form !== "inherited") {
     const { key, form, reference } = shape.env;
-    value[key] =
+    value[key as string] =
       form === "names"
         ? server.env
         : Object.fromEntries(
