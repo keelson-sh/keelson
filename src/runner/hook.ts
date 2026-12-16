@@ -5,7 +5,7 @@
 // Bundled into the runner, so only `node:*` modules and APIs on the
 // runner's Node floor are used (ADR 0031).
 
-import { isAbsolute, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import type { AgentRow, HookEvent } from "../formats/agent-table.ts";
 // The runner bundle holds only each row's id and hooks
 // (scripts/build-runner.ts).
@@ -206,7 +206,8 @@ export function allowHook(
  *   is recorded in the git folder (ADR 0058).
  * - Otherwise the installed packs' hooks for the event run at once with
  *   the normalised input: `command` or `files`, absolute, resolved from the
- *   payload's `cwd`, and `cwd`, the payload's or else `io.cwd`.
+ *   payload's `cwd` (on Windows, a path from the root of a drive takes the
+ *   drive of `cwd`), and `cwd`, the payload's or else `io.cwd`.
  * Anything that goes wrong allows, with one warning.
  */
 export async function runHook(
@@ -266,9 +267,7 @@ export async function runHook(
     const cwd = reading.cwd ?? io.cwd;
     const files =
       reading.kind === "files"
-        ? reading.paths.map((path) =>
-            isAbsolute(path) ? resolve(path) : resolve(cwd, path),
-          )
+        ? reading.paths.map((path) => resolve(cwd, path))
         : [];
     const input =
       reading.kind === "command"

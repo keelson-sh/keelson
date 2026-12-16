@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, parse } from "node:path";
 import { after, describe, it } from "node:test";
 import { loadAgentTable } from "../src/formats/agent-table.ts";
 import { HOOK_EVENTS } from "../src/formats/hook-lines.ts";
@@ -221,7 +221,11 @@ describe("the runner's hook input", () => {
     };
     assert.deepEqual(JSON.parse(reply.hookSpecificOutput.additionalContext), {
       event: "after-file-edit",
-      files: [join(root, "src", "app.ts"), join("/elsewhere", "b.ts")],
+      // A path from the root of a drive stays on the payload folder's drive.
+      files: [
+        join(root, "src", "app.ts"),
+        join(parse(root).root, "elsewhere", "b.ts"),
+      ],
       cwd: root,
     });
   });
