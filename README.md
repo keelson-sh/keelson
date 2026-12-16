@@ -12,7 +12,11 @@ team uses, across every repository the team works in.
 > 4, the adapters for the five verified agents, is built: `sync`, `agents`, the
 > agent report, the `AGENTS.md` block and pointers, skill copies, native rule
 > copies and MCP config. Its real-session checks in each agent wait on a
-> maintainer. Hooks come with stage 5, and nothing is published to npm.
+> maintainer. Stage 5, hooks and checks, is built: the runner's `hook` and
+> `checks`, each agent's hook config, and the `git-guard` and `read-only-guard`
+> packs. Tests show the git guard blocking through each mapped agent's hook
+> line; its real-session checks wait on a maintainer. Nothing is published to
+> npm.
 
 ## The problem
 

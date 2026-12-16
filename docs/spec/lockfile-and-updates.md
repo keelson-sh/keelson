@@ -322,8 +322,13 @@ the lockfile ([Conflicts](#conflicts)).
 
 - The keelson block in the entry file says that files listed in the lockfile are
   read-only and that changing one means forking its pack.
-- The core pack ships an edit hook that tells the agent, right after it edits a
-  pack-owned file, that the edit will fail verify.
+- The `read-only-guard` pack ([Catalog](../catalog.md)) ships an edit hook that
+  tells the agent, right after it edits a pack-owned file, a file a pack entry
+  lists under `files`, that the edit will fail verify and that changing the file
+  means forking its pack with `keelson fork <pack>`. It finds the repository
+  root from where it is installed, four folders above
+  `.agents/keelson/hooks/read-only-guard/<module>`, so it works from any session
+  folder.
 
 ### Repair
 
@@ -517,6 +522,12 @@ and Linux is to be fixed by test ([Roadmap](../roadmap.md)).
   plain ([ADR 0042](../adr/0042-installed-path-names.md)); a project's own
   skills may not be. What keelson does with such a file is not settled. Until it
   is, a command that would copy one refuses, names the file, and writes nothing.
+- **Edits of generated files and `read-only-guard`.** The edit hook names only
+  pack-owned files. An edited generated file, such as a skill copy in
+  `.claude/skills/`, also fails verify, and some agents read skills from there.
+  Whether the hook names those too, and what it then says to do (for a copy of a
+  pack's skill, fork the pack; for a copy of a project-owned skill, edit the
+  original and run `keelson sync`), is not settled.
 - **Bytes in `.gitattributes` that are not UTF-8.** keelson reads and rewrites
   `.gitattributes` as UTF-8 to replace its block. Bytes outside the block that
   are not valid UTF-8 would not survive the rewrite. What keelson does with such

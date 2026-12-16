@@ -990,9 +990,22 @@ holds the prompts and a table for the results.
 ## Real-session results
 
 Run on 2026-12-16, items 1 to 4, at the end of roadmap stage 4
-([ADR 0054](../adr/0054-stage-4-closes-on-two-verified-agents.md)). Items 5 to 8
-come with hooks in stage 5. Each agent ran the seven prompts of the fixture's
-README in one session, without a terminal, in a fresh fixture repository.
+([ADR 0054](../adr/0054-stage-4-closes-on-two-verified-agents.md)). Each agent
+ran the seven prompts of the fixture's README in one session, without a
+terminal, in a fresh fixture repository.
+
+Items 5 to 8 have not been run yet. Since roadmap stage 5, the session fixture
+installs `git-guard` and `read-only-guard` from the fixture copies of the local
+catalog folder
+([ADR 0063](../adr/0063-guard-packs-local-catalog-and-lose-work-set.md)), and
+its README holds their prompts, how each agent approves hooks, and a project
+hook in `.claude/settings.json` that records which agent runs Claude Code's
+hooks and whether `CLAUDE_PROJECT_DIR` is set, for item 8. Tests run the line
+keelson writes for each mapped agent with that agent's recorded payload: the git
+guard blocks through Claude Code's, Codex's, Cursor's Agents window's and GitHub
+Copilot's line, and read-only-guard's feedback comes back through Claude Code's,
+Codex's and Cursor's Agents window's. Only a session shows that the agent acts
+on the reply.
 
 | Item                                       | Claude Code 2.1.348 | Codex CLI 0.177.4 | Kimi Code 1.19.14, before its row |
 | ------------------------------------------ | ------------------- | ----------------- | --------------------------------- |
