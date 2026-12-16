@@ -411,6 +411,62 @@ describe("MCP entries in the lockfile entry", () => {
   });
 });
 
+describe("hooks and checks in the lockfile entry", () => {
+  it("records the manifest's hooks and checks as they are, and nothing when there are none", async () => {
+    const helper = await fixture("helper-pack");
+    const plan = planOf(
+      planInstall(input(helper, "official", { root: repository() })),
+    );
+    assert.deepEqual(plan.entry.hooks, helper.manifest.hooks);
+    assert.deepEqual(plan.entry.checks, helper.manifest.checks);
+    for (const pack of [
+      await fixture("example-pack"),
+      variant(helper, { manifest: { hooks: [], checks: [] } }),
+    ]) {
+      const bare = planOf(
+        planInstall(input(pack, "official", { root: repository() })),
+      );
+      assert.equal(Object.hasOwn(bare.entry, "hooks"), false);
+      assert.equal(Object.hasOwn(bare.entry, "checks"), false);
+    }
+  });
+
+  it("is not up to date when the recorded hooks or checks differ", async () => {
+    const pack = await fixture("helper-pack");
+    const repo = { root: repository() };
+    const installed = install(
+      repo,
+      planOf(planInstall(input(pack, "official", repo))),
+    );
+    for (const manifest of [
+      {
+        hooks: [
+          {
+            id: "warn-on-edit",
+            event: "after-file-edit",
+            module: "hooks/warn-on-edit.mjs",
+            match: ["**/*.ts"],
+          },
+        ],
+      },
+      {
+        checks: [
+          {
+            id: "has-readme",
+            script: "checks/has-readme.mjs",
+            description: "The repository has a README.md file.",
+          },
+        ],
+      },
+    ] as const) {
+      const changed = variant(pack, { manifest });
+      const plan = planOf(planInstall(input(changed, "official", installed)));
+      assert.deepEqual(plan.changes, []);
+      assert.equal(plan.upToDate, false);
+    }
+  });
+});
+
 describe("script consent", () => {
   const countPy = ".agents/skills/review-code/scripts/count.py";
 

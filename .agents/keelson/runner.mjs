@@ -681,7 +681,7 @@ var skill = object({
     }
   }
 });
-var hook = object({
+var hookEntrySchema = object({
   hint: "a hook entry with an id, an event and a module",
   unknown: "error",
   fields: {
@@ -731,7 +731,7 @@ var mcpEntrySchema = object({
     }
   }
 });
-var check = object({
+var checkEntrySchema = object({
   hint: "a check entry with an id, a script and a description",
   unknown: "error",
   fields: {
@@ -820,7 +820,10 @@ var manifestSchema = object({
       )
     },
     hooks: {
-      schema: array(hook, { hint: "a list of hook entries", uniqueBy: "id" })
+      schema: array(hookEntrySchema, {
+        hint: "a list of hook entries",
+        uniqueBy: "id"
+      })
     },
     mcp: {
       schema: array(mcpEntrySchema, {
@@ -829,7 +832,10 @@ var manifestSchema = object({
       })
     },
     checks: {
-      schema: array(check, { hint: "a list of check entries", uniqueBy: "id" })
+      schema: array(checkEntrySchema, {
+        hint: "a list of check entries",
+        uniqueBy: "id"
+      })
     },
     facts: {
       schema: object({
@@ -959,7 +965,7 @@ function semantic(value2) {
       fix: "Give this source another name; official must be https://github.com/keelson-sh/keelson-catalog."
     });
   }
-  const check2 = (name, pointer, atKey) => {
+  const check = (name, pointer, atKey) => {
     const namespace = name.split("/")[0] ?? "";
     if (Object.hasOwn(config.sources, namespace)) return;
     issues.push({
@@ -973,16 +979,16 @@ function semantic(value2) {
   };
   const escape = (key) => key.replaceAll("~", "~0").replaceAll("/", "~1");
   for (const [name, entry] of Object.entries(config.bundles ?? {})) {
-    check2(name, `/bundles/${escape(name)}`, true);
+    check(name, `/bundles/${escape(name)}`, true);
     entry.declined?.forEach((pack, i) => {
-      check2(pack, `/bundles/${escape(name)}/declined/${i}`, false);
+      check(pack, `/bundles/${escape(name)}/declined/${i}`, false);
     });
   }
   config.packs?.forEach((pack, i) => {
-    check2(pack, `/packs/${i}`, false);
+    check(pack, `/packs/${i}`, false);
   });
   for (const name of Object.keys(config.pinned ?? {})) {
-    check2(name, `/pinned/${escape(name)}`, true);
+    check(name, `/pinned/${escape(name)}`, true);
   }
   return issues;
 }
@@ -1111,6 +1117,20 @@ var lockfileSchema = object({
                 hint: "a list of MCP entries, as the pack's manifest gives them",
                 minItems: 1,
                 uniqueBy: "name"
+              })
+            },
+            hooks: {
+              schema: array(hookEntrySchema, {
+                hint: "a list of hook entries, as the pack's manifest gives them",
+                minItems: 1,
+                uniqueBy: "id"
+              })
+            },
+            checks: {
+              schema: array(checkEntrySchema, {
+                hint: "a list of check entries, as the pack's manifest gives them",
+                minItems: 1,
+                uniqueBy: "id"
               })
             },
             consent: {

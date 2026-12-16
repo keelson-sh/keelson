@@ -162,6 +162,21 @@ describe("writing keelson's files", () => {
             date: "2026-12-15",
           },
           files: { "z/SKILL.md": hash("8"), "a/SKILL.md": hash("9") },
+          checks: [
+            {
+              description: "Every source file has a test file.",
+              script: "checks/tests-exist.mjs",
+              id: "tests-exist",
+            },
+          ],
+          hooks: [
+            {
+              match: ["**/*.ts"],
+              module: "hooks/lint-on-edit.mjs",
+              event: "after-file-edit",
+              id: "lint-on-edit",
+            },
+          ],
           requires: ["official/tdd", "official/git-guard"],
           via: "official/web",
           hash: hash("a"),
@@ -201,6 +216,23 @@ describe("writing keelson's files", () => {
       "requires": [
         "official/tdd",
         "official/git-guard"
+      ],
+      "hooks": [
+        {
+          "id": "lint-on-edit",
+          "event": "after-file-edit",
+          "module": "hooks/lint-on-edit.mjs",
+          "match": [
+            "**/*.ts"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "id": "tests-exist",
+          "script": "checks/tests-exist.mjs",
+          "description": "Every source file has a test file."
+        }
       ],
       "files": {
         "a/SKILL.md": "${hash("9")}",
