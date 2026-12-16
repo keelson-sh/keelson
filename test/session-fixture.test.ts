@@ -114,7 +114,9 @@ describe("the session fixture", () => {
       cwd: join(folder, "src"),
       encoding: "utf8",
       input: JSON.stringify({ toolName: "bash", toolArgs: "{}" }),
-      env: { ...process.env, CLAUDE_PROJECT_DIR: "/example/project" },
+      // The project root, in this platform's form, as Claude Code sets it;
+      // Git's sh on Windows would rewrite a POSIX path such as /example.
+      env: { ...process.env, CLAUDE_PROJECT_DIR: folder },
     });
     assert.deepEqual([run.status, run.stdout], [0, ""]);
     const lines = text(folder, "hook-probe.log").trim().split("\n");
@@ -131,7 +133,7 @@ describe("the session fixture", () => {
       realpathSync.native(join(folder, "src")),
     );
     assert.deepEqual(call, {
-      CLAUDE_PROJECT_DIR: "/example/project",
+      CLAUDE_PROJECT_DIR: folder,
       keys: ["toolArgs", "toolName"],
     });
   });
