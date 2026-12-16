@@ -100,3 +100,4 @@ rejected options, not who proposed what.
 | [0059](0059-hook-config-writer.md)                        | The hook config keelson writes                                                | Accepted |
 | [0060](0060-how-the-runner-runs-checks.md)                | How the runner runs checks: staged files, failures, limit, paths, order       | Accepted |
 | [0061](0061-checks-below-the-node-floor.md)               | Checks below the Node floor                                                   | Accepted |
+| [0062](0062-runner-starts-on-node-12.md)                  | The runner starts on Node 12.20                                               | Accepted |

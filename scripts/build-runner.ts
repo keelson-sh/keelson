@@ -1,5 +1,8 @@
-// Bundles src/runner/main.ts into one dependency-free dist/runner/runner.mjs
-// that targets the runner's Node floor (ADR 0031).
+// Bundles src/runner/main.ts into one dependency-free dist/runner/runner.mjs.
+// The runner's API floor is Node 22 (ADR 0031), but its syntax is lowered to
+// Node 12.20, so that on an older Node the bundle still parses and its floor
+// check prints one line (ADR 0062). esbuild lowers syntax only: APIs newer
+// than Node 12.20 stay as they are and may run only after the floor check.
 
 import { readFileSync } from "node:fs";
 import { build, type Plugin } from "esbuild";
@@ -20,13 +23,16 @@ const agentHooksOnly: Plugin = {
   },
 };
 
+/** The oldest Node the bundle parses and starts on (ADR 0062). */
+const SYNTAX_TARGET = "node12.20";
+
 const result = await build({
   entryPoints: ["src/runner/main.ts"],
   outfile: "dist/runner/runner.mjs",
   bundle: true,
   platform: "node",
   format: "esm",
-  target: `node${RUNNER_NODE_MAJOR}`,
+  target: SYNTAX_TARGET,
   metafile: true,
   legalComments: "none",
   banner: {

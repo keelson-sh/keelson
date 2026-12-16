@@ -67,7 +67,10 @@ older than the runner's floor, the runner skips with a one-line notice and
 blocks nothing ([ADR 0031](../adr/0031-node-version-policy.md)). The exceptions
 are `verify` and `checks` in CI, which fail instead
 ([ADR 0044](../adr/0044-verify-below-the-node-floor.md),
-[ADR 0061](../adr/0061-checks-below-the-node-floor.md)). The floors are to be
+[ADR 0061](../adr/0061-checks-below-the-node-floor.md)). The runner file starts
+on Node 12.20 or later, so it prints its line on any Node from there up to the
+floor; on an older Node it cannot start
+([ADR 0062](../adr/0062-runner-starts-on-node-12.md)). The floors are to be
 confirmed by test before release ([Roadmap](../roadmap.md)). The CLI has few
 dependencies, all pinned, and none with an install script. The runner has none.
 

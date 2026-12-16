@@ -4,8 +4,10 @@
 // `hook <agent> <event>`, which an agent's hook config calls.
 //
 // The Node floor check comes first and must itself run on a Node older than
-// the floor, so the code up to it uses only syntax and APIs that Node has had
-// for years: string and array methods and `process.versions` (ADR 0044).
+// the floor, down to Node 12.20, the oldest the bundle starts on (ADR 0062).
+// The build lowers the syntax; the code up to the check uses only APIs that
+// Node 12.20 has: string and array methods and `process.versions`
+// (ADR 0044).
 // Below the floor `verify` and `checks` print one line and fail only in CI
 // (ADR 0044, ADR 0061); `hook` runs no hook and allows, with one warning
 // (ADR 0031).

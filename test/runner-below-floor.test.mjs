@@ -1,27 +1,85 @@
 // Tests the built runner bundle, dist/runner/runner.mjs, on a real Node
-// older than the runner's floor, Node 22 (ADR 0031). CI runs this file on
-// old Node lines with KEELSON_RUNNER_NODE set to the major it expects. On
-// Node 22 or later every test here is skipped; the floor's logic is tested
-// there with an injected version (runner-program.test.ts,
-// runner-hook.test.ts, runner-bundle.test.mjs). Build first with
-// `npm run build`.
+// older than the runner's floor, Node 22 (ADR 0031), down to the oldest line
+// it starts on, Node 12.20 (ADR 0062). CI runs this file with
+// `node test/runner-below-floor.test.mjs` on those lines, with
+// KEELSON_RUNNER_NODE set to the major it expects. On Node 22 or later every
+// test here is skipped; the floor's logic is tested there with an injected
+// version (runner-program.test.ts, runner-hook.test.ts,
+// runner-bundle.test.mjs). Build first with `npm run build`.
 //
-// Plain JavaScript with syntax old Node lines parse, so this file starts
-// wherever the bundle must.
+// Plain JavaScript that Node 12.20 parses and links: no `??` or `?.`, and
+// only built-in exports Node 12.20 has. Where Node has no `node:test`, a
+// minimal harness of its own runs the same tests.
 
-import assert from "node:assert/strict";
+import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
+import * as fs from "node:fs";
 import {
   existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  rmSync,
   writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { after, describe, it } from "node:test";
+
+/**
+ * `node:test` where Node has it (16.17 and later). Elsewhere a harness with
+ * the same `describe`, `it` and `after`: it runs each test when it is
+ * declared, prints a TAP line for it, and sets exit code 1 on a failure;
+ * `after` runs when the process exits.
+ */
+function harness() {
+  try {
+    return createRequire(import.meta.url)("node:test");
+  } catch {
+    // No node:test on this Node: use the harness below.
+  }
+  const print = (text) => process.stdout.write(`${text}\n`);
+  const cleanups = [];
+  let count = 0;
+  process.on("exit", () => {
+    for (const cleanup of cleanups) cleanup();
+    print(`1..${count}`);
+  });
+  return {
+    describe: (name, body) => {
+      print(`# ${name}`);
+      body();
+    },
+    it: (name, options, body) => {
+      const test = typeof options === "function" ? options : body;
+      const skip = typeof options === "object" && options.skip;
+      count += 1;
+      if (skip) {
+        print(`ok ${count} - ${name} # SKIP ${skip}`);
+        return;
+      }
+      try {
+        test();
+        print(`ok ${count} - ${name}`);
+      } catch (error) {
+        process.exitCode = 1;
+        print(`not ok ${count} - ${name}`);
+        for (const line of String(error && error.stack).split("\n"))
+          print(`# ${line}`);
+      }
+    },
+    after: (cleanup) => {
+      cleanups.push(cleanup);
+    },
+  };
+}
+
+const { after, describe, it } = harness();
+
+/** Removes a folder and what it holds; Node 12 has no `rmSync`. */
+function remove(dir) {
+  if (fs.rmSync !== undefined) fs.rmSync(dir, { recursive: true, force: true });
+  else fs.rmdirSync(dir, { recursive: true });
+}
 
 const FLOOR = 22;
 const major = Number(process.versions.node.split(".")[0]);
@@ -45,7 +103,7 @@ const LINE = /^[^\n]*Node 22 or later[^\n]*$/;
 
 const temps = [];
 after(() => {
-  for (const dir of temps) rmSync(dir, { recursive: true, force: true });
+  for (const dir of temps) remove(dir);
 });
 
 function tempDir() {

@@ -292,12 +292,13 @@ function isRecord(value2) {
   return typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
 }
 function report(ctx, pointer, opts, message, severity = "error") {
+  var _a, _b;
   ctx.issues.push({
-    rule: opts.rule ?? ctx.rule,
+    rule: (_a = opts.rule) != null ? _a : ctx.rule,
     severity,
     pointer,
     message,
-    fix: opts.fix ?? `Change ${displayPath(pointer)} to ${opts.hint}.`
+    fix: (_b = opts.fix) != null ? _b : `Change ${displayPath(pointer)} to ${opts.hint}.`
   });
   return false;
 }
@@ -426,6 +427,7 @@ function array(item, opts) {
 function object(opts) {
   return {
     check(value2, pointer, ctx) {
+      var _a, _b, _c, _d;
       if (!isRecord(value2)) {
         return report(
           ctx,
@@ -453,10 +455,10 @@ function object(opts) {
       for (const key of Object.keys(value2)) {
         if (Object.hasOwn(opts.fields, key)) continue;
         const child = pointerChild(pointer, key);
-        const forbiddenFix = opts.forbidden?.[key];
+        const forbiddenFix = (_a = opts.forbidden) == null ? void 0 : _a[key];
         if (forbiddenFix !== void 0) {
           ctx.issues.push({
-            rule: opts.rule ?? ctx.rule,
+            rule: (_b = opts.rule) != null ? _b : ctx.rule,
             severity: "error",
             pointer: child,
             atKey: true,
@@ -468,18 +470,19 @@ function object(opts) {
         }
         const known = Object.keys(opts.fields).join(", ");
         ctx.issues.push({
-          rule: opts.rule ?? ctx.rule,
+          rule: (_c = opts.rule) != null ? _c : ctx.rule,
           severity: opts.unknown,
           pointer: child,
           atKey: true,
           message: `${displayPath(child)} is not a known field (known: ${known}).`,
-          fix: opts.unknownFix ?? `Remove \`${key}\` or correct its spelling.`
+          fix: (_d = opts.unknownFix) != null ? _d : `Remove \`${key}\` or correct its spelling.`
         });
         if (opts.unknown === "error") ok = false;
       }
       return ok;
     },
     json() {
+      var _a;
       const properties = {};
       const required = [];
       for (const [key, field] of Object.entries(opts.fields)) {
@@ -492,7 +495,7 @@ function object(opts) {
         additionalProperties: opts.unknown === "warning"
       };
       if (required.length > 0) schema.required = required;
-      for (const key of Object.keys(opts.forbidden ?? {})) {
+      for (const key of Object.keys((_a = opts.forbidden) != null ? _a : {})) {
         properties[key] = false;
       }
       return withDescription(schema, opts);
@@ -502,6 +505,7 @@ function object(opts) {
 function record(valueSchema, opts) {
   return {
     check(value2, pointer, ctx) {
+      var _a, _b, _c;
       if (!isRecord(value2)) {
         return report(
           ctx,
@@ -515,12 +519,12 @@ function record(valueSchema, opts) {
         const child = pointerChild(pointer, key);
         if (opts.key.pattern !== void 0 && !opts.key.pattern.test(key)) {
           ctx.issues.push({
-            rule: opts.key.rule ?? opts.rule ?? ctx.rule,
+            rule: (_b = (_a = opts.key.rule) != null ? _a : opts.rule) != null ? _b : ctx.rule,
             severity: "error",
             pointer: child,
             atKey: true,
             message: `The key ${JSON.stringify(key)} in ${displayPath(pointer)} is not valid; keys must be ${opts.key.hint}.`,
-            fix: opts.key.fix ?? `Rename the key to ${opts.key.hint}.`
+            fix: (_c = opts.key.fix) != null ? _c : `Rename the key to ${opts.key.hint}.`
           });
           ok = false;
         }
@@ -970,6 +974,7 @@ var configSchema = object({
   }
 });
 function semantic(value2) {
+  var _a, _b, _c, _d;
   const config = value2;
   const issues = [];
   const official = config.sources.official;
@@ -983,7 +988,8 @@ function semantic(value2) {
     });
   }
   const check = (name, pointer, atKey) => {
-    const namespace = name.split("/")[0] ?? "";
+    var _a2;
+    const namespace = (_a2 = name.split("/")[0]) != null ? _a2 : "";
     if (Object.hasOwn(config.sources, namespace)) return;
     issues.push({
       rule: "config-unknown-source",
@@ -995,16 +1001,16 @@ function semantic(value2) {
     });
   };
   const escape = (key) => key.replaceAll("~", "~0").replaceAll("/", "~1");
-  for (const [name, entry] of Object.entries(config.bundles ?? {})) {
+  for (const [name, entry] of Object.entries((_a = config.bundles) != null ? _a : {})) {
     check(name, `/bundles/${escape(name)}`, true);
-    entry.declined?.forEach((pack, i) => {
+    (_b = entry.declined) == null ? void 0 : _b.forEach((pack, i) => {
       check(pack, `/bundles/${escape(name)}/declined/${i}`, false);
     });
   }
-  config.packs?.forEach((pack, i) => {
+  (_c = config.packs) == null ? void 0 : _c.forEach((pack, i) => {
     check(pack, `/packs/${i}`, false);
   });
-  for (const name of Object.keys(config.pinned ?? {})) {
+  for (const name of Object.keys((_d = config.pinned) != null ? _d : {})) {
     check(name, `/pinned/${escape(name)}`, true);
   }
   return issues;
@@ -1018,8 +1024,9 @@ var configKind = {
 
 // src/formats/document.ts
 function locate(parsed, issue) {
+  var _a, _b;
   const lines = issue.atKey === true ? parsed.keyLines : parsed.valueLines;
-  return lines.get(issue.pointer) ?? parsed.valueLines.get(issue.pointer) ?? 1;
+  return (_b = (_a = lines.get(issue.pointer)) != null ? _a : parsed.valueLines.get(issue.pointer)) != null ? _b : 1;
 }
 function checkValue(kind, value2) {
   if (typeof value2 === "object" && value2 !== null && !Array.isArray(value2)) {
@@ -1063,15 +1070,18 @@ function checkText(kind, text2) {
       ]
     };
   }
-  const issues = parsed.duplicateKeys.map((pointer) => ({
-    rule: "json-duplicate-key",
-    severity: "error",
-    pointer,
-    atKey: true,
-    line: parsed.keyLines.get(pointer) ?? 1,
-    message: `The key ${JSON.stringify(pointer.split("/").at(-1))} appears more than once in the same object.`,
-    fix: "Keep one of the duplicate keys."
-  }));
+  const issues = parsed.duplicateKeys.map((pointer) => {
+    var _a;
+    return {
+      rule: "json-duplicate-key",
+      severity: "error",
+      pointer,
+      atKey: true,
+      line: (_a = parsed.keyLines.get(pointer)) != null ? _a : 1,
+      message: `The key ${JSON.stringify(pointer.split("/").at(-1))} appears more than once in the same object.`,
+      fix: "Keep one of the duplicate keys."
+    };
+  });
   for (const issue of checkValue(kind, parsed.value)) {
     issues.push({ ...issue, line: locate(parsed, issue) });
   }
@@ -1492,7 +1502,7 @@ function readFacts(root) {
   } catch (error) {
     const { code, message } = error;
     if (code === "ENOENT") return { kind: "facts", value: {} };
-    return { kind: "unreadable", reason: code ?? message };
+    return { kind: "unreadable", reason: code != null ? code : message };
   }
   try {
     return { kind: "facts", value: JSON.parse(text2) };
@@ -1518,6 +1528,7 @@ function failureOf(run) {
   return run.kind === "returned" ? "invalid-return" : run.kind;
 }
 async function runChecks(io) {
+  var _a, _b, _c;
   const lock = readLockfile(io.root);
   if (lock.state === "missing")
     return {
@@ -1532,7 +1543,7 @@ async function runChecks(io) {
   const planned = [];
   const packs = lock.value.packs;
   for (const pack of Object.keys(packs).sort()) {
-    for (const check of packs[pack]?.checks ?? [])
+    for (const check of (_b = (_a = packs[pack]) == null ? void 0 : _a.checks) != null ? _b : [])
       planned.push({ pack, check });
   }
   if (planned.length === 0)
@@ -1558,7 +1569,7 @@ async function runChecks(io) {
       };
     files = staged;
   }
-  const limitMs = io.limitMs ?? CHECK_TIME_LIMIT_MS;
+  const limitMs = (_c = io.limitMs) != null ? _c : CHECK_TIME_LIMIT_MS;
   const input = { root: io.root, files, facts: facts.value };
   const runs = await Promise.all(
     planned.map(
@@ -1585,7 +1596,7 @@ async function runChecks(io) {
     }
     for (const finding of returned) {
       const inside = isAbsolute2(finding.file) ? repositoryPath(io.root, finding.file) : void 0;
-      findings.push({ ...about, ...finding, file: inside ?? finding.file });
+      findings.push({ ...about, ...finding, file: inside != null ? inside : finding.file });
     }
   });
   return { kind: "report", report: { checks: planned.length, findings } };
@@ -1633,7 +1644,8 @@ var agent_table_default = { agents: [{ id: "claude-code", hooks: { path: ".claud
 // src/formats/hook-lines.ts
 var HOOK_EVENTS = ["before-shell-command", "after-file-edit"];
 function payloadPlace(event, mapping) {
-  return event === "before-shell-command" ? mapping.command : mapping.files ?? mapping.patch;
+  var _a;
+  return event === "before-shell-command" ? mapping.command : (_a = mapping.files) != null ? _a : mapping.patch;
 }
 
 // src/runner/hook-payload.ts
@@ -1659,9 +1671,10 @@ function stringAt(value2, path2) {
 }
 var PATCH_HEADER = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+?)\s*$/;
 function patchPaths(patch) {
+  var _a;
   const paths = [];
   for (const line of patch.split(/\r?\n/)) {
-    const path2 = PATCH_HEADER.exec(line)?.[1];
+    const path2 = (_a = PATCH_HEADER.exec(line)) == null ? void 0 : _a[1];
     if (path2 !== void 0 && !paths.includes(path2)) paths.push(path2);
   }
   return paths;
@@ -1738,15 +1751,15 @@ function hookReply(hooks, event, answer) {
   let body;
   const errors = [];
   if (answer.decision !== "allow" && answer.text !== void 0) {
-    if (event?.reply === void 0) errors.push(answer.text);
+    if ((event == null ? void 0 : event.reply) === void 0) errors.push(answer.text);
     else body = replyBody(event.reply, event.name, answer.text);
   }
   if (answer.warnings.length > 0) {
-    if (hooks?.warningKey === void 0) errors.push(...answer.warnings);
+    if ((hooks == null ? void 0 : hooks.warningKey) === void 0) errors.push(...answer.warnings);
     else body = { ...body, [hooks.warningKey]: answer.warnings.join("\n") };
   }
   const stdout = body !== void 0 ? `${JSON.stringify(body)}
-` : hooks?.alwaysJson === true ? "{}\n" : "";
+` : (hooks == null ? void 0 : hooks.alwaysJson) === true ? "{}\n" : "";
   const stderr = errors.map((line) => `${line}
 `).join("");
   return { stdout, stderr };
@@ -1767,7 +1780,7 @@ function gitFolder(root) {
   try {
     if (statSync(dotGit).isDirectory()) return dotGit;
     const line = /^gitdir:\s*(.+?)\s*$/m.exec(readFileSync3(dotGit, "utf8"));
-    return line?.[1] === void 0 ? void 0 : resolve(root, line[1]);
+    return (line == null ? void 0 : line[1]) === void 0 ? void 0 : resolve(root, line[1]);
   } catch {
     return void 0;
   }
@@ -1825,9 +1838,10 @@ function recordHookMismatch(root, mismatch) {
 
 // src/runner/hook.ts
 function planHooks(root, packs, event, input, files) {
+  var _a, _b;
   const planned = [];
   for (const pack of Object.keys(packs).sort()) {
-    for (const hook2 of packs[pack]?.hooks ?? []) {
+    for (const hook2 of (_b = (_a = packs[pack]) == null ? void 0 : _a.hooks) != null ? _b : []) {
       if (hook2.event !== event) continue;
       if (event === "after-file-edit" && hook2.match !== void 0) {
         const patterns = hook2.match;
@@ -1890,10 +1904,11 @@ function allow(warning) {
   return { decision: "allow", warnings: [warning] };
 }
 function agentRow(agent, event) {
+  var _a;
   const table = agent_table_default;
-  const hooks = table.agents.find((entry) => entry.id === agent)?.hooks;
+  const hooks = (_a = table.agents.find((entry) => entry.id === agent)) == null ? void 0 : _a.hooks;
   const mapping = HOOK_EVENTS.find((name) => name === event);
-  const row = mapping === void 0 ? void 0 : hooks?.events[mapping];
+  const row = mapping === void 0 ? void 0 : hooks == null ? void 0 : hooks.events[mapping];
   return { hooks, mapping, row };
 }
 function allowHook(agent, event, warning) {
@@ -1901,6 +1916,7 @@ function allowHook(agent, event, warning) {
   return hookReply(hooks, row, allow(warning));
 }
 async function runHook(agent, event, io) {
+  var _a, _b;
   const { hooks, mapping, row } = agentRow(agent, event);
   const answer = (value2) => hookReply(hooks, row, value2);
   try {
@@ -1949,7 +1965,7 @@ async function runHook(agent, event, io) {
           `keelson: the lockfile is ${lock.state === "missing" ? "missing" : "not valid"}, so no hook ran.`
         )
       );
-    const cwd = reading.cwd ?? io.cwd;
+    const cwd = (_a = reading.cwd) != null ? _a : io.cwd;
     const files = reading.kind === "files" ? reading.paths.map(
       (path2) => isAbsolute3(path2) ? resolve2(path2) : resolve2(cwd, path2)
     ) : [];
@@ -1961,7 +1977,7 @@ async function runHook(agent, event, io) {
         agent,
         mapping,
         planned,
-        io.limitMs ?? HOOK_TIME_LIMIT_MS
+        (_b = io.limitMs) != null ? _b : HOOK_TIME_LIMIT_MS
       )
     );
   } catch (error) {
@@ -2018,7 +2034,7 @@ function hashFiles(files) {
   const hash2 = createHash("sha256");
   let previous;
   for (const entry of entries) {
-    if (previous?.equals(entry.pathBytes) === true) {
+    if ((previous == null ? void 0 : previous.equals(entry.pathBytes)) === true) {
       throw new Error(`content hash: duplicate path ${entry.path}`);
     }
     previous = entry.pathBytes;
@@ -2031,7 +2047,8 @@ function hashFiles(files) {
   return hash2.digest("hex");
 }
 function hashFile(path2, content) {
-  const name = path2.split(/[\\/]/).at(-1) ?? path2;
+  var _a;
+  const name = (_a = path2.split(/[\\/]/).at(-1)) != null ? _a : path2;
   return hashFiles([{ path: name, content }]);
 }
 
@@ -2159,7 +2176,8 @@ function parseJsonTree(text2) {
   return { root: node(), bom };
 }
 function memberOf(object2, key) {
-  return object2.members.findLast((member) => member.key === key)?.value;
+  var _a;
+  return (_a = object2.members.findLast((member) => member.key === key)) == null ? void 0 : _a.value;
 }
 
 // src/formats/toml.ts
@@ -2297,6 +2315,7 @@ function readToml(text2) {
     return quote === '"' ? basic(multiline) : literal(multiline);
   };
   const keyPath = () => {
+    var _a;
     const parts = [];
     for (; ; ) {
       spaces();
@@ -2308,7 +2327,7 @@ function readToml(text2) {
       } else {
         const match = /[A-Za-z0-9_-]+/y;
         match.lastIndex = i;
-        const bare = match.exec(text2)?.[0];
+        const bare = (_a = match.exec(text2)) == null ? void 0 : _a[0];
         if (bare === void 0) fail(`Expected a key, found '${ch}'`);
         parts.push(bare);
         i += bare.length;
@@ -2319,6 +2338,7 @@ function readToml(text2) {
     }
   };
   const value2 = () => {
+    var _a, _b, _c, _d;
     const ch = text2.charAt(i);
     if (ch === '"' || ch === "'") return string2();
     if (ch === "[") {
@@ -2356,10 +2376,10 @@ function readToml(text2) {
     }
     const token = /[^\s,\]}#]+/y;
     token.lastIndex = i;
-    let raw = token.exec(text2)?.[0] ?? "";
+    let raw = (_b = (_a = token.exec(text2)) == null ? void 0 : _a[0]) != null ? _b : "";
     if (/^\d{4}-\d\d-\d\d$/.test(raw) && /^ \d\d:/.test(text2.slice(i + 10))) {
       token.lastIndex = i + 11;
-      raw += ` ${token.exec(text2)?.[0] ?? ""}`;
+      raw += ` ${(_d = (_c = token.exec(text2)) == null ? void 0 : _c[0]) != null ? _d : ""}`;
     }
     if (raw === "") fail("Expected a value");
     i += raw.length;
@@ -2452,11 +2472,11 @@ function lookupToml(items, path2) {
         set(rest, new TomlOther("[[]]"));
       } else if (rest.length === 0) {
         if (!(value2 instanceof Map)) value2 = /* @__PURE__ */ new Map();
-        table ??= span;
+        table != null ? table : table = span;
       } else {
         let at = value2 instanceof Map ? value2 : void 0;
         for (const part of rest) {
-          const next = at?.get(part);
+          const next = at == null ? void 0 : at.get(part);
           at = next instanceof Map ? next : void 0;
         }
         if (at === void 0) set(rest, /* @__PURE__ */ new Map());
@@ -2533,7 +2553,7 @@ function readMcpEntry(place, text2) {
       };
     }
     for (const key of [...place.keys, place.name]) {
-      node = node?.kind === "object" ? memberOf(node, key) : void 0;
+      node = (node == null ? void 0 : node.kind) === "object" ? memberOf(node, key) : void 0;
     }
     value2 = node === void 0 ? void 0 : fromJson(node);
   }
@@ -2560,7 +2580,7 @@ function isLine(text2, agent, event) {
   return !/^[\w-]/.test(text2.slice(at + call.length));
 }
 function stringOf(node) {
-  if (node?.kind !== "leaf" || !node.raw.startsWith('"')) return void 0;
+  if ((node == null ? void 0 : node.kind) !== "leaf" || !node.raw.startsWith('"')) return void 0;
   return JSON.parse(node.raw);
 }
 function holdsLine(node, agent, event) {
@@ -2569,7 +2589,7 @@ function holdsLine(node, agent, event) {
     (key) => stringOf(memberOf(node, key))
   );
   const handlers = memberOf(node, HOOKS_KEY);
-  if (handlers?.kind === "array") {
+  if ((handlers == null ? void 0 : handlers.kind) === "array") {
     for (const handler of handlers.items) {
       if (handler.kind === "object")
         texts.push(stringOf(memberOf(handler, "command")));
@@ -2592,8 +2612,8 @@ function readHookEntry(place, text2) {
     };
   }
   const hooks = root.kind === "object" ? memberOf(root, HOOKS_KEY) : void 0;
-  const list = hooks?.kind === "object" ? memberOf(hooks, place.name) : void 0;
-  if (list?.kind !== "array") return { state: "absent" };
+  const list = (hooks == null ? void 0 : hooks.kind) === "object" ? memberOf(hooks, place.name) : void 0;
+  if ((list == null ? void 0 : list.kind) !== "array") return { state: "absent" };
   const index = entryIndex(list, place.agent, place.event);
   if (index === -1) return { state: "absent" };
   return {
@@ -2659,7 +2679,8 @@ var SECRET_PATTERNS = [
   }
 ];
 function secretIn(line) {
-  return SECRET_PATTERNS.find(({ pattern: pattern2 }) => pattern2.test(line))?.label;
+  var _a;
+  return (_a = SECRET_PATTERNS.find(({ pattern: pattern2 }) => pattern2.test(line))) == null ? void 0 : _a.label;
 }
 
 // src/runner/installed-files.ts
@@ -2800,7 +2821,7 @@ function keelsonBlock(root, path2, hash2) {
 function mcpEntry(root, place, hash2) {
   const bytes = readOrUndefined(join6(root, place.path));
   const read = bytes === void 0 ? void 0 : readMcpEntry(place, bytes.toString("utf8"));
-  if (read?.state === "found" && read.hash === hash2) return [];
+  if ((read == null ? void 0 : read.state) === "found" && read.hash === hash2) return [];
   const entry = `keelson's MCP entry ${place.name} under ${place.keys.join(".")}`;
   const missing = (message) => [
     {
@@ -2833,7 +2854,7 @@ function mcpEntry(root, place, hash2) {
 function hookEntry(root, place, hash2) {
   const bytes = readOrUndefined(join6(root, place.path));
   const read = bytes === void 0 ? void 0 : readHookEntry(place, bytes.toString("utf8"));
-  if (read?.state === "found" && read.hash === hash2) return [];
+  if ((read == null ? void 0 : read.state) === "found" && read.hash === hash2) return [];
   const entry = `keelson's hook entry for ${place.agent} ${place.event} under hooks.${place.name}`;
   const missing = (message) => [
     {
@@ -2864,8 +2885,9 @@ function hookEntry(root, place, hash2) {
   ];
 }
 function adapters(root, lockfile) {
+  var _a;
   const found = [];
-  for (const [key, hash2] of Object.entries(lockfile.adapters ?? {}).sort(
+  for (const [key, hash2] of Object.entries((_a = lockfile.adapters) != null ? _a : {}).sort(
     byKey
   )) {
     const block = blockFileOf(key);
@@ -2909,14 +2931,15 @@ function adapters(root, lockfile) {
   return found;
 }
 function projectSkillCopies(root, lockfile) {
+  var _a, _b;
   const packOwned = skillFolderOwners(lockfile.packs);
   const copies = /* @__PURE__ */ new Map();
-  for (const [key, hash2] of Object.entries(lockfile.adapters ?? {})) {
+  for (const [key, hash2] of Object.entries((_a = lockfile.adapters) != null ? _a : {})) {
     const copy = skillCopyOf(key);
     if (copy === void 0) continue;
     if (packOwned.has(`${SKILLS_FOLDER}/${copy.skill}`)) continue;
     const folder = `${copy.folder}/${copy.skill}`;
-    const files = copies.get(folder) ?? /* @__PURE__ */ new Map();
+    const files = (_b = copies.get(folder)) != null ? _b : /* @__PURE__ */ new Map();
     files.set(copy.rest, hash2);
     copies.set(folder, files);
   }
@@ -2947,10 +2970,11 @@ function projectSkillCopies(root, lockfile) {
   return found.sort((a, b) => a.file < b.file ? -1 : 1);
 }
 function sources(lockfile, sourcesByName) {
+  var _a;
   const found = [];
   const locked = [
     ...Object.keys(lockfile.packs).map((name) => ({ name, kind: "pack" })),
-    ...Object.keys(lockfile.bundles ?? {}).map((name) => ({
+    ...Object.keys((_a = lockfile.bundles) != null ? _a : {}).map((name) => ({
       name,
       kind: "bundle"
     }))
@@ -3022,6 +3046,7 @@ function hookWarnings(root) {
   }));
 }
 function verifyRepository(root) {
+  var _a;
   const lockRead = readLockfile(root);
   const configRead = readConfig(root);
   const findings = [];
@@ -3053,7 +3078,7 @@ function verifyRepository(root) {
   findings.push(...factsSecrets(root), ...hookWarnings(root));
   const warnings = findings.filter((f) => f.severity === "warning").length;
   return {
-    packs: Object.keys(lockfile?.packs ?? {}).length,
+    packs: Object.keys((_a = lockfile == null ? void 0 : lockfile.packs) != null ? _a : {}).length,
     errors: findings.length - warnings,
     warnings,
     findings
