@@ -243,10 +243,11 @@ reports such a check as a finding, so CI fails
 
 Both run the same code and print the same text. The runner checks the repository
 that holds it, from any working folder ([CLI](cli.md#the-runner)). On a Node
-older than the runner's floor, the runner's `verify` prints one line saying it
-needs Node 22 or later, then fails when the `CI` environment variable is set and
-passes elsewhere, so a commit is never blocked
-([ADR 0044](../adr/0044-verify-below-the-node-floor.md)).
+older than the runner's floor, the runner's `verify` and `checks` print one line
+saying they need Node 22 or later, then fail when the `CI` environment variable
+is set and pass elsewhere, so a commit is never blocked
+([ADR 0044](../adr/0044-verify-below-the-node-floor.md),
+[ADR 0061](../adr/0061-checks-below-the-node-floor.md)).
 
 ### Failure output
 
@@ -496,11 +497,11 @@ and Linux is to be fixed by test ([Roadmap](../roadmap.md)).
 
 ## Who needs what
 
-| Person or machine                           | Needs                                                                                                                                   |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| A teammate who only works in the repository | git. Node, to run hooks and checks locally; without it, or with a Node older than the runner's floor, those are skipped with a warning. |
-| CI                                          | Node 22 or later, for verify and checks. On an older Node, verify fails ([ADR 0044](../adr/0044-verify-below-the-node-floor.md)).       |
-| Whoever adds, updates or forks packs        | Node and npm to run keelson, git, and access to the sources.                                                                            |
+| Person or machine                           | Needs                                                                                                                                                                                  |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A teammate who only works in the repository | git. Node, to run hooks and checks locally; without it, or with a Node older than the runner's floor, those are skipped with a warning.                                                |
+| CI                                          | Node 22 or later, for verify and checks. On an older Node, both fail ([ADR 0044](../adr/0044-verify-below-the-node-floor.md), [ADR 0061](../adr/0061-checks-below-the-node-floor.md)). |
+| Whoever adds, updates or forks packs        | Node and npm to run keelson, git, and access to the sources.                                                                                                                           |
 
 ## Open questions
 

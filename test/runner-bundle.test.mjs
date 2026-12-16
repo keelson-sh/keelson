@@ -412,15 +412,17 @@ describe("runner bundle", () => {
     }
   });
 
-  it("prints one line below the Node floor, and fails only in CI", async () => {
+  it("prints one line below the Node floor for verify and checks, and fails only in CI", async () => {
     const { runRunner } = await import(bundleUrl.href);
-    for (const [env, code] of [
-      [{ CI: "1" }, 1],
-      [{}, 0],
+    for (const [command, env, code] of [
+      ["verify", { CI: "1" }, 1],
+      ["verify", {}, 0],
+      ["checks", { CI: "1" }, 1],
+      ["checks", {}, 0],
     ]) {
       let out = "";
       let err = "";
-      const result = runRunner(["verify"], {
+      const result = runRunner([command], {
         out: (text) => (out += text),
         err: (text) => (err += text),
         env,

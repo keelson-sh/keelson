@@ -1,3 +1,27 @@
+exports[`the runner program > checks below the Node floor (ADR 0061) > fails in CI when CI is set to an empty value, printing one line 1`] = `
+"keelson runner: checks needs Node 22 or later; this is Node 20.18.1.\\n"
+`;
+
+exports[`the runner program > checks below the Node floor (ADR 0061) > fails in CI when CI is set to an empty value, printing one line 2`] = `
+"keelson runner: checks needs Node 22 or later; this is Node 20.18.1.\\n"
+`;
+
+exports[`the runner program > checks below the Node floor (ADR 0061) > fails in CI, printing one line 1`] = `
+"keelson runner: checks needs Node 22 or later; this is Node 20.18.1.\\n"
+`;
+
+exports[`the runner program > checks below the Node floor (ADR 0061) > fails in CI, printing one line 2`] = `
+"keelson runner: checks needs Node 22 or later; this is Node 20.18.1.\\n"
+`;
+
+exports[`the runner program > checks below the Node floor (ADR 0061) > passes outside CI without running a check, printing one line 1`] = `
+"keelson runner: checks needs Node 22 or later; this is Node 20.18.1.\\n"
+`;
+
+exports[`the runner program > checks below the Node floor (ADR 0061) > passes outside CI without running a check, printing one line 2`] = `
+"keelson runner: checks needs Node 22 or later; this is Node 20.18.1.\\n"
+`;
+
 exports[`the runner program > exits 2 for --json alone 1`] = `
 "Usage: node .agents/keelson/runner.mjs <command> [--json]\\n\\nCommands:\\n  verify                Check pack-owned and generated files against the lockfile.\\n  checks [--staged]     Run the installed packs' checks.\\n  hook <agent> <event>  Answer an agent's hook call; an agent's hook config runs it.\\n\\nOptions:\\n  --json     Print the report of verify or checks as data.\\n  --staged   Check only the files staged for commit.\\n"
 `;

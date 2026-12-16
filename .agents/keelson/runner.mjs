@@ -1889,13 +1889,19 @@ async function decide(root, agent, event, planned, limitMs) {
 function allow(warning) {
   return { decision: "allow", warnings: [warning] };
 }
-async function runHook(agent, event, io) {
+function agentRow(agent, event) {
   const table = agent_table_default;
-  const hooks = table.agents.find(
-    (row2) => row2.id === agent
-  )?.hooks;
+  const hooks = table.agents.find((entry) => entry.id === agent)?.hooks;
   const mapping = HOOK_EVENTS.find((name) => name === event);
   const row = mapping === void 0 ? void 0 : hooks?.events[mapping];
+  return { hooks, mapping, row };
+}
+function allowHook(agent, event, warning) {
+  const { hooks, row } = agentRow(agent, event);
+  return hookReply(hooks, row, allow(warning));
+}
+async function runHook(agent, event, io) {
+  const { hooks, mapping, row } = agentRow(agent, event);
   const answer = (value2) => hookReply(hooks, row, value2);
   try {
     if (agent === void 0 || event === void 0)
@@ -3080,6 +3086,10 @@ function formatVerifyJson(report2) {
 
 // src/runner/program.ts
 var RUNNER_NODE_MAJOR = 22;
+function belowFloor(nodeVersion) {
+  const major = Number(nodeVersion.split(".")[0]);
+  return !(major >= RUNNER_NODE_MAJOR);
+}
 var USAGE = `Usage: node .agents/keelson/runner.mjs <command> [--json]
 
 Commands:
@@ -3096,15 +3106,12 @@ function runRunner(argv, io) {
   const json = argv.includes("--json");
   const words = argv.filter((arg) => arg !== "--json");
   const command = words[0];
-  if (command === "verify") {
-    const major = Number(io.nodeVersion.split(".")[0]);
-    if (!(major >= RUNNER_NODE_MAJOR)) {
-      io.err(
-        `keelson runner: verify needs Node ${RUNNER_NODE_MAJOR} or later; this is Node ${io.nodeVersion}.
+  if ((command === "verify" || command === "checks") && belowFloor(io.nodeVersion)) {
+    io.err(
+      `keelson runner: ${command} needs Node ${RUNNER_NODE_MAJOR} or later; this is Node ${io.nodeVersion}.
 `
-      );
-      return io.env.CI !== void 0 ? 1 : 0;
-    }
+    );
+    return io.env.CI !== void 0 ? 1 : 0;
   }
   if (command === void 0) {
     io.err(USAGE);
@@ -3162,11 +3169,18 @@ async function hook(words, io) {
   } catch {
   }
   const extra = words.length > 3;
-  const output = await runHook(
-    extra ? void 0 : words[1],
-    extra ? void 0 : words[2],
-    { root: io.root, cwd: io.cwd, stdin, now: () => io.now() }
-  );
+  const agent = extra ? void 0 : words[1];
+  const event = extra ? void 0 : words[2];
+  const output = belowFloor(io.nodeVersion) ? allowHook(
+    agent,
+    event,
+    `keelson: hooks need Node ${RUNNER_NODE_MAJOR} or later; this is Node ${io.nodeVersion}, so it allowed.`
+  ) : await runHook(agent, event, {
+    root: io.root,
+    cwd: io.cwd,
+    stdin,
+    now: () => io.now()
+  });
   io.out(output.stdout);
   io.err(output.stderr);
   return 0;

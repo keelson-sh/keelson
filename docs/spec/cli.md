@@ -64,9 +64,10 @@ These rules apply to every command.
 Each Node floor moves up when its Node line reaches end-of-life: Node 22 ends in
 April 2027, and the runner's floor then becomes Node 24. If Node is missing or
 older than the runner's floor, the runner skips with a one-line notice and
-blocks nothing ([ADR 0031](../adr/0031-node-version-policy.md)). The one
-exception is `verify` in CI, which fails instead
-([ADR 0044](../adr/0044-verify-below-the-node-floor.md)). The floors are to be
+blocks nothing ([ADR 0031](../adr/0031-node-version-policy.md)). The exceptions
+are `verify` and `checks` in CI, which fail instead
+([ADR 0044](../adr/0044-verify-below-the-node-floor.md),
+[ADR 0061](../adr/0061-checks-below-the-node-floor.md)). The floors are to be
 confirmed by test before release ([Roadmap](../roadmap.md)). The CLI has few
 dependencies, all pinned, and none with an install script. The runner has none.
 
@@ -890,7 +891,12 @@ The runner checks the repository that holds it, the folder that holds its
 `--json` to print the same data, and exit with the same codes; `checks` also
 takes `--staged`. Any other argument is a usage error and exits `2`.
 
-Below the runner's Node floor, `verify` prints one line saying it needs Node 22
-or later. When the `CI` environment variable is set, with any value, it then
-exits non-zero; elsewhere it exits `0`, so a commit is never blocked
-([ADR 0044](../adr/0044-verify-below-the-node-floor.md)).
+Below the runner's Node floor, `verify` and `checks` print one line saying they
+need Node 22 or later, and run nothing. When the `CI` environment variable is
+set, with any value, they then exit non-zero; elsewhere they exit `0`, so a
+commit is never blocked ([ADR 0044](../adr/0044-verify-below-the-node-floor.md),
+[ADR 0061](../adr/0061-checks-below-the-node-floor.md)). `hook` runs no hook
+there and allows, with one warning saying hooks need Node 22 or later, where the
+agent shows warnings, and exits `0` ([Adapters](adapters.md#the-runners-hook)).
+Without Node, the hook line does not start, and the agent allows
+([ADR 0057](../adr/0057-hook-lines-and-replies-in-agent-rows.md)).

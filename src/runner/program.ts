@@ -6,10 +6,12 @@
 // The Node floor check comes first and must itself run on a Node older than
 // the floor, so the code up to it uses only syntax and APIs that Node has had
 // for years: string and array methods and `process.versions` (ADR 0044).
-// `hook` and `checks` have no floor check in this version.
+// Below the floor `verify` and `checks` print one line and fail only in CI
+// (ADR 0044, ADR 0061); `hook` runs no hook and allows, with one warning
+// (ADR 0031).
 
 import { checksOutput, runChecks } from "./checks.ts";
-import { runHook } from "./hook.ts";
+import { allowHook, runHook } from "./hook.ts";
 import {
   formatVerifyJson,
   formatVerifyReport,
@@ -18,6 +20,15 @@ import {
 
 /** The runner's Node floor, a major version (ADR 0031). */
 export const RUNNER_NODE_MAJOR = 22;
+
+/**
+ * True when `nodeVersion`, as `process.versions.node` gives it, is older
+ * than the runner's Node floor. Runs on any Node.
+ */
+function belowFloor(nodeVersion: string): boolean {
+  const major = Number(nodeVersion.split(".")[0]);
+  return !(major >= RUNNER_NODE_MAJOR);
+}
 
 /** Everything the runner touches outside its arguments. Tests inject it. */
 export interface RunnerIo {
@@ -56,9 +67,9 @@ const LATER = ["sync"];
  * Runs the runner with `argv`, the arguments after the runner's path, and
  * returns the exit code. `--json` may stand anywhere in `argv`, as keelson's
  * global options may; the command is the first other argument.
- * - `verify` below the Node floor prints one line saying it needs the
- *   floor, and returns 1 when the `CI` variable is set (any value), else 0
- *   (ADR 0044);
+ * - `verify` and `checks` below the Node floor print one line saying they
+ *   need the floor, and return 1 when the `CI` variable is set (any
+ *   value), else 0 (ADR 0044, ADR 0061);
  * - `verify` prints the same text as `keelson verify`, or with `--json` the
  *   same data as `keelson verify --json`, and returns 1 on any error
  *   finding, else 0;
@@ -69,7 +80,9 @@ const LATER = ["sync"];
  * - `hook <agent> <event>` reads the payload from standard input, prints
  *   the agent's reply, and settles with 0 whatever happens, since an exit
  *   code can block an agent's action; a missing or extra argument allows,
- *   with one warning (docs/spec/adapters.md#hook-translation);
+ *   with one warning (docs/spec/adapters.md#hook-translation); below the
+ *   Node floor it runs no hook and allows, with one warning saying hooks
+ *   need the floor (ADR 0031);
  * - no command, an unknown one, `verify` with any argument but `--json`,
  *   `checks` with any but `--staged` and `--json`, and `sync`, which this
  *   version does not have, return 2.
@@ -81,14 +94,14 @@ export function runRunner(
   const json = argv.includes("--json");
   const words = argv.filter((arg) => arg !== "--json");
   const command = words[0];
-  if (command === "verify") {
-    const major = Number(io.nodeVersion.split(".")[0]);
-    if (!(major >= RUNNER_NODE_MAJOR)) {
-      io.err(
-        `keelson runner: verify needs Node ${RUNNER_NODE_MAJOR} or later; this is Node ${io.nodeVersion}.\n`,
-      );
-      return io.env.CI !== undefined ? 1 : 0;
-    }
+  if (
+    (command === "verify" || command === "checks") &&
+    belowFloor(io.nodeVersion)
+  ) {
+    io.err(
+      `keelson runner: ${command} needs Node ${RUNNER_NODE_MAJOR} or later; this is Node ${io.nodeVersion}.\n`,
+    );
+    return io.env.CI !== undefined ? 1 : 0;
   }
   if (command === undefined) {
     io.err(USAGE);
@@ -139,7 +152,10 @@ async function checks(
   return output.code;
 }
 
-/** The runner's `hook`: answers the agent and settles with 0. */
+/**
+ * The runner's `hook`: answers the agent and settles with 0. Below the
+ * Node floor it runs no hook and allows, with one warning.
+ */
 async function hook(words: readonly string[], io: RunnerIo): Promise<number> {
   let stdin = "";
   try {
@@ -148,11 +164,20 @@ async function hook(words: readonly string[], io: RunnerIo): Promise<number> {
     // An unreadable payload is a payload of another shape.
   }
   const extra = words.length > 3;
-  const output = await runHook(
-    extra ? undefined : words[1],
-    extra ? undefined : words[2],
-    { root: io.root, cwd: io.cwd, stdin, now: () => io.now() },
-  );
+  const agent = extra ? undefined : words[1];
+  const event = extra ? undefined : words[2];
+  const output = belowFloor(io.nodeVersion)
+    ? allowHook(
+        agent,
+        event,
+        `keelson: hooks need Node ${RUNNER_NODE_MAJOR} or later; this is Node ${io.nodeVersion}, so it allowed.`,
+      )
+    : await runHook(agent, event, {
+        root: io.root,
+        cwd: io.cwd,
+        stdin,
+        now: () => io.now(),
+      });
   io.out(output.stdout);
   io.err(output.stderr);
   return 0;

@@ -11,11 +11,13 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, describe, it } from "node:test";
 import { loadAgentTable } from "../src/formats/agent-table.ts";
+import { HOOK_EVENTS } from "../src/formats/hook-lines.ts";
 import { installedHookModule } from "../src/formats/install-paths.ts";
 import type { HookEntry } from "../src/formats/manifest.ts";
 import { runHook, type HookIo } from "../src/runner/hook.ts";
 import { HOOK_WARNINGS_FILE } from "../src/runner/hook-warnings.ts";
-import { runRunner } from "../src/runner/program.ts";
+import { hookReply } from "../src/runner/hook-reply.ts";
+import { runRunner, type RunnerIo } from "../src/runner/program.ts";
 
 // The runner's `hook <agent> <event>` against repositories built in a temp
 // folder: an agent's recorded payload in, the agent's reply out.
@@ -596,6 +598,7 @@ describe("the runner program's hook", () => {
     argv: readonly string[],
     root: string,
     stdin: () => Promise<string>,
+    io: Partial<RunnerIo> = {},
   ): Promise<{ code: number; out: string; err: string }> {
     const printed = { out: "", err: "" };
     const code = await runRunner(argv, {
@@ -607,6 +610,7 @@ describe("the runner program's hook", () => {
       cwd: root,
       stdin,
       now: () => NOW,
+      ...io,
     });
     return { code, ...printed };
   }
@@ -647,5 +651,50 @@ describe("the runner program's hook", () => {
     assert.equal(unreadable.code, 0);
     assert.equal(unreadable.out, "");
     assert.equal(unreadable.err.split("\n").length, 2);
+  });
+
+  describe("below the Node floor (ADR 0031)", () => {
+    const root = repository({ "acme/example-guard": [GUARD, LINT] });
+    for (const row of rows) {
+      for (const event of HOOK_EVENTS) {
+        it(`allows ${row.id}'s ${event} without running a hook, with one warning`, async () => {
+          const result = await program(
+            ["hook", row.id, event],
+            root,
+            () => Promise.resolve(fixture(row.id, `${event}.json`)),
+            { env: { CI: "true" }, nodeVersion: "20.18.1" },
+          );
+          assert.equal(result.code, 0);
+          const key = row.hooks?.warningKey;
+          const line =
+            key === undefined
+              ? result.err.slice(0, -1)
+              : String(
+                  (JSON.parse(result.out) as Record<string, unknown>)[key],
+                );
+          assert.match(line, /^[^\n]*Node 22 or later[^\n]*$/);
+          assert.deepEqual(
+            { stdout: result.out, stderr: result.err },
+            hookReply(row.hooks, row.hooks?.events[event], {
+              decision: "allow",
+              warnings: [line],
+            }),
+          );
+        });
+      }
+    }
+
+    it("allows an agent it does not know, with the warning on standard error", async (t) => {
+      const result = await program(
+        ["hook", "no-such-agent", "before-shell-command"],
+        root,
+        () => Promise.resolve("{}"),
+        { nodeVersion: "18.20.8" },
+      );
+      assert.equal(result.code, 0);
+      assert.equal(result.out, "");
+      assert.equal(result.err.split("\n").length, 2);
+      t.assert.snapshot(result.err);
+    });
   });
 });

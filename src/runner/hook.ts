@@ -6,7 +6,7 @@
 // runner's Node floor are used (ADR 0031).
 
 import { isAbsolute, join, resolve } from "node:path";
-import type { AgentRow } from "../formats/agent-table.ts";
+import type { AgentRow, HookEvent } from "../formats/agent-table.ts";
 // The runner bundle holds only each row's id and hooks
 // (scripts/build-runner.ts).
 import tableJson from "../formats/agent-table.json" with { type: "json" };
@@ -154,6 +154,43 @@ function allow(warning: string): HookAnswer {
 }
 
 /**
+ * The agent's hooks row, the canonical event `event` names, and the row's
+ * mapping of it; each undefined when the agent, the event or the mapping
+ * is not known.
+ */
+function agentRow(
+  agent: string | undefined,
+  event: string | undefined,
+): {
+  hooks: AgentRow["hooks"];
+  mapping: HookEventName | undefined;
+  row: HookEvent | undefined;
+} {
+  const table = tableJson as unknown as {
+    readonly agents: readonly Pick<AgentRow, "id" | "hooks">[];
+  };
+  const hooks = table.agents.find((entry) => entry.id === agent)?.hooks;
+  const mapping = HOOK_EVENTS.find((name) => name === event);
+  const row = mapping === undefined ? undefined : hooks?.events[mapping];
+  return { hooks, mapping, row };
+}
+
+/**
+ * What the runner prints to allow `agent`'s `event` without running a
+ * hook, with `warning` where the agent's row shows warnings
+ * ({@link hookReply}). The runner answers this way below its Node floor,
+ * so it uses only what older Node lines have.
+ */
+export function allowHook(
+  agent: string | undefined,
+  event: string | undefined,
+  warning: string,
+): HookOutput {
+  const { hooks, row } = agentRow(agent, event);
+  return hookReply(hooks, row, allow(warning));
+}
+
+/**
  * Answers the hook call of `agent` for the canonical `event`, both as the
  * hook line gives them, with the payload in `io.stdin`, and returns what to
  * print; the runner always exits 0.
@@ -173,14 +210,7 @@ export async function runHook(
   event: string | undefined,
   io: HookIo,
 ): Promise<HookOutput> {
-  const table = tableJson as unknown as {
-    readonly agents: readonly Pick<AgentRow, "id" | "hooks">[];
-  };
-  const hooks: AgentRow["hooks"] = table.agents.find(
-    (row) => row.id === agent,
-  )?.hooks;
-  const mapping = HOOK_EVENTS.find((name) => name === event);
-  const row = mapping === undefined ? undefined : hooks?.events[mapping];
+  const { hooks, mapping, row } = agentRow(agent, event);
   const answer = (value: HookAnswer): HookOutput =>
     hookReply(hooks, row, value);
   try {

@@ -1,3 +1,7 @@
+exports[`the runner program's hook > below the Node floor (ADR 0031) > allows an agent it does not know, with the warning on standard error 1`] = `
+"keelson: hooks need Node 22 or later; this is Node 18.20.8, so it allowed.\\n"
+`;
+
 exports[`the runner's hook fails open > allows for a missing agent and event, with one warning and no record 1`] = `
 "keelson: hook takes an agent and an event, so it allowed.\\n"
 `;

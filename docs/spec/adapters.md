@@ -695,10 +695,13 @@ Notes:
   unknown payload shape, on a timeout or on an error, the hook allows and prints
   one warning ([ADR 0023](../adr/0023-checks-are-node-scripts.md),
   [ADR 0024](../adr/0024-canonical-hook-events.md),
-  [ADR 0031](../adr/0031-node-version-policy.md)). Each row's `failure` says
-  what the agent does when the hook's command cannot start or fails. Where that
-  blocks, the row says how keelson keeps it open: Claude Code's `failOpen` and
-  GitHub Copilot's `failOpenSuffix`; OpenCode's hook is keelson's own module
+  [ADR 0031](../adr/0031-node-version-policy.md)). Without Node, the warning is
+  the shell's own `node: not found`. Below the floor, the runner runs no hook
+  and answers as for any other allow with one warning
+  ([The runner's hook](#the-runners-hook)). Each row's `failure` says what the
+  agent does when the hook's command cannot start or fails. Where that blocks,
+  the row says how keelson keeps it open: Claude Code's `failOpen` and GitHub
+  Copilot's `failOpenSuffix`; OpenCode's hook is keelson's own module
   ([ADR 0057](../adr/0057-hook-lines-and-replies-in-agent-rows.md)).
 - **Payload mismatches.** When a payload lacks what the row names, or is not
   JSON, the hook allows, warns once, and the runner adds the agent, the event,
@@ -848,6 +851,10 @@ payload, as JSON, from standard input, and works from the agent's row
    nothing, or `{}` on a row with `alwaysJson`. The runner always exits 0,
    because some agents read exit code 2 as a block. Anything that goes wrong
    allows, with one warning.
+8. **Below the Node floor.** On a Node older than the runner's floor, the runner
+   reads the payload, runs no hook, and allows, with one warning saying hooks
+   need Node 22 or later, printed as in step 7
+   ([ADR 0031](../adr/0031-node-version-policy.md)).
 
 **OpenCode.** keelson's plugin module, `.opencode/plugins/keelson.js`, calls the
 runner with the same line, run from the project root, two folders above the
