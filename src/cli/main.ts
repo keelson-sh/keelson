@@ -62,15 +62,17 @@ function optionConfig(command: Command | undefined): ParseArgsOptionsConfig {
 
 /**
  * The command whose name's words begin the positional arguments, such as
- * `validate`, or `source add` for a command with subcommands.
+ * `validate`, or `source add` for a command with subcommands; the one with
+ * the most words when several do, so `agents add` wins over `agents`.
  */
 function findCommand(
   commands: readonly Command[],
   words: readonly string[],
 ): Command | undefined {
-  return commands.find((entry) =>
-    entry.name.split(" ").every((word, i) => words[i] === word),
-  );
+  const nameWords = (entry: Command): string[] => entry.name.split(" ");
+  return commands
+    .filter((entry) => nameWords(entry).every((word, i) => words[i] === word))
+    .sort((a, b) => nameWords(b).length - nameWords(a).length)[0];
 }
 
 /** Runs keelson with the given arguments and returns the exit code. */

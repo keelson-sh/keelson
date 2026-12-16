@@ -3,11 +3,11 @@ exports[`keelson remove > a pack another installed pack requires > is refused, n
 `;
 
 exports[`keelson remove > deletes the pack's files and emptied folders and rewrites keelson's files 1`] = `
-"Plan:\\n  delete  .agents/rules/example-rule.md\\n  delete  .agents/skills/example-skill/SKILL.md\\n  delete  .agents/skills/example-skill/reference.md\\n  remove-folder  .agents/skills/example-skill\\n  change  .agents/keelson/config.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nDone. Review the diff, then commit it.\\n"
+"Plan:\\n  delete  .agents/rules/example-rule.md\\n  delete  .agents/skills/example-skill/SKILL.md\\n  delete  .agents/skills/example-skill/reference.md\\n  remove-folder  .agents/skills/example-skill\\n  change  .agents/keelson/config.json\\n  change  AGENTS.md\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nDone. Review the diff, then commit it.\\n"
 `;
 
 exports[`keelson remove > keeps a file added by hand in the pack's skill folder, with its folder, and says so 1`] = `
-"Plan:\\n  delete  .agents/rules/example-rule.md\\n  delete  .agents/skills/example-skill/SKILL.md\\n  delete  .agents/skills/example-skill/reference.md\\n  change  .agents/keelson/config.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: .agents/skills/example-skill/ stays, because it holds files dev/example-pack did not install: .agents/skills/example-skill/notes/ours.md.\\nDone. Review the diff, then commit it.\\n"
+"Plan:\\n  delete  .agents/rules/example-rule.md\\n  delete  .agents/skills/example-skill/SKILL.md\\n  delete  .agents/skills/example-skill/reference.md\\n  change  .agents/keelson/config.json\\n  change  AGENTS.md\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: .agents/skills/example-skill/ stays, because it holds files dev/example-pack did not install: .agents/skills/example-skill/notes/ours.md.\\nDone. Review the diff, then commit it.\\n"
 `;
 
 exports[`keelson remove > refuses an edited file, names it, and writes nothing 1`] = `
@@ -25,7 +25,7 @@ exports[`keelson remove > refuses, exits 1 and writes nothing for > a repository
 exports[`keelson remove > shows the plan and writes nothing without a terminal and without --yes 1`] = `
 {
   "code": 1,
-  "out": "Plan:\\n  delete  .agents/rules/example-rule.md\\n  delete  .agents/skills/example-skill/SKILL.md\\n  delete  .agents/skills/example-skill/reference.md\\n  remove-folder  .agents/skills/example-skill\\n  change  .agents/keelson/config.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\n",
+  "out": "Plan:\\n  delete  .agents/rules/example-rule.md\\n  delete  .agents/skills/example-skill/SKILL.md\\n  delete  .agents/skills/example-skill/reference.md\\n  remove-folder  .agents/skills/example-skill\\n  change  .agents/keelson/config.json\\n  change  AGENTS.md\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\n",
   "err": "Nothing was changed, because keelson does not ask without a terminal or in CI.\\nRun the command again with --yes to apply this plan.\\n",
   "questions": []
 }

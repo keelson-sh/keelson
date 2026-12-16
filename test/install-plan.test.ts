@@ -223,15 +223,6 @@ describe("an install plan", () => {
       ".agents/skills/review-diff/SKILL.md",
     ]);
   });
-
-  it("says in a note that MCP entries are not written yet", async (t) => {
-    const plan = planOf(
-      planInstall(
-        input(await fixture("helper-pack"), "official", { root: repository() }),
-      ),
-    );
-    t.assert.snapshot(plan.notes);
-  });
 });
 
 describe("what each kind of source may supply", () => {
@@ -379,6 +370,42 @@ describe("required packs", () => {
         input(pack, "local", installed, DATE, { requires: ["dev/notes"] }),
       ),
     );
+    assert.deepEqual(plan.changes, []);
+    assert.equal(plan.upToDate, false);
+  });
+});
+
+describe("MCP entries in the lockfile entry", () => {
+  it("records the manifest's entries as they are, and nothing when there are none", async () => {
+    const helper = await fixture("helper-pack");
+    const plan = planOf(
+      planInstall(input(helper, "official", { root: repository() })),
+    );
+    assert.deepEqual(plan.entry.mcp, helper.manifest.mcp);
+    for (const pack of [
+      await fixture("example-pack"),
+      variant(helper, { manifest: { mcp: [] } }),
+    ]) {
+      const bare = planOf(
+        planInstall(input(pack, "official", { root: repository() })),
+      );
+      assert.equal(Object.hasOwn(bare.entry, "mcp"), false);
+    }
+  });
+
+  it("is not up to date when the recorded entries differ", async () => {
+    const pack = await fixture("helper-pack");
+    const repo = { root: repository() };
+    const installed = install(
+      repo,
+      planOf(planInstall(input(pack, "official", repo))),
+    );
+    const changed = variant(pack, {
+      manifest: {
+        mcp: [{ name: "example-server", command: "node", args: ["cli.js"] }],
+      },
+    });
+    const plan = planOf(planInstall(input(changed, "official", installed)));
     assert.deepEqual(plan.changes, []);
     assert.equal(plan.upToDate, false);
   });

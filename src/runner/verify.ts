@@ -8,21 +8,28 @@
 //   1. every pack-owned file exists and matches its hash;
 //   2. no file was added inside a pack-owned skill folder;
 //   3. every `adapters` entry matches: a plain path is a generated file,
-//      `.gitattributes#keelson` is the keelson block (ADR 0041), and any
-//      other entry is one this version cannot check, which fails;
+//      `<path>#keelson` is the keelson block in that file (ADR 0041), with
+//      the `#` markers in `.gitattributes` and the Markdown markers in any
+//      other file, such as `AGENTS.md`, `<path>#mcp/<keys>/<name>` is an
+//      MCP entry keelson wrote in an agent's config file, found by parsing
+//      the file, and any other entry is one this version cannot check,
+//      which fails; and every copy of a project-owned skill matches its
+//      original;
 //   4. no locked pack or bundle comes from a local folder source (ADR 0038);
 //   5. warning only: a line of the facts file looks like a secret.
 
 import type { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { blockFileOf, markersOf } from "../formats/entry-block.ts";
 import { FACTS_PATH } from "../formats/facts.ts";
-import {
-  GITATTRIBUTES_KEY,
-  GITATTRIBUTES_MARKERS,
-  GITATTRIBUTES_PATH,
-} from "../formats/gitattributes.ts";
 import { hashBlock } from "../formats/keelson-block.ts";
+import {
+  configFormat,
+  mcpPlaceOf,
+  readMcpEntry,
+  type McpPlace,
+} from "../formats/mcp-entries.ts";
 import {
   CONFIG_PATH,
   LOCKFILE_PATH,
@@ -31,11 +38,15 @@ import {
   type ReadResult,
 } from "../formats/keelson-files.ts";
 import type { Lockfile } from "../formats/lockfile.ts";
+import { SKILLS_FOLDER } from "../formats/install-paths.ts";
 import { sourceKind } from "../formats/primitives.ts";
+import { skillCopyOf } from "../formats/skill-copies.ts";
 import { hashFile } from "../hash/content-hash.ts";
 import { secretIn } from "../validator/heuristics.ts";
 import {
+  filesUnder,
   lockedFileDifferences,
+  skillFolderOwners,
   skillFolders,
   unlistedInSkillFolders,
 } from "./installed-files.ts";
@@ -52,7 +63,10 @@ export type VerifyRule =
   | "generated-file-missing"
   | "block-edited"
   | "block-missing"
+  | "mcp-entry-edited"
+  | "mcp-entry-missing"
   | "adapter-unknown"
+  | "skill-copy-stale"
   | "source-local-folder"
   | "source-not-named"
   | "facts-secret";
@@ -154,24 +168,24 @@ function packFiles(root: string, lockfile: Lockfile): VerifyFinding[] {
 
 const SYNC_FIX = "Write it again with keelson sync.";
 
-/** Check 3 for the `.gitattributes` block. */
-function gitattributesBlock(root: string, hash: string): VerifyFinding[] {
-  const bytes = readOrUndefined(join(root, GITATTRIBUTES_PATH));
+/** Check 3 for the keelson block in the file at `path`. */
+function keelsonBlock(
+  root: string,
+  path: string,
+  hash: string,
+): VerifyFinding[] {
+  const bytes = readOrUndefined(join(root, path));
   const actual =
     bytes === undefined
       ? undefined
-      : hashBlock(
-          GITATTRIBUTES_PATH,
-          bytes.toString("utf8"),
-          GITATTRIBUTES_MARKERS,
-        );
+      : hashBlock(path, bytes.toString("utf8"), markersOf(path));
   if (actual === hash) return [];
   if (actual === undefined) {
     return [
       {
         rule: "block-missing",
         severity: "error",
-        file: GITATTRIBUTES_PATH,
+        file: path,
         message:
           bytes === undefined
             ? "The file is missing, and with it the keelson block."
@@ -184,9 +198,51 @@ function gitattributesBlock(root: string, hash: string): VerifyFinding[] {
     {
       rule: "block-edited",
       severity: "error",
-      file: GITATTRIBUTES_PATH,
+      file: path,
       message: "The keelson block differs from the one keelson wrote.",
       fix: "Write it again with keelson sync, and keep your own lines outside the block.",
+    },
+  ];
+}
+
+/** Check 3 for an MCP entry keelson wrote into an agent's config file. */
+function mcpEntry(
+  root: string,
+  place: McpPlace,
+  hash: string,
+): VerifyFinding[] {
+  const bytes = readOrUndefined(join(root, place.path));
+  const read =
+    bytes === undefined
+      ? undefined
+      : readMcpEntry(place, bytes.toString("utf8"));
+  if (read?.state === "found" && read.hash === hash) return [];
+  const entry = `keelson's MCP entry ${place.name} under ${place.keys.join(".")}`;
+  const missing = (message: string): VerifyFinding[] => [
+    {
+      rule: "mcp-entry-missing",
+      severity: "error",
+      file: place.path,
+      message,
+      fix: SYNC_FIX,
+    },
+  ];
+  if (read === undefined)
+    return missing(`The file is missing, and with it ${entry}.`);
+  if (read.state === "unreadable") {
+    return missing(
+      `The file cannot be read as ${configFormat(place.path).toUpperCase()} (${read.message}), so ${entry} cannot be found.`,
+    );
+  }
+  if (read.state === "absent")
+    return missing(`The file does not hold ${entry}.`);
+  return [
+    {
+      rule: "mcp-entry-edited",
+      severity: "error",
+      file: place.path,
+      message: `The MCP entry ${place.name} under ${place.keys.join(".")} differs from the one keelson wrote.`,
+      fix: "Write it again with keelson sync, and give servers of your own other names.",
     },
   ];
 }
@@ -197,8 +253,12 @@ function adapters(root: string, lockfile: Lockfile): VerifyFinding[] {
   for (const [key, hash] of Object.entries(lockfile.adapters ?? {}).sort(
     byKey,
   )) {
-    if (key === GITATTRIBUTES_KEY) {
-      found.push(...gitattributesBlock(root, hash));
+    const block = blockFileOf(key);
+    const place = mcpPlaceOf(key);
+    if (block !== undefined) {
+      found.push(...keelsonBlock(root, block, hash));
+    } else if (place !== undefined) {
+      found.push(...mcpEntry(root, place, hash));
     } else if (key.includes("#")) {
       found.push({
         rule: "adapter-unknown",
@@ -229,6 +289,61 @@ function adapters(root: string, lockfile: Lockfile): VerifyFinding[] {
     }
   }
   return found;
+}
+
+/**
+ * Check 3 for copies of project-owned skills: each skill folder under a
+ * second skills folder that `adapters` lists files of, for a skill no
+ * locked pack owns, holds the same files as its original under
+ * `.agents/skills/`, with the same file hashes. A file of the original
+ * that has no copy is named at the path its copy would have. A copy that
+ * was itself edited or deleted is the generated-file check's finding, not
+ * this one's.
+ */
+function projectSkillCopies(root: string, lockfile: Lockfile): VerifyFinding[] {
+  const packOwned = skillFolderOwners(lockfile.packs);
+  const copies = new Map<string, Map<string, string>>();
+  for (const [key, hash] of Object.entries(lockfile.adapters ?? {})) {
+    const copy = skillCopyOf(key);
+    if (copy === undefined) continue;
+    if (packOwned.has(`${SKILLS_FOLDER}/${copy.skill}`)) continue;
+    const folder = `${copy.folder}/${copy.skill}`;
+    const files = copies.get(folder) ?? new Map<string, string>();
+    files.set(copy.rest, hash);
+    copies.set(folder, files);
+  }
+  const found: VerifyFinding[] = [];
+  for (const [folder, files] of copies) {
+    const skill = folder.slice(folder.lastIndexOf("/") + 1);
+    const original = `${SKILLS_FOLDER}/${skill}`;
+    const rests = new Set([
+      ...files.keys(),
+      ...filesUnder(root, original).map((path) =>
+        path.slice(original.length + 1),
+      ),
+    ]);
+    for (const rest of rests) {
+      const copied = files.get(rest);
+      const bytes = readOrUndefined(join(root, original, rest));
+      const message =
+        bytes === undefined
+          ? `This copy's original, ${original}/${rest}, is gone.`
+          : copied === undefined
+            ? `The original ${original}/${rest} has no copy at this path.`
+            : hashFile(rest, bytes) !== copied
+              ? `This copy differs from its original, ${original}/${rest}.`
+              : undefined;
+      if (message === undefined) continue;
+      found.push({
+        rule: "skill-copy-stale",
+        severity: "error",
+        file: `${folder}/${rest}`,
+        message,
+        fix: "Copy the project's skills again with keelson sync.",
+      });
+    }
+  }
+  return found.sort((a, b) => (a.file < b.file ? -1 : 1));
 }
 
 /**
@@ -328,7 +443,11 @@ export function verifyRepository(root: string): VerifyReport {
   );
   const lockfile = lockRead.state === "valid" ? lockRead.value : undefined;
   if (lockfile !== undefined) {
-    findings.push(...packFiles(root, lockfile), ...adapters(root, lockfile));
+    findings.push(
+      ...packFiles(root, lockfile),
+      ...adapters(root, lockfile),
+      ...projectSkillCopies(root, lockfile),
+    );
     if (configRead.state !== "invalid") {
       const named =
         configRead.state === "valid" ? configRead.value.sources : {};

@@ -1,0 +1,239 @@
+// The agent report (docs/spec/adapters.md#reporting-what-an-agent-cannot-use):
+// what each of the project's agents gets of the installed content, per
+// content type, and the lockfile's `notInstalled`, its record. Computed
+// from the rows, the adapter files the generic writer plans for them, and
+// what is installed (C49).
+
+import { Buffer } from "node:buffer";
+import type { AgentRow, RowState } from "../formats/agent-table.ts";
+import { HOOKS_FOLDER } from "../formats/install-paths.ts";
+import type { LockedPack } from "../formats/lockfile.ts";
+import type { Adapters } from "./adapters.ts";
+
+/**
+ * One cell of the report:
+ * - `ok`: installed for this agent;
+ * - `index`: the agent gets rules through the entry file's rule index only;
+ * - `none`: the agent has no such feature;
+ * - `—`: keelson has no confirmed mapping for it (a seeded row), or does
+ *   not write it yet (hooks, until roadmap stage 5).
+ */
+export type ReportValue = "ok" | "index" | "none" | "—";
+
+/** The content types the report has a column for, in column order. */
+export type ReportType = "skills" | "rules" | "mcp" | "hooks";
+
+export const REPORT_TYPES: readonly ReportType[] = [
+  "skills",
+  "rules",
+  "mcp",
+  "hooks",
+];
+
+/** Each column's heading. */
+const HEADINGS: Readonly<Record<ReportType, string>> = {
+  skills: "skills",
+  rules: "rules",
+  mcp: "MCP",
+  hooks: "hooks",
+};
+
+/** One agent's line of the report. */
+export interface AgentLine extends Readonly<Record<ReportType, ReportValue>> {
+  readonly id: string;
+  readonly state: RowState;
+}
+
+export interface AgentReport {
+  /** One line per agent, in the keelson file's order. */
+  readonly agents: readonly AgentLine[];
+  /**
+   * Per agent, the content types installed content has that the agent
+   * does not get (a `none` or `—` cell), in column order; only agents with
+   * one, keys sorted. The lockfile's `notInstalled`.
+   */
+  readonly notInstalled: Readonly<Record<string, readonly ReportType[]>>;
+  /** Facts the report states in words, one sentence each. */
+  readonly notes: readonly string[];
+}
+
+/** What the installed content has, which decides what can be missing. */
+export interface InstalledContent {
+  /** True when a skill folder under `.agents/skills/` has a file. */
+  readonly skills: boolean;
+  /** True when `.agents/rules/` has a rule keelson can read. */
+  readonly rules: boolean;
+  /** Every installed pack. Its MCP entries and hook modules count. */
+  readonly packs: Readonly<Record<string, LockedPack>>;
+}
+
+/** `a`, `a and b`, `a, b and c`; with `word` "or", `a, b or c`. */
+export function listed(items: readonly string[], word = "and"): string {
+  if (items.length < 2) return items.join("");
+  return `${items.slice(0, -1).join(", ")} ${word} ${items.at(-1) as string}`;
+}
+
+const byBytes = (a: string, b: string): number =>
+  Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
+
+/** The installed packs that install a hook module, sorted. */
+function packsWithHooks(packs: Readonly<Record<string, LockedPack>>): string[] {
+  return Object.entries(packs)
+    .filter(([, locked]) =>
+      Object.keys(locked.files).some((path) =>
+        path.startsWith(`${HOOKS_FOLDER}/`),
+      ),
+    )
+    .map(([name]) => name)
+    .sort(byBytes);
+}
+
+/**
+ * One agent's cells (docs/spec/adapters.md#row-states): skills `ok` when
+ * the agent reads a skills folder written, else `none`; rules `ok` when it
+ * gets native rule copies, else `index`; MCP `ok` when it reads an MCP
+ * file written, `—` for a seeded row and `none` for a row without MCP;
+ * hooks `—` for a seeded row, `none` for a row without hooks, `—` while
+ * installed packs have hooks, which this version does not write (C49), and
+ * `ok` otherwise.
+ */
+function lineOf(
+  row: AgentRow,
+  adapters: Adapters,
+  hooksInstalled: boolean,
+): AgentLine {
+  const seeded = row.state === "seeded";
+  const missing = (has: boolean): ReportValue => {
+    if (seeded) return "—";
+    return has ? "ok" : "none";
+  };
+  const mcp = adapters.mcp.some((file) => file.agents.includes(row.id));
+  return {
+    id: row.id,
+    state: row.state,
+    skills: row.skills.reads.some((folder) =>
+      adapters.skillFolders.includes(folder),
+    )
+      ? "ok"
+      : "none",
+    rules: adapters.nativeRules.includes(row.id) ? "ok" : "index",
+    mcp: mcp ? "ok" : missing(row.mcp !== undefined),
+    hooks:
+      hooksInstalled && !seeded && row.hooks !== undefined
+        ? "—"
+        : missing(row.hooks !== undefined),
+  };
+}
+
+/**
+ * The agent report for `rows` and the `adapters` planned for them, given
+ * what `installed` has. An agent's type is in `notInstalled` only when
+ * installed content has that type (C49). The notes name the agents that
+ * may load a skill twice (docs/spec/adapters.md#no-skill-loaded-twice),
+ * each agent that reads the MCP servers from two files (C46), and, while
+ * installed packs have hooks, that hooks are not written yet (C49).
+ */
+export function agentReport(
+  rows: readonly AgentRow[],
+  adapters: Adapters,
+  installed: InstalledContent,
+): AgentReport {
+  const hookPacks = packsWithHooks(installed.packs);
+  const has: Readonly<Record<ReportType, boolean>> = {
+    skills: installed.skills,
+    rules: installed.rules,
+    mcp: Object.values(installed.packs).some((pack) => pack.mcp !== undefined),
+    hooks: hookPacks.length > 0,
+  };
+  const agents = rows.map((row) => lineOf(row, adapters, has.hooks));
+  const notInstalled: Record<string, ReportType[]> = {};
+  for (const line of [...agents].sort((a, b) => byBytes(a.id, b.id))) {
+    const types = REPORT_TYPES.filter(
+      (type) => has[type] && (line[type] === "none" || line[type] === "—"),
+    );
+    if (types.length > 0) notInstalled[line.id] = types;
+  }
+
+  const notes: string[] = [];
+  if (adapters.duplicates.length > 0) {
+    notes.push(
+      `Skills are in ${listed(adapters.skillFolders.map((folder) => `${folder}/`))}, and it is not known whether each of these agents loads a skill found in more than one of them once or twice: ${adapters.duplicates.join(", ")}.`,
+    );
+  }
+  for (const agent of adapters.mcpDuplicates) {
+    const files = adapters.mcp
+      .filter((file) => file.agents.includes(agent))
+      .map((file) => file.path);
+    notes.push(
+      `${agent} reads the MCP servers from both ${listed(files)}, which keelson writes for other agents, so it may start each server twice.`,
+    );
+  }
+  if (hookPacks.length > 0 && agents.length > 0) {
+    notes.push(
+      `keelson does not write hook config yet, so the hooks of ${listed(hookPacks)} reach no agent.`,
+    );
+  }
+  return { agents, notInstalled, notes };
+}
+
+/** The words after an agent's line, or none: what it lacks and why. */
+function annotation(
+  line: AgentLine,
+  missing: readonly ReportType[] | undefined,
+): string | undefined {
+  if (missing === undefined) return undefined;
+  const parts: string[] = [];
+  const none = missing.filter((type) => line[type] === "none");
+  if (none.length > 0)
+    parts.push(
+      `no ${listed(
+        none.map((type) => HEADINGS[type]),
+        "or",
+      )}`,
+    );
+  if (line.state === "seeded") parts.push("seeded row: not installed");
+  return parts.length === 0 ? undefined : parts.join("; ");
+}
+
+/**
+ * The report as text lines, one table: a heading line, then one line per
+ * agent with its cells, and `← ` with what it lacks when it has no such
+ * feature or its row is seeded. With `options.state`, a column with each
+ * row's state follows the agent's id. No lines when there is no agent.
+ */
+export function formatReport(
+  report: AgentReport,
+  options: { readonly state?: boolean } = {},
+): string[] {
+  if (report.agents.length === 0) return [];
+  const idWidth = Math.max(...report.agents.map((line) => line.id.length)) + 3;
+  const stateWidth =
+    Math.max(...report.agents.map((line) => line.state.length)) + 3;
+  const width = 9;
+  const row = (id: string, state: string, cells: readonly string[]): string =>
+    `${id.padEnd(idWidth)}${options.state === true ? state.padEnd(stateWidth) : ""}${cells.map((cell) => cell.padEnd(width)).join("")}`;
+  const lines = [
+    row(
+      "",
+      "state",
+      REPORT_TYPES.map((type) => HEADINGS[type]),
+    ).trimEnd(),
+  ];
+  for (const line of report.agents) {
+    const words = annotation(line, report.notInstalled[line.id]);
+    const text = row(
+      line.id,
+      line.state,
+      REPORT_TYPES.map((type) => line[type]),
+    );
+    lines.push(
+      words === undefined ? text.trimEnd() : `${text} ← ${words}`.trimEnd(),
+    );
+  }
+  return lines;
+}
+
+/** The report as `--json` data: the agents' lines and `notInstalled`. */
+export function reportData(report: AgentReport): Record<string, unknown> {
+  return { agents: report.agents, notInstalled: report.notInstalled };
+}

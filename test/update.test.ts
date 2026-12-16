@@ -294,6 +294,43 @@ describe("keelson update", () => {
     assert.equal(packs["acme/notes"]?.version, "1.0.0");
   });
 
+  it("keeps AGENTS.md, CLAUDE.md and the native rule copies current in the same plan", async () => {
+    const repository = release(sourceRepository(), notes("1.0.0"));
+    const { repo, env } = consumer(repository);
+    const config = JSON.parse(text(repo, CONFIG_PATH)) as object;
+    write(
+      repo,
+      CONFIG_PATH,
+      `${JSON.stringify({ ...config, agents: ["claude-code", "copilot"] }, null, 2)}\n`,
+    );
+    await add(repo, env, "acme/notes");
+    assert.equal(text(repo, "CLAUDE.md"), "@AGENTS.md\n");
+    const newRule = "packs/notes/rules/notes.md";
+    const files = notes("1.1.0", { rule: "Keep notes shorter." });
+    files[newRule] = (files[newRule] as string).replace(
+      "description: Meeting notes.",
+      "description: Notes of meetings.",
+    );
+    release(repository, files);
+    const result = await runIn(repo, env, ["update", "--yes"]);
+    assert.equal(result.code, 0, result.err);
+    assert.match(result.out, /change {2}AGENTS\.md/);
+    for (const copy of [
+      ".claude/rules/notes.md",
+      ".github/instructions/notes.instructions.md",
+    ]) {
+      assert.match(
+        text(repo, copy),
+        /Notes of meetings\.[\s\S]*Keep notes shorter\./,
+      );
+    }
+    assert.match(
+      text(repo, "AGENTS.md"),
+      /notes\.md — `\*\*\/notes\/\*\*` — Notes of meetings\./,
+    );
+    await verifies(repo);
+  });
+
   it("keeps the bundle a pack came through", async () => {
     const repository = release(sourceRepository(), notes("1.0.0"));
     const { repo, env } = consumer(repository);

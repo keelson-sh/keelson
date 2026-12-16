@@ -33,6 +33,28 @@ describe("the .gitattributes block", () => {
       ].join("\n"),
     );
   });
+
+  it("marks the generated files, such as adapter copies, as generated on GitHub and GitLab", () => {
+    const files = new Map<string, Uint8Array>([
+      [".claude/skills/a/SKILL.md", Buffer.from("# hi\n")],
+      [".claude/skills/a/logo.png", new Uint8Array([0x00])],
+      [".agents/skills/a/SKILL.md", Buffer.from("# hi\n")],
+    ]);
+    const generated = new Set([
+      ".claude/skills/a/SKILL.md",
+      ".claude/skills/a/logo.png",
+    ]);
+    assert.equal(
+      gitattributesBlock(files, generated),
+      [
+        BEGIN,
+        ".agents/skills/a/SKILL.md text eol=lf",
+        ".claude/skills/a/SKILL.md text eol=lf linguist-generated=true gitlab-generated=true",
+        ".claude/skills/a/logo.png -text linguist-generated=true gitlab-generated=true",
+        END,
+      ].join("\n"),
+    );
+  });
 });
 
 describe("a keelson block", () => {

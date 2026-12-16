@@ -186,6 +186,7 @@ describe("keelson add", () => {
         ".agents/skills/example-skill/SKILL.md",
         ".agents/skills/example-skill/reference.md",
         ".gitattributes",
+        "AGENTS.md",
       ],
     );
     for (const [installed, inPack] of Object.entries(examplePaths)) {
@@ -232,6 +233,9 @@ describe("keelson add", () => {
         ]),
         ".gitattributes#keelson": hashFiles([
           { path: ".gitattributes", content: block },
+        ]),
+        "AGENTS.md#keelson": hashFiles([
+          { path: "AGENTS.md", content: text(repo, "AGENTS.md").trimEnd() },
         ]),
       },
     };

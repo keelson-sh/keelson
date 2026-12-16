@@ -8,8 +8,11 @@ team uses, across every repository the team works in.
 > are built: keelson's file formats and `keelson validate`; installing packs
 > with `add`, `remove`, `list`, `why` and `source`, with a lockfile and
 > `verify`; and git sources, with versioned packs, `update` and `outdated`,
-> bundles as subscriptions, required and suggested packs, and `release`. Agent
-> adapters do not work yet, and nothing is published to npm.
+> bundles as subscriptions, required and suggested packs, and `release`. Stage
+> 4, the adapters for the five verified agents, is built: `sync`, `agents`, the
+> agent report, the `AGENTS.md` block and pointers, skill copies, native rule
+> copies and MCP config. Its real-session checks in each agent wait on a
+> maintainer. Hooks come with stage 5, and nothing is published to npm.
 
 ## The problem
 
@@ -72,8 +75,10 @@ node dist/cli/bin.js validate <pack-or-source>
 
 `npm run check` is what CI runs. `test/fixtures/source/` is a small source of
 example packs, and `test/fixtures/invalid/` holds one pack or source per
-validator rule that fails it. The build and test setup is described in
-[ADR 0032](docs/adr/0032-build-and-test-foundations.md).
+validator rule that fails it. `test/fixtures/adapters/` holds a sample pack and,
+for each agent table row, the files keelson writes for it, which
+`test/stage-4.test.ts` compares byte for byte. The build and test setup is
+described in [ADR 0032](docs/adr/0032-build-and-test-foundations.md).
 
 ## Documentation
 

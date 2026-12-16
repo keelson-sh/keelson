@@ -42,7 +42,7 @@ const earlier: Lockfile = {
 };
 
 describe("keelson's generated files", () => {
-  it("keep the earlier bundles, forks, adapters and notInstalled, and record the runner and block hashes", () => {
+  it("keep the earlier bundles and forks, rebuild adapters with the runner and block hashes, and drop a notInstalled no agent has", () => {
     const root = mkdtempSync(join(tmpdir(), "keelson-generated-"));
     temps.push(root);
     writeFileSync(join(root, "logo.png"), Buffer.from([1, 0, 2]));
@@ -59,8 +59,9 @@ describe("keelson's generated files", () => {
     const { lockfile, changes } = generatedFiles({
       root,
       lockfile: earlier,
+      config: undefined,
       packs,
-      written: new Map([["new.md", Buffer.from("new\n")]]),
+      changes: [{ action: "create", path: "new.md", content: "new\n" }],
       runner,
     });
     const block = [
@@ -71,6 +72,9 @@ describe("keelson's generated files", () => {
       "new.md text eol=lf",
       "# keelson:end",
     ].join("\n");
+    const agents = changes.find((change) => change.path === "AGENTS.md") as {
+      content: string;
+    };
     assert.deepEqual(lockfile, {
       schema: 1,
       writtenBy: CLI_WRITTEN_BY,
@@ -79,20 +83,20 @@ describe("keelson's generated files", () => {
       bundles: earlier.bundles,
       forks: earlier.forks,
       adapters: {
-        "AGENTS.md#keelson": H("3"),
         [RUNNER_PATH]: hashFile(RUNNER_PATH, runner),
         ".gitattributes#keelson": hashFile(".gitattributes", block),
+        "AGENTS.md#keelson": hashFile("AGENTS.md", agents.content.trimEnd()),
       },
-      notInstalled: earlier.notInstalled,
     });
     assert.deepEqual(
       changes.map((change) => [change.action, change.path]),
       [
+        ["create", "AGENTS.md"],
         ["create", RUNNER_PATH],
         ["create", ".gitattributes"],
         ["create", ".agents/keelson/lock.json"],
       ],
     );
-    assert.equal((changes[1] as { content: string }).content, `${block}\n`);
+    assert.equal((changes[2] as { content: string }).content, `${block}\n`);
   });
 });

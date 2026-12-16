@@ -149,8 +149,9 @@ export interface InstallPlan extends Plan {
    * The pack's lockfile entry once the plan is applied: version, commit, the
    * resolver's hash, each installed path with its file hash, and `consent`
    * when the pack has scripts from a non-official source, either as already
-   * recorded or given on the plan's date, and `requires` when the input
-   * names any. It has no `via`.
+   * recorded or given on the plan's date, `requires` when the input names
+   * any, and `mcp`, the manifest's MCP entries as they are, when it has any
+   * (ADR 0051). It has no `via`.
    */
   readonly entry: LockedPack;
   /** The pack's lockfile entry before this install, when it is installed. */
@@ -470,6 +471,13 @@ function changesOf(
   };
 }
 
+/** The entry's MCP entries as text, whatever the order of each one's keys. */
+function mcpText(entry: LockedPack): string {
+  return JSON.stringify(
+    (entry.mcp ?? []).map((mcp) => [mcp.name, mcp.command, mcp.args, mcp.env]),
+  );
+}
+
 function sameEntry(a: LockedPack, b: LockedPack): boolean {
   const record = (value: Readonly<Record<string, string>> | undefined) =>
     JSON.stringify(Object.entries(value ?? {}).sort());
@@ -478,6 +486,7 @@ function sameEntry(a: LockedPack, b: LockedPack): boolean {
     a.commit === b.commit &&
     a.hash === b.hash &&
     JSON.stringify(a.requires ?? []) === JSON.stringify(b.requires ?? []) &&
+    mcpText(a) === mcpText(b) &&
     record(a.files) === record(b.files) &&
     a.consent?.date === b.consent?.date &&
     record(a.consent?.scripts) === record(b.consent?.scripts)
@@ -489,12 +498,6 @@ function notesOf(input: InstallInput): string[] {
   if (input.sourceKind !== "official") {
     notes.push(
       `${input.name} is unverified: it comes from a source that is not official, which the keelson project has not reviewed.`,
-    );
-  }
-  const mcp = (input.pack.manifest.mcp ?? []).map((entry) => entry.name);
-  if (mcp.length > 0) {
-    notes.push(
-      `${input.name}'s MCP entries (${mcp.join(", ")}) are not written to any agent's config yet; a later version of keelson writes them.`,
     );
   }
   return notes;
@@ -574,6 +577,7 @@ export function planInstall(input: InstallInput): InstallResult {
     }
   }
 
+  const { mcp } = input.pack.manifest;
   const entry: LockedPack = {
     version: input.pack.version,
     commit: input.pack.commit,
@@ -581,6 +585,7 @@ export function planInstall(input: InstallInput): InstallResult {
     ...(input.requires === undefined || input.requires.length === 0
       ? {}
       : { requires: input.requires }),
+    ...(mcp === undefined || mcp.length === 0 ? {} : { mcp }),
     files: Object.fromEntries(
       [...targets].map(([path, { hash }]) => [path, hash]),
     ),

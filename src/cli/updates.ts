@@ -36,6 +36,7 @@ import {
 } from "./bundle-updates.ts";
 import type { CommandIo, GlobalOptions } from "./command.ts";
 import { withDeclined, withPacks, withoutPacks } from "./config-edits.ts";
+import { formatReport, reportData } from "./agent-report.ts";
 import { generatedFiles } from "./generated.ts";
 import {
   collect,
@@ -44,7 +45,6 @@ import {
   questionOf,
   reasonText,
   refusalError,
-  writtenFiles,
   type Member,
   type Reason,
 } from "./install-members.ts";
@@ -854,7 +854,7 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
       via === undefined ? install.entry : { ...install.entry, via };
   }
   for (const name of bundled.keeping) {
-    const { version, commit, hash, requires, files, consent } = locked[
+    const { version, commit, hash, requires, mcp, files, consent } = locked[
       name
     ] as LockedPack;
     locked[name] = {
@@ -862,6 +862,7 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
       commit,
       hash,
       ...(requires === undefined ? {} : { requires }),
+      ...(mcp === undefined ? {} : { mcp }),
       files,
       ...(consent === undefined ? {} : { consent }),
     };
@@ -916,34 +917,46 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
     removals.length > 0 ||
     bundled.keeping.length > 0 ||
     bundled.choices.some(({ next }) => next !== undefined);
+  const own: FileChange[] = [
+    ...installs.flatMap((install) => install.changes),
+    ...removals.flatMap((removal) => removal.changes),
+    ...(configChange === undefined ? [] : [configChange]),
+  ];
   const generated = changed
     ? generatedFiles({
         root: io.cwd,
         lockfile,
+        config: written,
         packs: remaining,
         bundles: lockedBundles,
-        written: writtenFiles(installs),
-      }).changes
-    : [];
-  const changes: FileChange[] = changed
-    ? [
-        ...installs.flatMap((install) => install.changes),
-        ...removals.flatMap((removal) => removal.changes),
-        ...(configChange === undefined ? [] : [configChange]),
-        ...generated,
-      ]
-    : [];
+        changes: own,
+      })
+    : undefined;
+  const changes: FileChange[] =
+    generated === undefined ? [] : [...own, ...generated.changes];
 
   const plan: Plan = {
     summary: summaryOf(bundles, packs),
     changes,
+    ...(generated === undefined
+      ? {}
+      : { report: formatReport(generated.report) }),
     notes: [
       ...infoNotes(choices, bundled.choices, input.named),
       ...planned.flatMap(({ member, install }) => memberNotes(member, install)),
       ...removals.flatMap((removal) => removal.notes),
+      ...(generated?.notes ?? []),
+      ...(generated?.report.notes ?? []),
     ],
-    warnings: installs.flatMap((install) => install.warnings),
-    data: { packs, bundles },
+    warnings: [
+      ...installs.flatMap((install) => install.warnings),
+      ...(generated?.warnings ?? []),
+    ],
+    data: {
+      packs,
+      bundles,
+      ...(generated === undefined ? {} : reportData(generated.report)),
+    },
   };
   return {
     plan,

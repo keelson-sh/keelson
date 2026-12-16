@@ -178,7 +178,8 @@ const hook = object({
   },
 });
 
-const mcp = object({
+/** One MCP entry of a manifest, which the lockfile also records as it is (ADR 0051). */
+export const mcpEntrySchema: Schema = object({
   hint: "an MCP entry with a name and a command",
   unknown: "error",
   fields: {
@@ -300,7 +301,10 @@ export const manifestSchema: Schema = object({
       schema: array(hook, { hint: "a list of hook entries", uniqueBy: "id" }),
     },
     mcp: {
-      schema: array(mcp, { hint: "a list of MCP entries", uniqueBy: "name" }),
+      schema: array(mcpEntrySchema, {
+        hint: "a list of MCP entries",
+        uniqueBy: "name",
+      }),
     },
     checks: {
       schema: array(check, { hint: "a list of check entries", uniqueBy: "id" }),

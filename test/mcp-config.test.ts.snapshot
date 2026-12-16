@@ -1,0 +1,85 @@
+exports[`MCP config for each agent > names Cursor's terminal UI when it must read the servers from two files 1`] = `
+[
+  "Note: Skills are in .agents/skills/ and .claude/skills/, and it is not known whether each of these agents loads a skill found in more than one of them once or twice: cursor, cursor-terminal-ui.",
+  "Note: cursor-terminal-ui reads the MCP servers from both .cursor/mcp.json and .mcp.json, which keelson writes for other agents, so it may start each server twice."
+]
+`;
+
+exports[`MCP config for each agent > writes .codex/config.toml for [codex], and verify passes 1`] = `
+{
+  ".codex/config.toml": "# Project settings for Codex.\\nmodel = \\"example-model\\"\\n\\n[profiles.review]\\napproval_policy = \\"on-request\\" # ask first\\n\\n[mcp_servers.own-server]\\ncommand = \\"own\\"\\nargs = [\\"--port\\", \\"4000\\"]\\n\\n[mcp_servers.docs-server]\\ncommand = \\"node\\"\\nargs = [\\"node_modules/docs-server/cli.js\\", \\"--stdio\\"]\\n\\n[mcp_servers.search-server]\\ncommand = \\"node\\"\\nargs = [\\"node_modules/search-server/index.js\\"]\\nenv_vars = [\\"SEARCH_API_KEY\\", \\"SEARCH_HOME\\"]\\n"
+}
+`;
+
+exports[`MCP config for each agent > writes .cursor/mcp.json for [cursor, cursor-terminal-ui], and verify passes 1`] = `
+{
+  ".cursor/mcp.json": "{\\n  \\"mcpServers\\": {\\n    \\"docs-server\\": {\\n      \\"type\\": \\"stdio\\",\\n      \\"command\\": \\"node\\",\\n      \\"args\\": [\\n        \\"node_modules/docs-server/cli.js\\",\\n        \\"--stdio\\"\\n      ]\\n    },\\n    \\"search-server\\": {\\n      \\"type\\": \\"stdio\\",\\n      \\"command\\": \\"node\\",\\n      \\"args\\": [\\n        \\"node_modules/search-server/index.js\\"\\n      ],\\n      \\"env\\": {\\n        \\"SEARCH_API_KEY\\": \\"\${env:SEARCH_API_KEY}\\",\\n        \\"SEARCH_HOME\\": \\"\${env:SEARCH_HOME}\\"\\n      }\\n    }\\n  }\\n}\\n"
+}
+`;
+
+exports[`MCP config for each agent > writes .cursor/mcp.json for [cursor], and verify passes 1`] = `
+{
+  ".cursor/mcp.json": "{\\n  \\"mcpServers\\": {\\n    \\"docs-server\\": {\\n      \\"type\\": \\"stdio\\",\\n      \\"command\\": \\"node\\",\\n      \\"args\\": [\\n        \\"node_modules/docs-server/cli.js\\",\\n        \\"--stdio\\"\\n      ]\\n    },\\n    \\"search-server\\": {\\n      \\"type\\": \\"stdio\\",\\n      \\"command\\": \\"node\\",\\n      \\"args\\": [\\n        \\"node_modules/search-server/index.js\\"\\n      ],\\n      \\"env\\": {\\n        \\"SEARCH_API_KEY\\": \\"\${env:SEARCH_API_KEY}\\",\\n        \\"SEARCH_HOME\\": \\"\${env:SEARCH_HOME}\\"\\n      }\\n    }\\n  }\\n}\\n"
+}
+`;
+
+exports[`MCP config for each agent > writes .grok/config.toml for [cursor-terminal-ui], and verify passes 1`] = `
+{
+  ".grok/config.toml": "[mcp_servers.docs-server]\\ncommand = \\"node\\"\\nargs = [\\"node_modules/docs-server/cli.js\\", \\"--stdio\\"]\\n\\n[mcp_servers.search-server]\\ncommand = \\"node\\"\\nargs = [\\"node_modules/search-server/index.js\\"]\\nenv = { SEARCH_API_KEY = \\"\${SEARCH_API_KEY}\\", SEARCH_HOME = \\"\${SEARCH_HOME}\\" }\\n"
+}
+`;
+
+exports[`MCP config for each agent > writes .mcp.json for [claude-code, copilot], and verify passes 1`] = `
+{
+  ".mcp.json": "{\\n  \\"mcpServers\\": {\\n    \\"docs-server\\": {\\n      \\"type\\": \\"stdio\\",\\n      \\"command\\": \\"node\\",\\n      \\"args\\": [\\n        \\"node_modules/docs-server/cli.js\\",\\n        \\"--stdio\\"\\n      ]\\n    },\\n    \\"search-server\\": {\\n      \\"type\\": \\"stdio\\",\\n      \\"command\\": \\"node\\",\\n      \\"args\\": [\\n        \\"node_modules/search-server/index.js\\"\\n      ],\\n      \\"env\\": {\\n        \\"SEARCH_API_KEY\\": \\"\${SEARCH_API_KEY}\\",\\n        \\"SEARCH_HOME\\": \\"\${SEARCH_HOME}\\"\\n      }\\n    }\\n  }\\n}\\n"
+}
+`;
+
+exports[`MCP config for each agent > writes .mcp.json for [claude-code], and verify passes 1`] = `
+{
+  ".mcp.json": "{\\n  \\"mcpServers\\": {\\n    \\"docs-server\\": {\\n      \\"command\\": \\"node\\",\\n      \\"args\\": [\\n        \\"node_modules/docs-server/cli.js\\",\\n        \\"--stdio\\"\\n      ]\\n    },\\n    \\"search-server\\": {\\n      \\"command\\": \\"node\\",\\n      \\"args\\": [\\n        \\"node_modules/search-server/index.js\\"\\n      ],\\n      \\"env\\": {\\n        \\"SEARCH_API_KEY\\": \\"\${SEARCH_API_KEY}\\",\\n        \\"SEARCH_HOME\\": \\"\${SEARCH_HOME}\\"\\n      }\\n    }\\n  }\\n}\\n"
+}
+`;
+
+exports[`MCP config for each agent > writes .mcp.json for [copilot], and verify passes 1`] = `
+{
+  ".mcp.json": "{\\n  \\"mcpServers\\": {\\n    \\"docs-server\\": {\\n      \\"type\\": \\"stdio\\",\\n      \\"command\\": \\"node\\",\\n      \\"args\\": [\\n        \\"node_modules/docs-server/cli.js\\",\\n        \\"--stdio\\"\\n      ]\\n    },\\n    \\"search-server\\": {\\n      \\"type\\": \\"stdio\\",\\n      \\"command\\": \\"node\\",\\n      \\"args\\": [\\n        \\"node_modules/search-server/index.js\\"\\n      ],\\n      \\"env\\": {\\n        \\"SEARCH_API_KEY\\": \\"\${SEARCH_API_KEY}\\",\\n        \\"SEARCH_HOME\\": \\"\${SEARCH_HOME}\\"\\n      }\\n    }\\n  }\\n}\\n"
+}
+`;
+
+exports[`MCP config for each agent > writes .mcp.json for [cursor-terminal-ui, claude-code], and verify passes 1`] = `
+{
+  ".mcp.json": "{\\n  \\"mcpServers\\": {\\n    \\"docs-server\\": {\\n      \\"command\\": \\"node\\",\\n      \\"args\\": [\\n        \\"node_modules/docs-server/cli.js\\",\\n        \\"--stdio\\"\\n      ]\\n    },\\n    \\"search-server\\": {\\n      \\"command\\": \\"node\\",\\n      \\"args\\": [\\n        \\"node_modules/search-server/index.js\\"\\n      ],\\n      \\"env\\": {\\n        \\"SEARCH_API_KEY\\": \\"\${SEARCH_API_KEY}\\",\\n        \\"SEARCH_HOME\\": \\"\${SEARCH_HOME}\\"\\n      }\\n    }\\n  }\\n}\\n"
+}
+`;
+
+exports[`MCP config for each agent > writes opencode.json for [opencode], and verify passes 1`] = `
+{
+  "opencode.json": "{\\n  \\"mcp\\": {\\n    \\"servers\\": {\\n      \\"docs-server\\": {\\n        \\"type\\": \\"local\\",\\n        \\"command\\": [\\n          \\"node\\",\\n          \\"node_modules/docs-server/cli.js\\",\\n          \\"--stdio\\"\\n        ]\\n      },\\n      \\"search-server\\": {\\n        \\"type\\": \\"local\\",\\n        \\"command\\": [\\n          \\"node\\",\\n          \\"node_modules/search-server/index.js\\"\\n        ],\\n        \\"environment\\": {\\n          \\"SEARCH_API_KEY\\": \\"{env:SEARCH_API_KEY}\\",\\n          \\"SEARCH_HOME\\": \\"{env:SEARCH_HOME}\\"\\n        }\\n      }\\n    }\\n  }\\n}\\n"
+}
+`;
+
+exports[`OpenCode's two file names (C47) > refuses an opencode.jsonc with comments, saying how to fix it, and writes nothing 1`] = `
+"keelson add: keelson cannot write its MCP entries into opencode.jsonc: it has comments or trailing commas, so it is not plain JSON.\\nRename it to opencode.json, or remove its comments and trailing commas, then run the command again.\\n"
+`;
+
+exports[`keeping the rest of a config file > refuses a file it cannot read or add to, and writes nothing 1`] = `
+[
+  "keelson add: keelson cannot write its MCP entries into .mcp.json: it is not plain JSON (Expected a key in quotes, found 'n' on line 1).\\nCorrect the file, then run the command again.\\n",
+  "keelson add: keelson cannot write its MCP entries into .mcp.json: it does not hold a JSON object.\\nCorrect the file, then run the command again.\\n",
+  "keelson add: keelson cannot write its MCP entries into .mcp.json: mcpServers is not a JSON object.\\nCorrect the file, then run the command again.\\n",
+  "keelson add: keelson cannot write its MCP entries into .codex/config.toml: it is not TOML as keelson reads it (Expected ']' after a table name on line 1).\\nCorrect the file, then run the command again.\\n",
+  "keelson add: keelson cannot write its MCP entries into .codex/config.toml: it writes mcp_servers as a value, so no table can be added under it.\\nWrite each server as a [mcp_servers.<name>] table, then run the command again.\\n"
+]
+`;
+
+exports[`keeping the rest of a config file > refuses a server of the same name keelson did not write, naming it, and writes nothing 1`] = `
+[
+  "keelson add: The agents' MCP config holds servers keelson did not write under the names of servers it writes, and it never replaces them.\\nnot written by keelson: .codex/config.toml mcp_servers.search-server\\nRename or remove each of these servers in its file, then run the command again.\\n",
+  "keelson add: The agents' MCP config holds servers keelson did not write under the names of servers it writes, and it never replaces them.\\nnot written by keelson: .mcp.json mcpServers.docs-server\\nRename or remove each of these servers in its file, then run the command again.\\n"
+]
+`;
+
+exports[`keeping the rest of a config file > refuses two installed packs with a server of the same name 1`] = `
+"keelson add: Packs have MCP servers of the same name, and an agent's config holds one server per name.\\ndocs-server: official/mcp-pack, official/other-pack\\nKeep only one of the packs that use each name installed, then run the command again.\\n"
+`;

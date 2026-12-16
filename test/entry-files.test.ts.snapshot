@@ -1,0 +1,54 @@
+exports[`native rule copies > are written for [claude-code] in its format, one per scoped rule, and verify passes 1`] = `
+{
+  "example-rule.md": "---\\ndescription: \\"Planning notes. Read before writing a plan file.\\"\\npaths:\\n  - \\"**/PLAN.md\\"\\n---\\n\\nKeep plans short. Link back to [the example skill](../skills/example-skill/SKILL.md).\\n",
+  "team-api.md": "---\\ndescription: \\"API handlers: how they are shaped.\\"\\npaths:\\n  - \\"services/api/**\\"\\n  - \\"**/*.handler.ts\\"\\n---\\nKeep handlers small.\\r\\n\\r\\nName routes plainly."
+}
+`;
+
+exports[`native rule copies > are written for [copilot] in its format, one per scoped rule, and verify passes 1`] = `
+{
+  "example-rule.instructions.md": "---\\ndescription: \\"Planning notes. Read before writing a plan file.\\"\\napplyTo: \\"**/PLAN.md\\"\\n---\\n\\nKeep plans short. Link back to [the example skill](../skills/example-skill/SKILL.md).\\n",
+  "team-api.instructions.md": "---\\ndescription: \\"API handlers: how they are shaped.\\"\\napplyTo: \\"services/api/**,**/*.handler.ts\\"\\n---\\nKeep handlers small.\\r\\n\\r\\nName routes plainly."
+}
+`;
+
+exports[`native rule copies > are written for [cursor] in its format, one per scoped rule, and verify passes 1`] = `
+{
+  "example-rule.mdc": "---\\ndescription: \\"Planning notes. Read before writing a plan file.\\"\\nglobs: \\"**/PLAN.md\\"\\nalwaysApply: false\\n---\\n\\nKeep plans short. Link back to [the example skill](../skills/example-skill/SKILL.md).\\n",
+  "team-api.mdc": "---\\ndescription: \\"API handlers: how they are shaped.\\"\\nglobs: \\"services/api/**,**/*.handler.ts\\"\\nalwaysApply: false\\n---\\nKeep handlers small.\\r\\n\\r\\nName routes plainly."
+}
+`;
+
+exports[`native rule copies > leave out a rule keelson cannot read, with a warning 1`] = `
+"Plan:\\n  create  .claude/rules/example-rule.md\\n  create  .claude/rules/team-api.md\\n  create  .claude/skills/example-skill/SKILL.md\\n  create  .claude/skills/example-skill/reference.md\\n  create  .claude/skills/helper-skill/SKILL.md\\n  create  .claude/skills/helper-skill/agents/openai.yaml\\n  create  CLAUDE.md\\n  create  .mcp.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nAgent report:\\n                skills   rules    MCP      hooks\\n  claude-code   ok       ok       ok       —\\nNote: keelson does not write hook config yet, so the hooks of dev/helper-pack reach no agent.\\nWarning: .agents/rules/broken.md is left out of the rule index in AGENTS.md and of the native rule copies, because keelson cannot read its frontmatter: The file does not start with a frontmatter block (---).\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`native rule copies > refuse a path a file keelson did not write holds, naming it, and write nothing 1`] = `
+"keelson sync: keelson writes native rule copies at paths that files keelson did not write already hold, and it never replaces such a file.\\nnot written by keelson: .github/instructions/team-api.instructions.md\\nRename or move each file, then run the command again.\\n"
+`;
+
+exports[`the entry pointer in CLAUDE.md > goes in a block in a file with other content, which keeps the rest, and only the block is removed when claude-code goes 1`] = `
+"Plan:\\n  create  .claude/rules/example-rule.md\\n  create  .claude/rules/team-api.md\\n  create  .claude/skills/example-skill/SKILL.md\\n  create  .claude/skills/example-skill/reference.md\\n  create  .claude/skills/helper-skill/SKILL.md\\n  create  .claude/skills/helper-skill/agents/openai.yaml\\n  change  CLAUDE.md\\n  create  .mcp.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nAgent report:\\n                skills   rules    MCP      hooks\\n  claude-code   ok       ok       ok       —\\nNote: CLAUDE.md holds content of its own and no keelson block, so keelson adds its pointer to AGENTS.md in a block at the end of the file.\\nNote: keelson does not write hook config yet, so the hooks of dev/helper-pack reach no agent.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`the entry pointer in CLAUDE.md > moves into a block when a file keelson created gains other content, and that file is left when claude-code goes 1`] = `
+"Plan:\\n  create  .codex/config.toml\\n  delete  .claude/rules/example-rule.md\\n  delete  .claude/rules/team-api.md\\n  delete  .claude/skills/example-skill/SKILL.md\\n  delete  .claude/skills/example-skill/reference.md\\n  delete  .claude/skills/helper-skill/SKILL.md\\n  delete  .claude/skills/helper-skill/agents/openai.yaml\\n  delete  .mcp.json\\n  remove-folder  .claude/skills/helper-skill/agents\\n  remove-folder  .claude/skills/example-skill\\n  remove-folder  .claude/skills/helper-skill\\n  remove-folder  .claude/rules\\n  remove-folder  .claude/skills\\n  remove-folder  .claude\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nAgent report:\\n          skills   rules    MCP      hooks\\n  codex   ok       index    ok       —\\nNote: CLAUDE.md, which keelson created, now holds more than the pointer to AGENTS.md, so keelson leaves it.\\nNote: keelson does not write hook config yet, so the hooks of dev/helper-pack reach no agent.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`the entry pointer in CLAUDE.md > says when AGENTS.override.md hides the block from Codex 1`] = `
+"Plan:\\n  create  .codex/config.toml\\n  change  .agents/keelson/lock.json\\nAgent report:\\n          skills   rules    MCP      hooks\\n  codex   ok       index    ok       —\\nNote: AGENTS.override.md exists, and Codex reads it in place of AGENTS.md, so Codex does not see the keelson block; keelson does not write AGENTS.override.md.\\nNote: keelson does not write hook config yet, so the hooks of dev/helper-pack reach no agent.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`the keelson block in AGENTS.md > is added at the end when its markers are missing, and the plan says so 1`] = `
+"Plan:\\n  change  AGENTS.md\\nNote: AGENTS.md has no keelson block, so keelson adds the block at the end of the file.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`the keelson block in AGENTS.md > is created with only the block, holding the facts text, the rule index from packs and project, and the read-only line 1`] = `
+"<!-- keelson:begin — generated, edit outside this block -->\\n\\n## Project facts\\n\\nProject facts are in \`.agents/project/facts.json\`. When a skill names a fact such as \`commands.test\`, read it there. For a file inside a path listed under \`workspaces\`, use that workspace's value. If a fact is missing, ask the user, write the answer into the facts file, then continue. Never guess a fact.\\n\\n## Rules\\n\\nRead before any change:\\n\\n- .agents/rules/helper-always.md — Writing style for every answer.\\n- .agents/rules/team-style.md — House style for every change.\\n\\nRead when you work on matching files, unless your agent already loaded it:\\n\\n- .agents/rules/example-rule.md — \`**/PLAN.md\` — Planning notes. Read before writing a plan file.\\n- .agents/rules/team-api.md — \`services/api/**\`, \`**/*.handler.ts\` — API handlers: how they are shaped.\\n\\n## Installed packs\\n\\nFiles listed in \`.agents/keelson/lock.json\` are read-only. To change one, fork its pack with \`keelson fork <pack>\` and change the fork.\\n\\n<!-- keelson:end -->\\n"
+`;
+
+exports[`the keelson block in AGENTS.md > names unverified packs with scripts only while one is installed 1`] = `
+[
+  "These packs have scripts and come from sources that are not official, which the keelson project has not reviewed: dev/adapted-pack. Ask the user before you run a script from one of them."
+]
+`;

@@ -9,12 +9,13 @@ npx keelson <command> [arguments] [options]
 Terms are defined in [Concepts](concepts.md). Command names are part of the v1
 design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
 [`remove`](#remove), [`update`](#update), [`outdated`](#outdated),
-[`list`](#list), [`why`](#why), [`verify`](#verify), [`release`](#release) and
-the runner's `verify` ([The runner](#the-runner)) are implemented so far.
-`source add` takes a git URL or a local folder, and `add` reads packs from both
+[`list`](#list), [`why`](#why), [`sync`](#sync), [`verify`](#verify),
+[`agents`](#agents), [`release`](#release) and the runner's `verify`
+([The runner](#the-runner)) are implemented so far. `source add` takes a git URL
+or a local folder, and `add` reads packs from both
 ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). `add`
 installs one pack, with the packs it requires, or subscribes to one bundle.
-`update` has the limits its section lists.
+`update` and `sync` have the limits their sections list.
 
 ## Common behavior
 
@@ -145,10 +146,11 @@ scripts, needs script consent
 Adding a pack that was forked asks, then replaces the fork.
 
 Besides the pack's files, `add` writes the pack into `packs` in the keelson
-file, its entry into the lockfile, the runner, and the keelson block in
+file, its entry into the lockfile, the runner, the keelson block in
 `.gitattributes` ([Lockfile and updates](lockfile-and-updates.md#content-hash),
-[ADR 0041](../adr/0041-keelsons-generated-files.md)). The keelson file must
-exist and name the pack's source; `source add` creates it.
+[ADR 0041](../adr/0041-keelsons-generated-files.md)), and the adapter files, as
+[`sync`](#sync) writes them, in the same plan. The keelson file must exist and
+name the pack's source; `source add` creates it.
 
 On a pack that is installed, `add <pack>` removes any pin, then does exactly
 what [`update <pack>`](#update) does: the newest newer version of the same major
@@ -210,9 +212,12 @@ Hooks, checks and MCP entries from a local folder need a yes that names each
 one, and scripts from a non-official source need script consent. A run with
 `--yes`, without a terminal or in CI gives neither: when the plan needs one, it
 prints the plan, names the missing consent, and exits non-zero without writing.
-Installed hooks and checks are not run, and MCP entries are not written to any
-agent's config, until hooks, checks and adapters are built
-([Roadmap](../roadmap.md)).
+The pack's MCP entries are recorded in its lockfile entry and written into the
+agents' MCP config, as [`sync`](#sync) writes them
+([ADR 0051](../adr/0051-mcp-entries-in-the-lockfile.md)). The plan shows the
+agent report, and with `--json` holds it as `agents` and `notInstalled`, as for
+[`sync`](#sync). Installed hooks and checks are not run until hooks and checks
+are built ([Roadmap](../roadmap.md)).
 
 Without a version, `add` installs the newest version of the pack that is not a
 pre-release, of any major. When the source has only pre-release versions of it,
@@ -262,9 +267,10 @@ leave empty inside the pack's skill folders and its folders under
 `.agents/keelson/hooks/`, `checks/` and `licenses/`. A folder that still holds
 something, such as a file added by hand to a skill folder, stays, and the plan
 names it. It takes the pack out of `packs` and `pinned` in the keelson file, and
-writes the lockfile, the runner and the keelson block in `.gitattributes`
-without it ([ADR 0041](../adr/0041-keelsons-generated-files.md)). A locked file
-that is already missing is not an error.
+writes the lockfile, the runner, the keelson block in `.gitattributes` and the
+adapter files without it ([ADR 0041](../adr/0041-keelsons-generated-files.md)):
+the copies of its skills are deleted, with the folders that leaves empty. A
+locked file that is already missing is not an error.
 
 When a file the pack installed was edited, `remove` refuses, names each such
 file, and writes nothing. The ways out are restoring the file, or deleting the
@@ -340,14 +346,17 @@ installed:
 The plan shows, per pack, the old and new version, the files it creates, changes
 and deletes, and every executable change by name: a hook, a check, or a script
 in a skill folder that is new or changed. Files a new version no longer has are
-deleted, with the folders that leaves empty, as `remove` does. A new version
-that requires a pack that is not installed installs it as part of the plan, into
+deleted, with the folders that leaves empty, as `remove` does. The adapter files
+are written as [`sync`](#sync) writes them, in the same plan. A new version that
+requires a pack that is not installed installs it as part of the plan, into
 `packs`, and the plan names it with "required by"
 ([ADR 0045](../adr/0045-required-packs-in-the-lockfile-and-packs.md)). Each
 updated pack's lockfile entry gets its new version, commit, hash, files,
-`requires` and consent. The plan does not yet name a fact a new version
-requires, which arrives with the facts check in roadmap stage 6, or what each
-agent cannot use, which arrives in stage 4 ([Roadmap](../roadmap.md)).
+`requires` and consent. A plan that changes something shows the agent report
+([Reporting what an agent cannot use](adapters.md#reporting-what-an-agent-cannot-use)),
+and with `--json` holds it as `agents` and `notInstalled`, as for
+[`sync`](#sync). The plan does not yet name a fact a new version requires, which
+arrives with the facts check in roadmap stage 6 ([Roadmap](../roadmap.md)).
 
 A new version from a non-official source is validated, and its scripts need
 script consent when a script is new or its hash changed; scripts already
@@ -486,11 +495,76 @@ keelson sync
 ```
 
 Regenerates every adapter file, keelson block and config entry from the
-canonical content and the agent table ([Adapters](adapters.md)). Run it after
-adding project-owned content, after changing agents, or to rebuild the lockfile
-after a merge conflict
+canonical content and the agent table ([Adapters](adapters.md)), with the runner
+and the keelson block in `.gitattributes`, and rewrites the lockfile's
+`adapters` and `agentTable`. It works from the lockfile, the keelson file and
+what is on disk. Run it after adding or changing project-owned content, after
+changing agents, or after a merge conflict in the lockfile
 ([Lockfile and updates](lockfile-and-updates.md#conflicts)). Prints the agent
-report.
+report. It is a writing command: it shows its plan first and applies it all or
+nothing ([Common behavior](#common-behavior)).
+
+What this version writes:
+
+- the skills folders the keelson file's agents need, each second folder with a
+  copy of every skill under `.agents/skills/`, pack-owned and project-owned
+  ([Adapters](adapters.md#skills-folders),
+  [ADR 0049](../adr/0049-project-owned-skills-and-rules-in-stage-4.md)); copies
+  that are no longer needed are deleted, with the folders that leaves empty;
+- the keelson block in `AGENTS.md`, with the rule index of every rule in
+  `.agents/rules/`, whatever agents are listed
+  ([Entry files and rules](adapters.md#entry-files-and-rules));
+- each agent's entry pointer, such as `@AGENTS.md` in `CLAUDE.md` for Claude
+  Code, as a file of its own or in a keelson block; the pointer of an agent that
+  is gone is taken away;
+- a native rule copy of each scoped rule for the agents with scoped rules,
+  except Claude Code's beside Cursor's terminal UI
+  ([ADR 0050](../adr/0050-rule-copies-beside-terminal-ui.md)); copies of a rule
+  or an agent that is gone are deleted;
+- the MCP entries of the installed packs, from their lockfile entries
+  ([ADR 0051](../adr/0051-mcp-entries-in-the-lockfile.md)), in each MCP file the
+  agents read, with every other setting in those files kept; entries of a pack
+  or an agent that is gone are taken out, and a file left empty is deleted
+  ([MCP config](adapters.md#mcp-config));
+- the runner and the keelson block in `.gitattributes`;
+- the lockfile, created with no packs when the repository has none. Its pack
+  entries stay as they are: rebuilding them needs the packs' sources.
+
+`add`, `update` and `remove` write the same files in the same plan as their own
+changes, and the lockfile's `notInstalled` from the agent report. `sync`, `add`
+and `update` show the agent report with the plan
+([Reporting what an agent cannot use](adapters.md#reporting-what-an-agent-cannot-use)).
+
+The plan says when the agent table's date differs from the lockfile's
+`agentTable`, so the change came from the agent table and not from a pack. The
+agent report names each agent that may load a skill twice
+([No skill loaded twice](adapters.md#no-skill-loaded-twice)), and each agent
+that reads the MCP servers from two files keelson writes
+([MCP config](adapters.md#mcp-config)). The plan says when a keelson block is
+added at the end of `AGENTS.md` or of a pointer's file, when a pointer file
+keelson created is left because it holds more than the pointer, and when
+`AGENTS.override.md` exists, which Codex reads in place of `AGENTS.md`. It warns
+about each rule it cannot read, which the index and the copies leave out. With
+nothing to change, it says so, and still shows the agent report. With `--json`,
+its report also holds `skillFolders`, the skills folders written,
+`duplicateSkills`, the agents that may load a skill twice, and the agent report
+as `agents`, one entry per agent with its id, state and one value per column,
+and `notInstalled`.
+
+`sync` refuses, and writes nothing, when the repository has no keelson file,
+when the keelson file names an agent the agent table does not have, when a
+second skills folder holds a file keelson did not write, when a file keelson did
+not write holds the path of a native rule copy, when a skill or scoped rule it
+copies has a path that is not plain, when an agent's MCP file holds a server
+keelson did not write under the name of one it writes, when such a file is not
+plain JSON (for `opencode.jsonc`, it has comments or trailing commas), is not
+TOML as keelson reads it, or writes the servers' key as a value, and when two
+installed packs have MCP servers of the same name
+([MCP config](adapters.md#mcp-config)). `add`, `update` and `remove` refuse in
+the same cases, writing nothing.
+
+**Exit codes:** non-zero when it refuses, and when a non-interactive run without
+`--yes` only showed the plan. `2` when given an argument.
 
 ```
 npx keelson sync
@@ -645,6 +719,25 @@ keelson agents remove <id>
 Shows the agents the project uses, with each agent table row's state and the
 agent report ([Adapters](adapters.md#reporting-what-an-agent-cannot-use)), and
 changes the list. Changing the list runs sync.
+
+- `agents` shows the report for the repository as it is, as `sync` would write
+  it, and writes nothing. With `--json`, it prints `agents`, one entry per agent
+  with its id, state and one value per column, `notInstalled` and `notes`.
+- `agents add <id>` adds the agent at the end of the keelson file's `agents`,
+  and `agents remove <id>` takes it out. Either writes the keelson file and
+  everything [`sync`](#sync) writes for the new list in one plan, all or
+  nothing, shows the agent report, and refuses in the cases `sync` refuses.
+- An id the agent table does not have is refused, and the refusal lists the
+  known ids. `agents remove` also takes an id the table does not have when the
+  keelson file lists it. Adding an agent that is listed, or removing one that is
+  not, changes nothing and says so.
+- Without a keelson file, `agents` says that the repository lists no agents, and
+  `agents add` and `agents remove` refuse: `source add` creates the file.
+
+**Exit codes:** non-zero when `agents add` or `agents remove` refuses, and when
+a non-interactive run without `--yes` only showed the plan. `2` when `agents` is
+given an argument, or `agents add` or `agents remove` is not given exactly one
+id.
 
 ```
 npx keelson agents

@@ -2,7 +2,6 @@
 // packs a plan installs, with the packs they require (ADR 0022, ADR 0045),
 // the questions their install asks, and the notes it shows.
 
-import { Buffer } from "node:buffer";
 import type { KeelsonConfig } from "../formats/config.ts";
 import type { Lockfile } from "../formats/lockfile.ts";
 import { OFFICIAL_SOURCE, type SourceKind } from "../formats/primitives.ts";
@@ -149,23 +148,6 @@ export function questionOf(name: string, prompt: InstallPrompt): PlanQuestion {
     ),
     question: `Do you consent to the scripts of ${name}?`,
   };
-}
-
-/** The bytes of the pack files the plans write, by installed path. */
-export function writtenFiles(
-  plans: readonly InstallPlan[],
-): Map<string, Uint8Array> {
-  const written = new Map<string, Uint8Array>();
-  for (const change of plans.flatMap((plan) => plan.changes)) {
-    if (change.action === "create" || change.action === "change")
-      written.set(
-        change.path,
-        typeof change.content === "string"
-          ? Buffer.from(change.content, "utf8")
-          : change.content,
-      );
-  }
-  return written;
 }
 
 /** The notes for one member's install. */

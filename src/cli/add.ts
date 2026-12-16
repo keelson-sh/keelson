@@ -25,6 +25,7 @@ import {
   type CommandIo,
   type GlobalOptions,
 } from "./command.ts";
+import { formatReport, reportData } from "./agent-report.ts";
 import { generatedFiles } from "./generated.ts";
 import {
   collect,
@@ -33,7 +34,6 @@ import {
   memberNotes,
   questionOf,
   refusalError,
-  writtenFiles,
   type Member,
   type Wanted,
 } from "./install-members.ts";
@@ -143,8 +143,8 @@ function addedConfig(
  * {@link addedConfig}, and keelson's generated files, each member installed
  * through a bundle recording it as `via`, and a bundle named recorded with
  * its version and commit; with `notes`, then each member's notes, warnings
- * and questions, then the `suggested` notes about suggested packs left out.
- * No member is installed yet.
+ * and questions, then the `suggested` notes about suggested packs left out,
+ * and the agent report with its notes. No member is installed yet.
  */
 function addPlan(
   io: CommandIo,
@@ -163,40 +163,49 @@ function addPlan(
         ? { ...entry, via: member.reason.by }
         : entry;
   });
+  const nextConfig = addedConfig(config, members, added);
+  const configChange = writeChange(
+    io.cwd,
+    CONFIG_PATH,
+    renderConfig(nextConfig),
+  );
+  const own: FileChange[] = [
+    ...installs.flatMap((install) => install.changes),
+    ...(configChange === undefined ? [] : [configChange]),
+  ];
   const generated = generatedFiles({
     root: io.cwd,
     lockfile,
+    config: nextConfig,
     packs,
-    written: writtenFiles(installs),
+    changes: own,
     ...(added.kind === "bundle"
       ? { bundles: { ...lockfile?.bundles, [added.name]: added.entry } }
       : {}),
   });
-  const configChange = writeChange(
-    io.cwd,
-    CONFIG_PATH,
-    renderConfig(addedConfig(config, members, added)),
-  );
-  const changes: FileChange[] = [
-    ...installs.flatMap((install) => install.changes),
-    ...(configChange === undefined ? [] : [configChange]),
-    ...generated.changes,
-  ];
+  const changes: FileChange[] = [...own, ...generated.changes];
   const changed = members.map((member, i) => ({
     member,
     install: installs[i] as InstallPlan,
   }));
   return {
     changes,
+    report: formatReport(generated.report),
     notes: [
       ...notes.first,
       ...changed.flatMap(({ member, install }) => memberNotes(member, install)),
       ...notes.suggested,
+      ...generated.notes,
+      ...generated.report.notes,
     ],
-    warnings: changed.flatMap(({ install }) => install.warnings),
+    warnings: [
+      ...changed.flatMap(({ install }) => install.warnings),
+      ...generated.warnings,
+    ],
     questions: changed.flatMap(({ member, install }) =>
       install.prompts.map((prompt) => questionOf(member.name, prompt)),
     ),
+    data: reportData(generated.report),
   };
 }
 

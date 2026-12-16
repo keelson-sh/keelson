@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "keelson-echo": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "mcp/keelson-echo.mjs"
+      ],
+      "env": {
+        "KEELSON_ECHO_PREFIX": "${env:KEELSON_ECHO_PREFIX}"
+      }
+    }
+  }
+}

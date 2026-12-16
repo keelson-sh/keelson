@@ -3,7 +3,16 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist/", "coverage/", "node_modules/", "test/fixtures/"] },
+  {
+    ignores: [
+      "dist/",
+      "coverage/",
+      "node_modules/",
+      "test/fixtures/",
+      // keelson's own runner, a build of src/runner/ written by sync.
+      ".agents/keelson/",
+    ],
+  },
   js.configs.recommended,
   {
     files: ["**/*.ts"],

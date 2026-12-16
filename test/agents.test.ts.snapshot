@@ -1,0 +1,38 @@
+exports[`keelson agents > add writes the keelson file and the agent's adapter files in one plan 1`] = `
+"Plan:\\n  change  .agents/keelson/config.json\\n  create  .codex/config.toml\\n  change  .agents/keelson/lock.json\\nAgent report:\\n                skills   rules    MCP      hooks\\n  claude-code   ok       ok       ok       —\\n  codex         ok       index    ok       —\\nNote: keelson does not write hook config yet, so the hooks of dev/helper-pack reach no agent.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson agents > changes nothing when adding an agent that is listed, and says so 1`] = `
+"Nothing to change.\\nNote: claude-code is already one of the project's agents.\\n"
+`;
+
+exports[`keelson agents > changes nothing when removing an agent that is not listed, and says so 1`] = `
+"Nothing to change.\\nNote: codex is not one of the project's agents.\\n"
+`;
+
+exports[`keelson agents > lists the agents with each row's state and the agent report 1`] = `
+"              state      skills   rules    MCP      hooks\\nclaude-code   verified   ok       ok       ok       —\\nNote: keelson does not write hook config yet, so the hooks of dev/helper-pack reach no agent.\\n"
+`;
+
+exports[`keelson agents > refuses a repository without a keelson file, and writes nothing 1`] = `
+"keelson agents add: This repository has no keelson file, which holds the project's agents.\\nCreate the keelson file with keelson source add, then run the command again.\\n"
+`;
+
+exports[`keelson agents > refuses adding an id the agent table does not have, and writes nothing 1`] = `
+"keelson agents add: keelson's agent table has no agent \\"example-agent\\".\\nGive one of the known agents: claude-code, codex, cursor, cursor-terminal-ui, copilot, opencode.\\n"
+`;
+
+exports[`keelson agents > refuses removing an id the agent table does not have, and writes nothing 1`] = `
+"keelson agents remove: keelson's agent table has no agent \\"example-agent\\".\\nGive one of the known agents: claude-code, codex, cursor, cursor-terminal-ui, copilot, opencode.\\n"
+`;
+
+exports[`keelson agents > says when the repository lists no agents 1`] = `
+"This repository lists no agents. Run keelson agents add <id> to add one.\\n"
+`;
+
+exports[`keelson agents > without a terminal and without --yes shows the plan and writes nothing 1`] = `
+{
+  "out": "Plan:\\n  change  .agents/keelson/config.json\\n  create  opencode.json\\n  change  .agents/keelson/lock.json\\nAgent report:\\n                skills   rules    MCP      hooks\\n  claude-code   ok       ok       ok       —\\n  opencode      ok       index    ok       —\\nNote: keelson does not write hook config yet, so the hooks of dev/helper-pack reach no agent.\\n",
+  "err": "Nothing was changed, because keelson does not ask without a terminal or in CI.\\nRun the command again with --yes to apply this plan.\\n"
+}
+`;

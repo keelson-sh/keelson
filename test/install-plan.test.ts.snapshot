@@ -1,9 +1,3 @@
-exports[`an install plan > says in a note that MCP entries are not written yet 1`] = `
-[
-  "official/helper-pack's MCP entries (example-server) are not written to any agent's config yet; a later version of keelson writes them."
-]
-`;
-
 exports[`installing over an installed pack > refuses when it would overwrite an edit, a deleted file or a file added in a skill folder 1`] = `
 [
   {
@@ -21,7 +15,6 @@ exports[`installing over an installed pack > refuses when it would overwrite an 
 
 exports[`installing over an installed pack > removes the folders the deleted files leave empty, and names one that stays 1`] = `
 [
-  "official/helper-pack's MCP entries (example-server) are not written to any agent's config yet; a later version of keelson writes them.",
   ".agents/keelson/hooks/helper-pack/ stays, because it holds files official/helper-pack did not install: .agents/keelson/hooks/helper-pack/notes.txt."
 ]
 `;

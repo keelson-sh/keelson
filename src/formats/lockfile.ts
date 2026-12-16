@@ -2,6 +2,7 @@
 // (docs/spec/lockfile-and-updates.md#the-lockfile).
 
 import type { DocumentKind } from "./document.ts";
+import { mcpEntrySchema, type McpEntry } from "./manifest.ts";
 import {
   COMMIT,
   COMMIT_HINT,
@@ -40,6 +41,11 @@ export interface LockedPack {
    * such as `official/git-guard`; absent when it requires none (ADR 0045).
    */
   readonly requires?: readonly string[];
+  /**
+   * The pack's MCP entries, as its manifest gives them; absent when it has
+   * none (ADR 0051). Sync writes the agents' MCP config from them offline.
+   */
+  readonly mcp?: readonly McpEntry[];
   readonly files: Readonly<Record<string, string>>;
   /** Script consent for a pack from a non-official source (ADR 0035). */
   readonly consent?: {
@@ -115,6 +121,13 @@ export const lockfileSchema: Schema = object({
                 hint: "a list of required packs, each as <source>/<pack>",
                 minItems: 1,
                 uniqueBy: true,
+              }),
+            },
+            mcp: {
+              schema: array(mcpEntrySchema, {
+                hint: "a list of MCP entries, as the pack's manifest gives them",
+                minItems: 1,
+                uniqueBy: "name",
               }),
             },
             consent: {

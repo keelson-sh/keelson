@@ -1,5 +1,5 @@
 exports[`keelson add <bundle> > leaves a listed pack installed directly as a direct pack, at its version 1`] = `
-"Plan:\\n  create  .agents/rules/p1.md\\n  change  .agents/keelson/config.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: This subscribes the repository to the bundle acme/basics 1.0.0.\\nNote: acme/p2 is installed already, as a direct pack, and stays so at 1.0.0.\\nNote: acme/p1 is added through the bundle acme/basics.\\nNote: acme/p1 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+"Plan:\\n  create  .agents/rules/p1.md\\n  change  .agents/keelson/config.json\\n  change  AGENTS.md\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: This subscribes the repository to the bundle acme/basics 1.0.0.\\nNote: acme/p2 is installed already, as a direct pack, and stays so at 1.0.0.\\nNote: acme/p1 is added through the bundle acme/basics.\\nNote: acme/p1 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
 `;
 
 exports[`keelson add <bundle> > refuses, exits 1 and writes nothing for > a bundle named with a version 1`] = `
@@ -19,11 +19,11 @@ exports[`keelson add <bundle> > refuses, exits 1 and writes nothing for > a bund
 `;
 
 exports[`keelson add <bundle> > subscribes and installs each listed pack through the bundle, and verify passes 1`] = `
-"Plan:\\n  create  .agents/rules/p1.md\\n  create  .agents/rules/p2.md\\n  change  .agents/keelson/config.json\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNote: This subscribes the repository to the bundle acme/basics 1.0.0.\\nNote: acme/p1 is added through the bundle acme/basics.\\nNote: acme/p1 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: acme/p2 is added through the bundle acme/basics.\\nNote: acme/p2 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+"Plan:\\n  create  .agents/rules/p1.md\\n  create  .agents/rules/p2.md\\n  change  .agents/keelson/config.json\\n  create  AGENTS.md\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNote: This subscribes the repository to the bundle acme/basics 1.0.0.\\nNote: acme/p1 is added through the bundle acme/basics.\\nNote: acme/p1 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: acme/p2 is added through the bundle acme/basics.\\nNote: acme/p2 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
 `;
 
 exports[`keelson add <bundle> > writes a pack a bundle's pack requires into packs, saying which requires it 1`] = `
-"Plan:\\n  create  .agents/rules/p1.md\\n  create  .agents/rules/p2.md\\n  create  .agents/rules/p4.md\\n  change  .agents/keelson/config.json\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNote: This subscribes the repository to the bundle acme/basics 1.0.0.\\nNote: acme/p1 is added through the bundle acme/basics.\\nNote: acme/p1 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: acme/p2 is added through the bundle acme/basics.\\nNote: acme/p2 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: acme/p4 is added too, required by acme/p1.\\nNote: acme/p4 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+"Plan:\\n  create  .agents/rules/p1.md\\n  create  .agents/rules/p2.md\\n  create  .agents/rules/p4.md\\n  change  .agents/keelson/config.json\\n  create  AGENTS.md\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNote: This subscribes the repository to the bundle acme/basics 1.0.0.\\nNote: acme/p1 is added through the bundle acme/basics.\\nNote: acme/p1 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: acme/p2 is added through the bundle acme/basics.\\nNote: acme/p2 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: acme/p4 is added too, required by acme/p1.\\nNote: acme/p4 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
 `;
 
 exports[`keelson list and why with a bundle > show the bundle a pack came through 1`] = `
@@ -46,19 +46,19 @@ exports[`keelson remove > refuses a bundle as a whole, writing nothing, when a p
 `;
 
 exports[`keelson remove > removes a bundle with every pack that came through it, leaves direct packs, and verify passes 1`] = `
-"Plan:\\n  delete  .agents/rules/p1.md\\n  delete  .agents/rules/p2.md\\n  change  .agents/keelson/config.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: This ends the subscription to the bundle acme/basics, and removes the packs that came through it.\\nDone. Review the diff, then commit it.\\n"
+"Plan:\\n  delete  .agents/rules/p1.md\\n  delete  .agents/rules/p2.md\\n  change  .agents/keelson/config.json\\n  change  AGENTS.md\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: This ends the subscription to the bundle acme/basics, and removes the packs that came through it.\\nDone. Review the diff, then commit it.\\n"
 `;
 
 exports[`keelson remove > removes a pack that came through a bundle and records it as declined, and verify passes 1`] = `
-"Plan:\\n  delete  .agents/rules/p2.md\\n  change  .agents/keelson/config.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: acme/p2 is recorded as declined for the bundle acme/basics, so update does not offer it again.\\nDone. Review the diff, then commit it.\\n"
+"Plan:\\n  delete  .agents/rules/p2.md\\n  change  .agents/keelson/config.json\\n  change  AGENTS.md\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: acme/p2 is recorded as declined for the bundle acme/basics, so update does not offer it again.\\nDone. Review the diff, then commit it.\\n"
 `;
 
 exports[`keelson update of a bundle > does not remove a pack the bundle no longer lists when one of its files was edited, exiting 1 1`] = `
-"Updates:\\n  bundle acme/basics 1.1.0 -> 2.0.0\\nLeft undone:\\n  bundle acme/basics: acme/p1, which the bundle no longer lists, is not removed, because files it installed were edited, and keelson never deletes an edit.\\n    edited: .agents/rules/p1.md\\n    Fix: Restore each file, or delete the pack's files by hand, then run keelson update acme/basics again.\\nPlan:\\n  change  .agents/keelson/lock.json\\nDone. Review the diff, then commit it.\\n"
+"Updates:\\n  bundle acme/basics 1.1.0 -> 2.0.0\\nLeft undone:\\n  bundle acme/basics: acme/p1, which the bundle no longer lists, is not removed, because files it installed were edited, and keelson never deletes an edit.\\n    edited: .agents/rules/p1.md\\n    Fix: Restore each file, or delete the pack's files by hand, then run keelson update acme/basics again.\\nPlan:\\n  change  AGENTS.md\\n  change  .agents/keelson/lock.json\\nWarning: .agents/rules/p1.md is left out of the rule index in AGENTS.md and of the native rule copies, because keelson cannot read its frontmatter: The file does not start with a frontmatter block (---).\\nDone. Review the diff, then commit it.\\n"
 `;
 
 exports[`keelson update of a bundle > installs a newly listed pack through the bundle after a yes in a terminal 1`] = `
-"Updates:\\n  acme/p3 1.0.0, new, through the bundle acme/basics\\n    create  .agents/rules/p3.md\\nPlan:\\n  create  .agents/rules/p3.md\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: acme/p3 is added through the bundle acme/basics.\\nNote: acme/p3 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+"Updates:\\n  acme/p3 1.0.0, new, through the bundle acme/basics\\n    create  .agents/rules/p3.md\\nPlan:\\n  create  .agents/rules/p3.md\\n  change  AGENTS.md\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: acme/p3 is added through the bundle acme/basics.\\nNote: acme/p3 is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
 `;
 
 exports[`keelson update of a bundle > keeps a pack the bundle no longer lists after a no, as a direct pack 1`] = `
@@ -78,7 +78,7 @@ exports[`keelson update of a bundle > moves the bundle to a newer minor version,
 `;
 
 exports[`keelson update of a bundle > moves to a newer major after a yes, and removes a pack it no longer lists after a yes 1`] = `
-"Updates:\\n  bundle acme/basics 1.1.0 -> 2.0.0\\n    acme/p1 is removed: the bundle no longer lists it\\n      delete  .agents/rules/p1.md\\nPlan:\\n  delete  .agents/rules/p1.md\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nDone. Review the diff, then commit it.\\n"
+"Updates:\\n  bundle acme/basics 1.1.0 -> 2.0.0\\n    acme/p1 is removed: the bundle no longer lists it\\n      delete  .agents/rules/p1.md\\nPlan:\\n  delete  .agents/rules/p1.md\\n  change  AGENTS.md\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nDone. Review the diff, then commit it.\\n"
 `;
 
 exports[`keelson update of a bundle > records a newly listed pack as declined after a no, and never offers it again 1`] = `

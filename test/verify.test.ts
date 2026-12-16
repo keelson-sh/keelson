@@ -3,7 +3,14 @@ import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { before, describe, it } from "node:test";
 import { pathToFileURL } from "node:url";
+import { MARKDOWN_MARKERS } from "../src/formats/entry-block.ts";
 import { FACTS_PATH } from "../src/formats/facts.ts";
+import { hashBlock } from "../src/formats/keelson-block.ts";
+import {
+  mcpKey,
+  readMcpEntry,
+  type McpPlace,
+} from "../src/formats/mcp-entries.ts";
 import {
   CONFIG_PATH,
   LOCKFILE_PATH,
@@ -42,6 +49,82 @@ function release(repo: string): void {
   editJson(repo, CONFIG_PATH, (config) => {
     config.sources = { dev: GIT_SOURCE };
   });
+}
+
+/**
+ * Writes AGENTS.md with project text around a keelson block, records the
+ * block's hash in the lockfile, then writes the file as `edit` changes it.
+ */
+function withAgentsBlock(repo: string, edit: (text: string) => string): void {
+  const agents = `# Shop\n\n${MARKDOWN_MARKERS.begin}\nOurs.\n${MARKDOWN_MARKERS.end}\n\nMore.\n`;
+  editJson(repo, LOCKFILE_PATH, (lock) => {
+    lock.adapters = {
+      ...(lock.adapters as object),
+      "AGENTS.md#keelson": hashBlock("AGENTS.md", agents, MARKDOWN_MARKERS),
+    };
+  });
+  write(repo, "AGENTS.md", edit(agents));
+}
+
+const JSON_ENTRY: McpPlace = {
+  path: ".mcp.json",
+  keys: ["mcpServers"],
+  name: "example-server",
+};
+const TOML_ENTRY: McpPlace = {
+  path: ".codex/config.toml",
+  keys: ["mcp_servers"],
+  name: "example-server",
+};
+const MCP_JSON = `${JSON.stringify(
+  {
+    mcpServers: {
+      own: { command: "own-server" },
+      "example-server": {
+        command: "node",
+        args: ["cli.js"],
+        env: { HOME_DIR: "${HOME_DIR}" },
+      },
+    },
+    other: true,
+  },
+  null,
+  2,
+)}\n`;
+const CODEX_TOML = [
+  'model = "example"',
+  "",
+  "[mcp_servers.example-server]",
+  'command = "node"',
+  'args = ["cli.js"]',
+  'env_vars = ["HOME_DIR"]',
+  "",
+  "[mcp_servers.own]",
+  'command = "own-server"',
+  "",
+].join("\n");
+
+/**
+ * Writes `.mcp.json` and `.codex/config.toml`, each with an MCP entry
+ * keelson wrote and settings of the project's own, records the entries'
+ * hashes in the lockfile, then lets `edit` change the files.
+ */
+function withMcpEntries(repo: string, edit: (repo: string) => void): void {
+  write(repo, JSON_ENTRY.path, MCP_JSON);
+  write(repo, TOML_ENTRY.path, CODEX_TOML);
+  editJson(repo, LOCKFILE_PATH, (lock) => {
+    const hashes: Record<string, string> = {};
+    for (const [place, content] of [
+      [JSON_ENTRY, MCP_JSON],
+      [TOML_ENTRY, CODEX_TOML],
+    ] as const) {
+      const read = readMcpEntry(place, content);
+      assert.equal(read.state, "found");
+      hashes[mcpKey(place)] = (read as { hash: string }).hash;
+    }
+    lock.adapters = { ...(lock.adapters as object), ...hashes };
+  });
+  edit(repo);
 }
 
 function report(out: string): VerifyReport {
@@ -173,12 +256,118 @@ describe("keelson verify", () => {
       ".gitattributes",
     ],
     [
+      "a hand edit inside the AGENTS.md block",
+      (repo) => {
+        withAgentsBlock(repo, (agents) => agents.replace("Ours.", "Mine."));
+      },
+      "block-edited",
+      "AGENTS.md",
+    ],
+    [
+      "a removed AGENTS.md block marker",
+      (repo) => {
+        withAgentsBlock(repo, (agents) =>
+          agents.replace(MARKDOWN_MARKERS.end, ""),
+        );
+      },
+      "block-missing",
+      "AGENTS.md",
+    ],
+    [
+      "a hand-edited MCP entry in a JSON config",
+      (repo) => {
+        withMcpEntries(repo, () => {
+          editJson(repo, JSON_ENTRY.path, (config) => {
+            const servers = config.mcpServers as Record<string, object>;
+            servers["example-server"] = {
+              ...servers["example-server"],
+              args: ["other.js"],
+            };
+          });
+        });
+      },
+      "mcp-entry-edited",
+      JSON_ENTRY.path,
+    ],
+    [
+      "a deleted MCP entry in a JSON config",
+      (repo) => {
+        withMcpEntries(repo, () => {
+          editJson(repo, JSON_ENTRY.path, (config) => {
+            delete (config.mcpServers as Record<string, object>)[
+              "example-server"
+            ];
+          });
+        });
+      },
+      "mcp-entry-missing",
+      JSON_ENTRY.path,
+    ],
+    [
+      "a JSON config that is no longer plain JSON",
+      (repo) => {
+        withMcpEntries(repo, () => {
+          write(repo, JSON_ENTRY.path, `// ours\n${MCP_JSON}`);
+        });
+      },
+      "mcp-entry-missing",
+      JSON_ENTRY.path,
+    ],
+    [
+      "a missing JSON config",
+      (repo) => {
+        withMcpEntries(repo, () => {
+          unlinkSync(join(repo, JSON_ENTRY.path));
+        });
+      },
+      "mcp-entry-missing",
+      JSON_ENTRY.path,
+    ],
+    [
+      "a hand-edited MCP table in a TOML config",
+      (repo) => {
+        withMcpEntries(repo, () => {
+          write(
+            repo,
+            TOML_ENTRY.path,
+            CODEX_TOML.replace('env_vars = ["HOME_DIR"]', "env_vars = []"),
+          );
+        });
+      },
+      "mcp-entry-edited",
+      TOML_ENTRY.path,
+    ],
+    [
+      "a deleted MCP table in a TOML config",
+      (repo) => {
+        withMcpEntries(repo, () => {
+          write(
+            repo,
+            TOML_ENTRY.path,
+            CODEX_TOML.replace(/\[mcp_servers\.example-server\][^[]*/, ""),
+          );
+        });
+      },
+      "mcp-entry-missing",
+      TOML_ENTRY.path,
+    ],
+    [
+      "a TOML config the reader cannot read",
+      (repo) => {
+        withMcpEntries(repo, () => {
+          write(repo, TOML_ENTRY.path, `${CODEX_TOML}[broken\n`);
+        });
+      },
+      "mcp-entry-missing",
+      TOML_ENTRY.path,
+    ],
+    [
       "an adapters key verify cannot check",
       (repo) => {
         editJson(repo, LOCKFILE_PATH, (lock) => {
           lock.adapters = {
             ...(lock.adapters as object),
-            "AGENTS.md#keelson": "e".repeat(64),
+            ".mcp.json#mcpServers.example": "e".repeat(64),
           };
         });
       },
@@ -251,6 +440,22 @@ describe("keelson verify", () => {
       t.assert.snapshot(result.out);
     });
   }
+
+  it("passes MCP entries as keelson wrote them, whatever else the files hold", async () => {
+    const repo = copyRepo(released);
+    withMcpEntries(repo, () => {
+      editJson(repo, JSON_ENTRY.path, (config) => {
+        config.more = { nested: [1, 2] };
+      });
+      write(
+        repo,
+        TOML_ENTRY.path,
+        `# ours\n${CODEX_TOML}\n[profiles.fast]\neffort = 1\n`,
+      );
+    });
+    const result = await verify(repo);
+    assert.equal(result.code, 0, result.out);
+  });
 
   it("warns on a secret-looking value in the facts file and still passes", async (t) => {
     const repo = copyRepo(released);

@@ -171,6 +171,25 @@ export function constant(
   };
 }
 
+export function boolean(opts: Hinted): Schema {
+  return {
+    check(value, pointer, ctx) {
+      if (typeof value !== "boolean") {
+        return report(
+          ctx,
+          pointer,
+          opts,
+          `${displayPath(pointer)} is ${typeName(value)}; it must be ${opts.hint}.`,
+        );
+      }
+      return true;
+    },
+    json() {
+      return withDescription({ type: "boolean" }, opts);
+    },
+  };
+}
+
 export function oneOf(values: readonly string[], opts: Hinted): Schema {
   return {
     check(value, pointer, ctx) {
