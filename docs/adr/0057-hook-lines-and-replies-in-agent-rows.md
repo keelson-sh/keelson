@@ -94,9 +94,15 @@ context, as on Claude Code and Copilot.
   and the runner's JSON reply still blocks a command on Copilot.
 - The generic writer applies `rootVariable` and `failOpenSuffix` from data, with
   no code for one agent.
-- A Claude Code hook runs from any subfolder. On the other agents, a hook
-  started from a subfolder does not start and allows. The real-session checklist
-  checks it, and [Risks](../risks.md) lists it.
+- Claude Code's line starts the runner from the project root whatever folder the
+  hook runs in. That does not make a Claude Code hook run in a session started
+  in a subfolder: in a real session on 2026-12-16, Claude Code 2.1.348 started
+  in `src/` loaded no project hooks at all. Neither keelson's line nor a
+  project-owned probe hook in `.claude/settings.json` ran, and
+  `git reset --hard` ran unblocked
+  ([Real-session results](../spec/adapters.md#real-session-results)). On the
+  other agents, a hook started from a subfolder does not start and allows. The
+  real-session checklist checks it, and [Risks](../risks.md) lists it.
 - `onFailure` needs Claude Code 2.1.295 or later.
 - Until the Copilot session is run, a teammate on Copilot in a repository with
   Claude Code's hooks may have a shell command denied when Claude Code's line

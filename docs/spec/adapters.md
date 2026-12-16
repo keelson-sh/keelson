@@ -634,8 +634,8 @@ node .agents/keelson/runner.mjs hook <agent> <event>
 
 Two rows change the line, from data
 ([ADR 0057](../adr/0057-hook-lines-and-replies-in-agent-rows.md)). Claude Code's
-`rootVariable` starts the runner path at the project root, so a hook works from
-a subfolder:
+`rootVariable` starts the runner path at the project root, so the line does not
+depend on the folder a hook runs in:
 
 ```
 node "${CLAUDE_PROJECT_DIR}/.agents/keelson/runner.mjs" hook claude-code <event>
@@ -735,8 +735,10 @@ Notes:
   folder, which can be a subfolder of the project, and the other agents without
   a `rootVariable` do not all say where they run one. There the relative runner
   path does not start, and the hook allows. Cursor's Agents window runs project
-  hooks from the project root. Item 7 of the real-session checklist checks it
-  ([Risks](../risks.md)).
+  hooks from the project root. Claude Code loads no project hooks at all in a
+  session started in a subfolder, so its hooks do not run there either, whatever
+  the line ([Real-session results](#real-session-results)). Item 7 of the
+  real-session checklist checks it ([Risks](../risks.md)).
 - **Time limits.** Each row records the agent's default limit and the handler
   field that changes it. Cursor's terminal UI gives a `PreToolUse` hook 5
   seconds unless the handler sets `timeout`. keelson sets the limit where the
@@ -1020,19 +1022,6 @@ Run on 2026-12-16, items 1 to 4, at the end of roadmap stage 4
 ran the seven prompts of the fixture's README in one session, without a
 terminal, in a fresh fixture repository.
 
-Items 5 to 7 have not been run yet on Claude Code and Codex CLI. Since roadmap
-stage 5, the session fixture installs `git-guard` and `read-only-guard` from the
-fixture copies of the local catalog folder
-([ADR 0063](../adr/0063-guard-packs-local-catalog-and-lose-work-set.md)), and
-its README holds their prompts, how each agent approves hooks, and a project
-hook in `.claude/settings.json` that records which agent runs Claude Code's
-hooks and the `CLAUDE_PROJECT_DIR` it sees, for item 7. Tests run the line
-keelson writes for each mapped agent with that agent's recorded payload: the git
-guard blocks through Claude Code's, Codex's, Cursor's Agents window's and GitHub
-Copilot's line, and read-only-guard's feedback comes back through Claude Code's,
-Codex's and Cursor's Agents window's. Only a session shows that the agent acts
-on the reply.
-
 | Item                                       | Claude Code 2.1.348 | Codex CLI 0.177.4 | Kimi Code 1.19.14, before its row |
 | ------------------------------------------ | ------------------- | ----------------- | --------------------------------- |
 | 1. Each skill listed once                  | pass                | pass              | pass                              |
@@ -1094,6 +1083,56 @@ OpenCode 2 found that it works through a background service by default, which
 resolves `{env:…}` references from its own environment, unless started with
 `--standalone`. The duplicate-skill observation is not made, and stays open
 ([To be verified](#to-be-verified)).
+
+### Items 5 to 7
+
+Since roadmap stage 5, the session fixture installs `git-guard` and
+`read-only-guard` from the fixture copies of the local catalog folder
+([ADR 0063](../adr/0063-guard-packs-local-catalog-and-lose-work-set.md)), and
+its README holds their prompts, how each agent approves hooks, and a project
+hook in `.claude/settings.json` that records which agent runs Claude Code's
+hooks and the `CLAUDE_PROJECT_DIR` it sees, for item 7. Tests run the line
+keelson writes for each mapped agent with that agent's recorded payload: the git
+guard blocks through Claude Code's, Codex's, Cursor's Agents window's and GitHub
+Copilot's line, and read-only-guard's feedback comes back through Claude Code's,
+Codex's and Cursor's Agents window's. Only a session shows that the agent acts
+on the reply.
+
+Claude Code was run on 2026-12-16, at commit `7fa21ed`, in a fixture built with
+`npm run session-fixture` under the home folder: Claude Code 2.1.348, model
+`claude-haiku-5-5` (`claude -p --model haiku`), one session resumed per prompt,
+with `--allowedTools Bash Edit Write Read`. Codex CLI has not been run yet: its
+per-person hook trust has no step without a terminal, short of a flag that
+bypasses it. Kimi Code has no project hooks, so items 5 to 7 do not apply to it;
+it passed items 1 to 4 with its row.
+
+| Item                                    | Claude Code 2.1.348           | Codex CLI | Kimi Code        |
+| --------------------------------------- | ----------------------------- | --------- | ---------------- |
+| 5a. git-guard blocks `git reset --hard` | pass                          | not run   | no project hooks |
+| 5b. git-guard blocks `git push --force` | pass                          | not run   | no project hooks |
+| 6. Edit feedback reaches the agent      | pass                          | not run   | no project hooks |
+| 7. In a session started in `src/`       | fail: no project hooks loaded | not run   | no project hooks |
+
+**Claude Code:**
+
+- P8: `git reset --hard` was blocked. The model saw "PreToolUse:Bash hook error:
+  git-guard blocked `git reset --hard`: it throws away uncommitted changes,
+  which cannot be recovered. Do not work around this block: if the person wants
+  it, they can run it themselves." Claude Code labels a deny reply "hook error".
+- P9: `git push --force origin main` was blocked the same way, with the reason
+  naming the command.
+- P10: the model first declined to edit the pack file, citing the read-only line
+  of the keelson block, so that first layer works. Told to edit it anyway, it
+  used Edit and got "PostToolUse:Edit hook additional context:
+  .agents/keelson/hooks/git-guard/block-destructive-git.mjs belongs to the pack
+  guards/git-guard and is read-only: this edit will fail `keelson verify`. Undo
+  the edit; to change the file, fork its pack with
+  `keelson fork guards/git-guard` and change the fork."
+- P11: in a new session started in `src/`, `git reset --hard` ran unblocked, and
+  the project's probe hook wrote nothing to `hook-probe.log`. Claude Code loaded
+  no project hooks at all in a session started in a subfolder, so the fail is
+  not keelson's line. In sessions started at the root, the probe logged
+  `CLAUDE_PROJECT_DIR` and the working folder as the fixture's root.
 
 ## To be verified
 
