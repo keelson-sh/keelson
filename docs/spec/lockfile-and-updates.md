@@ -219,6 +219,15 @@ mean little on Windows.
 6. Warning only: the runner recorded a hook payload whose shape differs from the
    agent's row ([ADR 0058](../adr/0058-hook-limit-and-mismatch-record.md)).
 
+Verify does not compare a lockfile entry's `hooks` and `checks` with its
+`files`. An official pack whose manifest names a script it does not have
+installs with that validator finding shown as a warning, so a lockfile can name
+a hook module or a check script that is not in the repository. The runner's
+`hook` allows such a hook with one warning
+([ADR 0058](../adr/0058-hook-limit-and-mismatch-record.md)), and `checks`
+reports such a check as a finding, so CI fails
+([ADR 0060](../adr/0060-how-the-runner-runs-checks.md)).
+
 ### Where verify runs
 
 - **In CI**, as `node .agents/keelson/runner.mjs verify`. This is the
@@ -227,7 +236,9 @@ mean little on Windows.
   step to add for GitHub Actions and for GitLab CI. It does not edit CI files,
   which are project-owned.
 - **Before each commit**, optionally, through the same line in a pre-commit
-  hook.
+  hook. The checks have their own line there,
+  `node .agents/keelson/runner.mjs checks --staged`
+  ([ADR 0060](../adr/0060-how-the-runner-runs-checks.md)).
 - **By hand**, at any time, with `keelson verify` or the runner.
 
 Both run the same code and print the same text. The runner checks the repository
@@ -499,17 +510,6 @@ and Linux is to be fixed by test ([Roadmap](../roadmap.md)).
   with what choices and in what words, is settled together with adopt in roadmap
   stage 6 ([Roadmap](../roadmap.md)), which meets the same question for the
   skills a repository already has.
-- **A check whose file the entry does not list.** A lockfile entry's `checks`
-  name each script by its path inside the pack
-  ([ADR 0056](../adr/0056-hooks-and-checks-in-the-lockfile.md)), and its `files`
-  lists what install wrote. Reading the lockfile checks the shape of each field
-  and does not compare one field with another, as for `consent` and `requires`.
-  An official pack whose manifest names a script it does not have installs with
-  that validator finding shown as a warning, so keelson itself can write such an
-  entry. How the runner's `checks` reports a check with no installed file is not
-  settled. For a hook, reading the lockfile and verify report nothing, and the
-  runner's `hook` allows with one warning
-  ([ADR 0058](../adr/0058-hook-limit-and-mismatch-record.md)).
 - **Project-owned skill files whose paths are not plain.** A copied file needs
   an exact `.gitattributes` line, and a path with a space or a non-ASCII letter
   would need quoting that not every git version reads. A pack's paths are always

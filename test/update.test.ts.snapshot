@@ -35,7 +35,7 @@ exports[`keelson update > installs a pack a new version requires into packs, and
 `;
 
 exports[`keelson update > names every executable change in the plan 1`] = `
-"Updates:\\n  official/guard 1.0.0 -> 1.1.0\\n    change  .agents/keelson/checks/guard/ok.mjs\\n    create  .agents/keelson/hooks/guard/warn.mjs\\n    executable change: changed check .agents/keelson/checks/guard/ok.mjs\\n    executable change: new hook .agents/keelson/hooks/guard/warn.mjs\\nPlan:\\n  change  .agents/keelson/checks/guard/ok.mjs\\n  create  .agents/keelson/hooks/guard/warn.mjs\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: official/guard's checks are installed, but this version of keelson does not run them yet; a later version does.\\nDone. Review the diff, then commit it.\\n"
+"Updates:\\n  official/guard 1.0.0 -> 1.1.0\\n    change  .agents/keelson/checks/guard/ok.mjs\\n    create  .agents/keelson/hooks/guard/warn.mjs\\n    executable change: changed check .agents/keelson/checks/guard/ok.mjs\\n    executable change: new hook .agents/keelson/hooks/guard/warn.mjs\\nPlan:\\n  change  .agents/keelson/checks/guard/ok.mjs\\n  create  .agents/keelson/hooks/guard/warn.mjs\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nDone. Review the diff, then commit it.\\n"
 `;
 
 exports[`keelson update > refuses a pack whose new version collides with project-owned content, and applies the rest 1`] = `

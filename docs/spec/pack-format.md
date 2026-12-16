@@ -306,12 +306,27 @@ input:  { "root", "files": ["…"] or null, "facts": { … } }
 return: [ { "file", "line", "message" }, … ]      an empty list means pass
 ```
 
+- `root` is the repository root, an absolute path.
 - `files` is the list of changed files when the runner is called for a commit,
-  and `null` when it is called for the whole repository, as in CI.
-- `facts` is the content of the facts file, so a check can use a project's
-  command or path without stating it.
-- The runner prints each finding with the pack and the check's description, and
-  exits non-zero if any check returned a finding.
+  and `null` when it is called for the whole repository, as in CI. For a commit,
+  they are the staged files that are not deleted and not submodules, relative to
+  the root with `/`, and possibly none
+  ([ADR 0060](../adr/0060-how-the-runner-runs-checks.md)).
+- `facts` is the content of the facts file, `workspaces` included, so a check
+  can use a project's command or path without stating it. It is `{}` when the
+  repository has no facts file.
+- A finding has a non-empty `file` and `message`, and no key other than `line`.
+  `line` is a positive integer, or is left out for a finding about a whole file.
+  `file` is relative to the root with `/`; an absolute path inside the root is
+  printed relative.
+- The runner runs every check at once, each in a worker thread with a time limit
+  of 60 seconds. What a check prints is not shown.
+- A check whose script is missing, that runs over its limit, throws, or returns
+  anything other than a list of findings yields one finding about itself, naming
+  its script. A check that cannot run never passes.
+- The runner prints each finding with the pack and the check's description, by
+  pack name, then the manifest's order, then the order the check returned them,
+  and exits non-zero if any check returned a finding.
 - In v1, checks come only from the official catalog, or are project-owned.
 
 ## Requires and suggests

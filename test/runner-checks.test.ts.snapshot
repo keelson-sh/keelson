@@ -1,0 +1,87 @@
+exports[`checks in the runner program and keelson > the runner exits 2 for checks --staged --staged 1`] = `
+"keelson runner: checks takes no arguments other than --staged and --json."
+`;
+
+exports[`checks in the runner program and keelson > the runner exits 2 for checks --staged extra 1`] = `
+"keelson runner: checks takes no arguments other than --staged and --json."
+`;
+
+exports[`checks in the runner program and keelson > the runner exits 2 for checks extra 1`] = `
+"keelson runner: checks takes no arguments other than --staged and --json."
+`;
+
+exports[`the runner's checks --staged (ADR 0060) > fails with one line outside a git repository 1`] = `
+"keelson checks: --staged needs a git repository, and git could not list the staged files, so no check ran.\\n"
+`;
+
+exports[`the runner's checks --staged (ADR 0060) > fails with one line when git is missing 1`] = `
+"keelson checks: --staged needs a git repository, and git could not list the staged files, so no check ran.\\n"
+`;
+
+exports[`the runner's checks > a check that cannot run is a finding (ADR 0060) > when it exports no single function 1`] = `
+"The check's script does not export one function, so the check did not run."
+`;
+
+exports[`the runner's checks > a check that cannot run is a finding (ADR 0060) > when it is missing from the repository 1`] = `
+"The check's script is missing from the repository, so the check did not run."
+`;
+
+exports[`the runner's checks > a check that cannot run is a finding (ADR 0060) > when it returns a finding with a blank message 1`] = `
+"The check returned something other than a list of findings in the pack format."
+`;
+
+exports[`the runner's checks > a check that cannot run is a finding (ADR 0060) > when it returns a finding with a fractional line 1`] = `
+"The check returned something other than a list of findings in the pack format."
+`;
+
+exports[`the runner's checks > a check that cannot run is a finding (ADR 0060) > when it returns a finding with a line as text 1`] = `
+"The check returned something other than a list of findings in the pack format."
+`;
+
+exports[`the runner's checks > a check that cannot run is a finding (ADR 0060) > when it returns a finding with another key 1`] = `
+"The check returned something other than a list of findings in the pack format."
+`;
+
+exports[`the runner's checks > a check that cannot run is a finding (ADR 0060) > when it returns a finding with line 0 1`] = `
+"The check returned something other than a list of findings in the pack format."
+`;
+
+exports[`the runner's checks > a check that cannot run is a finding (ADR 0060) > when it returns a finding without a file 1`] = `
+"The check returned something other than a list of findings in the pack format."
+`;
+
+exports[`the runner's checks > a check that cannot run is a finding (ADR 0060) > when it returns one invalid finding among valid ones 1`] = `
+"The check returned something other than a list of findings in the pack format."
+`;
+
+exports[`the runner's checks > a check that cannot run is a finding (ADR 0060) > when it returns something other than a list 1`] = `
+"The check returned something other than a list of findings in the pack format."
+`;
+
+exports[`the runner's checks > a check that cannot run is a finding (ADR 0060) > when it runs over its time limit 1`] = `
+"The check ran over its 0.3-second limit and was stopped."
+`;
+
+exports[`the runner's checks > a check that cannot run is a finding (ADR 0060) > when it throws 1`] = `
+"The check failed: Broken."
+`;
+
+exports[`the runner's checks > no check runs > with a facts file that is not valid JSON: one line, exit 1 1`] = `
+"keelson checks: The facts file (.agents/project/facts.json) is not valid JSON, so no check ran.\\n"
+`;
+
+exports[`the runner's checks > no check runs > with a lockfile that is not valid: one line, exit 1 1`] = `
+"keelson checks: The lockfile (.agents/keelson/lock.json) is not valid, so no check ran; keelson verify lists what is wrong.\\n"
+`;
+
+exports[`the runner's checks > no check runs > without a lockfile: one line, exit 1 1`] = `
+"keelson checks: The repository has no lockfile (.agents/keelson/lock.json), so no check ran.\\n"
+`;
+
+exports[`the runner's checks > passes with one line when no installed pack has checks 1`] = `
+"checks: no installed pack has checks.\\n"
+`;
+
+exports[`the runner's checks > reports findings by pack name, manifest order, then returned order 1`] = `
+"b.ts:9  acme/alpha/listed-first\\n  First returned.\\n  Check: The listed-first rule holds.\\na.ts  acme/alpha/listed-first\\n  Second returned, about a whole file.\\n  Check: The listed-first rule holds.\\nc.ts:1  acme/alpha/listed-second\\n  Alpha's second.\\n  Check: The listed-second rule holds.\\nz.ts:3  acme/zeta/second-pack\\n  Zeta finding.\\n  Check: The second-pack rule holds.\\n\\nchecks: 3 checks run: 4 findings.\\n"
+`;

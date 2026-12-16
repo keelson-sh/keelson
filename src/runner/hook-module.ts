@@ -1,7 +1,8 @@
 // Running one hook module (docs/spec/pack-format.md#hooks): in a worker
 // thread, so that the runner can stop a module that runs over its time
 // limit, with the normalised input, and reading its return value against
-// the pack format's return table. Bundled into the runner, so only `node:*`
+// the pack format's return table. Check scripts run the same way, with
+// their own limit (ADR 0060). Bundled into the runner, so only `node:*`
 // modules and APIs on the runner's Node floor are used (ADR 0031).
 
 import { existsSync } from "node:fs";

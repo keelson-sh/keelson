@@ -330,8 +330,82 @@ describe("runner bundle", () => {
     assert.ok(existsSync(join(root, ".git", "keelson", "hook-warnings.json")));
   });
 
-  it("exits 2 for an unknown command and for checks", () => {
-    for (const command of ["frobnicate", "checks"]) {
+  it("runs the installed checks, and with --staged on the staged files", () => {
+    const root = tempDir();
+    write(root, RUNNER, readFileSync(bundleUrl));
+    write(
+      root,
+      ".agents/keelson/checks/demo/no-todo.mjs",
+      [
+        'import { readFileSync } from "node:fs";',
+        'import { join } from "node:path";',
+        "export default function noTodo(input) {",
+        '  const files = input.files ?? ["src/a.ts", "src/b.ts"];',
+        "  return files",
+        '    .filter((file) => readFileSync(join(input.root, file), "utf8").includes("TODO"))',
+        "    .map((file) => ({ file, line: 1, message: `${file} has a TODO.` }));",
+        "}",
+        "",
+      ].join("\n"),
+    );
+    write(root, "src/a.ts", "// TODO\n");
+    write(root, "src/b.ts", "export {};\n");
+    write(
+      root,
+      ".agents/keelson/lock.json",
+      JSON.stringify({
+        schema: 1,
+        writtenBy: "keelson 0.0.0",
+        agentTable: "2026-12-16",
+        packs: {
+          "acme/demo": {
+            version: "1.0.0",
+            commit: "a".repeat(40),
+            hash: "b".repeat(64),
+            checks: [
+              {
+                id: "no-todo",
+                script: "checks/no-todo.mjs",
+                description: "No TODO is committed.",
+              },
+            ],
+            files: {},
+          },
+        },
+      }),
+    );
+
+    const whole = spawnRunner(join(root, RUNNER), ["checks"]);
+    assert.equal(whole.status, 1);
+    assert.equal(whole.stderr, "");
+    assert.match(whole.stdout, /^src\/a\.ts:1 {2}acme\/demo\/no-todo\n/);
+
+    const env = {};
+    for (const [key, value] of Object.entries(process.env)) {
+      if (!key.toUpperCase().startsWith("GIT_") && key !== "CI")
+        env[key] = value;
+    }
+    const git = (...args) => {
+      const result = spawnSync("git", args, {
+        cwd: root,
+        encoding: "utf8",
+        env,
+      });
+      assert.equal(result.status, 0, result.stderr);
+    };
+    git("init", "-q");
+    git("add", "src/b.ts");
+    const staged = spawnSync(
+      process.execPath,
+      [join(root, RUNNER), "checks", "--staged", "--json"],
+      { cwd: tempDir(), encoding: "utf8", env },
+    );
+    assert.equal(staged.status, 0, staged.stderr);
+    assert.deepEqual(JSON.parse(staged.stdout), { checks: 1, findings: [] });
+  });
+
+  it("exits 2 for an unknown command and for sync", () => {
+    for (const command of ["frobnicate", "sync"]) {
       const result = spawnRunner(bundlePath, [command]);
       assert.equal(result.stdout, "");
       assert.equal(result.status, 2, command);

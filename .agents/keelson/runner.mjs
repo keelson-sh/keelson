@@ -6,15 +6,10 @@ import { realpathSync } from "node:fs";
 import { dirname as dirname2, resolve as resolve3 } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// src/runner/hook.ts
-import { isAbsolute as isAbsolute2, join as join3, resolve as resolve2 } from "node:path";
-
-// src/formats/agent-table.json
-var agent_table_default = { agents: [{ id: "claude-code", hooks: { path: ".claude/settings.json", format: "json", config: "matcher-groups", timeoutKey: "timeout", rootVariable: "${CLAUDE_PROJECT_DIR}", warningKey: "systemMessage", events: { "before-shell-command": { name: "PreToolUse", cwd: "cwd", matcher: "Bash|PowerShell", command: "tool_input.command", reply: "hook-specific-permission-decision", failure: "blocks", failOpen: { onFailure: "continue" }, defaultTimeout: 600 }, "after-file-edit": { name: "PostToolUse", cwd: "cwd", matcher: "Edit|Write", files: "tool_input.file_path", reply: "hook-specific-additional-context", failure: "allows", defaultTimeout: 600 } } } }, { id: "codex", hooks: { path: ".codex/hooks.json", format: "json", config: "matcher-groups", timeoutKey: "timeout", warningKey: "systemMessage", events: { "before-shell-command": { name: "PreToolUse", cwd: "cwd", matcher: "Bash", command: "tool_input.command", reply: "hook-specific-permission-decision", failure: "allows", defaultTimeout: 600 }, "after-file-edit": { name: "PostToolUse", cwd: "cwd", matcher: "apply_patch", patch: "tool_input.command", reply: "hook-specific-additional-context", failure: "allows", defaultTimeout: 600 } } } }, { id: "cursor", hooks: { path: ".cursor/hooks.json", format: "json", config: "event-list", timeoutKey: "timeout", events: { "before-shell-command": { name: "beforeShellExecution", cwd: "cwd", command: "command", reply: "permission-with-messages", failure: "allows" }, "after-file-edit": { name: "afterFileEdit", files: "file_path", failure: "allows" } } } }, { id: "cursor-terminal-ui", hooks: { path: ".grok/hooks/*.json", format: "json", config: "matcher-groups", timeoutKey: "timeout", events: { "before-shell-command": { name: "PreToolUse", cwd: "cwd", matcher: "Bash", reply: "decision-deny", failure: "allows", defaultTimeout: 5 }, "after-file-edit": { name: "PostToolUse", cwd: "cwd", matcher: "Edit", failure: "allows", defaultTimeout: 600 } } } }, { id: "copilot", hooks: { path: ".github/hooks/*.json", format: "json", config: "event-list-per-shell", timeoutKey: "timeoutSec", failOpenSuffix: { bash: " || exit 0", powershell: "; exit 0" }, alwaysJson: true, events: { "before-shell-command": { name: "preToolUse", cwd: "cwd", tools: ["bash", "powershell"], tool: "toolName", command: "toolArgs.command", reply: "top-level-permission-decision", failure: "blocks", defaultTimeout: 30 }, "after-file-edit": { name: "postToolUse", cwd: "cwd", tools: ["edit", "create"], tool: "toolName", reply: "top-level-additional-context", failure: "allows", defaultTimeout: 30 } } } }, { id: "opencode", hooks: { path: ".opencode/plugins", format: "module", config: "plugin-module", events: { "before-shell-command": { name: "execute.before", tools: ["shell"], tool: "tool", reply: "throw-error", failure: "blocks" }, "after-file-edit": { name: "execute.after", tools: ["edit", "write", "patch"], tool: "tool" } } } }, { id: "kimi-code" }] };
-
-// src/formats/keelson-files.ts
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+// src/runner/checks.ts
+import { spawnSync } from "node:child_process";
+import { readFileSync as readFileSync2 } from "node:fs";
+import { isAbsolute as isAbsolute2, join as join2 } from "node:path";
 
 // src/formats/primitives.ts
 var NAME_SOURCE = "[a-z0-9]+(?:-[a-z0-9]+)*";
@@ -550,6 +545,113 @@ function validate(schema, value2, rule) {
   schema.check(value2, "", ctx);
   return ctx.issues;
 }
+
+// src/formats/facts.ts
+var FACTS_PATH = ".agents/project/facts.json";
+var UNKNOWN_FIX = "Use a key from keelson's fixed set; skills cannot require other keys.";
+var value = (hint) => string({ hint });
+var path = string({ hint: RELATIVE_PATH_HINT, pattern: RELATIVE_PATH });
+function group(hint, keys) {
+  const fields = {};
+  for (const [key, schema] of Object.entries(keys)) fields[key] = { schema };
+  return {
+    schema: object({
+      hint,
+      unknown: "warning",
+      unknownFix: UNKNOWN_FIX,
+      fields
+    })
+  };
+}
+var groups = {
+  project: group("an object with name and kind", {
+    name: value("the project's name"),
+    kind: value("what kind of project it is")
+  }),
+  language: group("an object with prose and ui", {
+    prose: value("a language code such as en"),
+    ui: value("a language code such as en")
+  }),
+  stack: group("an object with packageManager and manifests", {
+    packageManager: value("the package manager's name"),
+    manifests: array(path, {
+      hint: "a list of manifest paths",
+      uniqueBy: true
+    })
+  }),
+  commands: group("an object of commands", {
+    install: value("a command"),
+    dev: value("a command"),
+    build: value("a command"),
+    test: value("a command"),
+    lint: value("a command"),
+    format: value("a command")
+  }),
+  tracker: group("an object with type and cli", {
+    type: value("the issue tracker host, such as github"),
+    cli: value("the tracker's command-line tool")
+  }),
+  docs: {
+    schema: record(path, {
+      hint: "a map of long-fact names to paths",
+      key: { hint: NAME_HINT, pattern: NAME }
+    })
+  }
+};
+var workspace = object({
+  hint: "an object of facts for this workspace",
+  unknown: "warning",
+  unknownFix: UNKNOWN_FIX,
+  forbidden: {
+    schema: "Remove `schema`; only the root of the facts file has a format number.",
+    workspaces: "Move these workspaces to the root `workspaces`; workspaces do not nest."
+  },
+  fields: groups
+});
+var factsSchema = object({
+  hint: "a facts object",
+  unknown: "warning",
+  unknownFix: UNKNOWN_FIX,
+  description: "keelson facts file (.agents/project/facts.json), format 1.",
+  fields: {
+    schema: {
+      required: true,
+      schema: constant(KNOWN_SCHEMA, {
+        hint: `the format number ${KNOWN_SCHEMA}`
+      })
+    },
+    ...groups,
+    workspaces: {
+      schema: record(workspace, {
+        hint: "a map of workspace paths to facts",
+        key: { hint: RELATIVE_PATH_HINT, pattern: RELATIVE_PATH }
+      })
+    }
+  }
+});
+
+// src/formats/install-paths.ts
+var SKILLS_FOLDER = ".agents/skills";
+var HOOKS_FOLDER = ".agents/keelson/hooks";
+var CHECKS_FOLDER = ".agents/keelson/checks";
+function bareName(name) {
+  return name.slice(name.indexOf("/") + 1);
+}
+function underPack(folder, top, name, path2) {
+  if (!path2.startsWith(`${top}/`))
+    throw new Error(`${path2} is not a file under ${top}/.`);
+  return `${folder}/${bareName(name)}/${path2.slice(top.length + 1)}`;
+}
+function installedHookModule(name, module) {
+  return underPack(HOOKS_FOLDER, "hooks", name, module);
+}
+function installedCheckScript(name, script) {
+  return underPack(CHECKS_FOLDER, "checks", name, script);
+}
+
+// src/formats/keelson-files.ts
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 // src/formats/manifest.ts
 var nameSchema = (what) => string({
@@ -1173,27 +1275,6 @@ function readLockfile(root) {
   return readDocument(root, LOCKFILE_PATH, lockfileKind);
 }
 
-// src/formats/hook-lines.ts
-var HOOK_EVENTS = ["before-shell-command", "after-file-edit"];
-function payloadPlace(event, mapping) {
-  return event === "before-shell-command" ? mapping.command : mapping.files ?? mapping.patch;
-}
-
-// src/formats/install-paths.ts
-var SKILLS_FOLDER = ".agents/skills";
-var HOOKS_FOLDER = ".agents/keelson/hooks";
-function bareName(name) {
-  return name.slice(name.indexOf("/") + 1);
-}
-function underPack(folder, top, name, path2) {
-  if (!path2.startsWith(`${top}/`))
-    throw new Error(`${path2} is not a file under ${top}/.`);
-  return `${folder}/${bareName(name)}/${path2.slice(top.length + 1)}`;
-}
-function installedHookModule(name, module) {
-  return underPack(HOOKS_FOLDER, "hooks", name, module);
-}
-
 // src/runner/glob.ts
 import { isAbsolute, relative, sep } from "node:path";
 function closingBrace(pattern2, open) {
@@ -1355,6 +1436,200 @@ function hookDecision(event, value2) {
   return void 0;
 }
 
+// src/runner/checks.ts
+var CHECK_TIME_LIMIT_MS = 6e4;
+function isText2(value2) {
+  return typeof value2 === "string" && value2.trim() !== "";
+}
+function checkFindings(value2) {
+  if (!Array.isArray(value2)) return void 0;
+  const findings = [];
+  for (const item of value2) {
+    if (typeof item !== "object" || item === null || Array.isArray(item))
+      return void 0;
+    const fields = item;
+    const extra = Object.keys(fields).filter(
+      (key) => key !== "file" && key !== "line" && key !== "message"
+    );
+    if (extra.length > 0 || !isText2(fields.file) || !isText2(fields.message))
+      return void 0;
+    const line = fields.line;
+    if (line === void 0) {
+      findings.push({ file: fields.file, message: fields.message });
+    } else if (Number.isInteger(line) && line > 0) {
+      findings.push({
+        file: fields.file,
+        line,
+        message: fields.message
+      });
+    } else {
+      return void 0;
+    }
+  }
+  return findings;
+}
+function stagedFiles(root, env) {
+  const result = spawnSync(
+    "git",
+    [
+      "diff",
+      "--cached",
+      "--name-only",
+      "-z",
+      "--diff-filter=d",
+      "--relative",
+      "--ignore-submodules=all"
+    ],
+    { cwd: root, env, encoding: "utf8" }
+  );
+  if (result.error !== void 0 || result.status !== 0) return void 0;
+  return result.stdout.split("\0").filter((name) => name !== "");
+}
+function readFacts(root) {
+  let text2;
+  try {
+    text2 = readFileSync2(join2(root, FACTS_PATH), "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") return {};
+    throw error;
+  }
+  try {
+    return JSON.parse(text2);
+  } catch {
+    return void 0;
+  }
+}
+function failureMessage(run, limitMs) {
+  switch (run.kind) {
+    case "missing":
+      return "The check's script is missing from the repository, so the check did not run.";
+    case "timeout":
+      return `The check ran over its ${limitMs / 1e3}-second limit and was stopped.`;
+    case "threw":
+      return `The check failed: ${run.message}`;
+    case "no-function":
+      return "The check's script does not export one function, so the check did not run.";
+    case "returned":
+      return "The check returned something other than a list of findings in the pack format.";
+  }
+}
+function failureOf(run) {
+  return run.kind === "returned" ? "invalid-return" : run.kind;
+}
+async function runChecks(io) {
+  const lock = readLockfile(io.root);
+  if (lock.state === "missing")
+    return {
+      kind: "error",
+      message: `The repository has no lockfile (${LOCKFILE_PATH}), so no check ran.`
+    };
+  if (lock.state === "invalid")
+    return {
+      kind: "error",
+      message: `The lockfile (${LOCKFILE_PATH}) is not valid, so no check ran; keelson verify lists what is wrong.`
+    };
+  const planned = [];
+  const packs = lock.value.packs;
+  for (const pack of Object.keys(packs).sort()) {
+    for (const check of packs[pack]?.checks ?? [])
+      planned.push({ pack, check });
+  }
+  if (planned.length === 0)
+    return { kind: "report", report: { checks: 0, findings: [] } };
+  const facts = readFacts(io.root);
+  if (facts === void 0)
+    return {
+      kind: "error",
+      message: `The facts file (${FACTS_PATH}) is not valid JSON, so no check ran.`
+    };
+  let files = null;
+  if (io.staged) {
+    const staged = stagedFiles(io.root, io.env);
+    if (staged === void 0)
+      return {
+        kind: "error",
+        message: "--staged needs a git repository, and git could not list the staged files, so no check ran."
+      };
+    files = staged;
+  }
+  const limitMs = io.limitMs ?? CHECK_TIME_LIMIT_MS;
+  const input = { root: io.root, files, facts };
+  const runs = await Promise.all(
+    planned.map(
+      ({ pack, check }) => runHookModule(
+        join2(io.root, installedCheckScript(pack, check.script)),
+        input,
+        limitMs
+      )
+    )
+  );
+  const findings = [];
+  runs.forEach((run, index) => {
+    const { pack, check } = planned[index];
+    const about = { pack, check: check.id, description: check.description };
+    const returned = run.kind === "returned" ? checkFindings(run.value) : void 0;
+    if (returned === void 0) {
+      findings.push({
+        ...about,
+        file: installedCheckScript(pack, check.script),
+        message: failureMessage(run, limitMs),
+        failure: failureOf(run)
+      });
+      return;
+    }
+    for (const finding of returned) {
+      const inside = isAbsolute2(finding.file) ? repositoryPath(io.root, finding.file) : void 0;
+      findings.push({ ...about, ...finding, file: inside ?? finding.file });
+    }
+  });
+  return { kind: "report", report: { checks: planned.length, findings } };
+}
+function plural(count, word) {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+function formatChecksReport(report2) {
+  if (report2.checks === 0) return "checks: no installed pack has checks.\n";
+  const lines = [];
+  for (const finding of report2.findings) {
+    const where = finding.line === void 0 ? finding.file : `${finding.file}:${finding.line}`;
+    lines.push(
+      `${where}  ${finding.pack}/${finding.check}`,
+      `  ${finding.message}`,
+      `  Check: ${finding.description}`
+    );
+  }
+  if (report2.findings.length > 0) lines.push("");
+  lines.push(
+    `checks: ${plural(report2.checks, "check")} run: ${plural(report2.findings.length, "finding")}.`
+  );
+  return `${lines.join("\n")}
+`;
+}
+function checksOutput(run, json) {
+  if (run.kind === "error")
+    return { stdout: "", stderr: `keelson checks: ${run.message}
+`, code: 1 };
+  const { report: report2 } = run;
+  return {
+    stdout: json ? `${JSON.stringify(report2, null, 2)}
+` : formatChecksReport(report2),
+    stderr: "",
+    code: report2.findings.length > 0 ? 1 : 0
+  };
+}
+
+// src/runner/hook.ts
+import { isAbsolute as isAbsolute3, join as join4, resolve as resolve2 } from "node:path";
+
+// src/formats/agent-table.json
+var agent_table_default = { agents: [{ id: "claude-code", hooks: { path: ".claude/settings.json", format: "json", config: "matcher-groups", timeoutKey: "timeout", rootVariable: "${CLAUDE_PROJECT_DIR}", warningKey: "systemMessage", events: { "before-shell-command": { name: "PreToolUse", cwd: "cwd", matcher: "Bash|PowerShell", command: "tool_input.command", reply: "hook-specific-permission-decision", failure: "blocks", failOpen: { onFailure: "continue" }, defaultTimeout: 600 }, "after-file-edit": { name: "PostToolUse", cwd: "cwd", matcher: "Edit|Write", files: "tool_input.file_path", reply: "hook-specific-additional-context", failure: "allows", defaultTimeout: 600 } } } }, { id: "codex", hooks: { path: ".codex/hooks.json", format: "json", config: "matcher-groups", timeoutKey: "timeout", warningKey: "systemMessage", events: { "before-shell-command": { name: "PreToolUse", cwd: "cwd", matcher: "Bash", command: "tool_input.command", reply: "hook-specific-permission-decision", failure: "allows", defaultTimeout: 600 }, "after-file-edit": { name: "PostToolUse", cwd: "cwd", matcher: "apply_patch", patch: "tool_input.command", reply: "hook-specific-additional-context", failure: "allows", defaultTimeout: 600 } } } }, { id: "cursor", hooks: { path: ".cursor/hooks.json", format: "json", config: "event-list", timeoutKey: "timeout", events: { "before-shell-command": { name: "beforeShellExecution", cwd: "cwd", command: "command", reply: "permission-with-messages", failure: "allows" }, "after-file-edit": { name: "afterFileEdit", files: "file_path", failure: "allows" } } } }, { id: "cursor-terminal-ui", hooks: { path: ".grok/hooks/*.json", format: "json", config: "matcher-groups", timeoutKey: "timeout", events: { "before-shell-command": { name: "PreToolUse", cwd: "cwd", matcher: "Bash", reply: "decision-deny", failure: "allows", defaultTimeout: 5 }, "after-file-edit": { name: "PostToolUse", cwd: "cwd", matcher: "Edit", failure: "allows", defaultTimeout: 600 } } } }, { id: "copilot", hooks: { path: ".github/hooks/*.json", format: "json", config: "event-list-per-shell", timeoutKey: "timeoutSec", failOpenSuffix: { bash: " || exit 0", powershell: "; exit 0" }, alwaysJson: true, events: { "before-shell-command": { name: "preToolUse", cwd: "cwd", tools: ["bash", "powershell"], tool: "toolName", command: "toolArgs.command", reply: "top-level-permission-decision", failure: "blocks", defaultTimeout: 30 }, "after-file-edit": { name: "postToolUse", cwd: "cwd", tools: ["edit", "create"], tool: "toolName", reply: "top-level-additional-context", failure: "allows", defaultTimeout: 30 } } } }, { id: "opencode", hooks: { path: ".opencode/plugins", format: "module", config: "plugin-module", events: { "before-shell-command": { name: "execute.before", tools: ["shell"], tool: "tool", reply: "throw-error", failure: "blocks" }, "after-file-edit": { name: "execute.after", tools: ["edit", "write", "patch"], tool: "tool" } } } }, { id: "kimi-code" }] };
+
+// src/formats/hook-lines.ts
+var HOOK_EVENTS = ["before-shell-command", "after-file-edit"];
+function payloadPlace(event, mapping) {
+  return event === "before-shell-command" ? mapping.command : mapping.files ?? mapping.patch;
+}
+
 // src/runner/hook-payload.ts
 function valueAt(value2, path2) {
   let current = value2;
@@ -1474,18 +1749,18 @@ function hookReply(hooks, event, answer) {
 // src/runner/hook-warnings.ts
 import {
   mkdirSync,
-  readFileSync as readFileSync2,
+  readFileSync as readFileSync3,
   renameSync,
   statSync,
   writeFileSync
 } from "node:fs";
-import { dirname, join as join2, resolve } from "node:path";
+import { dirname, join as join3, resolve } from "node:path";
 var HOOK_WARNINGS_FILE = "keelson/hook-warnings.json";
 function gitFolder(root) {
-  const dotGit = join2(root, ".git");
+  const dotGit = join3(root, ".git");
   try {
     if (statSync(dotGit).isDirectory()) return dotGit;
-    const line = /^gitdir:\s*(.+?)\s*$/m.exec(readFileSync2(dotGit, "utf8"));
+    const line = /^gitdir:\s*(.+?)\s*$/m.exec(readFileSync3(dotGit, "utf8"));
     return line?.[1] === void 0 ? void 0 : resolve(root, line[1]);
   } catch {
     return void 0;
@@ -1493,7 +1768,7 @@ function gitFolder(root) {
 }
 function hookWarningsPath(root) {
   const git = gitFolder(root);
-  return git === void 0 ? void 0 : join2(git, HOOK_WARNINGS_FILE);
+  return git === void 0 ? void 0 : join3(git, HOOK_WARNINGS_FILE);
 }
 function isMismatch(value2) {
   if (typeof value2 !== "object" || value2 === null) return false;
@@ -1507,7 +1782,7 @@ function readHookWarnings(root) {
   if (path2 === void 0) return { state: "none" };
   let text2;
   try {
-    text2 = readFileSync2(path2, "utf8");
+    text2 = readFileSync3(path2, "utf8");
   } catch (error) {
     if (error.code === "ENOENT")
       return { state: "none" };
@@ -1582,7 +1857,7 @@ async function decide(root, agent, event, planned, limitMs) {
   const runs = await Promise.all(
     planned.map(
       ({ pack, hook: hook2, input }) => runHookModule(
-        join3(root, installedHookModule(pack, hook2.module)),
+        join4(root, installedHookModule(pack, hook2.module)),
         input,
         limitMs
       )
@@ -1664,7 +1939,7 @@ async function runHook(agent, event, io) {
       );
     const cwd = reading.cwd ?? io.cwd;
     const files = reading.kind === "files" ? reading.paths.map(
-      (path2) => isAbsolute2(path2) ? resolve2(path2) : resolve2(cwd, path2)
+      (path2) => isAbsolute3(path2) ? resolve2(path2) : resolve2(cwd, path2)
     ) : [];
     const input = reading.kind === "command" ? { event: mapping, command: reading.command, cwd } : { event: mapping, files, cwd };
     const planned = planHooks(io.root, lock.value.packs, mapping, input, files);
@@ -1686,8 +1961,8 @@ async function runHook(agent, event, io) {
 }
 
 // src/runner/verify.ts
-import { readFileSync as readFileSync4 } from "node:fs";
-import { join as join5, relative as relative2, sep as sep2 } from "node:path";
+import { readFileSync as readFileSync5 } from "node:fs";
+import { join as join6, relative as relative2, sep as sep2 } from "node:path";
 
 // src/formats/gitattributes.ts
 import { Buffer as Buffer2 } from "node:buffer";
@@ -1794,90 +2069,6 @@ function markersOf(path2) {
   return path2 === GITATTRIBUTES_PATH ? GITATTRIBUTES_MARKERS : MARKDOWN_MARKERS;
 }
 var IMPORT_POINTER = `@${ENTRY_PATH}`;
-
-// src/formats/facts.ts
-var FACTS_PATH = ".agents/project/facts.json";
-var UNKNOWN_FIX = "Use a key from keelson's fixed set; skills cannot require other keys.";
-var value = (hint) => string({ hint });
-var path = string({ hint: RELATIVE_PATH_HINT, pattern: RELATIVE_PATH });
-function group(hint, keys) {
-  const fields = {};
-  for (const [key, schema] of Object.entries(keys)) fields[key] = { schema };
-  return {
-    schema: object({
-      hint,
-      unknown: "warning",
-      unknownFix: UNKNOWN_FIX,
-      fields
-    })
-  };
-}
-var groups = {
-  project: group("an object with name and kind", {
-    name: value("the project's name"),
-    kind: value("what kind of project it is")
-  }),
-  language: group("an object with prose and ui", {
-    prose: value("a language code such as en"),
-    ui: value("a language code such as en")
-  }),
-  stack: group("an object with packageManager and manifests", {
-    packageManager: value("the package manager's name"),
-    manifests: array(path, {
-      hint: "a list of manifest paths",
-      uniqueBy: true
-    })
-  }),
-  commands: group("an object of commands", {
-    install: value("a command"),
-    dev: value("a command"),
-    build: value("a command"),
-    test: value("a command"),
-    lint: value("a command"),
-    format: value("a command")
-  }),
-  tracker: group("an object with type and cli", {
-    type: value("the issue tracker host, such as github"),
-    cli: value("the tracker's command-line tool")
-  }),
-  docs: {
-    schema: record(path, {
-      hint: "a map of long-fact names to paths",
-      key: { hint: NAME_HINT, pattern: NAME }
-    })
-  }
-};
-var workspace = object({
-  hint: "an object of facts for this workspace",
-  unknown: "warning",
-  unknownFix: UNKNOWN_FIX,
-  forbidden: {
-    schema: "Remove `schema`; only the root of the facts file has a format number.",
-    workspaces: "Move these workspaces to the root `workspaces`; workspaces do not nest."
-  },
-  fields: groups
-});
-var factsSchema = object({
-  hint: "a facts object",
-  unknown: "warning",
-  unknownFix: UNKNOWN_FIX,
-  description: "keelson facts file (.agents/project/facts.json), format 1.",
-  fields: {
-    schema: {
-      required: true,
-      schema: constant(KNOWN_SCHEMA, {
-        hint: `the format number ${KNOWN_SCHEMA}`
-      })
-    },
-    ...groups,
-    workspaces: {
-      schema: record(workspace, {
-        hint: "a map of workspace paths to facts",
-        key: { hint: RELATIVE_PATH_HINT, pattern: RELATIVE_PATH }
-      })
-    }
-  }
-});
 
 // src/formats/keelson-block.ts
 function findBlock(text2, markers) {
@@ -2460,10 +2651,10 @@ function secretIn(line) {
 }
 
 // src/runner/installed-files.ts
-import { existsSync as existsSync2, readdirSync, readFileSync as readFileSync3 } from "node:fs";
-import { join as join4 } from "node:path";
+import { existsSync as existsSync2, readdirSync, readFileSync as readFileSync4 } from "node:fs";
+import { join as join5 } from "node:path";
 function filesUnder(root, folder) {
-  const absolute = join4(root, folder);
+  const absolute = join5(root, folder);
   if (!existsSync2(absolute)) return [];
   const out = [];
   for (const entry of readdirSync(absolute, { withFileTypes: true })) {
@@ -2485,9 +2676,9 @@ function skillFolders(files) {
 function lockedFileDifferences(root, files) {
   const found = [];
   for (const [path2, hash2] of Object.entries(files)) {
-    const absolute = join4(root, path2);
+    const absolute = join5(root, path2);
     if (!existsSync2(absolute)) found.push({ path: path2, state: "missing" });
-    else if (hashFile(path2, readFileSync3(absolute)) !== hash2)
+    else if (hashFile(path2, readFileSync4(absolute)) !== hash2)
       found.push({ path: path2, state: "edited" });
   }
   return found.sort((a, b) => a.path < b.path ? -1 : 1);
@@ -2512,7 +2703,7 @@ function skillFolderOwners(packs) {
 // src/runner/verify.ts
 function readOrUndefined(path2) {
   try {
-    return readFileSync4(path2);
+    return readFileSync5(path2);
   } catch (error) {
     if (error.code === "ENOENT") return void 0;
     throw error;
@@ -2570,7 +2761,7 @@ function packFiles(root, lockfile) {
 }
 var SYNC_FIX = "Write it again with keelson sync.";
 function keelsonBlock(root, path2, hash2) {
-  const bytes = readOrUndefined(join5(root, path2));
+  const bytes = readOrUndefined(join6(root, path2));
   const actual = bytes === void 0 ? void 0 : hashBlock(path2, bytes.toString("utf8"), markersOf(path2));
   if (actual === hash2) return [];
   if (actual === void 0) {
@@ -2595,7 +2786,7 @@ function keelsonBlock(root, path2, hash2) {
   ];
 }
 function mcpEntry(root, place, hash2) {
-  const bytes = readOrUndefined(join5(root, place.path));
+  const bytes = readOrUndefined(join6(root, place.path));
   const read = bytes === void 0 ? void 0 : readMcpEntry(place, bytes.toString("utf8"));
   if (read?.state === "found" && read.hash === hash2) return [];
   const entry = `keelson's MCP entry ${place.name} under ${place.keys.join(".")}`;
@@ -2628,7 +2819,7 @@ function mcpEntry(root, place, hash2) {
   ];
 }
 function hookEntry(root, place, hash2) {
-  const bytes = readOrUndefined(join5(root, place.path));
+  const bytes = readOrUndefined(join6(root, place.path));
   const read = bytes === void 0 ? void 0 : readHookEntry(place, bytes.toString("utf8"));
   if (read?.state === "found" && read.hash === hash2) return [];
   const entry = `keelson's hook entry for ${place.agent} ${place.event} under hooks.${place.name}`;
@@ -2683,7 +2874,7 @@ function adapters(root, lockfile) {
         fix: "Run keelson sync to write the lockfile and the runner again."
       });
     } else {
-      const bytes = readOrUndefined(join5(root, key));
+      const bytes = readOrUndefined(join6(root, key));
       if (bytes === void 0) {
         found.push({
           rule: "generated-file-missing",
@@ -2729,7 +2920,7 @@ function projectSkillCopies(root, lockfile) {
     ]);
     for (const rest of rests) {
       const copied = files.get(rest);
-      const bytes = readOrUndefined(join5(root, original, rest));
+      const bytes = readOrUndefined(join6(root, original, rest));
       const message = bytes === void 0 ? `This copy's original, ${original}/${rest}, is gone.` : copied === void 0 ? `The original ${original}/${rest} has no copy at this path.` : hashFile(rest, bytes) !== copied ? `This copy differs from its original, ${original}/${rest}.` : void 0;
       if (message === void 0) continue;
       found.push({
@@ -2778,7 +2969,7 @@ function sources(lockfile, sourcesByName) {
   return found;
 }
 function factsSecrets(root) {
-  const bytes = readOrUndefined(join5(root, FACTS_PATH));
+  const bytes = readOrUndefined(join6(root, FACTS_PATH));
   if (bytes === void 0) return [];
   const found = [];
   bytes.toString("utf8").split(/\r?\n/).forEach((line, index) => {
@@ -2856,7 +3047,7 @@ function verifyRepository(root) {
     findings
   };
 }
-function plural(count, word) {
+function plural2(count, word) {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 function formatVerifyReport(report2) {
@@ -2871,7 +3062,7 @@ function formatVerifyReport(report2) {
   }
   if (report2.findings.length > 0) lines.push("");
   lines.push(
-    `verify: ${plural(report2.packs, "pack")} checked: ${plural(report2.errors, "error")}, ${plural(report2.warnings, "warning")}.`
+    `verify: ${plural2(report2.packs, "pack")} checked: ${plural2(report2.errors, "error")}, ${plural2(report2.warnings, "warning")}.`
   );
   return `${lines.join("\n")}
 `;
@@ -2887,12 +3078,14 @@ var USAGE = `Usage: node .agents/keelson/runner.mjs <command> [--json]
 
 Commands:
   verify                Check pack-owned and generated files against the lockfile.
+  checks [--staged]     Run the installed packs' checks.
   hook <agent> <event>  Answer an agent's hook call; an agent's hook config runs it.
 
 Options:
-  --json   Print verify's report as data.
+  --json     Print the report of verify or checks as data.
+  --staged   Check only the files staged for commit.
 `;
-var LATER = ["checks", "sync"];
+var LATER = ["sync"];
 function runRunner(argv, io) {
   const json = argv.includes("--json");
   const words = argv.filter((arg) => arg !== "--json");
@@ -2912,6 +3105,7 @@ function runRunner(argv, io) {
     return 2;
   }
   if (command === "hook") return hook(words, io);
+  if (command === "checks") return checks(words, json, io);
   if (LATER.includes(command)) {
     io.err(
       `keelson runner: ${command} is not in this version of the runner.
@@ -2936,6 +3130,24 @@ ${USAGE}`
   const report2 = verifyRepository(io.root);
   io.out(json ? formatVerifyJson(report2) : formatVerifyReport(report2));
   return report2.errors > 0 ? 1 : 0;
+}
+async function checks(words, json, io) {
+  const rest = words.slice(1);
+  if (rest.some((arg) => arg !== "--staged") || rest.length > 1) {
+    io.err(
+      `keelson runner: checks takes no arguments other than --staged and --json.
+
+${USAGE}`
+    );
+    return 2;
+  }
+  const output = checksOutput(
+    await runChecks({ root: io.root, staged: rest.length === 1, env: io.env }),
+    json
+  );
+  io.out(output.stdout);
+  io.err(output.stderr);
+  return output.code;
 }
 async function hook(words, io) {
   let stdin = "";

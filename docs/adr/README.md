@@ -98,3 +98,4 @@ rejected options, not who proposed what.
 | [0057](0057-hook-lines-and-replies-in-agent-rows.md)      | Hook lines and replies in the agent rows                                      | Accepted |
 | [0058](0058-hook-limit-and-mismatch-record.md)            | How the runner runs hooks: time limit, paths, several hooks, mismatches       | Accepted |
 | [0059](0059-hook-config-writer.md)                        | The hook config keelson writes                                                | Accepted |
+| [0060](0060-how-the-runner-runs-checks.md)                | How the runner runs checks: staged files, failures, limit, paths, order       | Accepted |
