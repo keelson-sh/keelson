@@ -401,6 +401,38 @@
           "what": "The edit tools' names and how a hook's feedback reaches the model are not documented."
         }
       ]
+    },
+    {
+      "id": "kimi-code",
+      "state": "verified",
+      "checked": {
+        "date": "2026-12-16",
+        "sources": [
+          "https://www.kimi.com/code/docs/en/kimi-code-cli/configuration/data-locations.html",
+          "https://www.kimi.com/code/docs/en/kimi-code-cli/configuration/config-files.html",
+          "https://www.kimi.com/code/docs/en/kimi-code-cli/customization/skills.html",
+          "https://www.kimi.com/code/docs/en/kimi-code-cli/customization/mcp.html",
+          "https://www.kimi.com/code/docs/en/kimi-code-cli/customization/hooks.html"
+        ]
+      },
+      "entry": { "reads": ["AGENTS.md"] },
+      "skills": {
+        "reads": [".kimi-code/skills", ".agents/skills"],
+        "manualMarker": {
+          "file": "SKILL.md",
+          "key": ["disable-model-invocation"],
+          "value": true
+        }
+      },
+      "mcp": {
+        "path": ".kimi-code/mcp.json",
+        "format": "json",
+        "key": ["mcpServers"],
+        "entry": {
+          "command": "separate",
+          "env": { "form": "inherited" }
+        }
+      }
     }
   ]
 }

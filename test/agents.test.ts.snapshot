@@ -19,11 +19,11 @@ exports[`keelson agents > refuses a repository without a keelson file, and write
 `;
 
 exports[`keelson agents > refuses adding an id the agent table does not have, and writes nothing 1`] = `
-"keelson agents add: keelson's agent table has no agent \\"example-agent\\".\\nGive one of the known agents: claude-code, codex, cursor, cursor-terminal-ui, copilot, opencode.\\n"
+"keelson agents add: keelson's agent table has no agent \\"example-agent\\".\\nGive one of the known agents: claude-code, codex, cursor, cursor-terminal-ui, copilot, opencode, kimi-code.\\n"
 `;
 
 exports[`keelson agents > refuses removing an id the agent table does not have, and writes nothing 1`] = `
-"keelson agents remove: keelson's agent table has no agent \\"example-agent\\".\\nGive one of the known agents: claude-code, codex, cursor, cursor-terminal-ui, copilot, opencode.\\n"
+"keelson agents remove: keelson's agent table has no agent \\"example-agent\\".\\nGive one of the known agents: claude-code, codex, cursor, cursor-terminal-ui, copilot, opencode, kimi-code.\\n"
 `;
 
 exports[`keelson agents > says when the repository lists no agents 1`] = `

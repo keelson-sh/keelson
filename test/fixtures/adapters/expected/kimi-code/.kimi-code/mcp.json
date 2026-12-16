@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "keelson-echo": {
+      "command": "node",
+      "args": [
+        "mcp/keelson-echo.mjs"
+      ]
+    }
+  }
+}

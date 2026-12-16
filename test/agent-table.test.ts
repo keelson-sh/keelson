@@ -80,7 +80,7 @@ function errors(value: unknown): string[] {
 describe("the agent table", () => {
   const shipped: AgentTable = loadAgentTable();
 
-  it("holds the stage 4 rows, read from dated documentation, two of them verified", () => {
+  it("holds its rows, each read from dated documentation, some verified", () => {
     assert.deepEqual(
       shipped.agents.map((agent) => agent.id),
       [
@@ -90,10 +90,11 @@ describe("the agent table", () => {
         "cursor-terminal-ui",
         "copilot",
         "opencode",
+        "kimi-code",
       ],
     );
-    // ADR 0054: Claude Code and Codex CLI passed the real-session checklist.
-    const verified = new Set(["claude-code", "codex"]);
+    // ADRs 0054 and 0055: these passed the real-session checklist.
+    const verified = new Set(["claude-code", "codex", "kimi-code"]);
     for (const agent of shipped.agents) {
       assert.equal(
         agent.state,
@@ -187,6 +188,33 @@ describe("the agent table", () => {
     ]);
     assert.deepEqual(errors(noName), [
       "agent-table-env /agents/0/mcp/entry/env",
+    ]);
+  });
+
+  it("takes no key or reference for an inherited environment, and a key for every other form", (t) => {
+    const withEnv = (env: Record<string, unknown>): Record<string, unknown> => {
+      const value = table();
+      (
+        (row(value).mcp as Record<string, unknown>).entry as Record<
+          string,
+          unknown
+        >
+      ).env = env;
+      return value;
+    };
+    const inherited = withEnv({ form: "inherited" });
+    const inheritedWithKey = withEnv({ key: "env", form: "inherited" });
+    const noKey = withEnv({ form: "map", reference: "${NAME}" });
+    assert.deepEqual(errors(inherited), []);
+    assert.deepEqual(errors(inheritedWithKey), [
+      "agent-table-env /agents/0/mcp/entry/env",
+    ]);
+    assert.deepEqual(errors(noKey), [
+      "agent-table-env /agents/0/mcp/entry/env",
+    ]);
+    t.assert.snapshot([
+      ...checkValue(agentTableKind, inheritedWithKey),
+      ...checkValue(agentTableKind, noKey),
     ]);
   });
 

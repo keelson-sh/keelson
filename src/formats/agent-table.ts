@@ -138,13 +138,15 @@ export interface AgentRow {
        */
       readonly command: "separate" | "list";
       /**
-       * How a pack's environment variable names are passed: as a `map`
-       * from each name to `reference`, with `NAME` standing for the name,
-       * or as a list of `names` the agent forwards.
+       * How a pack's environment variable names are passed: under `key`,
+       * as a `map` from each name to `reference`, with `NAME` standing
+       * for the name, or as a list of `names` the agent forwards; or
+       * `inherited`, when the agent gives the server its own environment
+       * and nothing is written.
        */
       readonly env: {
-        readonly key: string;
-        readonly form: "map" | "names";
+        readonly key?: string;
+        readonly form: "map" | "names" | "inherited";
         readonly reference?: string;
       };
     };
@@ -354,11 +356,11 @@ const rowSchema: Schema = object({
                     hint: "how environment variables are passed",
                     unknown: "error",
                     fields: {
-                      key: { required: true, schema: text },
+                      key: { schema: text },
                       form: {
                         required: true,
-                        schema: oneOf(["map", "names"], {
-                          hint: "map or names",
+                        schema: oneOf(["map", "names", "inherited"], {
+                          hint: "map, names or inherited",
                         }),
                       },
                       reference: { schema: text },
@@ -446,8 +448,8 @@ export const agentTableSchema: Schema = object({
 
 /**
  * Checks across fields: a `checked` or `verified` row says where it was read,
- * and an environment `map` has a reference with `NAME` in it while a `names`
- * list has none.
+ * and an environment `map` has a key and a reference with `NAME` in it, a
+ * `names` list a key and no reference, and `inherited` neither.
  */
 function semantic(value: Record<string, unknown>): Issue[] {
   const table = value as unknown as AgentTable;
@@ -464,27 +466,51 @@ function semantic(value: Record<string, unknown>): Issue[] {
     }
     const env = row.mcp?.entry.env;
     if (env === undefined) return;
-    const bad =
-      env.form === "map"
-        ? env.reference?.includes("NAME") !== true
-        : env.reference !== undefined;
-    if (bad) {
+    const problem = envProblem(row.id, env);
+    if (problem !== undefined) {
       issues.push({
         rule: "agent-table-env",
         severity: "error",
         pointer: `/agents/${index}/mcp/entry/env`,
-        message:
-          env.form === "map"
-            ? `The row ${row.id} passes environment variables as a map without a reference that contains NAME.`
-            : `The row ${row.id} passes environment variable names, which take no reference.`,
-        fix:
-          env.form === "map"
-            ? 'Set `reference` to how a value refers to a variable, such as "${NAME}".'
-            : "Remove `reference`.",
+        ...problem,
       });
     }
   });
   return issues;
+}
+
+/** What is wrong with a row's `mcp.entry.env`, if anything. */
+function envProblem(
+  id: string,
+  env: NonNullable<AgentRow["mcp"]>["entry"]["env"],
+): { message: string; fix: string } | undefined {
+  if (env.form === "inherited") {
+    return env.key === undefined && env.reference === undefined
+      ? undefined
+      : {
+          message: `The row ${id} gives servers the agent's own environment, which takes no key or reference.`,
+          fix: "Remove `key` and `reference`.",
+        };
+  }
+  if (env.key === undefined) {
+    return {
+      message: `The row ${id} passes environment variables without the key that holds them.`,
+      fix: 'Set `key` to the entry\'s field for environment variables, such as "env".',
+    };
+  }
+  if (env.form === "map" && env.reference?.includes("NAME") !== true) {
+    return {
+      message: `The row ${id} passes environment variables as a map without a reference that contains NAME.`,
+      fix: 'Set `reference` to how a value refers to a variable, such as "${NAME}".',
+    };
+  }
+  if (env.form === "names" && env.reference !== undefined) {
+    return {
+      message: `The row ${id} passes environment variable names, which take no reference.`,
+      fix: "Remove `reference`.",
+    };
+  }
+  return undefined;
 }
 
 export const agentTableKind: DocumentKind = {

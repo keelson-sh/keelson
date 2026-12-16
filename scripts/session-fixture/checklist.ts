@@ -45,6 +45,11 @@ const SURFACES: readonly Surface[] = [
     extra: [DUPLICATES, SHARED_TYPE],
   },
   { row: "opencode", name: "OpenCode", extra: [] },
+  {
+    row: "kimi-code",
+    name: "Kimi Code",
+    extra: ["K. keelson-echo from .kimi-code/mcp.json, not .mcp.json"],
+  },
 ];
 
 const ITEMS: readonly string[] = [
@@ -110,7 +115,8 @@ folder.
 ## What is installed
 
 The keelson file, \`.agents/keelson/config.json\`, lists the five verified
-agents, Cursor with both of its surfaces: \`${CHECKLIST_ROWS.join("`, `")}\`.
+agents, Cursor with both of its surfaces, and Kimi Code:
+\`${CHECKLIST_ROWS.join("`, `")}\`.
 \`sample-pack\` is installed from the local folder \`session-source/\`, with a yes
 to its MCP entry, and \`keelson sync\` has run.
 
@@ -120,7 +126,7 @@ to its MCP entry, and \`keelson sync\` has run.
 | Manual skill \`limerick-writer\`               | Same; with all three manual markers                                    | The line \`KEELSON-SKILL-LIMERICK\` above a limerick.                                              |
 | Always rule \`answer-marker\`                  | \`.agents/rules/\`, in the rule index in \`AGENTS.md\`                     | Every answer ends with \`KEELSON-RULE\`.                                                           |
 | Scoped rule \`source-marker\`, for \`src/**\`    | Same; copies in \`.cursor/rules/\` and \`.github/instructions/\`           | An answer about a file in \`src/\` starts with \`KEELSON-SCOPED\`.                                   |
-| MCP server \`keelson-echo\`, tool \`keelson_echo\` | \`mcp/keelson-echo.mjs\`, in \`.mcp.json\`, \`.codex/config.toml\`, \`.cursor/mcp.json\`, \`opencode.json\` | The tool returns its text, prefixed with \`KEELSON_ECHO_PREFIX\` when that variable is set. |
+| MCP server \`keelson-echo\`, tool \`keelson_echo\` | \`mcp/keelson-echo.mjs\`, in \`.mcp.json\`, \`.codex/config.toml\`, \`.cursor/mcp.json\`, \`opencode.json\`, \`.kimi-code/mcp.json\` | The tool returns its text, prefixed with \`KEELSON_ECHO_PREFIX\` when that variable is set. |
 
 - The manual markers in \`limerick-writer\`: \`disable-model-invocation: true\` and
   \`metadata: { opencode/autoinvoke: false }\` in \`SKILL.md\`, and
@@ -271,6 +277,22 @@ servers from the repository's settings rather than from a file.
   loads. P1 and P4 check it.
 - **M:** \`SKILL.md\` also has \`disable-model-invocation\`, which OpenCode also
   reads; record any warning.
+
+### Kimi Code
+
+- **Open:** start the Kimi Code app from the shell with the variable set, and
+  open this folder in it. Start a new session after you trust the folder: a
+  session started before that has no project MCP servers.
+- **Reads:** \`AGENTS.md\`; skills from \`.kimi-code/skills/\` and
+  \`.agents/skills/\`; the manual marker \`disable-model-invocation\`, with
+  \`/skill:limerick-writer\` or the \`/\` menu to call it; MCP servers from
+  \`.kimi-code/mcp.json\`, with no \`env\` key, because Kimi Code gives a
+  server its own environment and passes \`env\` values as written. It also
+  reads \`.mcp.json\`, where \`\${KEELSON_ECHO_PREFIX}\` would reach the
+  server as written; its own file wins for a server of the same name.
+- **K:** \`keelson_echo\` answers \`env-ok:hello\`, not
+  \`\${KEELSON_ECHO_PREFIX}hello\`.
+- **M:** \`SKILL.md\` also has \`metadata\`; record any warning.
 
 ## The duplicate-skill observation
 

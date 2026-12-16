@@ -49,6 +49,7 @@ GitHub and GitLab collapse them in review
 | Cursor, terminal UI   | verified (Cursor) | `AGENTS.md`, also `CLAUDE.md`                                                    | `.grok/skills/`, `.claude/skills/` ᶜ                      | `disable-model-invocation: true` in frontmatter                                          | `.grok/config.toml`, table `mcp_servers`               | `.grok/hooks/*.json`                                      |
 | GitHub Copilot        | verified          | `AGENTS.md`, also `CLAUDE.md`, `GEMINI.md` and `.github/copilot-instructions.md` | `.github/skills/`, `.claude/skills/`, `.agents/skills/`   | `disable-model-invocation: true` in frontmatter ᵛ                                        | `.mcp.json` or `.github/mcp.json`, key `mcpServers`    | `.github/hooks/*.json`                                    |
 | OpenCode              | verified          | `AGENTS.md`; `CLAUDE.md` in a folder without one                                 | `.opencode/skills/`, `.claude/skills/`, `.agents/skills/` | `opencode/autoinvoke: false` under `metadata` in frontmatter                             | `opencode.json` or `opencode.jsonc`, key `mcp.servers` | plugin modules in `.opencode/plugins/`                    |
+| Kimi Code             | documented        | `AGENTS.md`                                                                      | `.kimi-code/skills/`, `.agents/skills/`                   | `disable-model-invocation: true` in frontmatter                                          | `.kimi-code/mcp.json`, key `mcpServers`                | none in the project                                       |
 | Gemini CLI            | written from docs | `GEMINI.md` ᵐ                                                                    | `.gemini/skills/`, `.agents/skills/`                      | to be verified                                                                           | `.gemini/settings.json` ᵐ                              | `.gemini/settings.json`                                   |
 | Aider                 | written from docs | named in `.aider.conf.yml` ᵐ                                                     | none                                                      | none                                                                                     | none                                                   | none                                                      |
 
@@ -89,6 +90,13 @@ More on the cells above, from the same documentation:
   repository.
 - **Cursor's terminal UI** also reads `.cursor/mcp.json` and the project's
   `.mcp.json`, below its own `.grok/config.toml` in priority.
+- **Kimi Code** enables a project's MCP servers only in a trusted workspace, and
+  a session started before the trust has none. It gives a server its own
+  environment and passes `env` values as written, with no reference form. It
+  also reads the project-root `.mcp.json`, which its documentation does not
+  name; for a server name in both, `.kimi-code/mcp.json` wins. Its hooks live
+  only in the user's `~/.kimi-code/config.toml`
+  ([ADR 0055](../adr/0055-kimi-code-row-and-inherited-environment.md)).
 
 The Codex and OpenCode `manual` markers were checked against each agent's skills
 documentation on 2026-12-15: Codex nests the key under `policy`, and OpenCode
@@ -138,7 +146,9 @@ The stage 4 rows are `claude-code`, `codex`, `cursor` (Cursor's Agents window),
 a maintainer runs them, each in its own pull request
 ([ADR 0054](../adr/0054-stage-4-closes-on-two-verified-agents.md)). Cursor's
 terminal UI takes the `cursor` id followed by its documentation's own name for
-that surface, Terminal UI.
+that surface, Terminal UI. A seventh row, `kimi-code`, is in the documented tier
+and `verified`
+([ADR 0055](../adr/0055-kimi-code-row-and-inherited-environment.md)).
 
 ### Row format
 
@@ -207,23 +217,23 @@ agent ([ADR 0053](../adr/0053-cursor-name-and-agent-table-rows.md)):
 }
 ```
 
-| Field                 | Meaning                                                                                                                                                                                                                                                                                                                                                                  |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `id`                  | The agent's id, as used in the keelson file and in commands. It follows the naming rule.                                                                                                                                                                                                                                                                                 |
-| `state`               | `verified`, `checked` or `seeded`. See [Row states](#row-states).                                                                                                                                                                                                                                                                                                        |
-| `checked`             | The date the row was read and the URL of each page read (`sources`). Required unless the row is `seeded`.                                                                                                                                                                                                                                                                |
-| `entry.reads`         | The root entry files the agent reads, as its documentation lists them.                                                                                                                                                                                                                                                                                                   |
-| `entry.pointer`       | How keelson points the agent at `AGENTS.md`, in the first file of `entry.reads`: `import` or `sentence`. Absent when the agent reads `AGENTS.md` whatever else exists.                                                                                                                                                                                                   |
-| `skills.reads`        | Every project folder the agent reads skills from, not only the one other tools write to. The no-skill-loaded-twice rule needs the full list. Where precedence matters, the folders are in the order the agent registers them.                                                                                                                                            |
-| `skills.duplicates`   | Which copy loads when two folders in `skills.reads` hold a skill of the same name: `later-wins` (the later folder) or `all-listed`. Absent when the documentation does not say.                                                                                                                                                                                          |
-| `skills.manualMarker` | How the agent expresses a `manual` skill: the file in the skill folder, the path of keys in it, and the value.                                                                                                                                                                                                                                                           |
-| `rules`               | Native scoped rules, if the agent has them: the folder, the file extension, the scope key, whether its value is a YAML `list` or one `comma-separated` string, and any fixed frontmatter keys.                                                                                                                                                                           |
-| `mcp`                 | The MCP config file, its format, the path of keys the servers sit under, and the shape of one entry: the `type` value when one is written, whether the command and its arguments are `separate` or one `list`, and `env`.                                                                                                                                                |
-| `mcp.alternative`     | Another name the agent reads the same file under, such as `opencode.jsonc` beside `opencode.json`. keelson writes it only when the project has it and not `path` ([MCP config](#mcp-config)).                                                                                                                                                                            |
-| `mcp.alsoReads`       | Other agents' MCP files the agent also reads, such as `.mcp.json` for Cursor's terminal UI. keelson uses one for the agent when it writes that file for another agent ([MCP config](#mcp-config)).                                                                                                                                                                       |
-| `mcp.entry.env`       | The key that holds environment variables, and its form: a `map` from each variable name to `reference`, in which `NAME` stands for the name, or a list of `names` the agent forwards from its own environment.                                                                                                                                                           |
-| `hooks`               | The hook config file, glob of files or folder of modules, its format and its layout (`config`). For each canonical event: the agent's event name, the `matcher` written in its config or the agent's `tools` names where the config has none, where the command (`command`), the file path (`files`) or patch text (`patch`) sits in the payload, and the `reply` shape. |
-| `toVerify`            | What the documentation did not settle, as a field and one sentence each. Such a field is left out of the row, or holds only what is settled.                                                                                                                                                                                                                             |
+| Field                 | Meaning                                                                                                                                                                                                                                                                                                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                  | The agent's id, as used in the keelson file and in commands. It follows the naming rule.                                                                                                                                                                                                                                                                                                          |
+| `state`               | `verified`, `checked` or `seeded`. See [Row states](#row-states).                                                                                                                                                                                                                                                                                                                                 |
+| `checked`             | The date the row was read and the URL of each page read (`sources`). Required unless the row is `seeded`.                                                                                                                                                                                                                                                                                         |
+| `entry.reads`         | The root entry files the agent reads, as its documentation lists them.                                                                                                                                                                                                                                                                                                                            |
+| `entry.pointer`       | How keelson points the agent at `AGENTS.md`, in the first file of `entry.reads`: `import` or `sentence`. Absent when the agent reads `AGENTS.md` whatever else exists.                                                                                                                                                                                                                            |
+| `skills.reads`        | Every project folder the agent reads skills from, not only the one other tools write to. The no-skill-loaded-twice rule needs the full list. Where precedence matters, the folders are in the order the agent registers them.                                                                                                                                                                     |
+| `skills.duplicates`   | Which copy loads when two folders in `skills.reads` hold a skill of the same name: `later-wins` (the later folder) or `all-listed`. Absent when the documentation does not say.                                                                                                                                                                                                                   |
+| `skills.manualMarker` | How the agent expresses a `manual` skill: the file in the skill folder, the path of keys in it, and the value.                                                                                                                                                                                                                                                                                    |
+| `rules`               | Native scoped rules, if the agent has them: the folder, the file extension, the scope key, whether its value is a YAML `list` or one `comma-separated` string, and any fixed frontmatter keys.                                                                                                                                                                                                    |
+| `mcp`                 | The MCP config file, its format, the path of keys the servers sit under, and the shape of one entry: the `type` value when one is written, whether the command and its arguments are `separate` or one `list`, and `env`.                                                                                                                                                                         |
+| `mcp.alternative`     | Another name the agent reads the same file under, such as `opencode.jsonc` beside `opencode.json`. keelson writes it only when the project has it and not `path` ([MCP config](#mcp-config)).                                                                                                                                                                                                     |
+| `mcp.alsoReads`       | Other agents' MCP files the agent also reads, such as `.mcp.json` for Cursor's terminal UI. keelson uses one for the agent when it writes that file for another agent ([MCP config](#mcp-config)).                                                                                                                                                                                                |
+| `mcp.entry.env`       | How environment variables are passed: under `key`, as a `map` from each variable name to `reference`, in which `NAME` stands for the name, or as a list of `names` the agent forwards from its own environment; or `inherited`, with no key, when the agent gives the server its own environment and keelson writes nothing ([ADR 0055](../adr/0055-kimi-code-row-and-inherited-environment.md)). |
+| `hooks`               | The hook config file, glob of files or folder of modules, its format and its layout (`config`). For each canonical event: the agent's event name, the `matcher` written in its config or the agent's `tools` names where the config has none, where the command (`command`), the file path (`files`) or patch text (`patch`) sits in the payload, and the `reply` shape.                          |
+| `toVerify`            | What the documentation did not settle, as a field and one sentence each. Such a field is left out of the row, or holds only what is settled.                                                                                                                                                                                                                                                      |
 
 A hook config's layout:
 
@@ -507,7 +517,9 @@ project-owned ones follow with the project layer in roadmap stage 6
   and alone it gets `.grok/config.toml`. When it must read two such files, as
   beside both, keelson writes both and `sync` names it in a note, as for
   duplicate skills. A file read by several agents is written once: `.mcp.json`
-  once for Claude Code and Copilot.
+  once for Claude Code and Copilot. Kimi Code also reads `.mcp.json` but always
+  gets `.kimi-code/mcp.json`, because the references in `.mcp.json` would reach
+  its servers as written; its own file wins for a shared name.
 - **The entry's shape.** Each file gets every server, in the shape its rows
   give, keys in the order `type`, `command`, `args`, then the environment key:
   - **Command.** OpenCode wants the command and its arguments as one list. The
@@ -520,7 +532,9 @@ project-owned ones follow with the project layer in roadmap stage 6
     others take a map, `environment` in OpenCode and `env` elsewhere, whose
     values refer to a variable as `${NAME}` (Claude Code, Copilot, Cursor's
     terminal UI), `${env:NAME}` (Cursor's Agents window) or `{env:NAME}`
-    (OpenCode).
+    (OpenCode). Kimi Code gives a server its own environment and takes no
+    reference, so its entries get no environment key
+    ([ADR 0055](../adr/0055-kimi-code-row-and-inherited-environment.md)).
   - **A shared file.** When the rows whose `mcp.path` is the same file document
     different shapes, keelson writes the field the stricter row requires:
     `.mcp.json` gets Copilot's `"type": "stdio"` when Copilot is listed, and no
@@ -717,14 +731,14 @@ Run on 2026-12-16, items 1 to 4, at the end of roadmap stage 4
 6 come with hooks in stage 5. Each agent ran the seven prompts of the fixture's
 README in one session, without a terminal, in a fresh fixture repository.
 
-| Item                                       | Claude Code 2.1.348 | Codex CLI 0.177.4 | Kimi Code 1.19.14 (no row) |
-| ------------------------------------------ | ------------------- | ----------------- | -------------------------- |
-| 1. Each skill listed once                  | pass                | pass              | pass                       |
-| 2. A `manual` skill not loaded unprompted  | pass                | pass              | pass                       |
-| 3. The agent follows the rule index        | pass                | pass              | pass, with one miss        |
-| 4. An MCP server from a pack starts        | pass                | pass              | fail: variable not passed  |
-| Shared `.mcp.json` with `"type": "stdio"`  | starts, no warning  | —                 | starts, no warning         |
-| Other agents' `manual` markers: no warning | pass                | pass              | pass                       |
+| Item                                       | Claude Code 2.1.348 | Codex CLI 0.177.4 | Kimi Code 1.19.14, before its row |
+| ------------------------------------------ | ------------------- | ----------------- | --------------------------------- |
+| 1. Each skill listed once                  | pass                | pass              | pass                              |
+| 2. A `manual` skill not loaded unprompted  | pass                | pass              | pass                              |
+| 3. The agent follows the rule index        | pass                | pass              | pass, with one miss               |
+| 4. An MCP server from a pack starts        | pass                | pass              | fail: variable not passed         |
+| Shared `.mcp.json` with `"type": "stdio"`  | starts, no warning  | —                 | starts, no warning                |
+| Other agents' `manual` markers: no warning | pass                | pass              | pass                              |
 
 **Claude Code** (model Claude Opus 5.5):
 
@@ -749,9 +763,8 @@ README in one session, without a terminal, in a fresh fixture repository.
   `SKILL.md` with a file search and followed it.
 - `env_vars` passed the variable through.
 
-**Kimi Code** (desktop app, default model). keelson has no row for it; it was
-run to see what keelson's files for other agents give it, for a row added later
-by pull request:
+**Kimi Code** (desktop app, default model), first without a row of its own, to
+see what keelson's files for other agents give it:
 
 - It reads `AGENTS.md`, `.agents/skills/` and the project-root `.mcp.json`. Its
   session listed each skill once, from `.agents/skills/`, although
@@ -760,10 +773,17 @@ by pull request:
 - It loads a project's MCP servers only in a trusted folder, and only in a
   session started after the trust.
 - It does not expand `${KEELSON_ECHO_PREFIX}` in `.mcp.json`: the server got the
-  text as written. A row for Kimi Code needs its own MCP file, or an entry
-  without references.
+  text as written.
 - In a second session, its first answer did not read the always rule; every
   later answer did.
+
+**Kimi Code with its row**
+([ADR 0055](../adr/0055-kimi-code-row-and-inherited-environment.md)), the same
+day, in a fixture built with the `kimi-code` row: items 1 to 4 pass. The skills
+are listed once each, from `.agents/skills/`; the manual skill runs only when
+activated; every answer ends with `KEELSON-RULE`, and only the answer about
+`src/` starts with `KEELSON-SCOPED`; `keelson-echo` from `.kimi-code/mcp.json`,
+with no `env` key, answers `env-ok:hello`.
 
 **Not run:** Cursor (both surfaces), GitHub Copilot (VS Code and CLI) and
 OpenCode. OpenCode 2 works through a background service by default, which

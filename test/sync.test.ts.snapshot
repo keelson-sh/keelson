@@ -15,7 +15,7 @@ exports[`keelson sync > refuses a skill file whose path is not plain, naming it,
 `;
 
 exports[`keelson sync > refuses an agent the agent table does not know, naming it, and writes nothing 1`] = `
-"keelson sync: The keelson file lists agents that keelson's agent table does not know, so keelson cannot write their adapter files.\\nunknown agent: example-agent\\nCorrect the agents in the keelson file; the known agents are claude-code, codex, cursor, cursor-terminal-ui, copilot, opencode.\\n"
+"keelson sync: The keelson file lists agents that keelson's agent table does not know, so keelson cannot write their adapter files.\\nunknown agent: example-agent\\nCorrect the agents in the keelson file; the known agents are claude-code, codex, cursor, cursor-terminal-ui, copilot, opencode, kimi-code.\\n"
 `;
 
 exports[`keelson sync > refuses no keelson file, naming it, and writes nothing 1`] = `
