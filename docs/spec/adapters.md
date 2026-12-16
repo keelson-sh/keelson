@@ -702,7 +702,9 @@ Notes:
   agent does when the hook's command cannot start or fails. Where that blocks,
   the row says how keelson keeps it open: Claude Code's `failOpen` and GitHub
   Copilot's `failOpenSuffix`; OpenCode's hook is keelson's own module
-  ([ADR 0057](../adr/0057-hook-lines-and-replies-in-agent-rows.md)).
+  ([ADR 0057](../adr/0057-hook-lines-and-replies-in-agent-rows.md)). Tests run
+  every line keelson writes, in `sh`, `bash` and PowerShell where the machine
+  has them, with no `node` on `PATH`.
 - **Payload mismatches.** When a payload lacks what the row names, or is not
   JSON, the hook allows, warns once, and the runner adds the agent, the event,
   what was missing and the time to `.git/keelson/hook-warnings.json`, one entry
