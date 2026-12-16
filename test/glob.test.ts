@@ -11,6 +11,12 @@ describe("a hook's match pattern (ADR 0058)", () => {
       ["app.tsx", "src/app.js"],
     ],
     ["*.ts", ["app.ts"], ["src/app.ts"]],
+    [
+      "**/*.yml",
+      [".github/workflows/ci.yml", ".env.yml", "a/.hidden/b.yml"],
+      ["ci.yaml"],
+    ],
+    ["src/?env", ["src/.env"], ["src/env"]],
     ["src/*.ts", ["src/app.ts"], ["src/a/app.ts", "app.ts", "lib/src/app.ts"]],
     ["src/**", ["src/a", "src/a/b.ts"], ["lib/a", "src"]],
     [

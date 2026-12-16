@@ -63,6 +63,11 @@ with `match` gets only the files that match, and is skipped when none do. Each
 row says where its payload gives the folder, in `cwd`, from the agent's
 documentation; where it gives none, the runner's folder is used.
 
+"Match dot-files: keep the current behaviour: `**/*.yml` matches
+`.github/workflows/ci.yml`. An edit hook then also sees config files, which are
+often where its checks matter." `*`, `**` and `?` match a name that starts with
+a dot like any other.
+
 **Several hooks.** "Parallel, any block: run every matching hook at once, each
 in its own worker, so a call waits at most 10 seconds however many hooks there
 are. Results are ordered by pack name, then by manifest order. Any block blocks,
@@ -97,6 +102,8 @@ with one warning."
 - **Everything relative to the root, with `cwd` the root.** A guard loses the
   command's real folder.
 - **`files` relative to `cwd`.** `match` would depend on the session's folder.
+- **The shell convention for dot-files, where a leading dot must be written
+  out.** A hook on `**/*.yml` would miss files under `.github/`.
 - **One hook after another, stopping at the first block.** 10 seconds per hook
   can pass agents' own limits: Copilot gives 30 seconds, Cursor's terminal UI 5.
 - **At once, the first block in order wins.** The other reasons are dropped.

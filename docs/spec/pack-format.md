@@ -250,8 +250,10 @@ promise of one:
   matching files. A pattern is compared with the whole of each file's path
   relative to the repository root, with `/`: `*` matches within one folder, `**`
   across any folders, none included, `?` one character other than `/`, and
-  `{a,b}` either alternative. The hook gets only the files that match, and does
-  not run when none does; a file outside the repository matches no pattern.
+  `{a,b}` either alternative. A name that starts with a dot matches like any
+  other: `**/*.yml` matches `.github/workflows/ci.yml`. The hook gets only the
+  files that match, and does not run when none does; a file outside the
+  repository matches no pattern.
 - All the hooks for an event run at once. Any block blocks, and the agent gets
   every block's reason, one per line, in order of pack name and then of the
   manifest; feedback messages are joined the same way.
