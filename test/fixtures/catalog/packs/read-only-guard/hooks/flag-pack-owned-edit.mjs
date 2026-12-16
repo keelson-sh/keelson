@@ -11,7 +11,7 @@
 // runs in. Without a readable lockfile it allows.
 
 import { readFileSync, realpathSync } from "node:fs";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** The repository root, from where this module is installed. */
@@ -31,18 +31,32 @@ function lockedPacks(root) {
 }
 
 /**
+ * `path`, absolute, by its real path: the real path of its deepest folder
+ * that exists, with the rest as given, so a deleted file or a missing
+ * folder still resolves through any link above it.
+ */
+function realPath(path) {
+  const absolute = resolve(path);
+  let existing = absolute;
+  for (;;) {
+    try {
+      return resolve(realpathSync(existing), relative(existing, absolute));
+    } catch {
+      const parent = dirname(existing);
+      if (parent === existing) return absolute;
+      existing = parent;
+    }
+  }
+}
+
+/**
  * `file`'s path from `root`, with `/`, or undefined outside `root`. Node
- * gives a module its real path, so a file that exists is compared by its
+ * gives a module its real path, so `root` is real, and the file, which the
+ * agent may name through a link such as macOS's /var, is compared by its
  * real path too.
  */
 function repositoryPath(root, file) {
-  let absolute = resolve(file);
-  try {
-    absolute = realpathSync(absolute);
-  } catch {
-    // A deleted file keeps the path the agent gave.
-  }
-  const path = relative(root, absolute);
+  const path = relative(realPath(root), realPath(file));
   if (
     path === "" ||
     path === ".." ||

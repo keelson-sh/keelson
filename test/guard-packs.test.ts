@@ -8,7 +8,7 @@
 // test/stage-5.test.ts runs both through every mapped agent's hook line.
 
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -306,6 +306,29 @@ describe("read-only-guard", () => {
       cwd: join(repo, "services/api"),
     });
     assert.equal(decision.decision, "feedback");
+  });
+
+  it("finds a pack-owned file given through a linked folder, as macOS's temp folder is, even once deleted", async () => {
+    // Node loads the module by its real path, so the root it finds is real;
+    // the agent may name the file through a symbolic link, as through
+    // macOS's /var, a link to /private/var, and a deleted file has no real
+    // path of its own.
+    const { repo } = await guardedRepository(LOCKFILE);
+    const linked = join(tempDir("keelson-read-only-link-"), "repo");
+    symlinkSync(repo, linked, "junction");
+    const guard = await hookModule(
+      join(
+        linked,
+        ".agents/keelson/hooks/read-only-guard/flag-pack-owned-edit.mjs",
+      ),
+    );
+    const decision = guard({
+      event: "after-file-edit",
+      files: [join(linked, ".agents/rules/example.md")],
+      cwd: linked,
+    });
+    assert.equal(decision.decision, "feedback");
+    assert.ok(decision.message?.startsWith(".agents/rules/example.md "));
   });
 
   it("gives one line per pack-owned file, and none for the others", async () => {
