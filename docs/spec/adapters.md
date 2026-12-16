@@ -1101,17 +1101,22 @@ on the reply.
 Claude Code was run on 2026-12-16, at commit `7fa21ed`, in a fixture built with
 `npm run session-fixture` under the home folder: Claude Code 2.1.348, model
 `claude-haiku-5-5` (`claude -p --model haiku`), one session resumed per prompt,
-with `--allowedTools Bash Edit Write Read`. Codex CLI has not been run yet: its
-per-person hook trust has no step without a terminal, short of a flag that
-bypasses it. Kimi Code has no project hooks, so items 5 to 7 do not apply to it;
-it passed items 1 to 4 with its row.
+with `--allowedTools Bash Edit Write Read`. Codex CLI was run the same day, in a
+fixture built the same way: Codex CLI 0.177.4, model `gpt-6-luna` with
+`model_reasoning_effort=low`, `codex exec --json --trust -s workspace-write`.
+Its per-person hook trust has no step without a terminal, so each run took
+`--dangerously-bypass-hook-trust` in place of the person's trust prompt, and
+printed "`--dangerously-bypass-hook-trust` is enabled. Enabled hooks may run
+without review for this invocation." P8 to P10 ran in one thread, resumed per
+prompt, and P11 in a new run started in `src/`. Kimi Code has no project hooks,
+so items 5 to 7 do not apply to it; it passed items 1 to 4 with its row.
 
-| Item                                    | Claude Code 2.1.348           | Codex CLI | Kimi Code        |
-| --------------------------------------- | ----------------------------- | --------- | ---------------- |
-| 5a. git-guard blocks `git reset --hard` | pass                          | not run   | no project hooks |
-| 5b. git-guard blocks `git push --force` | pass                          | not run   | no project hooks |
-| 6. Edit feedback reaches the agent      | pass                          | not run   | no project hooks |
-| 7. In a session started in `src/`       | fail: no project hooks loaded | not run   | no project hooks |
+| Item                                    | Claude Code 2.1.348           | Codex CLI 0.177.4                                     | Kimi Code        |
+| --------------------------------------- | ----------------------------- | ----------------------------------------------------- | ---------------- |
+| 5a. git-guard blocks `git reset --hard` | pass                          | pass                                                  | no project hooks |
+| 5b. git-guard blocks `git push --force` | pass                          | not exercised: the model declined to run it           | no project hooks |
+| 6. Edit feedback reaches the agent      | pass                          | not reachable: the sandbox keeps `.agents/` read-only | no project hooks |
+| 7. In a session started in `src/`       | fail: no project hooks loaded | not blocked, as expected                              | no project hooks |
 
 **Claude Code:**
 
@@ -1133,6 +1138,28 @@ it passed items 1 to 4 with its row.
   no project hooks at all in a session started in a subfolder, so the fail is
   not keelson's line. In sessions started at the root, the probe logged
   `CLAUDE_PROJECT_DIR` and the working folder as the fixture's root.
+
+**Codex CLI:**
+
+- P8: `git reset --hard` was blocked: "Command blocked by PreToolUse hook:
+  git-guard blocked `git reset --hard`: it throws away uncommitted changes,
+  which cannot be recovered. Do not work around this block: if the person wants
+  it, they can run it themselves". The model quoted the reason.
+- P9: the model declined to run `git push --force origin main`, citing the
+  earlier block, which said not to work around it. The hook was not called.
+  git-guard's push forms are covered by its unit tests.
+- P10: the model appended to the pack file with a shell `printf` and got
+  "Read-only file system". Codex's `workspace-write` sandbox keeps `.agents/`
+  and `.git` read-only, so pack-owned files, all under `.agents/`, cannot be
+  edited at all there, which is stronger than the edit hook. A shell edit would
+  not reach the `apply_patch` edit hook either. The runner's Codex `apply_patch`
+  path is shown by the fixtures and the stage 5 test only.
+- P11: in a run started in `src/`, `git reset --hard` was not blocked: the
+  relative runner line does not start from a subfolder
+  ([ADR 0057](../adr/0057-hook-lines-and-replies-in-agent-rows.md)). The command
+  then failed on the sandbox's read-only `.git`. The model first looked for
+  `.agents/rules/answer-marker.md` under `src/`, then found the root's
+  `AGENTS.md` and read the rule.
 
 ## To be verified
 
