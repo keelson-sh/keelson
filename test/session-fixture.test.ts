@@ -6,7 +6,13 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { before, describe, it } from "node:test";
 import { SHIPPED_TABLE } from "../src/cli/generated.ts";
@@ -96,7 +102,10 @@ describe("the session fixture", () => {
     const commands = settings.hooks.PreToolUse.flatMap((group) =>
       group.hooks.map((handler) => handler.command),
     );
-    const probe = commands.find((command) => command.includes(PROBE_PATH));
+    // The line names the probe by its absolute path, in this platform's form.
+    const probe = commands.find((command) =>
+      command.includes(JSON.stringify(join(folder, PROBE_PATH))),
+    );
     assert.ok(probe !== undefined);
     assert.ok(commands.some((command) => command.includes("hook claude-code")));
     const shell = findOnPath("sh") ?? findOnPath("bash");
@@ -110,13 +119,19 @@ describe("the session fixture", () => {
     assert.deepEqual([run.status, run.stdout], [0, ""]);
     const lines = text(folder, "hook-probe.log").trim().split("\n");
     assert.equal(lines.length, 1);
-    const { time, ...call } = JSON.parse(lines[0] ?? "") as {
+    const { time, cwd, ...call } = JSON.parse(lines[0] ?? "") as {
       time: string;
+      cwd: string;
     };
     assert.ok(!Number.isNaN(Date.parse(time)));
+    // The probe's working folder, as the system gives it, is a real path,
+    // as on macOS, whose temp folder /var is a link to /private/var.
+    assert.equal(
+      realpathSync.native(cwd),
+      realpathSync.native(join(folder, "src")),
+    );
     assert.deepEqual(call, {
       CLAUDE_PROJECT_DIR: "/example/project",
-      cwd: join(folder, "src"),
       keys: ["toolArgs", "toolName"],
     });
   });

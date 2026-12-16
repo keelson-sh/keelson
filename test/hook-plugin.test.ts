@@ -3,7 +3,7 @@
 // stand-in for OpenCode's `ctx.tool.hook`.
 
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { before, describe, it } from "node:test";
@@ -86,7 +86,9 @@ describe("keelson's OpenCode plugin", () => {
       { message: "force push blocked" },
     );
     assert.deepEqual(seen().argv, ["hook", "opencode", "before-shell-command"]);
-    assert.equal(seen().cwd, repo);
+    // The runner's working folder, as the system gives it, is a real path,
+    // as on macOS, whose temp folder /var is a link to /private/var.
+    assert.equal(realpathSync.native(seen().cwd), realpathSync.native(repo));
     assert.deepEqual(seen().input, {
       tool: "shell",
       input: { command: "git push --force" },
