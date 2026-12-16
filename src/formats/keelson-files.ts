@@ -177,6 +177,27 @@ function lockedPack(pack: LockedPack): Ordered {
         ]),
       ),
     ],
+    [
+      "hooks",
+      pack.hooks?.map((hook) =>
+        fields([
+          ["id", hook.id],
+          ["event", hook.event],
+          ["module", hook.module],
+          ["match", hook.match],
+        ]),
+      ),
+    ],
+    [
+      "checks",
+      pack.checks?.map((check) =>
+        fields([
+          ["id", check.id],
+          ["script", check.script],
+          ["description", check.description],
+        ]),
+      ),
+    ],
     ["files", sorted(pack.files, asIs)],
     [
       "consent",

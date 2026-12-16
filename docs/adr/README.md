@@ -37,60 +37,69 @@ rejected options, not who proposed what.
 
 ## Index
 
-| ADR                                                       | Title                                                                         | Status   |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------- | -------- |
-| [0001](0001-copy-packs-into-the-repo.md)                  | Copy pack files into the repository, pinned by a lockfile                     | Accepted |
-| [0002](0002-read-only-packs-and-project-layer.md)         | Installed pack files are read-only; project specifics live in a project layer | Accepted |
-| [0003](0003-kickoff-runs-in-the-users-agent.md)           | Kickoff runs inside the user's own agent; the CLI makes no model calls        | Accepted |
-| [0004](0004-official-generators-for-scaffolding.md)       | Scaffold with each stack's official generator                                 | Accepted |
-| [0005](0005-pack-distribution-first.md)                   | Pack distribution is the core; kickoff is built on top                        | Accepted |
-| [0006](0006-small-packs-and-bundles.md)                   | Small packs, grouped into bundles                                             | Accepted |
-| [0007](0007-flat-native-layout.md)                        | A flat layout at the paths agents read natively                               | Accepted |
-| [0008](0008-own-adapter-layer.md)                         | Own adapter layer, seeded from community agent tables                         | Accepted |
-| [0009](0009-skills-read-facts-at-run-time.md)             | Skills read project facts at run time                                         | Accepted |
-| [0010](0010-v1-scope.md)                                  | v1 scope and done criteria, including a watched non-technical kickoff         | Accepted |
-| [0011](0011-generated-copies-not-symlinks.md)             | Generated copies instead of symlinks                                          | Accepted |
-| [0012](0012-no-skill-loaded-twice.md)                     | No agent loads a skill twice                                                  | Accepted |
-| [0013](0013-all-agents-in-two-tiers.md)                   | Support all known agents, in verified and documented tiers                    | Accepted |
-| [0014](0014-team-content-is-project-owned.md)             | Team-specific content is project-owned, not a pack                            | Accepted |
-| [0015](0015-separate-cli-and-catalog-repos.md)            | Separate repositories for the CLI and the official catalog                    | Accepted |
-| [0016](0016-curated-catalog-plus-git-sources.md)          | A curated official catalog plus user-added git sources                        | Accepted |
-| [0017](0017-executable-content-official-only.md)          | Hooks, MCP config and checks only from the official catalog in v1             | Accepted |
-| [0018](0018-per-pack-semver-and-tags.md)                  | Per-pack semantic versions, one git tag per pack version                      | Accepted |
-| [0019](0019-fork-makes-a-pack-project-owned.md)           | Forking a pack makes it project-owned                                         | Accepted |
-| [0020](0020-one-install-per-monorepo.md)                  | One install per monorepo, with path-scoped facts                              | Accepted |
-| [0021](0021-bundles-are-subscriptions.md)                 | Bundles are subscriptions, and update asks                                    | Accepted |
-| [0022](0022-dependencies-by-name.md)                      | Pack dependencies by name: requires and suggests                              | Accepted |
-| [0023](0023-checks-are-node-scripts.md)                   | Checks are dependency-free Node scripts run by a committed runner             | Accepted |
-| [0024](0024-canonical-hook-events.md)                     | Canonical hook events, translated per agent by the runner                     | Accepted |
-| [0025](0025-sending-improvements-upstream.md)             | Sending improvements back: fork, patch, release                               | Accepted |
-| [0026](0026-first-backlog-is-optional.md)                 | The first backlog is a separate, optional pack                                | Accepted |
-| [0027](0027-adapt-third-party-skills.md)                  | Third-party skills are adapted to the bar, never mirrored                     | Accepted |
-| [0028](0028-write-rules-and-skills-fresh.md)              | keelson's own rules and skills are written fresh                              | Accepted |
-| [0029](0029-mcp-packages-as-dev-dependencies.md)          | MCP servers that need a package are installed as project dev dependencies     | Accepted |
-| [0030](0030-static-checks-now-evals-later.md)             | Static checks now, behavior evals later                                       | Accepted |
-| [0031](0031-node-version-policy.md)                       | Node version floors follow Node's support schedule                            | Accepted |
-| [0032](0032-build-and-test-foundations.md)                | Build and test foundations for the CLI                                        | Accepted |
-| [0033](0033-file-format-details.md)                       | File format details for format 1                                              | Accepted |
-| [0034](0034-validator-rules.md)                           | Validator rule ids and the details of its checks                              | Accepted |
-| [0035](0035-hash-inputs-consent-optional-facts.md)        | Hash inputs, script consent in the lockfile, and optional short facts         | Accepted |
-| [0036](0036-keelson-uses-its-own-layout.md)               | keelson's own repository uses keelson's layout                                | Accepted |
-| [0037](0037-no-terminal-runs-and-command-rule.md)         | Writing commands without a terminal, and a rule for commands                  | Accepted |
-| [0038](0038-resolve-apart-from-install.md)                | Resolve apart from install, and local-folder sources first                    | Accepted |
-| [0039](0039-install-layout.md)                            | Install layout for upstream license files, and names they may not use         | Accepted |
-| [0040](0040-name-collisions.md)                           | Name collisions refuse the install until adopt settles the choice             | Accepted |
-| [0041](0041-keelsons-generated-files.md)                  | keelson's generated files                                                     | Accepted |
-| [0042](0042-installed-path-names.md)                      | Installed path names                                                          | Accepted |
-| [0043](0043-remove-refuses-edited-files.md)               | Remove refuses edited files                                                   | Accepted |
-| [0044](0044-verify-below-the-node-floor.md)               | Verify below the Node floor                                                   | Accepted |
-| [0045](0045-required-packs-in-the-lockfile-and-packs.md)  | Required packs are recorded in the lockfile and added to `packs`              | Accepted |
-| [0046](0046-add-on-an-installed-pack-and-unpinning.md)    | Add on an installed pack, and unpinning                                       | Accepted |
-| [0047](0047-remove-a-bundle.md)                           | Removing a bundle removes the packs that came through it                      | Accepted |
-| [0048](0048-release-from-a-source-repository.md)          | Releasing from a source repository                                            | Accepted |
-| [0049](0049-project-owned-skills-and-rules-in-stage-4.md) | Stage 4's sync covers project-owned skills and rules                          | Accepted |
-| [0050](0050-rule-copies-beside-terminal-ui.md)            | No Claude Code rule copies beside Cursor's terminal UI                        | Accepted |
-| [0051](0051-mcp-entries-in-the-lockfile.md)               | A pack's MCP entries are recorded in the lockfile                             | Accepted |
-| [0052](0052-keelson-runs-on-its-own-sync.md)              | keelson's repository runs on keelson's own sync                               | Accepted |
-| [0053](0053-cursor-name-and-agent-table-rows.md)          | Cursor keeps its name, and the agent table's row format                       | Accepted |
-| [0054](0054-stage-4-closes-on-two-verified-agents.md)     | Stage 4 closes on two agents run in real sessions                             | Accepted |
-| [0055](0055-kimi-code-row-and-inherited-environment.md)   | A Kimi Code row, and servers that inherit the agent's environment             | Accepted |
+| ADR                                                         | Title                                                                         | Status   |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------- | -------- |
+| [0001](0001-copy-packs-into-the-repo.md)                    | Copy pack files into the repository, pinned by a lockfile                     | Accepted |
+| [0002](0002-read-only-packs-and-project-layer.md)           | Installed pack files are read-only; project specifics live in a project layer | Accepted |
+| [0003](0003-kickoff-runs-in-the-users-agent.md)             | Kickoff runs inside the user's own agent; the CLI makes no model calls        | Accepted |
+| [0004](0004-official-generators-for-scaffolding.md)         | Scaffold with each stack's official generator                                 | Accepted |
+| [0005](0005-pack-distribution-first.md)                     | Pack distribution is the core; kickoff is built on top                        | Accepted |
+| [0006](0006-small-packs-and-bundles.md)                     | Small packs, grouped into bundles                                             | Accepted |
+| [0007](0007-flat-native-layout.md)                          | A flat layout at the paths agents read natively                               | Accepted |
+| [0008](0008-own-adapter-layer.md)                           | Own adapter layer, seeded from community agent tables                         | Accepted |
+| [0009](0009-skills-read-facts-at-run-time.md)               | Skills read project facts at run time                                         | Accepted |
+| [0010](0010-v1-scope.md)                                    | v1 scope and done criteria, including a watched non-technical kickoff         | Accepted |
+| [0011](0011-generated-copies-not-symlinks.md)               | Generated copies instead of symlinks                                          | Accepted |
+| [0012](0012-no-skill-loaded-twice.md)                       | No agent loads a skill twice                                                  | Accepted |
+| [0013](0013-all-agents-in-two-tiers.md)                     | Support all known agents, in verified and documented tiers                    | Accepted |
+| [0014](0014-team-content-is-project-owned.md)               | Team-specific content is project-owned, not a pack                            | Accepted |
+| [0015](0015-separate-cli-and-catalog-repos.md)              | Separate repositories for the CLI and the official catalog                    | Accepted |
+| [0016](0016-curated-catalog-plus-git-sources.md)            | A curated official catalog plus user-added git sources                        | Accepted |
+| [0017](0017-executable-content-official-only.md)            | Hooks, MCP config and checks only from the official catalog in v1             | Accepted |
+| [0018](0018-per-pack-semver-and-tags.md)                    | Per-pack semantic versions, one git tag per pack version                      | Accepted |
+| [0019](0019-fork-makes-a-pack-project-owned.md)             | Forking a pack makes it project-owned                                         | Accepted |
+| [0020](0020-one-install-per-monorepo.md)                    | One install per monorepo, with path-scoped facts                              | Accepted |
+| [0021](0021-bundles-are-subscriptions.md)                   | Bundles are subscriptions, and update asks                                    | Accepted |
+| [0022](0022-dependencies-by-name.md)                        | Pack dependencies by name: requires and suggests                              | Accepted |
+| [0023](0023-checks-are-node-scripts.md)                     | Checks are dependency-free Node scripts run by a committed runner             | Accepted |
+| [0024](0024-canonical-hook-events.md)                       | Canonical hook events, translated per agent by the runner                     | Accepted |
+| [0025](0025-sending-improvements-upstream.md)               | Sending improvements back: fork, patch, release                               | Accepted |
+| [0026](0026-first-backlog-is-optional.md)                   | The first backlog is a separate, optional pack                                | Accepted |
+| [0027](0027-adapt-third-party-skills.md)                    | Third-party skills are adapted to the bar, never mirrored                     | Accepted |
+| [0028](0028-write-rules-and-skills-fresh.md)                | keelson's own rules and skills are written fresh                              | Accepted |
+| [0029](0029-mcp-packages-as-dev-dependencies.md)            | MCP servers that need a package are installed as project dev dependencies     | Accepted |
+| [0030](0030-static-checks-now-evals-later.md)               | Static checks now, behavior evals later                                       | Accepted |
+| [0031](0031-node-version-policy.md)                         | Node version floors follow Node's support schedule                            | Accepted |
+| [0032](0032-build-and-test-foundations.md)                  | Build and test foundations for the CLI                                        | Accepted |
+| [0033](0033-file-format-details.md)                         | File format details for format 1                                              | Accepted |
+| [0034](0034-validator-rules.md)                             | Validator rule ids and the details of its checks                              | Accepted |
+| [0035](0035-hash-inputs-consent-optional-facts.md)          | Hash inputs, script consent in the lockfile, and optional short facts         | Accepted |
+| [0036](0036-keelson-uses-its-own-layout.md)                 | keelson's own repository uses keelson's layout                                | Accepted |
+| [0037](0037-no-terminal-runs-and-command-rule.md)           | Writing commands without a terminal, and a rule for commands                  | Accepted |
+| [0038](0038-resolve-apart-from-install.md)                  | Resolve apart from install, and local-folder sources first                    | Accepted |
+| [0039](0039-install-layout.md)                              | Install layout for upstream license files, and names they may not use         | Accepted |
+| [0040](0040-name-collisions.md)                             | Name collisions refuse the install until adopt settles the choice             | Accepted |
+| [0041](0041-keelsons-generated-files.md)                    | keelson's generated files                                                     | Accepted |
+| [0042](0042-installed-path-names.md)                        | Installed path names                                                          | Accepted |
+| [0043](0043-remove-refuses-edited-files.md)                 | Remove refuses edited files                                                   | Accepted |
+| [0044](0044-verify-below-the-node-floor.md)                 | Verify below the Node floor                                                   | Accepted |
+| [0045](0045-required-packs-in-the-lockfile-and-packs.md)    | Required packs are recorded in the lockfile and added to `packs`              | Accepted |
+| [0046](0046-add-on-an-installed-pack-and-unpinning.md)      | Add on an installed pack, and unpinning                                       | Accepted |
+| [0047](0047-remove-a-bundle.md)                             | Removing a bundle removes the packs that came through it                      | Accepted |
+| [0048](0048-release-from-a-source-repository.md)            | Releasing from a source repository                                            | Accepted |
+| [0049](0049-project-owned-skills-and-rules-in-stage-4.md)   | Stage 4's sync covers project-owned skills and rules                          | Accepted |
+| [0050](0050-rule-copies-beside-terminal-ui.md)              | No Claude Code rule copies beside Cursor's terminal UI                        | Accepted |
+| [0051](0051-mcp-entries-in-the-lockfile.md)                 | A pack's MCP entries are recorded in the lockfile                             | Accepted |
+| [0052](0052-keelson-runs-on-its-own-sync.md)                | keelson's repository runs on keelson's own sync                               | Accepted |
+| [0053](0053-cursor-name-and-agent-table-rows.md)            | Cursor keeps its name, and the agent table's row format                       | Accepted |
+| [0054](0054-stage-4-closes-on-two-verified-agents.md)       | Stage 4 closes on two agents run in real sessions                             | Accepted |
+| [0055](0055-kimi-code-row-and-inherited-environment.md)     | A Kimi Code row, and servers that inherit the agent's environment             | Accepted |
+| [0056](0056-hooks-and-checks-in-the-lockfile.md)            | A pack's hooks and checks are recorded in the lockfile                        | Accepted |
+| [0057](0057-hook-lines-and-replies-in-agent-rows.md)        | Hook lines and replies in the agent rows                                      | Accepted |
+| [0058](0058-hook-limit-and-mismatch-record.md)              | How the runner runs hooks: time limit, paths, several hooks, mismatches       | Accepted |
+| [0059](0059-hook-config-writer.md)                          | The hook config keelson writes                                                | Accepted |
+| [0060](0060-how-the-runner-runs-checks.md)                  | How the runner runs checks: staged files, failures, limit, paths, order       | Accepted |
+| [0061](0061-checks-below-the-node-floor.md)                 | Checks below the Node floor                                                   | Accepted |
+| [0062](0062-runner-starts-on-node-12.md)                    | The runner starts on Node 12.20                                               | Accepted |
+| [0063](0063-guard-packs-local-catalog-and-lose-work-set.md) | The guard packs' local catalog folder, and git-guard's lose-work set          | Accepted |
+| [0064](0064-three-agents-tested-in-real-sessions.md)        | Three agents tested in real sessions, and Kimi Code's hooks                   | Accepted |

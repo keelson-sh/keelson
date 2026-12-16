@@ -230,23 +230,199 @@ describe("runner bundle", () => {
     assert.equal(data.status, 1);
   });
 
-  it("exits 2 for an unknown command and for checks", () => {
-    for (const command of ["frobnicate", "checks"]) {
+  it("answers an agent's hook call with a pack hook's block and feedback", () => {
+    const root = tempDir();
+    write(root, RUNNER, readFileSync(bundleUrl));
+    mkdirSync(join(root, ".git"));
+    write(
+      root,
+      ".agents/keelson/hooks/demo/guard.mjs",
+      'export default function guard(input) {\n  return input.command.includes("--force")\n    ? { decision: "block", reason: "No force pushes." }\n    : { decision: "allow" };\n}\n',
+    );
+    write(
+      root,
+      ".agents/keelson/hooks/demo/lint.mjs",
+      'export default function lint(input) {\n  return { decision: "feedback", message: `Edited ${input.files.length} file.` };\n}\n',
+    );
+    write(
+      root,
+      ".agents/keelson/lock.json",
+      JSON.stringify({
+        schema: 1,
+        writtenBy: "keelson 0.0.0",
+        agentTable: "2026-12-16",
+        packs: {
+          "acme/demo": {
+            version: "1.0.0",
+            commit: "a".repeat(40),
+            hash: "b".repeat(64),
+            hooks: [
+              {
+                id: "guard",
+                event: "before-shell-command",
+                module: "hooks/guard.mjs",
+              },
+              {
+                id: "lint",
+                event: "after-file-edit",
+                module: "hooks/lint.mjs",
+                match: ["src/**/*.ts"],
+              },
+            ],
+            files: {},
+          },
+        },
+      }),
+    );
+    const hook = (event, payload) => {
+      const env = { ...process.env };
+      delete env.CI;
+      return spawnSync(
+        process.execPath,
+        [join(root, RUNNER), "hook", "claude-code", event],
+        {
+          cwd: tempDir(),
+          encoding: "utf8",
+          env,
+          input: JSON.stringify(payload),
+        },
+      );
+    };
+
+    const blocked = hook("before-shell-command", {
+      cwd: root,
+      tool_input: { command: "git push --force" },
+    });
+    assert.equal(blocked.status, 0);
+    assert.equal(blocked.stderr, "");
+    assert.deepEqual(JSON.parse(blocked.stdout), {
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: "No force pushes.",
+      },
+    });
+
+    const allowed = hook("before-shell-command", {
+      cwd: root,
+      tool_input: { command: "git status" },
+    });
+    assert.deepEqual(
+      [allowed.status, allowed.stdout, allowed.stderr],
+      [0, "", ""],
+    );
+
+    const edited = hook("after-file-edit", {
+      cwd: root,
+      tool_input: { file_path: join(root, "src", "app.ts") },
+    });
+    assert.equal(edited.status, 0);
+    assert.deepEqual(JSON.parse(edited.stdout), {
+      hookSpecificOutput: {
+        hookEventName: "PostToolUse",
+        additionalContext: "Edited 1 file.",
+      },
+    });
+
+    const mismatch = hook("before-shell-command", { tool_input: {} });
+    assert.equal(mismatch.status, 0);
+    assert.ok(JSON.parse(mismatch.stdout).systemMessage.length > 0);
+    assert.ok(existsSync(join(root, ".git", "keelson", "hook-warnings.json")));
+  });
+
+  it("runs the installed checks, and with --staged on the staged files", () => {
+    const root = tempDir();
+    write(root, RUNNER, readFileSync(bundleUrl));
+    write(
+      root,
+      ".agents/keelson/checks/demo/no-todo.mjs",
+      [
+        'import { readFileSync } from "node:fs";',
+        'import { join } from "node:path";',
+        "export default function noTodo(input) {",
+        '  const files = input.files ?? ["src/a.ts", "src/b.ts"];',
+        "  return files",
+        '    .filter((file) => readFileSync(join(input.root, file), "utf8").includes("TODO"))',
+        "    .map((file) => ({ file, line: 1, message: `${file} has a TODO.` }));",
+        "}",
+        "",
+      ].join("\n"),
+    );
+    write(root, "src/a.ts", "// TODO\n");
+    write(root, "src/b.ts", "export {};\n");
+    write(
+      root,
+      ".agents/keelson/lock.json",
+      JSON.stringify({
+        schema: 1,
+        writtenBy: "keelson 0.0.0",
+        agentTable: "2026-12-16",
+        packs: {
+          "acme/demo": {
+            version: "1.0.0",
+            commit: "a".repeat(40),
+            hash: "b".repeat(64),
+            checks: [
+              {
+                id: "no-todo",
+                script: "checks/no-todo.mjs",
+                description: "No TODO is committed.",
+              },
+            ],
+            files: {},
+          },
+        },
+      }),
+    );
+
+    const whole = spawnRunner(join(root, RUNNER), ["checks"]);
+    assert.equal(whole.status, 1);
+    assert.equal(whole.stderr, "");
+    assert.match(whole.stdout, /^src\/a\.ts:1 {2}acme\/demo\/no-todo\n/);
+
+    const env = {};
+    for (const [key, value] of Object.entries(process.env)) {
+      if (!key.toUpperCase().startsWith("GIT_") && key !== "CI")
+        env[key] = value;
+    }
+    const git = (...args) => {
+      const result = spawnSync("git", args, {
+        cwd: root,
+        encoding: "utf8",
+        env,
+      });
+      assert.equal(result.status, 0, result.stderr);
+    };
+    git("init", "-q");
+    git("add", "src/b.ts");
+    const staged = spawnSync(
+      process.execPath,
+      [join(root, RUNNER), "checks", "--staged", "--json"],
+      { cwd: tempDir(), encoding: "utf8", env },
+    );
+    assert.equal(staged.status, 0, staged.stderr);
+    assert.deepEqual(JSON.parse(staged.stdout), { checks: 1, findings: [] });
+  });
+
+  it("exits 2 for an unknown command and for sync", () => {
+    for (const command of ["frobnicate", "sync"]) {
       const result = spawnRunner(bundlePath, [command]);
       assert.equal(result.stdout, "");
       assert.equal(result.status, 2, command);
     }
   });
 
-  it("prints one line below the Node floor, and fails only in CI", async () => {
+  it("prints one line below the Node floor for verify and checks, and fails only in CI", async () => {
     const { runRunner } = await import(bundleUrl.href);
-    for (const [env, code] of [
-      [{ CI: "1" }, 1],
-      [{}, 0],
+    for (const [command, env, code] of [
+      ["verify", { CI: "1" }, 1],
+      ["verify", {}, 0],
+      ["checks", { CI: "1" }, 1],
+      ["checks", {}, 0],
     ]) {
       let out = "";
       let err = "";
-      const result = runRunner(["verify"], {
+      const result = runRunner([command], {
         out: (text) => (out += text),
         err: (text) => (err += text),
         env,

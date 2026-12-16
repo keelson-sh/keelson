@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { bareName, installedPath } from "../src/formats/install-paths.ts";
+import {
+  bareName,
+  installedCheckScript,
+  installedHookModule,
+  installedPath,
+} from "../src/formats/install-paths.ts";
 import { resolveLocal } from "../src/cli/local-source.ts";
 import type { ResolvedPack } from "../src/cli/resolver.ts";
 
@@ -78,6 +83,29 @@ describe("install paths", () => {
       installedPath("adapted-pack", manifest, "skills/review-code/LICENSE"),
       ".agents/keelson/licenses/adapted-pack/skills/review-code/LICENSE",
     );
+  });
+
+  it("maps a lockfile's hook modules and check scripts to where install puts them", async () => {
+    const pack = await resolveFixture("helper-pack");
+    const { hooks = [], checks = [] } = pack.manifest;
+    assert.ok(hooks.length > 0 && checks.length > 0);
+    for (const hook of hooks) {
+      assert.equal(
+        installedHookModule("official/helper-pack", hook.module),
+        installedPath("helper-pack", pack.manifest, hook.module),
+      );
+    }
+    for (const check of checks) {
+      assert.equal(
+        installedCheckScript("official/helper-pack", check.script),
+        installedPath("helper-pack", pack.manifest, check.script),
+      );
+    }
+  });
+
+  it("refuses a hook module or check script outside its folder", () => {
+    assert.throws(() => installedHookModule("acme/x", "checks/a.mjs"), Error);
+    assert.throws(() => installedCheckScript("acme/x", "hooks/a.mjs"), Error);
   });
 
   it("leaves the namespace out of every path", () => {

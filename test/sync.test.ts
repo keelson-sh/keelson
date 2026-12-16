@@ -170,11 +170,11 @@ describe("keelson sync", () => {
     const repo = copyRepo(prepared);
     setAgents(repo, ["claude-code"]);
     await sync(repo);
-    write(repo, ".claude/settings.json", "{}\n");
+    write(repo, ".claude/settings.local.json", "{}\n");
     setAgents(repo, []);
     await sync(repo);
     assert.equal(existsSync(join(repo, ".claude/skills")), false);
-    assert.equal(text(repo, ".claude/settings.json"), "{}\n");
+    assert.equal(text(repo, ".claude/settings.local.json"), "{}\n");
   });
 
   it("copies a project skill again after it changed, and drops the copies of one that is gone", async () => {

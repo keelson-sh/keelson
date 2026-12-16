@@ -185,8 +185,9 @@ new row and a fixture test. Reference: [Adapters](adapters.md).
 ([ADR 0008](../adr/0008-own-adapter-layer.md),
 [ADR 0013](../adr/0013-all-agents-in-two-tiers.md))
 
-**Verified tier.** Agents whose adapters are run in real sessions before v1 is
-done: Claude Code, Codex CLI, Cursor, GitHub Copilot and OpenCode.
+**Verified tier.** The agents keelson is tested on in real sessions, for v1 and
+every later stage: Claude Code, Codex CLI and Kimi Code
+([ADR 0064](../adr/0064-three-agents-tested-in-real-sessions.md)).
 
 **Written-from-docs tier.** Every other known agent. Its adapter is written from
 documentation and fixture-tested, but has not been run in a real session.

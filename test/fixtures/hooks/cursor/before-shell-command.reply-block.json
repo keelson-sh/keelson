@@ -1,0 +1,5 @@
+{
+  "permission": "deny",
+  "user_message": "git push --force is blocked by example-guard.",
+  "agent_message": "git push --force is blocked by example-guard."
+}

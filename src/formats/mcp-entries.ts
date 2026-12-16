@@ -106,6 +106,16 @@ function canonicalText(value: Canonical): string {
   return JSON.stringify(value);
 }
 
+/**
+ * The hash of a JSON value keelson wrote into a config file at `path`, as
+ * the lockfile's `adapters` records it: the content hash of its canonical
+ * form (JSON without spaces, the keys of every object sorted) as a
+ * one-file set named by the file's base name.
+ */
+export function jsonEntryHash(path: string, node: JsonNode): string {
+  return hashFile(path, canonicalText(fromJson(node)));
+}
+
 /** What reading one entry from its file found. */
 export type McpEntryRead =
   | {

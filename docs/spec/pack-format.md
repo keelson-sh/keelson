@@ -234,19 +234,34 @@ A hook is declared in the manifest and shipped as a Node module
 }
 ```
 
-v1 has two events. The module exports one function, which receives a normalised
-input and returns a decision:
+v1 has two events. The module exports one function, as its default export or
+under any name, which receives a normalised input and returns a decision, or a
+promise of one:
 
 | Event                  | Input                                | Return                                                                    | Can block                                                                                   |
 | ---------------------- | ------------------------------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `before-shell-command` | `{ "event", "command", "cwd" }`      | `{ "decision": "allow" }` or `{ "decision": "block", "reason": "…" }`     | yes                                                                                         |
 | `after-file-edit`      | `{ "event", "files": ["…"], "cwd" }` | `{ "decision": "allow" }` or `{ "decision": "feedback", "message": "…" }` | no; it can only tell the agent something, such as a lint failure in the file it just edited |
 
+- `files` holds absolute paths. `cwd` is the folder the agent says the action
+  runs in, or the runner's working folder when the agent does not say
+  ([ADR 0058](../adr/0058-hook-limit-and-mismatch-record.md)).
 - A hook on `after-file-edit` may add `"match": ["**/*.ts"]` to run only for
-  matching files.
+  matching files. A pattern is compared with the whole of each file's path
+  relative to the repository root, with `/`: `*` matches within one folder, `**`
+  across any folders, none included, `?` one character other than `/`, and
+  `{a,b}` either alternative. A name that starts with a dot matches like any
+  other: `**/*.yml` matches `.github/workflows/ci.yml`. The hook gets only the
+  files that match, and does not run when none does; a file outside the
+  repository matches no pattern.
+- All the hooks for an event run at once. Any block blocks, and the agent gets
+  every block's reason, one per line, in order of pack name and then of the
+  manifest; feedback messages are joined the same way.
 - The module imports nothing outside `node:*`.
-- The runner gives each hook a time limit. A hook that runs over it, throws, or
-  returns anything else is treated as `allow`, with a visible warning.
+- The runner runs each hook in a worker thread with a time limit of 10 seconds.
+  A hook that runs over it, throws, is missing from the repository, or returns
+  anything else is treated as `allow`, with a visible warning
+  ([ADR 0058](../adr/0058-hook-limit-and-mismatch-record.md)).
 - In v1, hooks come only from the official catalog, or are project-owned
   ([ADR 0017](../adr/0017-executable-content-official-only.md),
   [ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)).
@@ -291,12 +306,27 @@ input:  { "root", "files": ["…"] or null, "facts": { … } }
 return: [ { "file", "line", "message" }, … ]      an empty list means pass
 ```
 
+- `root` is the repository root, an absolute path.
 - `files` is the list of changed files when the runner is called for a commit,
-  and `null` when it is called for the whole repository, as in CI.
-- `facts` is the content of the facts file, so a check can use a project's
-  command or path without stating it.
-- The runner prints each finding with the pack and the check's description, and
-  exits non-zero if any check returned a finding.
+  and `null` when it is called for the whole repository, as in CI. For a commit,
+  they are the staged files that are not deleted and not submodules, relative to
+  the root with `/`, and possibly none
+  ([ADR 0060](../adr/0060-how-the-runner-runs-checks.md)).
+- `facts` is the content of the facts file, `workspaces` included, so a check
+  can use a project's command or path without stating it. It is `{}` when the
+  repository has no facts file.
+- A finding has a non-empty `file` and `message`, and no key other than `line`.
+  `line` is a positive integer, or is left out for a finding about a whole file.
+  `file` is relative to the root with `/`; an absolute path inside the root is
+  printed relative.
+- The runner runs every check at once, each in a worker thread with a time limit
+  of 60 seconds. What a check prints is not shown.
+- A check whose script is missing, that runs over its limit, throws, or returns
+  anything other than a list of findings yields one finding about itself, naming
+  its script. A check that cannot run never passes.
+- The runner prints each finding with the pack and the check's description, by
+  pack name, then the manifest's order, then the order the check returned them,
+  and exits non-zero if any check returned a finding.
 - In v1, checks come only from the official catalog, or are project-owned.
 
 ## Requires and suggests

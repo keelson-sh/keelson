@@ -1,11 +1,11 @@
-// The done criteria of roadmap stage 4, "Adapters for the five verified
-// agents" (docs/roadmap.md):
+// The done criteria of roadmap stage 4, "Adapters for the first agents"
+// (docs/roadmap.md):
 //
 //   1. Fixtures pass for each agent.
 //   2. The real-session checklist for skills, rules and MCP passes on the
 //      agents a maintainer can run: Claude Code and Codex CLI (ADR 0054).
-//   3. The other three agents and the duplicate-skill observation wait
-//      for v1 (ADR 0054).
+//      Kimi Code passed it too (ADR 0055). Cursor, GitHub Copilot and
+//      OpenCode are not tested in real sessions (ADR 0064).
 //
 // The first is shown here (docs/spec/adapters.md#keeping-adapters-current,
 // "Fixture tests"). The sample pack in test/fixtures/adapters/source/ has an
@@ -17,10 +17,10 @@
 // agent adds the pack, and every file outside `.agents/` (the adapter
 // files, the keelson block in AGENTS.md and the one in .gitattributes) is
 // compared byte for byte with test/fixtures/adapters/expected/<id>/. One
-// more case lists every row, the five verified agents with both of
-// Cursor's surfaces, and compares with expected/all-agents/; its agent
-// report, with the duplicate-skill and MCP notes, is a snapshot. After each
-// install both `keelson verify` and the installed runner's verify pass.
+// more case lists every row, both of Cursor's surfaces included, and
+// compares with expected/all-agents/; its agent report, with the
+// duplicate-skill and MCP notes, is a snapshot. After each install both
+// `keelson verify` and the installed runner's verify pass.
 //
 // The fixtures are written by the writer, never by hand. To regenerate
 // them after a deliberate change to the agent table or the writer, run
@@ -30,10 +30,10 @@
 // and review the fixture diff before committing it, as a snapshot diff is
 // reviewed. A new row fails here until its fixture is generated.
 //
-// The second and third need the agents themselves, so no test can show
-// them. `npm run session-fixture -- <folder>` builds a fixture repository
-// whose README holds the checklist, the duplicate-skill steps and a table
-// for the results; a maintainer runs it in each agent
+// The second needs the agents themselves, so no test can show it. `npm
+// run session-fixture -- <folder>` builds a fixture repository whose
+// README holds the checklist and a table for the results; a maintainer
+// runs it in each verified agent
 // (test/session-fixture.test.ts covers the script).
 
 import assert from "node:assert/strict";

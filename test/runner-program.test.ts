@@ -25,9 +25,13 @@ function runner(
     env: {},
     nodeVersion: "22.12.0",
     root: join(tmpdir(), "keelson-no-such-repository"),
+    cwd: tmpdir(),
+    stdin: () => Promise.resolve(""),
+    now: () => new Date(),
     ...io,
   });
-  return { code, ...printed };
+  assert.equal(typeof code, "number");
+  return { code: code as number, ...printed };
 }
 
 describe("the runner program", () => {
@@ -54,12 +58,44 @@ describe("the runner program", () => {
     });
   });
 
+  describe("checks below the Node floor (ADR 0061)", () => {
+    for (const [label, env, code] of [
+      ["fails in CI", { CI: "true" }, 1],
+      ["fails in CI when CI is set to an empty value", { CI: "" }, 1],
+      ["passes outside CI without running a check", {}, 0],
+    ] as const) {
+      it(`${label}, printing one line`, (t) => {
+        for (const argv of [["checks"], ["checks", "--staged", "--json"]]) {
+          const result = runner(argv, { env, nodeVersion: "20.18.1" });
+          assert.equal(result.code, code);
+          assert.equal(result.out, "");
+          assert.equal(result.err.split("\n").length, 2);
+          t.assert.snapshot(result.err);
+        }
+      });
+    }
+
+    it("runs checks on the floor itself", async () => {
+      const printed = { out: "", err: "" };
+      const code = await runRunner(["checks"], {
+        out: (text) => (printed.out += text),
+        err: (text) => (printed.err += text),
+        env: {},
+        nodeVersion: "22.0.0",
+        root: join(tmpdir(), "keelson-no-such-repository"),
+        cwd: tmpdir(),
+        stdin: () => Promise.resolve(""),
+        now: () => new Date(),
+      });
+      assert.equal(code, 1);
+      assert.match(printed.err, /lockfile/);
+    });
+  });
+
   for (const [label, argv] of [
     ["no command", []],
     ["an unknown command", ["frobnicate"]],
-    ["checks, which this version does not have", ["checks"]],
     ["sync, which this version does not have", ["sync"]],
-    ["hook, which this version does not have", ["hook", "claude-code", "x"]],
     ["verify with an argument", ["verify", "extra"]],
     ["verify with an argument besides --json", ["verify", "--json", "extra"]],
     ["--json alone", ["--json"]],

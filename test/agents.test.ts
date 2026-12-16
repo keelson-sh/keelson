@@ -67,11 +67,11 @@ describe("keelson agents", () => {
         skills: "ok",
         rules: "ok",
         mcp: "ok",
-        hooks: "—",
+        hooks: "ok",
       },
     ]);
-    assert.deepEqual(report.notInstalled, { "claude-code": ["hooks"] });
-    assert.equal(report.notes.length, 1);
+    assert.deepEqual(report.notInstalled, {});
+    assert.deepEqual(report.notes, []);
   });
 
   it("says when the repository lists no agents", async (t) => {
@@ -83,8 +83,14 @@ describe("keelson agents", () => {
   });
 
   it("records what each agent does not get in the lockfile, and verify passes", async () => {
-    assert.deepEqual(notInstalledOf(prepared), { "claude-code": ["hooks"] });
+    assert.equal(notInstalledOf(prepared), undefined);
     await verified(prepared);
+    // Copilot's row does not map helper-pack's edit hook.
+    const repo = copyRepo(prepared);
+    const result = await run(repo, ["agents", "add", "--yes", "copilot"]);
+    assert.equal(result.code, 0, result.err);
+    assert.deepEqual(notInstalledOf(repo), { copilot: ["hooks"] });
+    await verified(repo);
   });
 
   it("add writes the keelson file and the agent's adapter files in one plan", async (t) => {
@@ -94,10 +100,8 @@ describe("keelson agents", () => {
     t.assert.snapshot(result.out);
     assert.deepEqual(agentsOf(repo), ["claude-code", "codex"]);
     assert.ok(existsSync(join(repo, ".codex/config.toml")));
-    assert.deepEqual(notInstalledOf(repo), {
-      "claude-code": ["hooks"],
-      codex: ["hooks"],
-    });
+    assert.ok(existsSync(join(repo, ".codex/hooks.json")));
+    assert.equal(notInstalledOf(repo), undefined);
     await verified(repo);
   });
 

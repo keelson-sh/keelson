@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "name": "read-only-guard",
+  "version": "1.0.0",
+  "description": "Tells the agent, right after it edits a file an installed pack owns, that the edit will fail verify and that changing the file means forking its pack.",
+  "license": "MIT",
+  "hooks": [
+    {
+      "id": "flag-pack-owned-edit",
+      "event": "after-file-edit",
+      "module": "hooks/flag-pack-owned-edit.mjs"
+    }
+  ]
+}

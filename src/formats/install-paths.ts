@@ -48,8 +48,42 @@ export function installedPath(
   if (slash > 0) {
     if (top === "skills") return `${SKILLS_FOLDER}/${rest}`;
     if (top === "rules") return `${RULES_FOLDER}/${rest}`;
-    if (top === "hooks") return `${HOOKS_FOLDER}/${pack}/${rest}`;
-    if (top === "checks") return `${CHECKS_FOLDER}/${pack}/${rest}`;
+    if (top === "hooks") return installedHookModule(pack, path);
+    if (top === "checks") return installedCheckScript(pack, path);
   }
   throw new Error(`${path} is not a file a pack installs.`);
+}
+
+/** `path` under `folder/<pack>/`, for a path inside the pack under `top/`. */
+function underPack(
+  folder: string,
+  top: string,
+  name: string,
+  path: string,
+): string {
+  if (!path.startsWith(`${top}/`))
+    throw new Error(`${path} is not a file under ${top}/.`);
+  return `${folder}/${bareName(name)}/${path.slice(top.length + 1)}`;
+}
+
+/**
+ * The installed path of a hook module, from the pack's name, namespaced or
+ * not, and the module's path inside the pack as the manifest and the
+ * lockfile give it (ADR 0056): `hooks/x.mjs` of `acme/example-pack` is
+ * `.agents/keelson/hooks/example-pack/x.mjs`. Throws an Error for a path not
+ * under `hooks/`.
+ */
+export function installedHookModule(name: string, module: string): string {
+  return underPack(HOOKS_FOLDER, "hooks", name, module);
+}
+
+/**
+ * The installed path of a check script, from the pack's name, namespaced or
+ * not, and the script's path inside the pack as the manifest and the
+ * lockfile give it (ADR 0056): `checks/x.mjs` of `acme/example-pack` is
+ * `.agents/keelson/checks/example-pack/x.mjs`. Throws an Error for a path
+ * not under `checks/`.
+ */
+export function installedCheckScript(name: string, script: string): string {
+  return underPack(CHECKS_FOLDER, "checks", name, script);
 }

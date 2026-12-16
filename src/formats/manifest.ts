@@ -154,7 +154,8 @@ const skill = object({
   },
 });
 
-const hook = object({
+/** One hook entry of a manifest, which the lockfile also records as it is (ADR 0056). */
+export const hookEntrySchema: Schema = object({
   hint: "a hook entry with an id, an event and a module",
   unknown: "error",
   fields: {
@@ -207,7 +208,8 @@ export const mcpEntrySchema: Schema = object({
   },
 });
 
-const check = object({
+/** One check entry of a manifest, which the lockfile also records as it is (ADR 0056). */
+export const checkEntrySchema: Schema = object({
   hint: "a check entry with an id, a script and a description",
   unknown: "error",
   fields: {
@@ -298,7 +300,10 @@ export const manifestSchema: Schema = object({
       ),
     },
     hooks: {
-      schema: array(hook, { hint: "a list of hook entries", uniqueBy: "id" }),
+      schema: array(hookEntrySchema, {
+        hint: "a list of hook entries",
+        uniqueBy: "id",
+      }),
     },
     mcp: {
       schema: array(mcpEntrySchema, {
@@ -307,7 +312,10 @@ export const manifestSchema: Schema = object({
       }),
     },
     checks: {
-      schema: array(check, { hint: "a list of check entries", uniqueBy: "id" }),
+      schema: array(checkEntrySchema, {
+        hint: "a list of check entries",
+        uniqueBy: "id",
+      }),
     },
     facts: {
       schema: object({

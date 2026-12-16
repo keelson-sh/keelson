@@ -7,6 +7,7 @@ import {
   type InstalledContent,
 } from "../src/cli/agent-report.ts";
 import { SHIPPED_TABLE } from "../src/cli/generated.ts";
+import { installedHookEvents } from "../src/cli/hook-config.ts";
 import type { AgentRow, AgentTable } from "../src/formats/agent-table.ts";
 import type { LockedPack } from "../src/formats/lockfile.ts";
 import type { Rule } from "../src/formats/rule-file.ts";
@@ -41,9 +42,35 @@ function pack(more: Partial<LockedPack> = {}): LockedPack {
   };
 }
 
-/** A pack with a hook module, and one with an MCP entry. */
+/**
+ * A pack with a shell hook and a skill, one with only an edit hook, and
+ * one with an MCP entry.
+ */
 const withHook = pack({
-  files: { ".agents/keelson/hooks/guard/guard.mjs": H("3") },
+  hooks: [
+    {
+      id: "guard",
+      event: "before-shell-command",
+      module: "hooks/guard.mjs",
+    },
+  ],
+  files: {
+    ".agents/keelson/hooks/guard/guard.mjs": H("3"),
+    ".agents/skills/notes/SKILL.md": H("2"),
+  },
+});
+const withEditHook = pack({
+  hooks: [
+    {
+      id: "notes",
+      event: "after-file-edit",
+      module: "hooks/notes.mjs",
+    },
+  ],
+  files: {
+    ".agents/keelson/hooks/notes/notes.mjs": H("4"),
+    ".agents/keelson/licenses/notes/LICENSE": H("5"),
+  },
 });
 const withMcp = pack({ mcp: [{ name: "example-server", command: "node" }] });
 
@@ -76,7 +103,11 @@ function report(
   const rows = ids.map(
     (id) => table.agents.find((row) => row.id === id) as AgentRow,
   );
-  const adapters = planAdapters(rows, table, { skills, rules });
+  const adapters = planAdapters(rows, table, {
+    skills,
+    rules,
+    hookEvents: installedHookEvents(packs),
+  });
   const installed: InstalledContent = {
     skills: true,
     rules: rules.length > 0,
@@ -114,21 +145,48 @@ describe("the agent report", () => {
     ]);
   });
 
-  it("says that hooks are not written yet when installed packs have hooks, and records them as not installed (C49)", (t) => {
-    const result = report(["claude-code", "codex", "bare-agent"], {
-      "dev/guard": withHook,
-    });
-    assert.deepEqual(cells(result), [
-      "claude-code ok ok ok —",
-      "codex ok index ok —",
-      "bare-agent ok index none none",
-    ]);
-    assert.deepEqual(result.notInstalled, {
+  it("says ok for an agent that gets a line for every installed hook event, and — for one whose row does not map one (ADR 0059)", (t) => {
+    const ids = [
+      "claude-code",
+      "codex",
+      "copilot",
+      "cursor-terminal-ui",
+      "opencode",
+      "bare-agent",
+    ];
+    const shell = report(ids, { "dev/guard": withHook });
+    assert.deepEqual(
+      shell.agents.map((line) => line.hooks),
+      ["ok", "ok", "ok", "—", "—", "none"],
+    );
+    assert.deepEqual(shell.notInstalled, {
       "bare-agent": ["hooks"],
-      "claude-code": ["hooks"],
-      codex: ["hooks"],
+      "cursor-terminal-ui": ["hooks"],
+      opencode: ["hooks"],
     });
-    t.assert.snapshot([...formatReport(result), ...result.notes].join("\n"));
+    const both = report(ids, {
+      "dev/guard": withHook,
+      "dev/notes": withEditHook,
+    });
+    assert.deepEqual(
+      both.agents.map((line) => line.hooks),
+      ["ok", "ok", "—", "—", "—", "none"],
+    );
+    t.assert.snapshot([...formatReport(both), ...both.notes].join("\n"));
+  });
+
+  it("says which agents' users a pack of only hooks does not protect", () => {
+    const result = report(["claude-code", "copilot", "bare-agent"], {
+      "dev/guard": withHook,
+      "dev/notes": withEditHook,
+    });
+    const unprotected = result.notes.filter((note) =>
+      note.includes("only hooks"),
+    );
+    assert.equal(unprotected.length, 1);
+    assert.match(unprotected[0] as string, /dev\/notes.*copilot.*bare-agent/);
+    const covered = report(["claude-code"], { "dev/guard": withHook });
+    assert.deepEqual(covered.notes, []);
   });
 
   it("counts MCP as not installed only when an installed pack has MCP entries (C49)", () => {
@@ -159,15 +217,29 @@ describe("the agent report", () => {
     });
     assert.deepEqual(result.notInstalled, {
       "bare-agent": ["mcp", "hooks"],
-      codex: ["hooks"],
       "seeded-agent": ["mcp", "hooks"],
     });
     assert.deepEqual(Object.keys(result.notInstalled), [
       "bare-agent",
-      "codex",
       "seeded-agent",
     ]);
     t.assert.snapshot(formatReport(result, { state: true }).join("\n"));
+  });
+
+  it("says no project hooks for an agent that reads hooks only from the user's own config, and that a pack of only hooks does not protect its users (ADR 0064)", (t) => {
+    const result = report(["kimi-code", "bare-agent"], {
+      "dev/notes": withEditHook,
+      "dev/server": withMcp,
+    });
+    assert.deepEqual(cells(result), [
+      "kimi-code ok index ok none",
+      "bare-agent ok index none none",
+    ]);
+    assert.deepEqual(result.notInstalled, {
+      "bare-agent": ["mcp", "hooks"],
+      "kimi-code": ["hooks"],
+    });
+    t.assert.snapshot([...formatReport(result), ...result.notes].join("\n"));
   });
 
   it("names the agents that may load a skill twice or read the MCP servers from two files", (t) => {
@@ -190,7 +262,7 @@ describe("the agent report after add", () => {
   it("is part of the plan and of the --json data, and notInstalled is in the lockfile", async (t) => {
     const repo = await installed(["dev/example-pack"]);
     editJson(repo, CONFIG_PATH, (config) => {
-      config.agents = ["claude-code", "codex"];
+      config.agents = ["claude-code", "copilot"];
     });
     const result = await run(repo, ["add", "--json", "dev/helper-pack"], {
       answers: [true, true, true],
@@ -205,11 +277,11 @@ describe("the agent report after add", () => {
     assert.deepEqual(
       report.agents.map((line) => [line.id, line.hooks]),
       [
-        ["claude-code", "—"],
-        ["codex", "—"],
+        ["claude-code", "ok"],
+        ["copilot", "—"],
       ],
     );
-    const recorded = { "claude-code": ["hooks"], codex: ["hooks"] };
+    const recorded = { copilot: ["hooks"] };
     assert.deepEqual(report.notInstalled, recorded);
     assert.deepEqual(notInstalledOf(repo), recorded);
 

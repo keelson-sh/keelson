@@ -18,6 +18,9 @@ paths:
 - Code under `src/hash/` and `src/runner/` is bundled into the runner. It
   imports only `node:*` modules and uses only APIs that exist on the runner's
   Node floor, Node 22 ([ADR 0031](../../docs/adr/0031-node-version-policy.md)).
+  The runner starts on Node 12.20: its imports, and the code that runs before
+  its floor check, use only what Node 12.20 has
+  ([ADR 0062](../../docs/adr/0062-runner-starts-on-node-12.md)).
 - Library code does not print. Output goes through the command's `io`.
 - A user-facing message is one sentence saying what is wrong; a fix is one
   sentence saying what to do.

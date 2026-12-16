@@ -2,7 +2,14 @@
 // (docs/spec/lockfile-and-updates.md#the-lockfile).
 
 import type { DocumentKind } from "./document.ts";
-import { mcpEntrySchema, type McpEntry } from "./manifest.ts";
+import {
+  checkEntrySchema,
+  hookEntrySchema,
+  mcpEntrySchema,
+  type CheckEntry,
+  type HookEntry,
+  type McpEntry,
+} from "./manifest.ts";
 import {
   COMMIT,
   COMMIT_HINT,
@@ -46,6 +53,17 @@ export interface LockedPack {
    * none (ADR 0051). Sync writes the agents' MCP config from them offline.
    */
   readonly mcp?: readonly McpEntry[];
+  /**
+   * The pack's hooks, as its manifest gives them, with `module` a path inside
+   * the pack such as `hooks/x.mjs`; absent when it has none (ADR 0056).
+   */
+  readonly hooks?: readonly HookEntry[];
+  /**
+   * The pack's checks, as its manifest gives them, with `script` a path
+   * inside the pack such as `checks/x.mjs`; absent when it has none
+   * (ADR 0056).
+   */
+  readonly checks?: readonly CheckEntry[];
   readonly files: Readonly<Record<string, string>>;
   /** Script consent for a pack from a non-official source (ADR 0035). */
   readonly consent?: {
@@ -128,6 +146,20 @@ export const lockfileSchema: Schema = object({
                 hint: "a list of MCP entries, as the pack's manifest gives them",
                 minItems: 1,
                 uniqueBy: "name",
+              }),
+            },
+            hooks: {
+              schema: array(hookEntrySchema, {
+                hint: "a list of hook entries, as the pack's manifest gives them",
+                minItems: 1,
+                uniqueBy: "id",
+              }),
+            },
+            checks: {
+              schema: array(checkEntrySchema, {
+                hint: "a list of check entries, as the pack's manifest gives them",
+                minItems: 1,
+                uniqueBy: "id",
               }),
             },
             consent: {

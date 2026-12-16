@@ -9,6 +9,7 @@ import { DATE, RELATIVE_PATH, RELATIVE_PATH_HINT } from "./primitives.ts";
 import {
   array,
   boolean,
+  integer,
   object,
   oneOf,
   record,
@@ -23,16 +24,19 @@ export type RowState = "verified" | "checked" | "seeded";
 /**
  * How a hook answers the agent, by the shape of its output:
  * - `hook-specific-permission-decision`: `hookSpecificOutput` with
- *   `permissionDecision: "deny"` and `permissionDecisionReason`;
+ *   `hookEventName`, `permissionDecision: "deny"` and
+ *   `permissionDecisionReason`;
  * - `hook-specific-additional-context`: `hookSpecificOutput` with
- *   `additionalContext`;
+ *   `hookEventName` and `additionalContext`;
  * - `decision-block`: `decision: "block"` with `reason`;
  * - `decision-deny`: `decision: "deny"` with `reason`;
  * - `permission-with-messages`: `permission: "deny"` with `user_message`
  *   and `agent_message`;
  * - `top-level-permission-decision`: `permissionDecision: "deny"` with
  *   `permissionDecisionReason`, at the top level;
- * - `top-level-additional-context`: `additionalContext` at the top level.
+ * - `top-level-additional-context`: `additionalContext` at the top level;
+ * - `throw-error`: no output; the hook module throws an `Error` whose
+ *   message is the reason.
  */
 export type HookReply =
   | "hook-specific-permission-decision"
@@ -41,7 +45,8 @@ export type HookReply =
   | "decision-deny"
   | "permission-with-messages"
   | "top-level-permission-decision"
-  | "top-level-additional-context";
+  | "top-level-additional-context"
+  | "throw-error";
 
 const HOOK_REPLIES: readonly HookReply[] = [
   "hook-specific-permission-decision",
@@ -51,6 +56,7 @@ const HOOK_REPLIES: readonly HookReply[] = [
   "permission-with-messages",
   "top-level-permission-decision",
   "top-level-additional-context",
+  "throw-error",
 ];
 
 /** One canonical event as an agent names and delivers it. */
@@ -61,13 +67,37 @@ export interface HookEvent {
   readonly matcher?: string;
   /** The agent's tool names for the event, where its config has no matcher. */
   readonly tools?: readonly string[];
+  /**
+   * Where the tool's name sits in the payload, as a dotted path, where the
+   * runner checks it against `tools`.
+   */
+  readonly tool?: string;
+  /**
+   * Where the folder the action runs in sits in the payload, as a dotted
+   * path; absent when the payload gives none (ADR 0058).
+   */
+  readonly cwd?: string;
   /** Where the shell command sits in the payload, as a dotted path. */
   readonly command?: string;
   /** Where the edited file's path sits in the payload, as a dotted path. */
   readonly files?: string;
   /** Where patch text sits in the payload; the edited paths are parsed from it. */
   readonly patch?: string;
+  /** How the hook answers; absent when the agent takes no answer. */
   readonly reply?: HookReply;
+  /**
+   * What the agent does when the hook fails: its command does not start,
+   * exits with a code the agent does not read as a block, or the module
+   * throws. `blocks` when it blocks on any platform the agent runs on.
+   */
+  readonly failure?: "allows" | "blocks";
+  /**
+   * The handler fields that keep a failed hook from blocking, where
+   * `failure` is `blocks` and the agent has a setting for it.
+   */
+  readonly failOpen?: Readonly<Record<string, string>>;
+  /** The agent's own time limit for the hook, in seconds, when documented. */
+  readonly defaultTimeout?: number;
 }
 
 export interface AgentRow {
@@ -165,11 +195,43 @@ export interface AgentRow {
       | "event-list"
       | "event-list-per-shell"
       | "plugin-module";
+    /** The handler field that sets a hook's time limit, in seconds. */
+    readonly timeoutKey?: string;
+    /**
+     * The agent's project-root variable as written in a hook line, where its
+     * documentation gives one spelling for every shell it runs hooks in.
+     * keelson writes the runner path as
+     * `"<rootVariable>/.agents/keelson/runner.mjs"` (ADR 0057).
+     */
+    readonly rootVariable?: string;
+    /**
+     * Text appended to each hook line, by the config's shell key, so that a
+     * line whose runner cannot start exits 0 (ADR 0057).
+     */
+    readonly failOpenSuffix?: Readonly<Record<string, string>>;
+    /**
+     * The top-level reply field whose text the agent shows the user as a
+     * warning, such as `systemMessage`. Absent where the agent documents
+     * none; the runner then writes its warnings to standard error.
+     */
+    readonly warningKey?: string;
+    /**
+     * True when the runner answers with JSON on every run, `{}` when it has
+     * nothing to say (GitHub Copilot, ADR 0057).
+     */
+    readonly alwaysJson?: boolean;
     readonly events: {
       readonly "before-shell-command"?: HookEvent;
       readonly "after-file-edit"?: HookEvent;
     };
   };
+  /**
+   * True on a row without `hooks` whose agent has hooks but reads them only
+   * from the user's own config, not from a project file (Kimi Code), so
+   * keelson writes none; the agent report says "no project hooks" (ADR
+   * 0064).
+   */
+  readonly userHooks?: boolean;
   /** What the documentation did not settle, by field. */
   readonly toVerify?: readonly {
     readonly field: string;
@@ -210,6 +272,8 @@ const hookEvent: Schema = object({
         uniqueBy: true,
       }),
     },
+    tool: { schema: dottedPath },
+    cwd: { schema: dottedPath },
     command: { schema: dottedPath },
     files: { schema: dottedPath },
     patch: { schema: dottedPath },
@@ -217,6 +281,18 @@ const hookEvent: Schema = object({
       schema: oneOf(HOOK_REPLIES, {
         hint: `one of ${HOOK_REPLIES.join(", ")}`,
       }),
+    },
+    failure: {
+      schema: oneOf(["allows", "blocks"], { hint: "allows or blocks" }),
+    },
+    failOpen: {
+      schema: record(text, {
+        hint: "a map of handler fields to values",
+        key: { hint: "a key name", pattern: /^[A-Za-z][\w-]*$/ },
+      }),
+    },
+    defaultTimeout: {
+      schema: integer({ hint: "a whole number of seconds", minimum: 1 }),
     },
   },
 });
@@ -399,6 +475,16 @@ const rowSchema: Schema = object({
               },
             ),
           },
+          timeoutKey: { schema: text },
+          rootVariable: { schema: text },
+          failOpenSuffix: {
+            schema: record(text, {
+              hint: "a map of shell keys to the text appended to each line",
+              key: { hint: "a key name", pattern: /^[A-Za-z][\w-]*$/ },
+            }),
+          },
+          warningKey: { schema: text },
+          alwaysJson: { schema: boolean({ hint: "a boolean" }) },
           events: {
             required: true,
             schema: object({
@@ -413,6 +499,7 @@ const rowSchema: Schema = object({
         },
       }),
     },
+    userHooks: { schema: boolean({ hint: "a boolean" }) },
     toVerify: {
       schema: array(
         object({
@@ -447,9 +534,11 @@ export const agentTableSchema: Schema = object({
 });
 
 /**
- * Checks across fields: a `checked` or `verified` row says where it was read,
- * and an environment `map` has a key and a reference with `NAME` in it, a
- * `names` list a key and no reference, and `inherited` neither.
+ * Checks across fields: a `checked` or `verified` row says where it was read;
+ * an environment `map` has a key and a reference with `NAME` in it, a
+ * `names` list a key and no reference, and `inherited` neither; and a row
+ * has fail-open fields, or a fail-open suffix, only where a failed hook
+ * blocks.
  */
 function semantic(value: Record<string, unknown>): Issue[] {
   const table = value as unknown as AgentTable;
@@ -463,6 +552,30 @@ function semantic(value: Record<string, unknown>): Issue[] {
         message: `The ${row.state} row ${row.id} does not say where it was read.`,
         fix: "Add `checked` with the date and the URL of each page read.",
       });
+    }
+    const events = Object.entries(row.hooks?.events ?? {});
+    if (
+      row.hooks?.failOpenSuffix !== undefined &&
+      !events.some(([, event]) => event.failure === "blocks")
+    ) {
+      issues.push({
+        rule: "agent-table-fail-open",
+        severity: "error",
+        pointer: `/agents/${index}/hooks/failOpenSuffix`,
+        message: `The row ${row.id} gives a fail-open suffix, where it does not say that a failed hook blocks on any event.`,
+        fix: 'Set `failure` to "blocks" on the events where it does, or remove `failOpenSuffix`.',
+      });
+    }
+    for (const [name, event] of events) {
+      if (event.failOpen !== undefined && event.failure !== "blocks") {
+        issues.push({
+          rule: "agent-table-fail-open",
+          severity: "error",
+          pointer: `/agents/${index}/hooks/events/${name}/failOpen`,
+          message: `The row ${row.id} gives fail-open fields for ${name}, where it does not say that a failed hook blocks.`,
+          fix: 'Set `failure` to "blocks", or remove `failOpen`.',
+        });
+      }
     }
     const env = row.mcp?.entry.env;
     if (env === undefined) return;

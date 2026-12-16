@@ -1,21 +1,37 @@
+exports[`the runner program > checks below the Node floor (ADR 0061) > fails in CI when CI is set to an empty value, printing one line 1`] = `
+"keelson runner: checks needs Node 22 or later; this is Node 20.18.1.\\n"
+`;
+
+exports[`the runner program > checks below the Node floor (ADR 0061) > fails in CI when CI is set to an empty value, printing one line 2`] = `
+"keelson runner: checks needs Node 22 or later; this is Node 20.18.1.\\n"
+`;
+
+exports[`the runner program > checks below the Node floor (ADR 0061) > fails in CI, printing one line 1`] = `
+"keelson runner: checks needs Node 22 or later; this is Node 20.18.1.\\n"
+`;
+
+exports[`the runner program > checks below the Node floor (ADR 0061) > fails in CI, printing one line 2`] = `
+"keelson runner: checks needs Node 22 or later; this is Node 20.18.1.\\n"
+`;
+
+exports[`the runner program > checks below the Node floor (ADR 0061) > passes outside CI without running a check, printing one line 1`] = `
+"keelson runner: checks needs Node 22 or later; this is Node 20.18.1.\\n"
+`;
+
+exports[`the runner program > checks below the Node floor (ADR 0061) > passes outside CI without running a check, printing one line 2`] = `
+"keelson runner: checks needs Node 22 or later; this is Node 20.18.1.\\n"
+`;
+
 exports[`the runner program > exits 2 for --json alone 1`] = `
-"Usage: node .agents/keelson/runner.mjs <command> [--json]\\n\\nCommands:\\n  verify   Check pack-owned and generated files against the lockfile.\\n\\nOptions:\\n  --json   Print verify's report as data.\\n"
+"Usage: node .agents/keelson/runner.mjs <command> [--json]\\n\\nCommands:\\n  verify                Check pack-owned and generated files against the lockfile.\\n  checks [--staged]     Run the installed packs' checks.\\n  hook <agent> <event>  Answer an agent's hook call; an agent's hook config runs it.\\n\\nOptions:\\n  --json     Print the report of verify or checks as data.\\n  --staged   Check only the files staged for commit.\\n"
 `;
 
 exports[`the runner program > exits 2 for an unknown command 1`] = `
-"keelson runner: unknown command \\"frobnicate\\".\\n\\nUsage: node .agents/keelson/runner.mjs <command> [--json]\\n\\nCommands:\\n  verify   Check pack-owned and generated files against the lockfile.\\n\\nOptions:\\n  --json   Print verify's report as data.\\n"
-`;
-
-exports[`the runner program > exits 2 for checks, which this version does not have 1`] = `
-"keelson runner: checks is not in this version of the runner.\\n"
-`;
-
-exports[`the runner program > exits 2 for hook, which this version does not have 1`] = `
-"keelson runner: hook is not in this version of the runner.\\n"
+"keelson runner: unknown command \\"frobnicate\\".\\n\\nUsage: node .agents/keelson/runner.mjs <command> [--json]\\n\\nCommands:\\n  verify                Check pack-owned and generated files against the lockfile.\\n  checks [--staged]     Run the installed packs' checks.\\n  hook <agent> <event>  Answer an agent's hook call; an agent's hook config runs it.\\n\\nOptions:\\n  --json     Print the report of verify or checks as data.\\n  --staged   Check only the files staged for commit.\\n"
 `;
 
 exports[`the runner program > exits 2 for no command 1`] = `
-"Usage: node .agents/keelson/runner.mjs <command> [--json]\\n\\nCommands:\\n  verify   Check pack-owned and generated files against the lockfile.\\n\\nOptions:\\n  --json   Print verify's report as data.\\n"
+"Usage: node .agents/keelson/runner.mjs <command> [--json]\\n\\nCommands:\\n  verify                Check pack-owned and generated files against the lockfile.\\n  checks [--staged]     Run the installed packs' checks.\\n  hook <agent> <event>  Answer an agent's hook call; an agent's hook config runs it.\\n\\nOptions:\\n  --json     Print the report of verify or checks as data.\\n  --staged   Check only the files staged for commit.\\n"
 `;
 
 exports[`the runner program > exits 2 for sync, which this version does not have 1`] = `
@@ -23,11 +39,11 @@ exports[`the runner program > exits 2 for sync, which this version does not have
 `;
 
 exports[`the runner program > exits 2 for verify with an argument 1`] = `
-"keelson runner: verify takes no arguments other than --json.\\n\\nUsage: node .agents/keelson/runner.mjs <command> [--json]\\n\\nCommands:\\n  verify   Check pack-owned and generated files against the lockfile.\\n\\nOptions:\\n  --json   Print verify's report as data.\\n"
+"keelson runner: verify takes no arguments other than --json.\\n\\nUsage: node .agents/keelson/runner.mjs <command> [--json]\\n\\nCommands:\\n  verify                Check pack-owned and generated files against the lockfile.\\n  checks [--staged]     Run the installed packs' checks.\\n  hook <agent> <event>  Answer an agent's hook call; an agent's hook config runs it.\\n\\nOptions:\\n  --json     Print the report of verify or checks as data.\\n  --staged   Check only the files staged for commit.\\n"
 `;
 
 exports[`the runner program > exits 2 for verify with an argument besides --json 1`] = `
-"keelson runner: verify takes no arguments other than --json.\\n\\nUsage: node .agents/keelson/runner.mjs <command> [--json]\\n\\nCommands:\\n  verify   Check pack-owned and generated files against the lockfile.\\n\\nOptions:\\n  --json   Print verify's report as data.\\n"
+"keelson runner: verify takes no arguments other than --json.\\n\\nUsage: node .agents/keelson/runner.mjs <command> [--json]\\n\\nCommands:\\n  verify                Check pack-owned and generated files against the lockfile.\\n  checks [--staged]     Run the installed packs' checks.\\n  hook <agent> <event>  Answer an agent's hook call; an agent's hook config runs it.\\n\\nOptions:\\n  --json     Print the report of verify or checks as data.\\n  --staged   Check only the files staged for commit.\\n"
 `;
 
 exports[`the runner program > verify below the Node floor (ADR 0044) > fails in CI when CI is set to an empty value, printing one line 1`] = `

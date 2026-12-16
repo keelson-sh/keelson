@@ -23,3 +23,6 @@ it; read it there.
   `console` or `process`. With `--json`, stdout holds one JSON document.
 - **Exit codes per the CLI spec.** Throw a `CommandError` for a failure the user
   can fix; it exits 1. Usage errors exit 2.
+- **The runner's `hook` never fails.** It always exits 0 and prints only the
+  agent's reply on standard output; whatever goes wrong allows, with one warning
+  ([Adapters](../../docs/spec/adapters.md#the-runners-hook)).

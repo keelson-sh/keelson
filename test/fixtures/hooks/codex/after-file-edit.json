@@ -1,0 +1,14 @@
+{
+  "session_id": "abc123",
+  "transcript_path": null,
+  "cwd": "/home/user/my-project",
+  "hook_event_name": "PostToolUse",
+  "model": "example-model",
+  "turn_id": "turn-1",
+  "permission_mode": "default",
+  "tool_name": "apply_patch",
+  "tool_use_id": "call-2",
+  "tool_input": {
+    "command": "*** Begin Patch\n*** Add File: docs/notes.md\n+# Notes\n+\n+The greeting now says Hello.\n*** Update File: src/app.ts\n@@ export function greet() {\n-  return \"Hi\";\n+  return \"Hello\";\n*** Update File: src/old-name.ts\n*** Move to: src/new-name.ts\n@@\n-export const name = \"old\";\n+export const name = \"new\";\n*** Delete File: src/unused.ts\n*** End Patch"
+  }
+}

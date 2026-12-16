@@ -17,7 +17,30 @@
           "env": ["PLAYWRIGHT_BROWSERS_PATH"]
         }
       ],
+      "hooks": [
+        {
+          "id": "block-destructive-git",
+          "event": "before-shell-command",
+          "module": "hooks/block-destructive-git.mjs"
+        },
+        {
+          "id": "lint-on-edit",
+          "event": "after-file-edit",
+          "module": "hooks/lint-on-edit.mjs",
+          "match": ["**/*.ts"]
+        }
+      ],
+      "checks": [
+        {
+          "id": "tests-exist",
+          "script": "checks/tests-exist.mjs",
+          "description": "Every source file has a test file."
+        }
+      ],
       "files": {
+        ".agents/keelson/checks/grilling/tests-exist.mjs": "2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d",
+        ".agents/keelson/hooks/grilling/block-destructive-git.mjs": "6b2e6b2e6b2e6b2e6b2e6b2e6b2e6b2e6b2e6b2e6b2e6b2e6b2e6b2e6b2e6b2e",
+        ".agents/keelson/hooks/grilling/lint-on-edit.mjs": "7f3a7f3a7f3a7f3a7f3a7f3a7f3a7f3a7f3a7f3a7f3a7f3a7f3a7f3a7f3a7f3a",
         ".agents/skills/grilling/SKILL.md": "93c36952d8843b33e68ae970ebabcc03e1687c9bb0dd1ecaf357060318952f55"
       }
     }

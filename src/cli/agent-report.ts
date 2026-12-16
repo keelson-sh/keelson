@@ -6,7 +6,7 @@
 
 import { Buffer } from "node:buffer";
 import type { AgentRow, RowState } from "../formats/agent-table.ts";
-import { HOOKS_FOLDER } from "../formats/install-paths.ts";
+import { HOOKS_FOLDER, LICENSES_FOLDER } from "../formats/install-paths.ts";
 import type { LockedPack } from "../formats/lockfile.ts";
 import type { Adapters } from "./adapters.ts";
 
@@ -15,8 +15,8 @@ import type { Adapters } from "./adapters.ts";
  * - `ok`: installed for this agent;
  * - `index`: the agent gets rules through the entry file's rule index only;
  * - `none`: the agent has no such feature;
- * - `—`: keelson has no confirmed mapping for it (a seeded row), or does
- *   not write it yet (hooks, until roadmap stage 5).
+ * - `—`: keelson has no confirmed mapping for it: a seeded row, or, for
+ *   hooks, an installed hook's event that the row does not map.
  */
 export type ReportValue = "ok" | "index" | "none" | "—";
 
@@ -55,6 +55,11 @@ export interface AgentReport {
   readonly notInstalled: Readonly<Record<string, readonly ReportType[]>>;
   /** Facts the report states in words, one sentence each. */
   readonly notes: readonly string[];
+  /**
+   * The agents whose row says they read hooks only from the user's own
+   * config (ADR 0064): their `none` for hooks reads "no project hooks".
+   */
+  readonly userHooks: readonly string[];
 }
 
 /** What the installed content has, which decides what can be missing. */
@@ -63,7 +68,7 @@ export interface InstalledContent {
   readonly skills: boolean;
   /** True when `.agents/rules/` has a rule keelson can read. */
   readonly rules: boolean;
-  /** Every installed pack. Its MCP entries and hook modules count. */
+  /** Every installed pack. Its MCP entries and hooks count. */
   readonly packs: Readonly<Record<string, LockedPack>>;
 }
 
@@ -76,16 +81,40 @@ export function listed(items: readonly string[], word = "and"): string {
 const byBytes = (a: string, b: string): number =>
   Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
 
-/** The installed packs that install a hook module, sorted. */
-function packsWithHooks(packs: Readonly<Record<string, LockedPack>>): string[] {
+/** The canonical events the hooks of `locked` are on. */
+const eventsOf = (locked: LockedPack): string[] =>
+  (locked.hooks ?? []).map((hook) => hook.event);
+
+/**
+ * The installed packs whose only content is hooks, sorted: each has hooks,
+ * no MCP entries or checks, and installs no file outside its hook modules
+ * and its license texts.
+ */
+function hookOnlyPacks(packs: Readonly<Record<string, LockedPack>>): string[] {
   return Object.entries(packs)
-    .filter(([, locked]) =>
-      Object.keys(locked.files).some((path) =>
-        path.startsWith(`${HOOKS_FOLDER}/`),
-      ),
+    .filter(
+      ([, locked]) =>
+        (locked.hooks ?? []).length > 0 &&
+        locked.mcp === undefined &&
+        locked.checks === undefined &&
+        Object.keys(locked.files).every(
+          (path) =>
+            path.startsWith(`${HOOKS_FOLDER}/`) ||
+            path.startsWith(`${LICENSES_FOLDER}/`),
+        ),
     )
     .map(([name]) => name)
     .sort(byBytes);
+}
+
+/** True when the agent `id` gets a line for each of `events`. */
+function gotLines(
+  adapters: Adapters,
+  id: string,
+  events: readonly string[],
+): boolean {
+  const written: readonly string[] = adapters.hookEvents.get(id) ?? [];
+  return events.every((event) => written.includes(event));
 }
 
 /**
@@ -93,14 +122,14 @@ function packsWithHooks(packs: Readonly<Record<string, LockedPack>>): string[] {
  * the agent reads a skills folder written, else `none`; rules `ok` when it
  * gets native rule copies, else `index`; MCP `ok` when it reads an MCP
  * file written, `—` for a seeded row and `none` for a row without MCP;
- * hooks `—` for a seeded row, `none` for a row without hooks, `—` while
- * installed packs have hooks, which this version does not write (C49), and
- * `ok` otherwise.
+ * hooks `—` for a seeded row, `none` for a row without hooks, `ok` when the
+ * agent gets a line for every event of `hookEvents`, the events installed
+ * hooks are on, and `—` otherwise (ADR 0059).
  */
 function lineOf(
   row: AgentRow,
   adapters: Adapters,
-  hooksInstalled: boolean,
+  hookEvents: readonly string[],
 ): AgentLine {
   const seeded = row.state === "seeded";
   const missing = (has: boolean): ReportValue => {
@@ -119,9 +148,11 @@ function lineOf(
     rules: adapters.nativeRules.includes(row.id) ? "ok" : "index",
     mcp: mcp ? "ok" : missing(row.mcp !== undefined),
     hooks:
-      hooksInstalled && !seeded && row.hooks !== undefined
-        ? "—"
-        : missing(row.hooks !== undefined),
+      seeded || row.hooks === undefined
+        ? missing(row.hooks !== undefined)
+        : gotLines(adapters, row.id, hookEvents)
+          ? "ok"
+          : "—",
   };
 }
 
@@ -130,22 +161,25 @@ function lineOf(
  * what `installed` has. An agent's type is in `notInstalled` only when
  * installed content has that type (C49). The notes name the agents that
  * may load a skill twice (docs/spec/adapters.md#no-skill-loaded-twice),
- * each agent that reads the MCP servers from two files (C46), and, while
- * installed packs have hooks, that hooks are not written yet (C49).
+ * each agent that reads the MCP servers from two files (C46), and, for
+ * each installed pack whose only content is hooks, the agents that get no
+ * line for one of its events, whose users it does not protect.
  */
 export function agentReport(
   rows: readonly AgentRow[],
   adapters: Adapters,
   installed: InstalledContent,
 ): AgentReport {
-  const hookPacks = packsWithHooks(installed.packs);
+  const hookEvents = [
+    ...new Set(Object.values(installed.packs).flatMap(eventsOf)),
+  ];
   const has: Readonly<Record<ReportType, boolean>> = {
     skills: installed.skills,
     rules: installed.rules,
     mcp: Object.values(installed.packs).some((pack) => pack.mcp !== undefined),
-    hooks: hookPacks.length > 0,
+    hooks: hookEvents.length > 0,
   };
-  const agents = rows.map((row) => lineOf(row, adapters, has.hooks));
+  const agents = rows.map((row) => lineOf(row, adapters, hookEvents));
   const notInstalled: Record<string, ReportType[]> = {};
   for (const line of [...agents].sort((a, b) => byBytes(a.id, b.id))) {
     const types = REPORT_TYPES.filter(
@@ -168,37 +202,55 @@ export function agentReport(
       `${agent} reads the MCP servers from both ${listed(files)}, which keelson writes for other agents, so it may start each server twice.`,
     );
   }
-  if (hookPacks.length > 0 && agents.length > 0) {
+  for (const pack of hookOnlyPacks(installed.packs)) {
+    const events = eventsOf(installed.packs[pack] as LockedPack);
+    const unprotected = rows
+      .filter((row) => !gotLines(adapters, row.id, events))
+      .map((row) => row.id);
+    if (unprotected.length === 0) continue;
     notes.push(
-      `keelson does not write hook config yet, so the hooks of ${listed(hookPacks)} reach no agent.`,
+      `${pack} holds only hooks, and ${listed(unprotected)} ${unprotected.length === 1 ? "gets" : "get"} no hook config for them, so users of ${unprotected.length === 1 ? "that agent are" : "those agents are"} not protected by it.`,
     );
   }
-  return { agents, notInstalled, notes };
+  const userHooks = rows
+    .filter((row) => row.userHooks === true)
+    .map((row) => row.id);
+  return { agents, notInstalled, notes, userHooks };
 }
 
-/** The words after an agent's line, or none: what it lacks and why. */
+/**
+ * The words after an agent's line, or none: what it lacks and why. With
+ * `userHooks`, its `none` for hooks reads "no project hooks".
+ */
 function annotation(
   line: AgentLine,
   missing: readonly ReportType[] | undefined,
+  userHooks: boolean,
 ): string | undefined {
   if (missing === undefined) return undefined;
   const parts: string[] = [];
   const none = missing.filter((type) => line[type] === "none");
-  if (none.length > 0)
+  const projectHooks = userHooks && none.includes("hooks");
+  const lacking = projectHooks ? none.filter((type) => type !== "hooks") : none;
+  if (lacking.length > 0)
     parts.push(
       `no ${listed(
-        none.map((type) => HEADINGS[type]),
+        lacking.map((type) => HEADINGS[type]),
         "or",
       )}`,
     );
+  if (projectHooks) parts.push("no project hooks");
   if (line.state === "seeded") parts.push("seeded row: not installed");
+  else if (missing.includes("hooks") && line.hooks === "—")
+    parts.push("hook not installed");
   return parts.length === 0 ? undefined : parts.join("; ");
 }
 
 /**
  * The report as text lines, one table: a heading line, then one line per
  * agent with its cells, and `← ` with what it lacks when it has no such
- * feature or its row is seeded. With `options.state`, a column with each
+ * feature, its row is seeded, or its row does not map an installed hook's
+ * event (ADR 0024). With `options.state`, a column with each
  * row's state follows the agent's id. No lines when there is no agent.
  */
 export function formatReport(
@@ -220,7 +272,11 @@ export function formatReport(
     ).trimEnd(),
   ];
   for (const line of report.agents) {
-    const words = annotation(line, report.notInstalled[line.id]);
+    const words = annotation(
+      line,
+      report.notInstalled[line.id],
+      report.userHooks.includes(line.id),
+    );
     const text = row(
       line.id,
       line.state,

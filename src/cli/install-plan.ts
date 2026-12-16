@@ -150,8 +150,9 @@ export interface InstallPlan extends Plan {
    * resolver's hash, each installed path with its file hash, and `consent`
    * when the pack has scripts from a non-official source, either as already
    * recorded or given on the plan's date, `requires` when the input names
-   * any, and `mcp`, the manifest's MCP entries as they are, when it has any
-   * (ADR 0051). It has no `via`.
+   * any, `mcp`, the manifest's MCP entries as they are, when it has any
+   * (ADR 0051), and `hooks` and `checks`, the manifest's hooks and checks as
+   * they are, when it has any (ADR 0056). It has no `via`.
    */
   readonly entry: LockedPack;
   /** The pack's lockfile entry before this install, when it is installed. */
@@ -478,6 +479,23 @@ function mcpText(entry: LockedPack): string {
   );
 }
 
+/** The entry's hooks and checks as text, whatever the order of each one's keys. */
+function hooksAndChecksText(entry: LockedPack): string {
+  return JSON.stringify([
+    (entry.hooks ?? []).map((hook) => [
+      hook.id,
+      hook.event,
+      hook.module,
+      hook.match,
+    ]),
+    (entry.checks ?? []).map((check) => [
+      check.id,
+      check.script,
+      check.description,
+    ]),
+  ]);
+}
+
 function sameEntry(a: LockedPack, b: LockedPack): boolean {
   const record = (value: Readonly<Record<string, string>> | undefined) =>
     JSON.stringify(Object.entries(value ?? {}).sort());
@@ -487,6 +505,7 @@ function sameEntry(a: LockedPack, b: LockedPack): boolean {
     a.hash === b.hash &&
     JSON.stringify(a.requires ?? []) === JSON.stringify(b.requires ?? []) &&
     mcpText(a) === mcpText(b) &&
+    hooksAndChecksText(a) === hooksAndChecksText(b) &&
     record(a.files) === record(b.files) &&
     a.consent?.date === b.consent?.date &&
     record(a.consent?.scripts) === record(b.consent?.scripts)
@@ -577,7 +596,7 @@ export function planInstall(input: InstallInput): InstallResult {
     }
   }
 
-  const { mcp } = input.pack.manifest;
+  const { mcp, hooks, checks } = input.pack.manifest;
   const entry: LockedPack = {
     version: input.pack.version,
     commit: input.pack.commit,
@@ -586,6 +605,8 @@ export function planInstall(input: InstallInput): InstallResult {
       ? {}
       : { requires: input.requires }),
     ...(mcp === undefined || mcp.length === 0 ? {} : { mcp }),
+    ...(hooks === undefined || hooks.length === 0 ? {} : { hooks }),
+    ...(checks === undefined || checks.length === 0 ? {} : { checks }),
     files: Object.fromEntries(
       [...targets].map(([path, { hash }]) => [path, hash]),
     ),

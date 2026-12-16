@@ -12,18 +12,27 @@
 //      the `#` markers in `.gitattributes` and the Markdown markers in any
 //      other file, such as `AGENTS.md`, `<path>#mcp/<keys>/<name>` is an
 //      MCP entry keelson wrote in an agent's config file, found by parsing
-//      the file, and any other entry is one this version cannot check,
+//      the file, `<path>#hooks/<EventName>/<agent>/<event>` is a hook entry
+//      keelson wrote in a project's hook file, found by its line (ADR
+//      0059), and any other entry is one this version cannot check,
 //      which fails; and every copy of a project-owned skill matches its
 //      original;
 //   4. no locked pack or bundle comes from a local folder source (ADR 0038);
-//   5. warning only: a line of the facts file looks like a secret.
+//   5. warning only: a line of the facts file looks like a secret;
+//   6. warning only: the runner recorded a hook payload of another shape
+//      than the agent's row describes (ADR 0058).
 
 import type { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { blockFileOf, markersOf } from "../formats/entry-block.ts";
 import { FACTS_PATH } from "../formats/facts.ts";
 import { hashBlock } from "../formats/keelson-block.ts";
+import {
+  hookPlaceOf,
+  readHookEntry,
+  type HookPlace,
+} from "../formats/hook-entries.ts";
 import {
   configFormat,
   mcpPlaceOf,
@@ -43,6 +52,7 @@ import { sourceKind } from "../formats/primitives.ts";
 import { skillCopyOf } from "../formats/skill-copies.ts";
 import { hashFile } from "../hash/content-hash.ts";
 import { secretIn } from "../validator/heuristics.ts";
+import { readHookWarnings } from "./hook-warnings.ts";
 import {
   filesUnder,
   lockedFileDifferences,
@@ -65,15 +75,19 @@ export type VerifyRule =
   | "block-missing"
   | "mcp-entry-edited"
   | "mcp-entry-missing"
+  | "hook-entry-edited"
+  | "hook-entry-missing"
   | "adapter-unknown"
   | "skill-copy-stale"
   | "source-local-folder"
   | "source-not-named"
-  | "facts-secret";
+  | "facts-secret"
+  | "hook-payload-mismatch"
+  | "hook-warnings-unreadable";
 
 export interface VerifyFinding {
   readonly rule: VerifyRule;
-  /** Only `facts-secret` is a warning. */
+  /** `facts-secret` and the hook warnings are warnings; the rest are errors. */
   readonly severity: "error" | "warning";
   /** The file, relative to the repository root, with `/`. */
   readonly file: string;
@@ -247,6 +261,48 @@ function mcpEntry(
   ];
 }
 
+/** Check 3 for a hook entry keelson wrote into a project's hook file. */
+function hookEntry(
+  root: string,
+  place: HookPlace,
+  hash: string,
+): VerifyFinding[] {
+  const bytes = readOrUndefined(join(root, place.path));
+  const read =
+    bytes === undefined
+      ? undefined
+      : readHookEntry(place, bytes.toString("utf8"));
+  if (read?.state === "found" && read.hash === hash) return [];
+  const entry = `keelson's hook entry for ${place.agent} ${place.event} under hooks.${place.name}`;
+  const missing = (message: string): VerifyFinding[] => [
+    {
+      rule: "hook-entry-missing",
+      severity: "error",
+      file: place.path,
+      message,
+      fix: SYNC_FIX,
+    },
+  ];
+  if (read === undefined)
+    return missing(`The file is missing, and with it ${entry}.`);
+  if (read.state === "unreadable") {
+    return missing(
+      `The file cannot be read as JSON (${read.message}), so ${entry} cannot be found.`,
+    );
+  }
+  if (read.state === "absent")
+    return missing(`The file does not hold ${entry}.`);
+  return [
+    {
+      rule: "hook-entry-edited",
+      severity: "error",
+      file: place.path,
+      message: `The hook entry for ${place.agent} ${place.event} under hooks.${place.name} differs from the one keelson wrote.`,
+      fix: "Write it again with keelson sync, and keep hooks of your own in groups of their own.",
+    },
+  ];
+}
+
 /** Check 3: every entry of the lockfile's `adapters`. */
 function adapters(root: string, lockfile: Lockfile): VerifyFinding[] {
   const found: VerifyFinding[] = [];
@@ -255,10 +311,13 @@ function adapters(root: string, lockfile: Lockfile): VerifyFinding[] {
   )) {
     const block = blockFileOf(key);
     const place = mcpPlaceOf(key);
+    const hook = hookPlaceOf(key);
     if (block !== undefined) {
       found.push(...keelsonBlock(root, block, hash));
     } else if (place !== undefined) {
       found.push(...mcpEntry(root, place, hash));
+    } else if (hook !== undefined) {
+      found.push(...hookEntry(root, hook, hash));
     } else if (key.includes("#")) {
       found.push({
         rule: "adapter-unknown",
@@ -415,11 +474,42 @@ function factsSecrets(root: string): VerifyFinding[] {
 }
 
 /**
+ * Check 6: a warning per hook payload mismatch the runner recorded in the
+ * git folder, or one when the record cannot be read. Each says how to
+ * clear it: delete the record.
+ */
+function hookWarnings(root: string): VerifyFinding[] {
+  const read = readHookWarnings(root);
+  if (read.state === "none") return [];
+  const file = relative(root, read.path).split(sep).join("/");
+  if (read.state === "unreadable") {
+    return [
+      {
+        rule: "hook-warnings-unreadable",
+        severity: "warning",
+        file,
+        message:
+          "The runner's record of hook payload mismatches cannot be read.",
+        fix: `Delete ${file}; the runner writes it again at the next mismatch.`,
+      },
+    ];
+  }
+  return read.mismatches.map((mismatch) => ({
+    rule: "hook-payload-mismatch",
+    severity: "warning",
+    file,
+    message: `At ${mismatch.time}, ${mismatch.agent} called the hook for ${mismatch.event} without ${mismatch.missing}, so the runner allowed it without running the hooks.`,
+    fix: `Update keelson and run keelson sync, or report the agent's new payload; then delete ${file} to clear this warning.`,
+  }));
+}
+
+/**
  * Verifies the repository at `root` (absolute) against its lockfile and
  * keelson file, reading files only. A missing lockfile, or a lockfile or
  * keelson file that is not valid, is an error that names the file; without
- * a valid lockfile only the facts check runs, and without a valid keelson
- * file the source check is skipped. A missing keelson file names no
+ * a valid lockfile only the facts and hook warning checks run, and without
+ * a valid keelson file the source check is skipped. The hook warnings are
+ * read from the git folder (ADR 0058). A missing keelson file names no
  * sources. Findings come in the order of the checks, each check's sorted by
  * pack and path.
  */
@@ -454,7 +544,7 @@ export function verifyRepository(root: string): VerifyReport {
       findings.push(...sources(lockfile, named));
     }
   }
-  findings.push(...factsSecrets(root));
+  findings.push(...factsSecrets(root), ...hookWarnings(root));
   const warnings = findings.filter((f) => f.severity === "warning").length;
   return {
     packs: Object.keys(lockfile?.packs ?? {}).length,

@@ -1,0 +1,10 @@
+{
+  "block": {
+    "decision": "block",
+    "reason": "git push --force is blocked by example-guard."
+  },
+  "feedback": {
+    "decision": "feedback",
+    "message": "src/app.ts: example-lint found 1 problem."
+  }
+}

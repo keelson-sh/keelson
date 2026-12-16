@@ -181,3 +181,24 @@ export function removeMember(object: JsonObject, key: string): void {
       object.members.splice(at, 1);
   }
 }
+
+/**
+ * The JSON object at `keys` under `root`, made with each missing object on
+ * the way; undefined when a value on the way is not an object.
+ */
+export function objectAt(
+  root: JsonObject,
+  keys: readonly string[],
+): JsonObject | undefined {
+  let at = root;
+  for (const key of keys) {
+    let next = memberOf(at, key);
+    if (next === undefined) {
+      next = { kind: "object", members: [] };
+      setMember(at, key, next);
+    }
+    if (next.kind !== "object") return undefined;
+    at = next;
+  }
+  return at;
+}

@@ -120,6 +120,7 @@ describe("the generic writer", () => {
     const adapters = planAdapters(rows, table(...rows), {
       skills,
       rules: [],
+      hookEvents: [],
     });
     assert.deepEqual([...adapters.files.keys()], [".seeded/skills/a/SKILL.md"]);
     assert.deepEqual(adapters.ownedFolders, [".seeded/skills"]);
@@ -147,7 +148,11 @@ describe("native rule copies and pointers", () => {
     scopeValue: "list" as const,
   };
   const plan = (rows: AgentRow[], ruleList: Rule[] = [scoped, always]) =>
-    planAdapters(rows, table(...rows), { skills: new Map(), rules: ruleList });
+    planAdapters(rows, table(...rows), {
+      skills: new Map(),
+      rules: ruleList,
+      hookEvents: [],
+    });
 
   it("copy each scoped rule, not the always ones, for a checked row", () => {
     const adapters = plan([row("one", [".agents/skills"], { rules })]);
@@ -174,6 +179,7 @@ describe("native rule copies and pointers", () => {
     const adapters = planAdapters(rows, SHIPPED_TABLE, {
       skills: new Map(),
       rules: [scoped],
+      hookEvents: [],
     });
     assert.deepEqual([...adapters.files.keys()], [".cursor/rules/api.mdc"]);
     assert.deepEqual(adapters.nativeRules, ["cursor"]);
@@ -290,8 +296,11 @@ describe("MCP files (C46)", () => {
     const adapters = planAdapters([seeded], table(seeded), {
       skills: new Map(),
       rules: [],
+      hookEvents: ["before-shell-command", "after-file-edit"],
     });
     assert.deepEqual(adapters.mcp, []);
+    assert.deepEqual(adapters.hooks, []);
+    assert.deepEqual([...adapters.hookEvents], []);
   });
 
   it("throw when the rows that share a file give it different shapes or types", () => {

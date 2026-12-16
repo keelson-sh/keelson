@@ -28,6 +28,9 @@ exports[`keelson, lock and facts files > reports findings with lines, messages a
   "config/invalid/schema-version.json": [
     "error schema-version line 2: This keelson file uses format 2; this keelson knows format 1 only. Fix: Upgrade keelson to a version that knows this format."
   ],
+  "lock/invalid/lock-field-checks.json": [
+    "error lock-field line 10: packs[\\"official/tdd\\"].checks[0].description is missing; it is required. Fix: Add the \`description\` field."
+  ],
   "lock/invalid/lock-field-commit.json": [
     "error lock-field line 8: packs[\\"official/grilling\\"].commit is \\"9f2c1e\\"; it must be a full git commit id: 40 or 64 lowercase hex characters. Fix: Change packs[\\"official/grilling\\"].commit to a full git commit id: 40 or 64 lowercase hex characters."
   ],
@@ -43,6 +46,9 @@ exports[`keelson, lock and facts files > reports findings with lines, messages a
   ],
   "lock/invalid/lock-field-hash.json": [
     "error lock-field line 9: packs[\\"official/grilling\\"].hash is \\"5d41…\\"; it must be a content hash: 64 lowercase hex characters. Fix: Change packs[\\"official/grilling\\"].hash to a content hash: 64 lowercase hex characters."
+  ],
+  "lock/invalid/lock-field-hooks.json": [
+    "error lock-field line 13: packs[\\"official/git-guard\\"].hooks[0].event is \\"before-commit\\"; it must be \\"before-shell-command\\" or \\"after-file-edit\\". Fix: Change packs[\\"official/git-guard\\"].hooks[0].event to \\"before-shell-command\\" or \\"after-file-edit\\"."
   ],
   "lock/invalid/lock-field-mcp.json": [
     "error lock-field line 10: packs[\\"official/notes\\"].mcp[0].command is missing; it is required. Fix: Add the \`command\` field."

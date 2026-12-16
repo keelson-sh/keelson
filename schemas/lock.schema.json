@@ -83,6 +83,73 @@
             },
             "minItems": 1
           },
+          "hooks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                  "maxLength": 64
+                },
+                "event": {
+                  "enum": [
+                    "before-shell-command",
+                    "after-file-edit"
+                  ]
+                },
+                "module": {
+                  "type": "string",
+                  "pattern": "^hooks\\/(?:[A-Za-z0-9_][A-Za-z0-9._-]*\\/)*[A-Za-z0-9_][A-Za-z0-9._-]*\\.mjs$"
+                },
+                "match": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "event",
+                "module"
+              ]
+            },
+            "minItems": 1
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                  "maxLength": 64
+                },
+                "script": {
+                  "type": "string",
+                  "pattern": "^checks\\/(?:[A-Za-z0-9_][A-Za-z0-9._-]*\\/)*[A-Za-z0-9_][A-Za-z0-9._-]*\\.mjs$"
+                },
+                "description": {
+                  "type": "string",
+                  "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "script",
+                "description"
+              ]
+            },
+            "minItems": 1
+          },
           "consent": {
             "type": "object",
             "properties": {

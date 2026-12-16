@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "node .agents/keelson/runner.mjs hook copilot before-shell-command || exit 0",
+        "powershell": "node .agents/keelson/runner.mjs hook copilot before-shell-command; exit 0"
+      }
+    ]
+  }
+}

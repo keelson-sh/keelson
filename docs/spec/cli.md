@@ -10,10 +10,10 @@ Terms are defined in [Concepts](concepts.md). Command names are part of the v1
 design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
 [`remove`](#remove), [`update`](#update), [`outdated`](#outdated),
 [`list`](#list), [`why`](#why), [`sync`](#sync), [`verify`](#verify),
-[`agents`](#agents), [`release`](#release) and the runner's `verify`
-([The runner](#the-runner)) are implemented so far. `source add` takes a git URL
-or a local folder, and `add` reads packs from both
-([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). `add`
+[`checks`](#checks), [`agents`](#agents), [`release`](#release) and the runner's
+`verify`, `checks` and `hook` ([The runner](#the-runner)) are implemented so
+far. `source add` takes a git URL or a local folder, and `add` reads packs from
+both ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). `add`
 installs one pack, with the packs it requires, or subscribes to one bundle.
 `update` and `sync` have the limits their sections list.
 
@@ -64,9 +64,13 @@ These rules apply to every command.
 Each Node floor moves up when its Node line reaches end-of-life: Node 22 ends in
 April 2027, and the runner's floor then becomes Node 24. If Node is missing or
 older than the runner's floor, the runner skips with a one-line notice and
-blocks nothing ([ADR 0031](../adr/0031-node-version-policy.md)). The one
-exception is `verify` in CI, which fails instead
-([ADR 0044](../adr/0044-verify-below-the-node-floor.md)). The floors are to be
+blocks nothing ([ADR 0031](../adr/0031-node-version-policy.md)). The exceptions
+are `verify` and `checks` in CI, which fail instead
+([ADR 0044](../adr/0044-verify-below-the-node-floor.md),
+[ADR 0061](../adr/0061-checks-below-the-node-floor.md)). The runner file starts
+on Node 12.20 or later, so it prints its line on any Node from there up to the
+floor; on an older Node it cannot start
+([ADR 0062](../adr/0062-runner-starts-on-node-12.md)). The floors are to be
 confirmed by test before release ([Roadmap](../roadmap.md)). The CLI has few
 dependencies, all pinned, and none with an install script. The runner has none.
 
@@ -216,8 +220,10 @@ The pack's MCP entries are recorded in its lockfile entry and written into the
 agents' MCP config, as [`sync`](#sync) writes them
 ([ADR 0051](../adr/0051-mcp-entries-in-the-lockfile.md)). The plan shows the
 agent report, and with `--json` holds it as `agents` and `notInstalled`, as for
-[`sync`](#sync). Installed hooks and checks are not run until hooks and checks
-are built ([Roadmap](../roadmap.md)).
+[`sync`](#sync). The pack's hooks are recorded in its lockfile entry, and the
+agents' hook config calls the runner for their events, as [`sync`](#sync) writes
+it ([ADR 0059](../adr/0059-hook-config-writer.md)). The pack's checks are
+recorded in its lockfile entry, and [`checks`](#checks) runs them.
 
 Without a version, `add` installs the newest version of the pack that is not a
 pre-release, of any major. When the source has only pre-release versions of it,
@@ -526,6 +532,13 @@ What this version writes:
   agents read, with every other setting in those files kept; entries of a pack
   or an agent that is gone are taken out, and a file left empty is deleted
   ([MCP config](adapters.md#mcp-config));
+- the hook config: for each agent whose row maps hooks, a line that calls the
+  runner for each event an installed hook is on, in the project's own hook file
+  beside its own hooks, or in a hook file of keelson's own, such as
+  `.github/hooks/keelson.json`; no hook config when no hook is installed. Lines
+  of an event, a pack or an agent that is gone are taken out, and a file left
+  empty is deleted ([Hook config](adapters.md#hook-config),
+  [ADR 0059](../adr/0059-hook-config-writer.md));
 - the runner and the keelson block in `.gitattributes`;
 - the lockfile, created with no packs when the repository has none. Its pack
   entries stay as they are: rebuilding them needs the packs' sources.
@@ -558,9 +571,13 @@ not write holds the path of a native rule copy, when a skill or scoped rule it
 copies has a path that is not plain, when an agent's MCP file holds a server
 keelson did not write under the name of one it writes, when such a file is not
 plain JSON (for `opencode.jsonc`, it has comments or trailing commas), is not
-TOML as keelson reads it, or writes the servers' key as a value, and when two
+TOML as keelson reads it, or writes the servers' key as a value, when two
 installed packs have MCP servers of the same name
-([MCP config](adapters.md#mcp-config)). `add`, `update` and `remove` refuse in
+([MCP config](adapters.md#mcp-config)), when an agent's hook file holds
+keelson's line in an entry keelson did not write, or is not plain JSON, when a
+file keelson did not write holds the path of keelson's own hook file, and when
+such a file's `hooks` or an event's list there is not an object or a list
+([Hook config](adapters.md#hook-config)). `add`, `update` and `remove` refuse in
 the same cases, writing nothing.
 
 **Exit codes:** non-zero when it refuses, and when a non-interactive run without
@@ -586,7 +603,10 @@ prints the findings as data. It never writes.
 
 **Exit codes:** `1` on any mismatch, when the lockfile is missing or not valid,
 or when the lockfile points at a local folder. A secret-looking value in the
-facts file is a warning only. `2` when given an argument.
+facts file is a warning only, and so is a hook payload mismatch the runner
+recorded in the git folder
+([ADR 0058](../adr/0058-hook-limit-and-mismatch-record.md)). `2` when given an
+argument.
 
 ```
 npx keelson verify
@@ -608,16 +628,34 @@ npx keelson repair official/grilling
 ### checks
 
 ```
-keelson checks
+keelson checks [--staged]
 ```
 
-Runs the installed and project-owned checks. It is the same code as the runner's
-`checks`.
+Runs the checks of the installed packs, all at once, and prints their findings
+([Pack format](pack-format.md#checks),
+[ADR 0060](../adr/0060-how-the-runner-runs-checks.md)). Without an option it
+checks the whole repository. With `--staged` it asks git for the staged files,
+leaving out deleted files and submodules, and passes them to each check. It is
+the same code as the runner's `checks` and prints the same text: per finding,
+the file and line, the pack and the check, the message and the check's
+description, then a summary line. With `--json` it prints the report as data. A
+check that cannot run is a finding. What a check prints is not shown. It never
+writes. Project-owned checks are run from roadmap stage 6
+([Roadmap](../roadmap.md)).
 
-**Exit codes:** non-zero if any check returned a finding.
+| Option     | Effect                                                                                 |
+| ---------- | -------------------------------------------------------------------------------------- |
+| `--staged` | Check only the files staged for commit, for a pre-commit hook. Needs a git repository. |
+
+**Exit codes:** `0` when no check returned a finding, and when no installed pack
+has checks, which it says in one line. `1` on any finding; and, with one line
+and no check run, when the lockfile is missing or not valid, when the facts file
+cannot be read or is not valid JSON, or with `--staged` when git is missing, the
+folder is not in a git repository or git fails. `2` when given an argument.
 
 ```
 npx keelson checks
+npx keelson checks --staged
 ```
 
 ## Forks
@@ -828,7 +866,7 @@ Teammates and CI use the committed runner instead of keelson
 
 ```
 node .agents/keelson/runner.mjs verify
-node .agents/keelson/runner.mjs checks
+node .agents/keelson/runner.mjs checks [--staged]
 node .agents/keelson/runner.mjs sync
 node .agents/keelson/runner.mjs hook <agent> <event>
 ```
@@ -836,20 +874,32 @@ node .agents/keelson/runner.mjs hook <agent> <event>
 | Subcommand             | What it does                                                                                                                             |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `verify`               | Same as `keelson verify`. The CI enforcement point.                                                                                      |
-| `checks`               | Same as `keelson checks`.                                                                                                                |
+| `checks [--staged]`    | Same as `keelson checks`. CI runs it without an option, a pre-commit hook with `--staged`.                                               |
 | `sync`                 | Only copies project-owned skills to the second skills folder, so a teammate without keelson can add a skill.                             |
 | `hook <agent> <event>` | Called by an agent's hook config. Runs the matching hooks and answers in that agent's format ([Adapters](adapters.md#hook-translation)). |
 
-This version of the runner has `verify` only. `checks`, `sync` and `hook` say
-they are not in this version and exit `2`, as do an unknown subcommand and a
-missing one.
+This version of the runner has `verify`, `checks` and `hook`. `sync` says it is
+not in this version and exits `2`, as do an unknown subcommand and a missing
+one.
+
+`hook` reads the agent's payload from standard input and prints the agent's
+reply ([Adapters](adapters.md#the-runners-hook)). It always exits `0`, because
+some agents read another exit code as a block: a missing or extra argument, an
+agent or event it does not know, and anything that goes wrong allow the action,
+with one warning.
 
 The runner checks the repository that holds it, the folder that holds its
-`.agents/` folder, from whatever folder it is started in. Its `verify` prints
-the same text as `keelson verify`, takes `--json` to print the same data, and
-exits with the same codes. Any other argument is a usage error and exits `2`.
+`.agents/` folder, from whatever folder it is started in. Its `verify` and
+`checks` print the same text as `keelson verify` and `keelson checks`, take
+`--json` to print the same data, and exit with the same codes; `checks` also
+takes `--staged`. Any other argument is a usage error and exits `2`.
 
-Below the runner's Node floor, `verify` prints one line saying it needs Node 22
-or later. When the `CI` environment variable is set, with any value, it then
-exits non-zero; elsewhere it exits `0`, so a commit is never blocked
-([ADR 0044](../adr/0044-verify-below-the-node-floor.md)).
+Below the runner's Node floor, `verify` and `checks` print one line saying they
+need Node 22 or later, and run nothing. When the `CI` environment variable is
+set, with any value, they then exit non-zero; elsewhere they exit `0`, so a
+commit is never blocked ([ADR 0044](../adr/0044-verify-below-the-node-floor.md),
+[ADR 0061](../adr/0061-checks-below-the-node-floor.md)). `hook` runs no hook
+there and allows, with one warning saying hooks need Node 22 or later, where the
+agent shows warnings, and exits `0` ([Adapters](adapters.md#the-runners-hook)).
+Without Node, the hook line does not start, and the agent allows
+([ADR 0057](../adr/0057-hook-lines-and-replies-in-agent-rows.md)).

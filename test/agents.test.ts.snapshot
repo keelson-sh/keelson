@@ -1,5 +1,5 @@
 exports[`keelson agents > add writes the keelson file and the agent's adapter files in one plan 1`] = `
-"Plan:\\n  change  .agents/keelson/config.json\\n  create  .codex/config.toml\\n  change  .agents/keelson/lock.json\\nAgent report:\\n                skills   rules    MCP      hooks\\n  claude-code   ok       ok       ok       —\\n  codex         ok       index    ok       —\\nNote: keelson does not write hook config yet, so the hooks of dev/helper-pack reach no agent.\\nDone. Review the diff, then commit it.\\n"
+"Plan:\\n  change  .agents/keelson/config.json\\n  create  .codex/config.toml\\n  create  .codex/hooks.json\\n  change  .agents/keelson/lock.json\\nAgent report:\\n                skills   rules    MCP      hooks\\n  claude-code   ok       ok       ok       ok\\n  codex         ok       index    ok       ok\\nDone. Review the diff, then commit it.\\n"
 `;
 
 exports[`keelson agents > changes nothing when adding an agent that is listed, and says so 1`] = `
@@ -11,7 +11,7 @@ exports[`keelson agents > changes nothing when removing an agent that is not lis
 `;
 
 exports[`keelson agents > lists the agents with each row's state and the agent report 1`] = `
-"              state      skills   rules    MCP      hooks\\nclaude-code   verified   ok       ok       ok       —\\nNote: keelson does not write hook config yet, so the hooks of dev/helper-pack reach no agent.\\n"
+"              state      skills   rules    MCP      hooks\\nclaude-code   verified   ok       ok       ok       ok\\n"
 `;
 
 exports[`keelson agents > refuses a repository without a keelson file, and writes nothing 1`] = `
@@ -32,7 +32,7 @@ exports[`keelson agents > says when the repository lists no agents 1`] = `
 
 exports[`keelson agents > without a terminal and without --yes shows the plan and writes nothing 1`] = `
 {
-  "out": "Plan:\\n  change  .agents/keelson/config.json\\n  create  opencode.json\\n  change  .agents/keelson/lock.json\\nAgent report:\\n                skills   rules    MCP      hooks\\n  claude-code   ok       ok       ok       —\\n  opencode      ok       index    ok       —\\nNote: keelson does not write hook config yet, so the hooks of dev/helper-pack reach no agent.\\n",
+  "out": "Plan:\\n  change  .agents/keelson/config.json\\n  create  opencode.json\\n  change  .agents/keelson/lock.json\\nAgent report:\\n                skills   rules    MCP      hooks\\n  claude-code   ok       ok       ok       ok\\n  opencode      ok       index    ok       —         ← hook not installed\\n",
   "err": "Nothing was changed, because keelson does not ask without a terminal or in CI.\\nRun the command again with --yes to apply this plan.\\n"
 }
 `;

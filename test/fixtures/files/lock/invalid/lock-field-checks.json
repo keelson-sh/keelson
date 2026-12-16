@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "writtenBy": "keelson 1.4.0",
+  "agentTable": "2026-12-15",
+  "packs": {
+    "official/tdd": {
+      "version": "1.0.0",
+      "commit": "9999999999999999999999999999999999999999",
+      "hash": "5555555555555555555555555555555555555555555555555555555555555555",
+      "checks": [{ "id": "tests-exist", "script": "checks/tests-exist.mjs" }],
+      "files": {}
+    }
+  }
+}

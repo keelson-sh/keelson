@@ -10,6 +10,7 @@ import { Buffer } from "node:buffer";
 import {
   jsonNode,
   memberOf,
+  objectAt,
   parseJsonTree,
   removeMember,
   renderJsonTree,
@@ -145,27 +146,6 @@ const samePlace = (a: McpPlace, b: McpPlace): boolean =>
   a.path === b.path &&
   a.name === b.name &&
   JSON.stringify(a.keys) === JSON.stringify(b.keys);
-
-/**
- * The JSON object at `keys` under `root`, made with each missing object on
- * the way; undefined when a value on the way is not an object.
- */
-function objectAt(
-  root: JsonObject,
-  keys: readonly string[],
-): JsonObject | undefined {
-  let at = root;
-  for (const key of keys) {
-    let next = memberOf(at, key);
-    if (next === undefined) {
-      next = { kind: "object", members: [] };
-      setMember(at, key, next);
-    }
-    if (next.kind !== "object") return undefined;
-    at = next;
-  }
-  return at;
-}
 
 /** Removes the member `name` at `keys`, then each object on the way that it leaves empty. */
 function removeEntry(

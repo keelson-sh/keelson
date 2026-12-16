@@ -94,6 +94,14 @@ exports[`keelson verify > fails on an edited runner and names the file 1`] = `
 ".agents/keelson/runner.mjs  error  generated-file-edited\\n  This file differs from the one keelson generated.\\n  Fix: Write it again with keelson sync.\\n\\nverify: 1 pack checked: 1 error, 0 warnings.\\n"
 `;
 
+exports[`keelson verify > lists the hook payload mismatches recorded in the git folder as warnings, and still passes (ADR 0058) 1`] = `
+".git/keelson/hook-warnings.json  warning  hook-payload-mismatch\\n  At 2026-12-16T10:00:00.000Z, codex called the hook for before-shell-command without the command at tool_input.command, so the runner allowed it without running the hooks.\\n  Fix: Update keelson and run keelson sync, or report the agent's new payload; then delete .git/keelson/hook-warnings.json to clear this warning.\\n.git/keelson/hook-warnings.json  warning  hook-payload-mismatch\\n  At 2026-12-16T10:00:00.000Z, claude-code called the hook for before-shell-command without the command at tool_input.command, so the runner allowed it without running the hooks.\\n  Fix: Update keelson and run keelson sync, or report the agent's new payload; then delete .git/keelson/hook-warnings.json to clear this warning.\\n\\nverify: 1 pack checked: 0 errors, 2 warnings.\\n"
+`;
+
+exports[`keelson verify > lists the hook payload mismatches recorded in the git folder as warnings, and still passes (ADR 0058) 2`] = `
+".git/keelson/hook-warnings.json  warning  hook-warnings-unreadable\\n  The runner's record of hook payload mismatches cannot be read.\\n  Fix: Delete .git/keelson/hook-warnings.json; the runner writes it again at the next mismatch.\\n\\nverify: 1 pack checked: 0 errors, 1 warning.\\n"
+`;
+
 exports[`keelson verify > passes once the source is a released one 1`] = `
 "verify: 1 pack checked: 0 errors, 0 warnings.\\n"
 `;
