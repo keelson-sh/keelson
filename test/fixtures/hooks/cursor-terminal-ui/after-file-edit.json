@@ -1,0 +1,8 @@
+{
+  "hookEventName": "PostToolUse",
+  "sessionId": "session-1",
+  "cwd": "/home/user/my-project",
+  "workspaceRoot": "/home/user/my-project",
+  "toolName": "edit",
+  "toolInput": {}
+}

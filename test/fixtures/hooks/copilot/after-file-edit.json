@@ -1,0 +1,11 @@
+{
+  "sessionId": "session-1",
+  "timestamp": 1704614400000,
+  "cwd": "/home/user/my-project",
+  "toolName": "edit",
+  "toolArgs": "{}",
+  "toolResult": {
+    "resultType": "success",
+    "textResultForLlm": "File edited."
+  }
+}

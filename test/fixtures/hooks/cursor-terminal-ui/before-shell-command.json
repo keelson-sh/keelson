@@ -1,0 +1,8 @@
+{
+  "hookEventName": "PreToolUse",
+  "sessionId": "session-1",
+  "cwd": "/home/user/my-project",
+  "workspaceRoot": "/home/user/my-project",
+  "toolName": "bash",
+  "toolInput": {}
+}

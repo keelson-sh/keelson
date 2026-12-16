@@ -1,0 +1,4 @@
+{
+  "decision": "block",
+  "reason": "src/app.ts: example-lint found 1 problem."
+}

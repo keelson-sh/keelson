@@ -1,0 +1,4 @@
+{
+  "decision": "deny",
+  "reason": "git push --force is blocked by example-guard."
+}
