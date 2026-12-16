@@ -68,10 +68,20 @@ node "${CLAUDE_PROJECT_DIR}/.agents/keelson/runner.mjs" hook claude-code <event>
 ```
 
 No other row has one. Codex and Copilot document no project-root variable.
-Cursor's Agents window runs project hooks from the project root, and its
+Cursor's terminal UI and OpenCode list theirs under `toVerify`. Cursor's Agents
+window keeps the relative line, as the user confirmed: "Hooks already start from
+the project root, so the relative line works from any folder. Writing the
+variable would break the line on Windows or on macOS/Linux." Its
 `CURSOR_PROJECT_DIR` has no one spelling for the PowerShell it uses on Windows
-and the shell it uses elsewhere. Cursor's terminal UI and OpenCode list theirs
-under `toVerify`.
+and the shell it uses elsewhere.
+
+**Claude Code's hooks in other agents.** GitHub Copilot and both Cursor surfaces
+also run the hooks in Claude Code's `.claude/settings.json`. That line has no
+fallback, and only Cursor's Agents window is documented to set
+`CLAUDE_PROJECT_DIR`. "Check in a session first: add it to the real-session
+checklist for Copilot: does Copilot fail closed on hooks from Claude's file, and
+does it set the variable? Decide on the line after that run. Until then, it is
+an open question in adapters.md and a row in risks.md."
 
 **Codex's edit feedback.** The Codex row answers `after-file-edit` with
 `hook-specific-additional-context`: `hookSpecificOutput` with `hookEventName`
@@ -88,10 +98,10 @@ context, as on Claude Code and Copilot.
   started from a subfolder does not start and allows. The real-session checklist
   checks it, and [Risks](../risks.md) lists it.
 - `onFailure` needs Claude Code 2.1.295 or later.
-- Copilot, and both Cursor surfaces, also run the hooks in Claude Code's
-  `.claude/settings.json`. That line has no fallback, and only Cursor's Agents
-  window is documented to set `CLAUDE_PROJECT_DIR`. What that does there is an
-  open question in [Adapters](../spec/adapters.md#open-questions).
+- Until the Copilot session is run, a teammate on Copilot in a repository with
+  Claude Code's hooks may have a shell command denied when Claude Code's line
+  cannot start there. The real-session checklist's item 8 checks it, and
+  [Risks](../risks.md) lists it.
 - A test runs each line without Node on `PATH` once the hook config is written.
 
 ## Alternatives considered
@@ -105,6 +115,12 @@ context, as on Claude Code and Copilot.
 - **Ask git for the root** (`git rev-parse --show-toplevel`). The spelling
   differs per shell, and it needs git on the machine.
 - **Keep `decision: "block"` for Codex.** The agent may think its patch failed.
+- **Write `$CURSOR_PROJECT_DIR` in Cursor's Agents window line, and accept
+  failure on Windows.** The relative line already works there from any folder.
+- **Append `|| exit 0` to Claude Code's line.** Windows PowerShell 5.1, which
+  Claude Code can use without Git Bash, has no `||`.
+- **Accept the risk of Claude Code's hooks in Copilot.** It is not yet known
+  whether the risk is real; a session answers that first.
 
 ## Related
 

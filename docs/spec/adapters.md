@@ -805,6 +805,10 @@ neutral value.
 7. In a session started in a subfolder, the git guard still blocks on Claude
    Code and Cursor's Agents window. On the other agents, a hook that cannot
    start there does not block the command.
+8. GitHub Copilot, in VS Code and the CLI, in a repository where keelson also
+   writes Claude Code's hooks: whether a hook from `.claude/settings.json` that
+   cannot start denies the shell command, and whether `CLAUDE_PROJECT_DIR` is
+   set for it ([ADR 0057](../adr/0057-hook-lines-and-replies-in-agent-rows.md)).
 
 The checklist is run with the fixture repository that
 `npm run session-fixture -- <folder>` builds in the CLI repository. Its README
@@ -813,7 +817,7 @@ holds the prompts and a table for the results.
 ## Real-session results
 
 Run on 2026-12-16, items 1 to 4, at the end of roadmap stage 4
-([ADR 0054](../adr/0054-stage-4-closes-on-two-verified-agents.md)). Items 5 to 7
+([ADR 0054](../adr/0054-stage-4-closes-on-two-verified-agents.md)). Items 5 to 8
 come with hooks in stage 5. Each agent ran the seven prompts of the fixture's
 README in one session, without a terminal, in a fresh fixture repository.
 
@@ -908,7 +912,10 @@ read. The agent table lists the same items per row, under `toVerify`.
   there has no fallback, and its path starts with `${CLAUDE_PROJECT_DIR}`, which
   only Cursor's Agents window is documented to set. On Copilot, a line that
   cannot start denies the shell command. Not settled: what keelson does so that
-  Claude Code's hooks do not block in those agents.
+  Claude Code's hooks do not block in those agents. Item 8 of the
+  [real-session checklist](#keeping-adapters-current) runs first, and the line
+  is decided after it
+  ([ADR 0057](../adr/0057-hook-lines-and-replies-in-agent-rows.md)).
 - **A rule keelson cannot read.** A rule in `.agents/rules/` without a one-line
   description and exactly one of `always: true` and `applies-to` cannot be
   indexed or copied. Until this is settled, writing commands leave it out of the
