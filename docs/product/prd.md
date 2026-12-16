@@ -84,10 +84,11 @@ an existing monorepo and a first-time builder describing an idea.
 3. Shared content never states one project's stack, commands or tracker. Those
    facts live in the project layer, and skills read them from there
    ([ADR 0009](../adr/0009-skills-read-facts-at-run-time.md)).
-4. Every known agent is supported. The agents in daily use are run in real
-   sessions, every other known agent is supported from its documentation, and
-   keelson says which is which
-   ([ADR 0013](../adr/0013-all-agents-in-two-tiers.md)).
+4. Every known agent is supported. Claude Code, Codex CLI and Kimi Code are run
+   in real sessions, every other known agent is supported from its
+   documentation, and keelson says which is which
+   ([ADR 0013](../adr/0013-all-agents-in-two-tiers.md),
+   [ADR 0064](../adr/0064-three-agents-tested-in-real-sessions.md)).
 5. Content in the official catalog meets a published quality bar that CI checks.
 6. A new project can start from a kickoff interview and end with its brief,
    decisions and glossary written in the repository and the project scaffolded.
@@ -268,18 +269,17 @@ Spec: [CLI](../spec/cli.md). Flows: [user journeys](user-journeys.md).
 v1 is done when all of the following hold. The [roadmap](../roadmap.md) lists
 the stages and tests behind each.
 
-| #   | Criterion                                                                                                                            | Goal |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------ | ---- |
-| 1   | A small repository, a team repository and a large monorepo with per-workspace commands are adopted, and `verify` passes in their CI. | 1, 3 |
-| 2   | A teammate on Windows, with a default git install and no keelson, pulls and works.                                                   | 2    |
-| 3   | The five verified-tier agents pass the real-session checklist.                                                                       | 4    |
-| 4   | The git guard, as an official pack hook, blocks a destructive command on all five verified-tier agents.                              | 4    |
-| 5   | Whether GitHub Copilot and Cursor load a skill twice is answered, and if either does, a fix is in place.                             | 4    |
-| 6   | A pack installs from a throwaway private repository.                                                                                 | 1    |
-| 7   | A release in the catalog reaches a consuming repository through `update`, including one major version.                               | 1    |
-| 8   | A new shop website is built end to end through `init`.                                                                               | 6    |
-| 9   | One watched kickoff with a real non-technical person has been run, and the person confirmed the project brief.                       | 6    |
-| 10  | Every other known agent has at least a seeded row, and keelson states each row's state.                                              | 4    |
+| #   | Criterion                                                                                                                                                                | Goal |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
+| 1   | A small repository, a team repository and a large monorepo with per-workspace commands are adopted, and `verify` passes in their CI.                                     | 1, 3 |
+| 2   | A teammate on Windows, with a default git install and no keelson, pulls and works.                                                                                       | 2    |
+| 3   | The three verified-tier agents, Claude Code, Codex CLI and Kimi Code, pass the real-session checklist ([ADR 0064](../adr/0064-three-agents-tested-in-real-sessions.md)). | 4    |
+| 4   | The git guard, as an official pack hook, blocks a destructive command on Claude Code and Codex CLI.                                                                      | 4    |
+| 5   | A pack installs from a throwaway private repository.                                                                                                                     | 1    |
+| 6   | A release in the catalog reaches a consuming repository through `update`, including one major version.                                                                   | 1    |
+| 7   | A new shop website is built end to end through `init`.                                                                                                                   | 6    |
+| 8   | One watched kickoff with a real non-technical person has been run, and the person confirmed the project brief.                                                           | 6    |
+| 9   | Every other known agent has at least a seeded row, and keelson states each row's state.                                                                                  | 4    |
 
 Goal 5, the quality bar, is met by the catalog's CI passing for every launch
 pack (see [roadmap](../roadmap.md)).

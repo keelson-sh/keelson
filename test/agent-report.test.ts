@@ -226,6 +226,22 @@ describe("the agent report", () => {
     t.assert.snapshot(formatReport(result, { state: true }).join("\n"));
   });
 
+  it("says no project hooks for an agent that reads hooks only from the user's own config, and that a pack of only hooks does not protect its users (ADR 0064)", (t) => {
+    const result = report(["kimi-code", "bare-agent"], {
+      "dev/notes": withEditHook,
+      "dev/server": withMcp,
+    });
+    assert.deepEqual(cells(result), [
+      "kimi-code ok index ok none",
+      "bare-agent ok index none none",
+    ]);
+    assert.deepEqual(result.notInstalled, {
+      "bare-agent": ["mcp", "hooks"],
+      "kimi-code": ["hooks"],
+    });
+    t.assert.snapshot([...formatReport(result), ...result.notes].join("\n"));
+  });
+
   it("names the agents that may load a skill twice or read the MCP servers from two files", (t) => {
     const result = report(
       ["claude-code", "codex", "copilot", "cursor", "cursor-terminal-ui"],

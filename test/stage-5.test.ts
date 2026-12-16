@@ -1,17 +1,19 @@
 // The done criteria of roadmap stage 5, "Hooks and checks"
 // (docs/roadmap.md):
 //
-//   1. The git guard blocks a destructive command on all five agents
-//      (ADR 0024).
+//   1. The git guard blocks a destructive command on Claude Code and Codex
+//      (ADRs 0024, 0064).
 //   2. Every fail-open case has a test.
 //   3. A machine without Node, or with a Node older than the runner's
 //      floor, skips cleanly.
 //
-// The first is shown here as far as a test can show it. A temporary
-// repository whose keelson file lists every row of the agent table
-// installs git-guard and read-only-guard from a local folder holding the
-// fixture copies of the catalog's packs (test/fixtures/catalog/, ADR
-// 0063), with a yes to the local folder's hooks. For every agent and
+// The first is shown here as far as a test can show it, for every agent
+// that maps the event, not only the two tested in real sessions. A
+// temporary repository whose keelson file lists every row of the agent
+// table installs git-guard and read-only-guard from a local folder
+// holding the fixture copies of the catalog's packs
+// (test/fixtures/catalog/, ADR 0063), with a yes to the local folder's
+// hooks. For every agent and
 // event keelson wrote a hook line for, the exact line in that agent's
 // config is run through a shell, from the repository, with the agent's
 // recorded payload (test/fixtures/hooks/<agent>/) carrying the command or
@@ -19,16 +21,17 @@
 // git-guard's reason, `git status` is allowed, an edit of a pack-owned
 // file gets read-only-guard's feedback in the agent's shape, and an edit
 // of a project file is allowed. Only the real-session checklist, items 5
-// to 8, shows that each agent acts on the reply
+// to 7 on Claude Code and Codex, shows that the agent acts on the reply
 // (docs/spec/adapters.md#keeping-adapters-current); the session fixture
 // holds its steps (test/session-fixture.test.ts).
 //
 // Not every agent maps both events today, and the test names them rather
 // than skipping them: Cursor's terminal UI and OpenCode map neither, so
 // the guard does not protect their users yet; GitHub Copilot maps only
-// `before-shell-command`; Kimi Code has no project hooks. Their rows say
-// what is still to be verified, and the agent report and the lockfile's
-// `notInstalled` name them.
+// `before-shell-command`; Kimi Code has no project hooks, only hooks in
+// the user's own config, so the guard does not protect its users either.
+// Their rows say what is still to be verified, and the agent report and
+// the lockfile's `notInstalled` name them.
 //
 // The second and third are shown by the tests of each case:
 // - without Node on PATH, every line keelson writes fails and the agent

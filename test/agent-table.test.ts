@@ -126,7 +126,7 @@ describe("the agent table", () => {
     ]);
   });
 
-  it("rejects an id outside the naming rule, an unknown state, a non-boolean marker and a repeated id", () => {
+  it("rejects an id outside the naming rule, an unknown state, a non-boolean marker or user-hooks flag and a repeated id", () => {
     const value = table();
     row(value).id = "Example_Agent";
     row(value).state = "tested";
@@ -136,12 +136,14 @@ describe("the agent table", () => {
         unknown
       >
     ).value = "yes";
+    row(value).userHooks = "yes";
     const twice = table();
     (twice.agents as unknown[]).push(row(table()));
     assert.deepEqual(errors(value), [
       "name-invalid /agents/0/id",
       "agent-table-field /agents/0/state",
       "agent-table-field /agents/0/skills/manualMarker/value",
+      "agent-table-field /agents/0/userHooks",
     ]);
     assert.deepEqual(errors(twice), ["agent-table-field /agents/1"]);
   });

@@ -225,6 +225,13 @@ export interface AgentRow {
       readonly "after-file-edit"?: HookEvent;
     };
   };
+  /**
+   * True on a row without `hooks` whose agent has hooks but reads them only
+   * from the user's own config, not from a project file (Kimi Code), so
+   * keelson writes none; the agent report says "no project hooks" (ADR
+   * 0064).
+   */
+  readonly userHooks?: boolean;
   /** What the documentation did not settle, by field. */
   readonly toVerify?: readonly {
     readonly field: string;
@@ -492,6 +499,7 @@ const rowSchema: Schema = object({
         },
       }),
     },
+    userHooks: { schema: boolean({ hint: "a boolean" }) },
     toVerify: {
       schema: array(
         object({

@@ -9,14 +9,14 @@ team uses, across every repository the team works in.
 > with `add`, `remove`, `list`, `why` and `source`, with a lockfile and
 > `verify`; and git sources, with versioned packs, `update` and `outdated`,
 > bundles as subscriptions, required and suggested packs, and `release`. Stage
-> 4, the adapters for the five verified agents, is built: `sync`, `agents`, the
-> agent report, the `AGENTS.md` block and pointers, skill copies, native rule
-> copies and MCP config. Its real-session checks in each agent wait on a
-> maintainer. Stage 5, hooks and checks, is built: the runner's `hook` and
+> 4, the adapters for the first agents, is built: `sync`, `agents`, the agent
+> report, the `AGENTS.md` block and pointers, skill copies, native rule copies
+> and MCP config. Its real-session checks passed on Claude Code, Codex CLI and
+> Kimi Code. Stage 5, hooks and checks, is built: the runner's `hook` and
 > `checks`, each agent's hook config, and the `git-guard` and `read-only-guard`
 > packs. Tests show the git guard blocking through each mapped agent's hook
-> line; its real-session checks wait on a maintainer. Nothing is published to
-> npm.
+> line; its real-session checks on Claude Code and Codex CLI wait on a
+> maintainer. Nothing is published to npm.
 
 ## The problem
 
@@ -53,9 +53,9 @@ keelson does two jobs.
   stack, tracker and language, lives in a project layer that skills read at run
   time. Changing a pack's wording means forking it.
 - **All agents.** Content lands at the paths agents already read. Claude Code,
-  Codex CLI, Cursor, GitHub Copilot and OpenCode are verified in real sessions.
-  Every other known agent is supported from its documentation, and keelson
-  states which tier each agent is in.
+  Codex CLI and Kimi Code are verified in real sessions. Every other known
+  agent, Cursor, GitHub Copilot and OpenCode included, is supported from its
+  documentation, and keelson states which tier each agent is in.
 - **No hidden parts.** The CLI makes no model calls, sends no telemetry, runs no
   background process and writes nothing outside the repository.
 

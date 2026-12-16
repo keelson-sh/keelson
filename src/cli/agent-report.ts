@@ -55,6 +55,11 @@ export interface AgentReport {
   readonly notInstalled: Readonly<Record<string, readonly ReportType[]>>;
   /** Facts the report states in words, one sentence each. */
   readonly notes: readonly string[];
+  /**
+   * The agents whose row says they read hooks only from the user's own
+   * config (ADR 0064): their `none` for hooks reads "no project hooks".
+   */
+  readonly userHooks: readonly string[];
 }
 
 /** What the installed content has, which decides what can be missing. */
@@ -207,24 +212,34 @@ export function agentReport(
       `${pack} holds only hooks, and ${listed(unprotected)} ${unprotected.length === 1 ? "gets" : "get"} no hook config for them, so users of ${unprotected.length === 1 ? "that agent are" : "those agents are"} not protected by it.`,
     );
   }
-  return { agents, notInstalled, notes };
+  const userHooks = rows
+    .filter((row) => row.userHooks === true)
+    .map((row) => row.id);
+  return { agents, notInstalled, notes, userHooks };
 }
 
-/** The words after an agent's line, or none: what it lacks and why. */
+/**
+ * The words after an agent's line, or none: what it lacks and why. With
+ * `userHooks`, its `none` for hooks reads "no project hooks".
+ */
 function annotation(
   line: AgentLine,
   missing: readonly ReportType[] | undefined,
+  userHooks: boolean,
 ): string | undefined {
   if (missing === undefined) return undefined;
   const parts: string[] = [];
   const none = missing.filter((type) => line[type] === "none");
-  if (none.length > 0)
+  const projectHooks = userHooks && none.includes("hooks");
+  const lacking = projectHooks ? none.filter((type) => type !== "hooks") : none;
+  if (lacking.length > 0)
     parts.push(
       `no ${listed(
-        none.map((type) => HEADINGS[type]),
+        lacking.map((type) => HEADINGS[type]),
         "or",
       )}`,
     );
+  if (projectHooks) parts.push("no project hooks");
   if (line.state === "seeded") parts.push("seeded row: not installed");
   else if (missing.includes("hooks") && line.hooks === "—")
     parts.push("hook not installed");
@@ -257,7 +272,11 @@ export function formatReport(
     ).trimEnd(),
   ];
   for (const line of report.agents) {
-    const words = annotation(line, report.notInstalled[line.id]);
+    const words = annotation(
+      line,
+      report.notInstalled[line.id],
+      report.userHooks.includes(line.id),
+    );
     const text = row(
       line.id,
       line.state,
