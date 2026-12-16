@@ -2,8 +2,8 @@
 
 // src/runner/main.ts
 import { Buffer as Buffer3 } from "node:buffer";
-import { realpathSync } from "node:fs";
-import { dirname as dirname2, resolve as resolve3 } from "node:path";
+import { realpathSync as realpathSync2 } from "node:fs";
+import { dirname as dirname3, resolve as resolve4 } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // src/runner/checks.ts
@@ -1395,7 +1395,7 @@ import("node:worker_threads").then(({ parentPort, workerData }) => {
 `;
 function runHookModule(file, input, limitMs = HOOK_TIME_LIMIT_MS) {
   if (!existsSync(file)) return Promise.resolve({ kind: "missing" });
-  return new Promise((resolve4) => {
+  return new Promise((resolve5) => {
     let settled = false;
     const worker = new Worker(WORKER, {
       eval: true,
@@ -1409,7 +1409,7 @@ function runHookModule(file, input, limitMs = HOOK_TIME_LIMIT_MS) {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      resolve4(run);
+      resolve5(run);
       void worker.terminate();
     };
     const timer = setTimeout(() => {
@@ -1636,7 +1636,7 @@ function checksOutput(run, json) {
 }
 
 // src/runner/hook.ts
-import { isAbsolute as isAbsolute3, join as join4, resolve as resolve2 } from "node:path";
+import { isAbsolute as isAbsolute3, join as join4, resolve as resolve3 } from "node:path";
 
 // src/formats/agent-table.json
 var agent_table_default = { agents: [{ id: "claude-code", hooks: { path: ".claude/settings.json", format: "json", config: "matcher-groups", timeoutKey: "timeout", rootVariable: "${CLAUDE_PROJECT_DIR}", warningKey: "systemMessage", events: { "before-shell-command": { name: "PreToolUse", cwd: "cwd", matcher: "Bash|PowerShell", command: "tool_input.command", reply: "hook-specific-permission-decision", failure: "blocks", failOpen: { onFailure: "continue" }, defaultTimeout: 600 }, "after-file-edit": { name: "PostToolUse", cwd: "cwd", matcher: "Edit|Write", files: "tool_input.file_path", reply: "hook-specific-additional-context", failure: "allows", defaultTimeout: 600 } } } }, { id: "codex", hooks: { path: ".codex/hooks.json", format: "json", config: "matcher-groups", timeoutKey: "timeout", warningKey: "systemMessage", events: { "before-shell-command": { name: "PreToolUse", cwd: "cwd", matcher: "Bash", command: "tool_input.command", reply: "hook-specific-permission-decision", failure: "allows", defaultTimeout: 600 }, "after-file-edit": { name: "PostToolUse", cwd: "cwd", matcher: "apply_patch", patch: "tool_input.command", reply: "hook-specific-additional-context", failure: "allows", defaultTimeout: 600 } } } }, { id: "cursor", hooks: { path: ".cursor/hooks.json", format: "json", config: "event-list", timeoutKey: "timeout", events: { "before-shell-command": { name: "beforeShellExecution", cwd: "cwd", command: "command", reply: "permission-with-messages", failure: "allows" }, "after-file-edit": { name: "afterFileEdit", files: "file_path", failure: "allows" } } } }, { id: "cursor-terminal-ui", hooks: { path: ".grok/hooks/*.json", format: "json", config: "matcher-groups", timeoutKey: "timeout", events: { "before-shell-command": { name: "PreToolUse", cwd: "cwd", matcher: "Bash", reply: "decision-deny", failure: "allows", defaultTimeout: 5 }, "after-file-edit": { name: "PostToolUse", cwd: "cwd", matcher: "Edit", failure: "allows", defaultTimeout: 600 } } } }, { id: "copilot", hooks: { path: ".github/hooks/*.json", format: "json", config: "event-list-per-shell", timeoutKey: "timeoutSec", failOpenSuffix: { bash: " || exit 0", powershell: "; exit 0" }, alwaysJson: true, events: { "before-shell-command": { name: "preToolUse", cwd: "cwd", tools: ["bash", "powershell"], tool: "toolName", command: "toolArgs.command", reply: "top-level-permission-decision", failure: "blocks", defaultTimeout: 30 }, "after-file-edit": { name: "postToolUse", cwd: "cwd", tools: ["edit", "create"], tool: "toolName", reply: "top-level-additional-context", failure: "allows", defaultTimeout: 30 } } } }, { id: "opencode", hooks: { path: ".opencode/plugins", format: "module", config: "plugin-module", events: { "before-shell-command": { name: "execute.before", tools: ["shell"], tool: "tool", reply: "throw-error", failure: "blocks" }, "after-file-edit": { name: "execute.after", tools: ["edit", "write", "patch"], tool: "tool" } } } }, { id: "kimi-code" }] };
@@ -1718,6 +1718,23 @@ function readHookPayload(event, mapping, text2) {
   return paths.length === 0 ? { kind: "mismatch", missing: `patch text naming a file at ${place}` } : { kind: "files", paths, cwd };
 }
 
+// src/runner/real-path.ts
+import { realpathSync } from "node:fs";
+import { dirname, relative as relative2, resolve } from "node:path";
+function realPath(path2) {
+  const absolute = resolve(path2);
+  let existing = absolute;
+  for (; ; ) {
+    try {
+      return resolve(realpathSync(existing), relative2(existing, absolute));
+    } catch {
+      const parent = dirname(existing);
+      if (parent === existing) return absolute;
+      existing = parent;
+    }
+  }
+}
+
 // src/runner/hook-reply.ts
 function replyBody(shape, name, text2) {
   switch (shape) {
@@ -1773,14 +1790,14 @@ import {
   statSync,
   writeFileSync
 } from "node:fs";
-import { dirname, join as join3, resolve } from "node:path";
+import { dirname as dirname2, join as join3, resolve as resolve2 } from "node:path";
 var HOOK_WARNINGS_FILE = "keelson/hook-warnings.json";
 function gitFolder(root) {
   const dotGit = join3(root, ".git");
   try {
     if (statSync(dotGit).isDirectory()) return dotGit;
     const line = /^gitdir:\s*(.+?)\s*$/m.exec(readFileSync3(dotGit, "utf8"));
-    return (line == null ? void 0 : line[1]) === void 0 ? void 0 : resolve(root, line[1]);
+    return (line == null ? void 0 : line[1]) === void 0 ? void 0 : resolve2(root, line[1]);
   } catch {
     return void 0;
   }
@@ -1825,7 +1842,7 @@ function recordHookMismatch(root, mismatch) {
       (entry) => entry.agent !== mismatch.agent || entry.event !== mismatch.event || entry.missing !== mismatch.missing
     );
     const record2 = { mismatches: [...kept, mismatch] };
-    mkdirSync(dirname(path2), { recursive: true });
+    mkdirSync(dirname2(path2), { recursive: true });
     const temporary = `${path2}.${process.pid}.tmp`;
     writeFileSync(temporary, `${JSON.stringify(record2, null, 2)}
 `);
@@ -1840,13 +1857,14 @@ function recordHookMismatch(root, mismatch) {
 function planHooks(root, packs, event, input, files) {
   var _a, _b;
   const planned = [];
+  const realRoot = realPath(root);
   for (const pack of Object.keys(packs).sort()) {
     for (const hook2 of (_b = (_a = packs[pack]) == null ? void 0 : _a.hooks) != null ? _b : []) {
       if (hook2.event !== event) continue;
       if (event === "after-file-edit" && hook2.match !== void 0) {
         const patterns = hook2.match;
         const matching = files.filter((file) => {
-          const path2 = repositoryPath(root, file);
+          const path2 = repositoryPath(realRoot, realPath(file));
           return path2 !== void 0 && patterns.some((pattern2) => matchesGlob(path2, pattern2));
         });
         if (matching.length === 0) continue;
@@ -1967,7 +1985,7 @@ async function runHook(agent, event, io) {
       );
     const cwd = (_a = reading.cwd) != null ? _a : io.cwd;
     const files = reading.kind === "files" ? reading.paths.map(
-      (path2) => isAbsolute3(path2) ? resolve2(path2) : resolve2(cwd, path2)
+      (path2) => isAbsolute3(path2) ? resolve3(path2) : resolve3(cwd, path2)
     ) : [];
     const input = reading.kind === "command" ? { event: mapping, command: reading.command, cwd } : { event: mapping, files, cwd };
     const planned = planHooks(io.root, lock.value.packs, mapping, input, files);
@@ -1990,7 +2008,7 @@ async function runHook(agent, event, io) {
 
 // src/runner/verify.ts
 import { readFileSync as readFileSync5 } from "node:fs";
-import { join as join6, relative as relative2, sep as sep2 } from "node:path";
+import { join as join6, relative as relative3, sep as sep2 } from "node:path";
 
 // src/formats/gitattributes.ts
 import { Buffer as Buffer2 } from "node:buffer";
@@ -3025,7 +3043,7 @@ function factsSecrets(root) {
 function hookWarnings(root) {
   const read = readHookWarnings(root);
   if (read.state === "none") return [];
-  const file = relative2(root, read.path).split(sep2).join("/");
+  const file = relative3(root, read.path).split(sep2).join("/");
   if (read.state === "unreadable") {
     return [
       {
@@ -3216,13 +3234,13 @@ function isProgram(moduleUrl, main, script) {
   if (main !== void 0) return main;
   if (script === void 0) return false;
   try {
-    return realpathSync(script) === realpathSync(fileURLToPath(moduleUrl));
+    return realpathSync2(script) === realpathSync2(fileURLToPath(moduleUrl));
   } catch {
     return false;
   }
 }
 function runnerRoot(moduleUrl) {
-  return resolve3(dirname2(fileURLToPath(moduleUrl)), "..", "..");
+  return resolve4(dirname3(fileURLToPath(moduleUrl)), "..", "..");
 }
 async function readStdin() {
   if (process.stdin.isTTY) return "";

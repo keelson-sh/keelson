@@ -23,6 +23,7 @@ import {
   type ModuleRun,
 } from "./hook-module.ts";
 import { readHookPayload } from "./hook-payload.ts";
+import { realPath } from "./real-path.ts";
 import { hookReply, type HookAnswer, type HookOutput } from "./hook-reply.ts";
 import { recordHookMismatch } from "./hook-warnings.ts";
 
@@ -52,7 +53,9 @@ interface Planned {
  * then each pack's hooks in its manifest's order. On `after-file-edit`, a
  * hook with `match` gets only the files whose path in the repository
  * matches one of its patterns, and is left out when none does; a file
- * outside the repository matches no pattern.
+ * outside the repository matches no pattern. The root and each file are
+ * compared by their real paths, so a file named through a link still
+ * matches; the hook gets the file as named.
  */
 function planHooks(
   root: string,
@@ -62,13 +65,14 @@ function planHooks(
   files: readonly string[],
 ): Planned[] {
   const planned: Planned[] = [];
+  const realRoot = realPath(root);
   for (const pack of Object.keys(packs).sort()) {
     for (const hook of packs[pack]?.hooks ?? []) {
       if (hook.event !== event) continue;
       if (event === "after-file-edit" && hook.match !== undefined) {
         const patterns = hook.match;
         const matching = files.filter((file) => {
-          const path = repositoryPath(root, file);
+          const path = repositoryPath(realRoot, realPath(file));
           return (
             path !== undefined &&
             patterns.some((pattern) => matchesGlob(path, pattern))

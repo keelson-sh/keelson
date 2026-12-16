@@ -5,6 +5,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -293,6 +294,33 @@ describe("the runner's hook with match patterns (ADR 0058)", () => {
       JSON.stringify({ cwd: root, tool_input: { file_path: outside } }),
     );
     assert.deepEqual(output, { stdout: "", stderr: "" });
+  });
+
+  it("matches a file the agent names through a linked folder, as macOS's temp folder is", async () => {
+    // Node starts the runner by its real path, so its root is real; the
+    // agent may name a file, one not written yet included, through a
+    // symbolic link, as through macOS's /var, a link to /private/var.
+    const root = repository({ "acme/echo": [match(["src/**/*.ts"])] });
+    const linked = join(tempDir(), "repo");
+    symlinkSync(root, linked, "junction");
+    const file = join(linked, "src", "app.ts");
+    const output = await hook(
+      root,
+      "claude-code",
+      "after-file-edit",
+      JSON.stringify({ cwd: linked, tool_input: { file_path: file } }),
+    );
+    const reply = JSON.parse(output.stdout) as {
+      hookSpecificOutput: { additionalContext: string };
+    };
+    assert.deepEqual(
+      (
+        JSON.parse(reply.hookSpecificOutput.additionalContext) as {
+          files: string[];
+        }
+      ).files,
+      [file],
+    );
   });
 });
 
