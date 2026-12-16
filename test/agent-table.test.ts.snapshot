@@ -25,6 +25,13 @@ exports[`the agent table > takes fail-open fields only where a failed hook block
     "pointer": "/agents/0/hooks/events/before-shell-command/failOpen",
     "message": "The row example-agent gives fail-open fields for before-shell-command, where it does not say that a failed hook blocks.",
     "fix": "Set \`failure\` to \\"blocks\\", or remove \`failOpen\`."
+  },
+  {
+    "rule": "agent-table-fail-open",
+    "severity": "error",
+    "pointer": "/agents/0/hooks/failOpenSuffix",
+    "message": "The row example-agent gives a fail-open suffix, where it does not say that a failed hook blocks on any event.",
+    "fix": "Set \`failure\` to \\"blocks\\" on the events where it does, or remove \`failOpenSuffix\`."
   }
 ]
 `;

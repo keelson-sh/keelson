@@ -94,3 +94,4 @@ rejected options, not who proposed what.
 | [0053](0053-cursor-name-and-agent-table-rows.md)          | Cursor keeps its name, and the agent table's row format                       | Accepted |
 | [0054](0054-stage-4-closes-on-two-verified-agents.md)     | Stage 4 closes on two agents run in real sessions                             | Accepted |
 | [0055](0055-kimi-code-row-and-inherited-environment.md)   | A Kimi Code row, and servers that inherit the agent's environment             | Accepted |
+| [0057](0057-hook-lines-and-replies-in-agent-rows.md)      | Hook lines and replies in the agent rows                                      | Accepted |

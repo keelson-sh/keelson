@@ -218,10 +218,12 @@ describe("the agent table", () => {
     ]);
   });
 
-  it("accepts what a failed hook does, the hook's time limit and a thrown reply", () => {
+  it("accepts what a failed hook does, the hook's time limit, a root variable, a fail-open suffix and a thrown reply", () => {
     const value = table();
     const hooks = row(value).hooks as Record<string, unknown>;
     hooks.timeoutKey = "timeout";
+    hooks.rootVariable = "${CLAUDE_PROJECT_DIR}";
+    hooks.failOpenSuffix = { bash: " || exit 0", powershell: "; exit 0" };
     const events = hooks.events as Record<string, Record<string, unknown>>;
     Object.assign(events["before-shell-command"] as object, {
       failure: "blocks",
@@ -237,10 +239,12 @@ describe("the agent table", () => {
     assert.deepEqual(errors(value), []);
   });
 
-  it("rejects a malformed failure, fail-open field, time limit or timeout key", () => {
+  it("rejects a malformed failure, fail-open field, time limit, timeout key, root variable or fail-open suffix", () => {
     const value = table();
     const hooks = row(value).hooks as Record<string, unknown>;
     hooks.timeoutKey = "";
+    hooks.rootVariable = "";
+    hooks.failOpenSuffix = { bash: 0 };
     const event = (hooks.events as Record<string, Record<string, unknown>>)[
       "before-shell-command"
     ] as Record<string, unknown>;
@@ -262,6 +266,8 @@ describe("the agent table", () => {
     const shell = `${base}/events/before-shell-command`;
     assert.deepEqual(errors(value), [
       `agent-table-field ${base}/timeoutKey`,
+      `agent-table-field ${base}/rootVariable`,
+      `agent-table-field ${base}/failOpenSuffix/bash`,
       `agent-table-field ${shell}/failure`,
       `agent-table-field ${shell}/failOpen/on failure`,
       `agent-table-field ${shell}/failOpen/onFailure`,
@@ -293,10 +299,36 @@ describe("the agent table", () => {
         >
       )["before-shell-command"] as Record<string, unknown>
     ).failOpen = { onFailure: "continue" };
+    const suffix = table();
+    (row(suffix).hooks as Record<string, unknown>).failOpenSuffix = {
+      bash: " || exit 0",
+    };
     const pointer = "/agents/0/hooks/events/before-shell-command/failOpen";
     assert.deepEqual(errors(value), [`agent-table-fail-open ${pointer}`]);
     assert.deepEqual(errors(unstated), [`agent-table-fail-open ${pointer}`]);
-    t.assert.snapshot(checkValue(agentTableKind, value));
+    assert.deepEqual(errors(suffix), [
+      "agent-table-fail-open /agents/0/hooks/failOpenSuffix",
+    ]);
+    t.assert.snapshot([
+      ...checkValue(agentTableKind, value),
+      ...checkValue(agentTableKind, suffix),
+    ]);
+  });
+
+  it("keeps every shipped hook that blocks on failure open, with fail-open fields, a fail-open suffix or keelson's own module (ADRs 0023, 0057)", () => {
+    for (const agent of shipped.agents) {
+      const hooks = agent.hooks;
+      if (hooks === undefined) continue;
+      for (const [name, event] of Object.entries(hooks.events)) {
+        if (event.failure !== "blocks") continue;
+        assert.ok(
+          event.failOpen !== undefined ||
+            hooks.failOpenSuffix !== undefined ||
+            hooks.config === "plugin-module",
+          `${agent.id} ${name}`,
+        );
+      }
+    }
   });
 
   it("says for every shipped hook event where its data sits and what a failed hook does, or lists it to verify", () => {

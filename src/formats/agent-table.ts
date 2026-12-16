@@ -187,6 +187,18 @@ export interface AgentRow {
       | "plugin-module";
     /** The handler field that sets a hook's time limit, in seconds. */
     readonly timeoutKey?: string;
+    /**
+     * The agent's project-root variable as written in a hook line, where its
+     * documentation gives one spelling for every shell it runs hooks in.
+     * keelson writes the runner path as
+     * `"<rootVariable>/.agents/keelson/runner.mjs"` (ADR 0057).
+     */
+    readonly rootVariable?: string;
+    /**
+     * Text appended to each hook line, by the config's shell key, so that a
+     * line whose runner cannot start exits 0 (ADR 0057).
+     */
+    readonly failOpenSuffix?: Readonly<Record<string, string>>;
     readonly events: {
       readonly "before-shell-command"?: HookEvent;
       readonly "after-file-edit"?: HookEvent;
@@ -434,6 +446,13 @@ const rowSchema: Schema = object({
             ),
           },
           timeoutKey: { schema: text },
+          rootVariable: { schema: text },
+          failOpenSuffix: {
+            schema: record(text, {
+              hint: "a map of shell keys to the text appended to each line",
+              key: { hint: "a key name", pattern: /^[A-Za-z][\w-]*$/ },
+            }),
+          },
           events: {
             required: true,
             schema: object({
@@ -484,8 +503,9 @@ export const agentTableSchema: Schema = object({
 /**
  * Checks across fields: a `checked` or `verified` row says where it was read;
  * an environment `map` has a key and a reference with `NAME` in it, a
- * `names` list a key and no reference, and `inherited` neither; and a hook
- * event has fail-open fields only where a failed hook blocks.
+ * `names` list a key and no reference, and `inherited` neither; and a row
+ * has fail-open fields, or a fail-open suffix, only where a failed hook
+ * blocks.
  */
 function semantic(value: Record<string, unknown>): Issue[] {
   const table = value as unknown as AgentTable;
@@ -500,7 +520,20 @@ function semantic(value: Record<string, unknown>): Issue[] {
         fix: "Add `checked` with the date and the URL of each page read.",
       });
     }
-    for (const [name, event] of Object.entries(row.hooks?.events ?? {})) {
+    const events = Object.entries(row.hooks?.events ?? {});
+    if (
+      row.hooks?.failOpenSuffix !== undefined &&
+      !events.some(([, event]) => event.failure === "blocks")
+    ) {
+      issues.push({
+        rule: "agent-table-fail-open",
+        severity: "error",
+        pointer: `/agents/${index}/hooks/failOpenSuffix`,
+        message: `The row ${row.id} gives a fail-open suffix, where it does not say that a failed hook blocks on any event.`,
+        fix: 'Set `failure` to "blocks" on the events where it does, or remove `failOpenSuffix`.',
+      });
+    }
+    for (const [name, event] of events) {
       if (event.failOpen !== undefined && event.failure !== "blocks") {
         issues.push({
           rule: "agent-table-fail-open",

@@ -45,6 +45,7 @@
         "format": "json",
         "config": "matcher-groups",
         "timeoutKey": "timeout",
+        "rootVariable": "${CLAUDE_PROJECT_DIR}",
         "events": {
           "before-shell-command": {
             "name": "PreToolUse",
@@ -115,7 +116,7 @@
             "name": "PostToolUse",
             "matcher": "apply_patch",
             "patch": "tool_input.command",
-            "reply": "decision-block",
+            "reply": "hook-specific-additional-context",
             "failure": "allows",
             "defaultTimeout": 600
           }
@@ -216,6 +217,7 @@
           "https://docs.grok.com/build/features/mcp-servers.md",
           "https://docs.grok.com/build/features/hooks.md",
           "https://docs.grok.com/build/features/permissions.md",
+          "https://docs.grok.com/build/overview.md",
           "https://docs.grok.com/build/settings/reference.md",
           "https://docs.grok.com/build/agents-window/rules",
           "https://docs.grok.com/build/agents-window/skills"
@@ -286,6 +288,10 @@
         {
           "field": "hooks.events.after-file-edit",
           "what": "The field holding the file path and whether a Write matcher reaches the terminal UI's own write tool are not documented."
+        },
+        {
+          "field": "hooks.rootVariable",
+          "what": "Hooks get GROK_WORKSPACE_ROOT, but the shell that runs a hook command, on Windows too, and so how to write the variable, and the hook's working folder are not documented."
         }
       ]
     },
@@ -349,6 +355,7 @@
         "format": "json",
         "config": "event-list-per-shell",
         "timeoutKey": "timeoutSec",
+        "failOpenSuffix": { "bash": " || exit 0", "powershell": "; exit 0" },
         "events": {
           "before-shell-command": {
             "name": "preToolUse",
@@ -454,6 +461,10 @@
         {
           "field": "hooks.events.after-file-edit",
           "what": "The execute.after event shows only status, result and error, so where it holds the tool's name, path or patchText, how a hook's feedback reaches the model and what a thrown error does are not documented."
+        },
+        {
+          "field": "hooks.rootVariable",
+          "what": "A plugin's ctx.location holds directory and project.directory and project.canonical, without saying which one is the project root."
         }
       ]
     },
