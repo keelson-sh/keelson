@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "name": "sample-hooks",
+  "version": "1.0.0",
+  "description": "A sample pack for the hook config fixtures: one hook on each canonical event.",
+  "license": "MIT",
+  "hooks": [
+    {
+      "id": "block-force-push",
+      "event": "before-shell-command",
+      "module": "hooks/block-force-push.mjs"
+    },
+    {
+      "id": "note-edit",
+      "event": "after-file-edit",
+      "module": "hooks/note-edit.mjs",
+      "match": ["**/*.md"]
+    }
+  ]
+}

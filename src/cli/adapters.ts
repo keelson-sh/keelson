@@ -3,8 +3,8 @@
 // files. Each kind of adapter file is one function of the rows and the
 // content, and states which row states get it
 // (docs/spec/adapters.md#row-states). This version writes skill copies and
-// native rule copies, and says which entry pointers and MCP files are
-// needed; hook config plugs in as one more kind.
+// native rule copies and keelson's own hook files, and says which entry
+// pointers, MCP files and project hook files are needed.
 
 import { Buffer } from "node:buffer";
 import type { AgentRow, AgentTable, RowState } from "../formats/agent-table.ts";
@@ -17,7 +17,9 @@ import {
   type Rule,
 } from "../formats/rule-file.ts";
 import { copyPath, SECOND_SKILLS_FOLDER } from "../formats/skill-copies.ts";
+import type { HookEventName } from "../formats/hook-lines.ts";
 import { CommandError } from "./command.ts";
+import { planHooks, type HookFile } from "./hook-config.ts";
 
 /** The content adapter files are made from, as it is once a plan is applied. */
 export interface Canonical {
@@ -31,6 +33,11 @@ export interface Canonical {
    * sorted by path.
    */
   readonly rules: readonly Rule[];
+  /**
+   * The canonical events at least one installed hook is on, in canonical
+   * order (ADR 0059).
+   */
+  readonly hookEvents: readonly HookEventName[];
 }
 
 /** An entry pointer an agent needs (docs/spec/adapters.md#entry-files-and-rules). */
@@ -46,8 +53,8 @@ export interface Adapters {
   /** The skills folders written, `.agents/skills` first. */
   readonly skillFolders: readonly string[];
   /**
-   * Every adapter file, by path, sorted by path: skill copies and native
-   * rule copies. Entry pointers are in {@link Adapters.pointers}, because
+   * Every adapter file, by path, sorted by path: skill copies, native
+   * rule copies and keelson's own hook files. Entry pointers are in {@link Adapters.pointers}, because
    * whether one is a file of its own or a block depends on the file.
    */
   readonly files: ReadonlyMap<string, Uint8Array>;
@@ -72,6 +79,13 @@ export interface Adapters {
    * by id, in the order given.
    */
   readonly mcpDuplicates: readonly string[];
+  /** The project's own hook files keelson writes entries into, sorted by path. */
+  readonly hooks: readonly HookFile[];
+  /**
+   * Per agent whose row maps hooks and whose state gets hook config, the
+   * events it gets a line for.
+   */
+  readonly hookEvents: ReadonlyMap<string, readonly HookEventName[]>;
 }
 
 type McpRow = NonNullable<AgentRow["mcp"]>;
@@ -102,7 +116,11 @@ export interface McpFile {
  */
 const KIND_STATES: Readonly<
   Record<
-    "skills-copy" | "entry-pointer" | "rule-copy" | "mcp-config",
+    | "skills-copy"
+    | "entry-pointer"
+    | "rule-copy"
+    | "mcp-config"
+    | "hook-config",
     readonly RowState[]
   >
 > = {
@@ -110,6 +128,7 @@ const KIND_STATES: Readonly<
   "entry-pointer": ["verified", "checked", "seeded"],
   "rule-copy": ["verified", "checked"],
   "mcp-config": ["verified", "checked"],
+  "hook-config": ["verified", "checked"],
 };
 
 /**
@@ -420,8 +439,16 @@ export function planAdapters(
         row.mcp !== undefined && KIND_STATES["mcp-config"].includes(row.state),
     ),
   );
+  const hooks = planHooks(
+    rows.filter(
+      (row) =>
+        row.hooks !== undefined &&
+        KIND_STATES["hook-config"].includes(row.state),
+    ),
+    canonical.hookEvents,
+  );
   const files = new Map(
-    [...copies, ...rules].sort(([a], [b]) => byBytes(a, b)),
+    [...copies, ...rules, ...hooks.generated].sort(([a], [b]) => byBytes(a, b)),
   );
   return {
     skillFolders: folders,
@@ -434,5 +461,7 @@ export function planAdapters(
     duplicates: duplicateRisks(skillRows, folders),
     mcp: mcp.files,
     mcpDuplicates: mcp.duplicates,
+    hooks: hooks.files,
+    hookEvents: hooks.events,
   };
 }

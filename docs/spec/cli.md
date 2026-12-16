@@ -216,8 +216,10 @@ The pack's MCP entries are recorded in its lockfile entry and written into the
 agents' MCP config, as [`sync`](#sync) writes them
 ([ADR 0051](../adr/0051-mcp-entries-in-the-lockfile.md)). The plan shows the
 agent report, and with `--json` holds it as `agents` and `notInstalled`, as for
-[`sync`](#sync). Installed hooks and checks are not run until hooks and checks
-are built ([Roadmap](../roadmap.md)).
+[`sync`](#sync). The pack's hooks are recorded in its lockfile entry, and the
+agents' hook config calls the runner for their events, as [`sync`](#sync) writes
+it ([ADR 0059](../adr/0059-hook-config-writer.md)). Installed checks are not run
+until checks are built ([Roadmap](../roadmap.md)).
 
 Without a version, `add` installs the newest version of the pack that is not a
 pre-release, of any major. When the source has only pre-release versions of it,
@@ -526,6 +528,13 @@ What this version writes:
   agents read, with every other setting in those files kept; entries of a pack
   or an agent that is gone are taken out, and a file left empty is deleted
   ([MCP config](adapters.md#mcp-config));
+- the hook config: for each agent whose row maps hooks, a line that calls the
+  runner for each event an installed hook is on, in the project's own hook file
+  beside its own hooks, or in a hook file of keelson's own, such as
+  `.github/hooks/keelson.json`; no hook config when no hook is installed. Lines
+  of an event, a pack or an agent that is gone are taken out, and a file left
+  empty is deleted ([Hook config](adapters.md#hook-config),
+  [ADR 0059](../adr/0059-hook-config-writer.md));
 - the runner and the keelson block in `.gitattributes`;
 - the lockfile, created with no packs when the repository has none. Its pack
   entries stay as they are: rebuilding them needs the packs' sources.
@@ -558,9 +567,13 @@ not write holds the path of a native rule copy, when a skill or scoped rule it
 copies has a path that is not plain, when an agent's MCP file holds a server
 keelson did not write under the name of one it writes, when such a file is not
 plain JSON (for `opencode.jsonc`, it has comments or trailing commas), is not
-TOML as keelson reads it, or writes the servers' key as a value, and when two
+TOML as keelson reads it, or writes the servers' key as a value, when two
 installed packs have MCP servers of the same name
-([MCP config](adapters.md#mcp-config)). `add`, `update` and `remove` refuse in
+([MCP config](adapters.md#mcp-config)), when an agent's hook file holds
+keelson's line in an entry keelson did not write, or is not plain JSON, when a
+file keelson did not write holds the path of keelson's own hook file, and when
+such a file's `hooks` or an event's list there is not an object or a list
+([Hook config](adapters.md#hook-config)). `add`, `update` and `remove` refuse in
 the same cases, writing nothing.
 
 **Exit codes:** non-zero when it refuses, and when a non-interactive run without

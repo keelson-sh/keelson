@@ -1146,6 +1146,7 @@ var lockfileKind = {
 // src/formats/keelson-files.ts
 var CONFIG_PATH = ".agents/keelson/config.json";
 var LOCKFILE_PATH = ".agents/keelson/lock.json";
+var RUNNER_PATH = ".agents/keelson/runner.mjs";
 function readDocument(root, path2, kind) {
   let text2;
   try {
@@ -2300,6 +2301,9 @@ function canonicalText(value2) {
     return `[${value2.map(canonicalText).join(",")}]`;
   return JSON.stringify(value2);
 }
+function jsonEntryHash(path2, node) {
+  return hashFile(path2, canonicalText(fromJson(node)));
+}
 function readMcpEntry(place, text2) {
   let value2;
   if (configFormat(place.path) === "toml") {
@@ -2332,6 +2336,67 @@ function readMcpEntry(place, text2) {
   }
   if (value2 === void 0) return { state: "absent" };
   return { state: "found", hash: hashFile(place.path, canonicalText(value2)) };
+}
+
+// src/formats/hook-entries.ts
+var HOOK_MARK = "#hooks/";
+var HOOKS_KEY = "hooks";
+var unescape2 = (part) => part.replaceAll("~1", "/").replaceAll("~0", "~");
+function hookPlaceOf(key) {
+  const at = key.indexOf(HOOK_MARK);
+  if (at <= 0) return void 0;
+  const parts = key.slice(at + HOOK_MARK.length).split("/").map(unescape2);
+  if (parts.length !== 3 || parts.some((part) => part === "")) return void 0;
+  const [name, agent, event] = parts;
+  return { path: key.slice(0, at), name, agent, event };
+}
+function isLine(text2, agent, event) {
+  const call = ` hook ${agent} ${event}`;
+  const at = text2.indexOf(call);
+  if (at === -1 || !text2.slice(0, at).includes(RUNNER_PATH)) return false;
+  return !/^[\w-]/.test(text2.slice(at + call.length));
+}
+function stringOf(node) {
+  if (node?.kind !== "leaf" || !node.raw.startsWith('"')) return void 0;
+  return JSON.parse(node.raw);
+}
+function holdsLine(node, agent, event) {
+  if (node.kind !== "object") return false;
+  const texts = ["command", "bash", "powershell"].map(
+    (key) => stringOf(memberOf(node, key))
+  );
+  const handlers = memberOf(node, HOOKS_KEY);
+  if (handlers?.kind === "array") {
+    for (const handler of handlers.items) {
+      if (handler.kind === "object")
+        texts.push(stringOf(memberOf(handler, "command")));
+    }
+  }
+  return texts.some((text2) => text2 !== void 0 && isLine(text2, agent, event));
+}
+function entryIndex(list, agent, event) {
+  return list.items.findIndex((item) => holdsLine(item, agent, event));
+}
+function readHookEntry(place, text2) {
+  let root;
+  try {
+    root = parseJsonTree(text2).root;
+  } catch (error) {
+    if (!(error instanceof JsonSyntaxError)) throw error;
+    return {
+      state: "unreadable",
+      message: `${error.message} on line ${error.line}`
+    };
+  }
+  const hooks = root.kind === "object" ? memberOf(root, HOOKS_KEY) : void 0;
+  const list = hooks?.kind === "object" ? memberOf(hooks, place.name) : void 0;
+  if (list?.kind !== "array") return { state: "absent" };
+  const index = entryIndex(list, place.agent, place.event);
+  if (index === -1) return { state: "absent" };
+  return {
+    state: "found",
+    hash: jsonEntryHash(place.path, list.items[index])
+  };
 }
 
 // src/formats/skill-copies.ts
@@ -2562,6 +2627,39 @@ function mcpEntry(root, place, hash2) {
     }
   ];
 }
+function hookEntry(root, place, hash2) {
+  const bytes = readOrUndefined(join5(root, place.path));
+  const read = bytes === void 0 ? void 0 : readHookEntry(place, bytes.toString("utf8"));
+  if (read?.state === "found" && read.hash === hash2) return [];
+  const entry = `keelson's hook entry for ${place.agent} ${place.event} under hooks.${place.name}`;
+  const missing = (message) => [
+    {
+      rule: "hook-entry-missing",
+      severity: "error",
+      file: place.path,
+      message,
+      fix: SYNC_FIX
+    }
+  ];
+  if (read === void 0)
+    return missing(`The file is missing, and with it ${entry}.`);
+  if (read.state === "unreadable") {
+    return missing(
+      `The file cannot be read as JSON (${read.message}), so ${entry} cannot be found.`
+    );
+  }
+  if (read.state === "absent")
+    return missing(`The file does not hold ${entry}.`);
+  return [
+    {
+      rule: "hook-entry-edited",
+      severity: "error",
+      file: place.path,
+      message: `The hook entry for ${place.agent} ${place.event} under hooks.${place.name} differs from the one keelson wrote.`,
+      fix: "Write it again with keelson sync, and keep hooks of your own in groups of their own."
+    }
+  ];
+}
 function adapters(root, lockfile) {
   const found = [];
   for (const [key, hash2] of Object.entries(lockfile.adapters ?? {}).sort(
@@ -2569,10 +2667,13 @@ function adapters(root, lockfile) {
   )) {
     const block = blockFileOf(key);
     const place = mcpPlaceOf(key);
+    const hook2 = hookPlaceOf(key);
     if (block !== void 0) {
       found.push(...keelsonBlock(root, block, hash2));
     } else if (place !== void 0) {
       found.push(...mcpEntry(root, place, hash2));
+    } else if (hook2 !== void 0) {
+      found.push(...hookEntry(root, hook2, hash2));
     } else if (key.includes("#")) {
       found.push({
         rule: "adapter-unknown",

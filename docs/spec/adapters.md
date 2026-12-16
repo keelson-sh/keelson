@@ -608,8 +608,8 @@ project-owned ones follow with the project layer in roadmap stage 6
 Packs declare hooks against two canonical events
 ([ADR 0024](../adr/0024-canonical-hook-events.md);
 [Pack format](pack-format.md#hooks)). For every agent whose row has a hook
-mapping, keelson writes that agent's hook config so that each event calls the
-runner:
+mapping, keelson writes that agent's hook config so that each event an installed
+hook is on calls the runner ([Hook config](#hook-config)):
 
 ```
 node .agents/keelson/runner.mjs hook <agent> <event>
@@ -717,7 +717,95 @@ Notes:
   ([Risks](../risks.md)).
 - **Time limits.** Each row records the agent's default limit and the handler
   field that changes it. Cursor's terminal UI gives a `PreToolUse` hook 5
-  seconds unless the handler sets `timeout`.
+  seconds unless the handler sets `timeout`. keelson sets the limit where the
+  default is too short or not known ([Hook config](#hook-config)).
+
+### Hook config
+
+What keelson writes for the hooks of the installed packs
+([ADR 0059](../adr/0059-hook-config-writer.md)):
+
+- **Which agents.** Only `verified` and `checked` rows with `hooks`
+  ([Row states](#row-states)).
+- **Which events.** An agent gets a line for an event only when at least one
+  installed hook is on it, from the lockfile packs' `hooks`
+  ([ADR 0056](../adr/0056-hooks-and-checks-in-the-lockfile.md)), and its row
+  maps it ([The runner's hook](#the-runners-hook)). With no hooks installed,
+  keelson writes no hook config. A hook on an event no installed hook was on
+  before changes every agent's hook config, which is already a major version of
+  its pack. Today Cursor's terminal UI and OpenCode map neither event, and
+  GitHub Copilot maps only `before-shell-command`.
+- **Which files.** A row whose `hooks.path` names one file shares it with the
+  project: `.claude/settings.json` (Claude Code), `.codex/hooks.json` (Codex)
+  and `.cursor/hooks.json` (Cursor's Agents window) get keelson's entries beside
+  the project's own. A row whose path is a glob of files or a folder of modules
+  gets a generated file of keelson's own: `.github/hooks/keelson.json` (GitHub
+  Copilot), `.grok/hooks/keelson.json` (Cursor's terminal UI) and
+  `.opencode/plugins/keelson.js` (OpenCode). Such a file is hashed in `adapters`
+  by its path and gets a `.gitattributes` line marked as generated. When a file
+  keelson did not write holds its path, the command refuses, names the file and
+  writes nothing, as for native rule copies. It is deleted when no line is left
+  for it, with the folders that leaves empty.
+- **The entry.** One per agent and event, in the row's layout:
+  - `matcher-groups`: a group of its own, with the event's `matcher` and one
+    handler: `"type": "command"`, `command` with the line, the time limit, then
+    the event's `failOpen` fields.
+  - `event-list`: an item of `command` with the line, the time limit, then the
+    `failOpen` fields.
+  - `event-list-per-shell`: an item of `"type": "command"`, the line under
+    `bash` and `powershell`, each with its `failOpenSuffix`, then the time
+    limit.
+  - A file keelson generates holds `hooks`, then each event's name and a list of
+    the entry, with `version: 1` first for the event-list layouts.
+
+  ```json
+  {
+    "matcher": "Bash|PowerShell",
+    "hooks": [
+      {
+        "type": "command",
+        "command": "node \"${CLAUDE_PROJECT_DIR}/.agents/keelson/runner.mjs\" hook claude-code before-shell-command",
+        "onFailure": "continue"
+      }
+    ]
+  }
+  ```
+
+- **Time limits.** keelson writes the row's `timeoutKey` as 15 seconds wherever
+  the event's `defaultTimeout` is below 15 seconds or not given: the runner's 10
+  seconds for the hook modules, and 5 of headroom. Today that is both events of
+  Cursor's Agents window, and `PreToolUse` of Cursor's terminal UI once it is
+  mapped. Claude Code, Codex and GitHub Copilot keep their own defaults.
+- **A project's own file.** keelson's entry is the first element of the list
+  `hooks.<EventName>` that holds keelson's line for that agent and event: in a
+  handler's `command`, the item's `command`, or its `bash` or `powershell`.
+  keelson always writes a group or item of its own, never a handler in the
+  project's group. An entry keelson finds is written again in place; a new one
+  goes at the end of the list. Every other element, key and value is kept, in
+  its order, and the file is laid out as an MCP file is
+  ([MCP config](#mcp-config)): two-space indentation and a final newline, plain
+  JSON only. A handler the project added inside keelson's group is part of
+  keelson's entry: verify counts it as an edit, and keelson removes it when it
+  writes the entry again.
+  - **`version`.** In `.cursor/hooks.json` keelson adds `version: 1` first when
+    the file has no `version`, and leaves an existing value.
+  - **An entry keelson did not write.** When the file already holds keelson's
+    line for an agent and event, and `adapters` does not list that entry, the
+    command refuses, names the file and the entry, and writes nothing.
+    [`adopt`](cli.md#adopt) settles those in stage 6.
+  - **Removing entries.** An entry whose last hook, event or agent is gone is
+    removed, with the event's list when that leaves it empty, and `hooks` when
+    that leaves it empty. A file left with nothing, or with only `version`, is
+    deleted, with the folders that leaves empty. A file that holds anything else
+    keeps it ([Open questions](#open-questions)).
+  - **Hashes.** Each entry is recorded in the lockfile's `adapters` under the
+    file's path, `#hooks/`, the agent's event name, the agent and the canonical
+    event, such as
+    `.claude/settings.json#hooks/PreToolUse/claude-code/before-shell-command`,
+    with the hash of the whole element's canonical form
+    ([Lockfile and updates](lockfile-and-updates.md#the-lockfile)). Verify finds
+    the entry by its line, without the agent table. Such a file gets no
+    `.gitattributes` line.
 
 ### The runner's hook
 
@@ -761,14 +849,18 @@ payload, as JSON, from standard input, and works from the agent's row
    because some agents read exit code 2 as a block. Anything that goes wrong
    allows, with one warning.
 
-**OpenCode.** keelson's plugin module calls the runner with the same line and
-passes, on standard input, one JSON object: `{ "tool", "input" }`, the tool's
-name and its arguments. The OpenCode row's `tool` is `tool`; where `input` holds
-the command or path is to be verified, so until then the row names no place and
-the events are not mapped. For a block the runner prints
-`{ "throw": "<reason>" }`, and the plugin throws an `Error` with that message,
-which is the row's `throw-error` reply. Warnings and any other text come on
-standard error, which the plugin passes on as OpenCode allows.
+**OpenCode.** keelson's plugin module, `.opencode/plugins/keelson.js`, calls the
+runner with the same line, run from the project root, two folders above the
+module, for the tools the row's `tools` names, and passes, on standard input,
+one JSON object: `{ "tool", "input" }`, the tool's name and its arguments. The
+OpenCode row's `tool` is `tool`; where `input` holds the command or path is to
+be verified, so until then the row names no place and the events are not mapped.
+For a block the runner prints `{ "throw": "<reason>" }`, and the plugin throws
+an `Error` with that message, which is the row's `throw-error` reply. Warnings
+and any other text come on standard error, which the plugin passes on as
+OpenCode allows. A runner that cannot start, as without Node, allows. The module
+is a plain default export of `id` and `setup`, with no dependency but `node:*`
+modules ([ADR 0059](../adr/0059-hook-config-writer.md)).
 
 ## Reporting what an agent cannot use
 
@@ -784,12 +876,12 @@ aider            none     index    none     none      ← no skills, MCP or hook
 windsurf         ok       index    —        —         ← seeded row: not installed
 ```
 
-| Value   | Meaning                                                                                     |
-| ------- | ------------------------------------------------------------------------------------------- |
-| `ok`    | Installed for this agent.                                                                   |
-| `index` | The agent gets rules through the entry file's rule index only.                              |
-| `none`  | The agent has no such feature.                                                              |
-| `—`     | keelson has no confirmed mapping for it yet (seeded row), or does not write it yet (hooks). |
+| Value   | Meaning                                                                                                                   |
+| ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `ok`    | Installed for this agent.                                                                                                 |
+| `index` | The agent gets rules through the entry file's rule index only.                                                            |
+| `none`  | The agent has no such feature.                                                                                            |
+| `—`     | keelson has no confirmed mapping for it yet: a seeded row, or, for hooks, an installed hook's event the row does not map. |
 
 Each cell comes from the agent's row and from the adapter files keelson writes
 for the project's agents:
@@ -802,15 +894,16 @@ for the project's agents:
 - **MCP.** `ok` when the agent reads one of the MCP files written, also another
   agent's file ([MCP config](#mcp-config)); `—` for a seeded row, and `none` for
   a row without MCP config.
-- **Hooks.** `—` for a seeded row and `none` for a row without hooks. Until
-  roadmap stage 5, keelson writes no hook config for any agent: while an
-  installed pack has hooks, the cell of every other row that maps hooks is `—`,
-  and the report says that hooks are not written yet. Otherwise it is `ok`.
+- **Hooks.** `ok` when the agent gets a line for every event an installed hook
+  is on ([Hook config](#hook-config)); `—` for a seeded row and for a row that
+  does not map one of those events; `none` for a row without hooks.
 
-An agent's line ends with what it lacks in words, such as "no MCP or hooks" or
-"seeded row: not installed". The report names the agents that may load a skill
-twice ([No skill loaded twice](#no-skill-loaded-twice)) and each agent that
-reads the MCP servers from two files ([MCP config](#mcp-config)).
+An agent's line ends with what it lacks in words, such as "no MCP or hooks",
+"seeded row: not installed" or, for a row that does not map an installed hook's
+event, "hook not installed" ([ADR 0024](../adr/0024-canonical-hook-events.md)).
+The report names the agents that may load a skill twice
+([No skill loaded twice](#no-skill-loaded-twice)) and each agent that reads the
+MCP servers from two files ([MCP config](#mcp-config)).
 
 - **Only what is installed counts.** A content type counts as not installed for
   an agent only when installed content has it: skills under `.agents/skills/`,
@@ -818,8 +911,10 @@ reads the MCP servers from two files ([MCP config](#mcp-config)).
   packs. Checks run through the runner for every agent and have no column.
 - When a pack exists mainly for a part an agent cannot use, such as a hook that
   guards against destructive git commands, keelson says in words that users of
-  that agent are not protected. This applies to hooks from roadmap stage 5;
-  until then the report says that no agent gets hooks.
+  that agent are not protected. Such a pack is one whose only content is hooks:
+  it has hooks, no MCP entries or checks, and installs nothing but its hook
+  modules and license texts. The report names the agents that get no line for
+  one of its events.
 - The same information is stored in the lockfile under `notInstalled`: per
   agent, each content type that installed content has and whose cell is `none`
   or `—`, in column order, for the agents that lack one
@@ -848,7 +943,11 @@ files the writer should produce, and for hooks, one recorded payload per agent
 per event taken from that agent's documentation. An agent that changes a format
 shows up as a failing fixture at the next refresh. The writer's fixtures are in
 the CLI repository's `test/fixtures/adapters/`, one folder per row and one for
-all rows together. The hook payloads are in `test/fixtures/hooks/<agent>/`, as
+all rows together, in `expected/` for a sample pack of skills, rules and an MCP
+server, and in `expected-hooks/` for a sample pack with a hook on each event.
+`expected-hooks/` also holds the hook file of each row that maps no event yet,
+written for a test row that names its payload places, so mapping the row is data
+only. The hook payloads are in `test/fixtures/hooks/<agent>/`, as
 `<event>.json`, each with the field its row names at the row's path. Beside
 them, `before-shell-command.reply-block.json` and
 `after-file-edit.reply-feedback.json` hold the reply in the row's `reply` shape
@@ -951,25 +1050,26 @@ Cursor and Copilot.
 These items are not settled by documentation and need an experiment or a further
 read. The agent table lists the same items per row, under `toVerify`.
 
-| Item                                       | What to do                                                                                                                                                                                                                                                                                                                                   | Affects                                                           |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Duplicate skills in Copilot and Cursor     | Put the same skill in both folders and see what each agent lists and loads. An existing repository with both folders is enough. VS Code's skills page says both copies appear on its Skills page, not whether both load.                                                                                                                     | [No skill loaded twice](#no-skill-loaded-twice); v1 done criteria |
-| Cursor's compatibility skill folders       | Its skills page says the product loads `.claude/skills/` and `.codex/skills/` without naming the surface. See which surface lists a skill from each.                                                                                                                                                                                         | Both Cursor rows' `skills.reads`                                  |
-| Cursor's terminal UI hooks                 | Find the payload fields that hold the command and the file path, the `toolName` values, whether a `Write` matcher reaches the terminal UI's own `write` tool, and which shell runs a hook command, to write `GROK_WORKSPACE_ROOT` in the line.                                                                                               | Cursor terminal UI hook row                                       |
-| Cursor's Agents window edit hook           | Its hooks page gives no output for `afterFileEdit`. Find how a hook reports back to the agent. Its generic `postToolUse` takes `additional_context`.                                                                                                                                                                                         | Cursor Agents window hook row                                     |
-| Cursor's Agents window time limit          | Its hooks page gives a hook's default time limit as the platform default. Find the value.                                                                                                                                                                                                                                                    | Cursor Agents window hook row                                     |
-| Native rule copies in Cursor's terminal UI | It loads `.claude/rules/*.md` in every session with the frontmatter stripped, so keelson writes no Claude Code copies beside it ([ADR 0050](../adr/0050-rule-copies-beside-terminal-ui.md)). See whether the terminal UI reads the rule index and opens scoped rules when needed.                                                            | Native rule copies                                                |
-| Quoted globs in Cursor's rules             | The Agents window's examples write `globs` unquoted, with a comma and a space between patterns; keelson writes one double-quoted string joined with commas. See whether the Agents window attaches a rule from such a copy.                                                                                                                  | Cursor Agents window rules                                        |
-| Copilot hook payload fields                | Its hooks reference types `toolArgs` as unknown, and its tutorial reads `command` from it. Find the `edit` and `create` tools' argument that holds the file's path.                                                                                                                                                                          | Copilot hook row                                                  |
-| Copilot's `manual` marker outside VS Code  | The CLI and cloud agent skill pages name no marker. Test whether they honor `disable-model-invocation`.                                                                                                                                                                                                                                      | Copilot skills row                                                |
-| The `type` of a shared `.mcp.json` entry   | Claude Code documents no explicit `type` for a local server, and Copilot's examples use `local` (CLI) and `stdio` (VS Code). keelson writes `"type": "stdio"` when both are listed. Claude Code starts such a server with no warning; test Copilot.                                                                                          | MCP config for Claude Code and Copilot                            |
-| Hooks read across agents                   | GitHub Copilot and both Cursor surfaces also read Claude Code's hooks, and Cursor's terminal UI reads the Agents window's. See whether a hook runs twice when keelson writes both agents' configs.                                                                                                                                           | Hook translation                                                  |
-| OpenCode's plugin hooks                    | The tools page names `shell`, `edit`, `write` and `patch`, and the documented guard throws to stop a call. Find the shell tool's field for the command, whether a thrown error's message reaches the model, what the `execute.after` event holds, how feedback reaches the model, and which of `ctx.location`'s folders is the project root. | OpenCode hook row                                                 |
-| Codex and a hook that cannot start         | Its hooks page names exit code 2 and a deny reply as blocks, and says a failed `PreToolUse` run lets the call go on. Run the hook line without Node on `PATH` and see that the shell command runs.                                                                                                                                           | Codex hook row                                                    |
-| Hook warnings on standard error            | Cursor's two surfaces and Copilot document no reply field that warns the user without deciding, nor whether a hook's standard error shows when it exits 0. Run a hook that warns and see where the warning appears.                                                                                                                          | Hook translation                                                  |
-| Gemini CLI's hook reply shape              | Read its hooks reference.                                                                                                                                                                                                                                                                                                                    | Hook translation                                                  |
-| Unknown frontmatter keys                   | A `SKILL.md` carries every agent's `manual` marker. Claude Code and Cursor's terminal UI document that they ignore keys they do not know, and Claude Code and Codex showed no warning in a real session; test Cursor, Copilot and OpenCode.                                                                                                  | Skills format                                                     |
-| Entries marked ᵐ                           | Re-read when their rows are written. Only the Gemini CLI and Aider rows still carry the mark.                                                                                                                                                                                                                                                | Gemini CLI and Aider rows                                         |
+| Item                                       | What to do                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Affects                                                           |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Duplicate skills in Copilot and Cursor     | Put the same skill in both folders and see what each agent lists and loads. An existing repository with both folders is enough. VS Code's skills page says both copies appear on its Skills page, not whether both load.                                                                                                                                                                                                                                               | [No skill loaded twice](#no-skill-loaded-twice); v1 done criteria |
+| Cursor's compatibility skill folders       | Its skills page says the product loads `.claude/skills/` and `.codex/skills/` without naming the surface. See which surface lists a skill from each.                                                                                                                                                                                                                                                                                                                   | Both Cursor rows' `skills.reads`                                  |
+| Cursor's terminal UI hooks                 | Find the payload fields that hold the command and the file path, the `toolName` values, whether a `Write` matcher reaches the terminal UI's own `write` tool, and which shell runs a hook command, to write `GROK_WORKSPACE_ROOT` in the line.                                                                                                                                                                                                                         | Cursor terminal UI hook row                                       |
+| Cursor's Agents window edit hook           | Its hooks page gives no output for `afterFileEdit`. Find how a hook reports back to the agent. Its generic `postToolUse` takes `additional_context`.                                                                                                                                                                                                                                                                                                                   | Cursor Agents window hook row                                     |
+| Cursor's Agents window time limit          | Its hooks page gives a hook's default time limit as the platform default. Find the value.                                                                                                                                                                                                                                                                                                                                                                              | Cursor Agents window hook row                                     |
+| Native rule copies in Cursor's terminal UI | It loads `.claude/rules/*.md` in every session with the frontmatter stripped, so keelson writes no Claude Code copies beside it ([ADR 0050](../adr/0050-rule-copies-beside-terminal-ui.md)). See whether the terminal UI reads the rule index and opens scoped rules when needed.                                                                                                                                                                                      | Native rule copies                                                |
+| Quoted globs in Cursor's rules             | The Agents window's examples write `globs` unquoted, with a comma and a space between patterns; keelson writes one double-quoted string joined with commas. See whether the Agents window attaches a rule from such a copy.                                                                                                                                                                                                                                            | Cursor Agents window rules                                        |
+| Copilot hook payload fields                | Its hooks reference types `toolArgs` as unknown, and its tutorial reads `command` from it. Find the `edit` and `create` tools' argument that holds the file's path.                                                                                                                                                                                                                                                                                                    | Copilot hook row                                                  |
+| Copilot's `manual` marker outside VS Code  | The CLI and cloud agent skill pages name no marker. Test whether they honor `disable-model-invocation`.                                                                                                                                                                                                                                                                                                                                                                | Copilot skills row                                                |
+| The `type` of a shared `.mcp.json` entry   | Claude Code documents no explicit `type` for a local server, and Copilot's examples use `local` (CLI) and `stdio` (VS Code). keelson writes `"type": "stdio"` when both are listed. Claude Code starts such a server with no warning; test Copilot.                                                                                                                                                                                                                    | MCP config for Claude Code and Copilot                            |
+| Hooks read across agents                   | GitHub Copilot and both Cursor surfaces also read Claude Code's hooks, and Cursor's terminal UI reads the Agents window's. See whether a hook runs twice when keelson writes both agents' configs.                                                                                                                                                                                                                                                                     | Hook translation                                                  |
+| OpenCode's plugin hooks                    | The tools page names `shell`, `edit`, `write` and `patch`, and the documented guard throws to stop a call. Find the shell tool's field for the command, whether a thrown error's message reaches the model, what the `execute.after` event holds, how feedback reaches the model, and which of `ctx.location`'s folders is the project root.                                                                                                                           | OpenCode hook row                                                 |
+| OpenCode's plugin module                   | Its plugin pages build a module with `Plugin.define` from `@opencode/plugin`, and the server plugin page does not say that an error thrown from `execute.before` blocks the call. See that OpenCode loads keelson's plain default export of `id` and `setup`, that its thrown error blocks a shell command, and whether `execute.after` carries `tool` and `input` or the plugin must keep them from `execute.before` ([ADR 0059](../adr/0059-hook-config-writer.md)). | OpenCode hook row, `.opencode/plugins/keelson.js`                 |
+| Codex and a hook that cannot start         | Its hooks page names exit code 2 and a deny reply as blocks, and says a failed `PreToolUse` run lets the call go on. Run the hook line without Node on `PATH` and see that the shell command runs.                                                                                                                                                                                                                                                                     | Codex hook row                                                    |
+| Hook warnings on standard error            | Cursor's two surfaces and Copilot document no reply field that warns the user without deciding, nor whether a hook's standard error shows when it exits 0. Run a hook that warns and see where the warning appears.                                                                                                                                                                                                                                                    | Hook translation                                                  |
+| Gemini CLI's hook reply shape              | Read its hooks reference.                                                                                                                                                                                                                                                                                                                                                                                                                                              | Hook translation                                                  |
+| Unknown frontmatter keys                   | A `SKILL.md` carries every agent's `manual` marker. Claude Code and Cursor's terminal UI document that they ignore keys they do not know, and Claude Code and Codex showed no warning in a real session; test Cursor, Copilot and OpenCode.                                                                                                                                                                                                                            | Skills format                                                     |
+| Entries marked ᵐ                           | Re-read when their rows are written. Only the Gemini CLI and Aider rows still carry the mark.                                                                                                                                                                                                                                                                                                                                                                          | Gemini CLI and Aider rows                                         |
 
 ## Open questions
 
@@ -996,10 +1096,11 @@ read. The agent table lists the same items per row, under `toVerify`.
   sync with both installed, refuses and names both packs. The other option is to
   let one pack's entry win.
 - **An MCP file that keelson did not create and that becomes empty.** keelson
-  does not record which MCP files it created. It deletes a file in which nothing
-  is left once its entries go, so a file the project made that held only an
-  empty object is deleted too. The other option is to record in the lockfile
-  which files keelson created and keep every other file.
+  does not record which MCP files it created, nor which hook files. It deletes a
+  file in which nothing is left once its entries go, nothing but `version` in a
+  hook file, so a file the project made that held only an empty object is
+  deleted too. The other option is to record in the lockfile which files keelson
+  created and keep every other file.
 - **An edited pointer file when its agent goes.** A pointer file keelson created
   that now holds more than the pointer is left as it is, with a note. The other
   options are to delete it, as a file keelson created, or to refuse until the

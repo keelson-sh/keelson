@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [
+      {
+        "command": "node .agents/keelson/runner.mjs hook cursor before-shell-command",
+        "timeout": 15
+      }
+    ],
+    "afterFileEdit": [
+      {
+        "command": "node .agents/keelson/runner.mjs hook cursor after-file-edit",
+        "timeout": 15
+      }
+    ]
+  }
+}

@@ -35,6 +35,7 @@ import { agentRows, planAdapters, type Adapters } from "./adapters.ts";
 import { agentReport, type AgentReport } from "./agent-report.ts";
 import { CommandError } from "./command.ts";
 import { entryFiles } from "./entry-files.ts";
+import { hookConfig, installedHookEvents } from "./hook-config.ts";
 import { mcpConfig } from "./mcp-config.ts";
 import { CLI_WRITTEN_BY } from "./version.ts";
 import { writeChange, type FileChange } from "./writer.ts";
@@ -316,7 +317,11 @@ function planned(
   const rows = agentRows(input.config?.agents ?? [], table);
   const { rules, warnings } = canonicalRules(input.root, written, deleted);
   const skills = canonicalSkills(input.root, written, deleted);
-  const adapters = planAdapters(rows, table, { skills, rules });
+  const adapters = planAdapters(rows, table, {
+    skills,
+    rules,
+    hookEvents: installedHookEvents(input.packs),
+  });
   const report = agentReport(rows, adapters, {
     skills: skills.size > 0,
     rules: rules.length > 0,
@@ -351,6 +356,9 @@ export function currentReport(
  * - the MCP entries of the packs in each MCP file the agents read
  *   (mcpConfig), the entries keelson wrote before that are no longer
  *   written removed, and a file left empty deleted;
+ * - the hook entries for the installed packs' hooks in each project hook
+ *   file the agents read (hookConfig), handled as the MCP entries are; an
+ *   agent's own hook file in a glob or folder is an adapter file;
  * - deletes of the adapter files the lockfile's earlier `adapters` lists
  *   that are no longer generated, with the folders that leaves empty, and
  *   the pointers of agents that are gone taken away;
@@ -366,7 +374,7 @@ export function currentReport(
  *   something, and `adapters` rebuilt: the file hash of the
  *   runner and of each adapter file, the block hash of
  *   `.gitattributes#keelson`, `AGENTS.md#keelson` and each pointer block,
- *   and the hash of each MCP entry written.
+ *   and the hash of each MCP and hook entry written.
  * Throws a CommandError when a folder keelson owns as a whole, one it
  * writes or one it wrote before, holds a file the earlier `adapters` does
  * not list; when a native rule copy's path is held by a file it does not
@@ -431,6 +439,7 @@ export function generatedFiles(input: GeneratedInput): Generated {
     earlier,
     read,
   });
+  const hooks = hookConfig({ files: adapters.hooks, earlier, read });
   const files = new Map<string, Uint8Array>(
     [
       ...adapters.files,
@@ -445,10 +454,10 @@ export function generatedFiles(input: GeneratedInput): Generated {
     .filter((key) => key !== RUNNER_PATH && !key.includes("#"))
     .filter((key) => !files.has(key) && !entry.settled.has(key))
     .filter((key) => existsSync(join(input.root, key)));
-  const mcpDeletes = [...mcp.texts]
+  const configDeletes = [...mcp.texts, ...hooks.texts]
     .filter(([path, text]) => text === undefined && read(path) !== undefined)
     .map(([path]) => path);
-  const deletes = [...stale, ...entry.deletes, ...mcpDeletes].sort(byBytes);
+  const deletes = [...stale, ...entry.deletes, ...configDeletes].sort(byBytes);
   const emptied = emptiedFolders(input.root, new Set(deletes), [
     ...written.keys(),
     ...files.keys(),
@@ -492,6 +501,7 @@ export function generatedFiles(input: GeneratedInput): Generated {
       ) as string,
       ...entry.blocks,
       ...mcp.hashes,
+      ...hooks.hashes,
       ...Object.fromEntries(
         [...files].map(([path, content]) => [path, hashFile(path, content)]),
       ),
@@ -508,7 +518,8 @@ export function generatedFiles(input: GeneratedInput): Generated {
     ...[...entry.texts]
       .sort(([a], [b]) => byBytes(a, b))
       .map(([path, text]) => writeChange(input.root, path, text)),
-    ...[...mcp.texts]
+    ...[...mcp.texts, ...hooks.texts]
+      .sort(([a], [b]) => byBytes(a, b))
       .filter(([, text]) => text !== undefined)
       .map(([path, text]) => writeChange(input.root, path, text as string)),
     ...deletes.map((path): FileChange => ({ action: "delete", path })),

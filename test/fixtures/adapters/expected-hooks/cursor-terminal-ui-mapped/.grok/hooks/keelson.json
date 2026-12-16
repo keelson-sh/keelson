@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .agents/keelson/runner.mjs hook cursor-terminal-ui before-shell-command",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .agents/keelson/runner.mjs hook cursor-terminal-ui after-file-edit"
+          }
+        ]
+      }
+    ]
+  }
+}

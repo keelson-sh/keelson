@@ -97,3 +97,4 @@ rejected options, not who proposed what.
 | [0056](0056-hooks-and-checks-in-the-lockfile.md)          | A pack's hooks and checks are recorded in the lockfile                        | Accepted |
 | [0057](0057-hook-lines-and-replies-in-agent-rows.md)      | Hook lines and replies in the agent rows                                      | Accepted |
 | [0058](0058-hook-limit-and-mismatch-record.md)            | How the runner runs hooks: time limit, paths, several hooks, mismatches       | Accepted |
+| [0059](0059-hook-config-writer.md)                        | The hook config keelson writes                                                | Accepted |

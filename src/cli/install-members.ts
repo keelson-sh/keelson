@@ -159,10 +159,10 @@ export function memberNotes(member: Member, install: InstallPlan): string[] {
     notes.push(`${member.name} is added too, ${reasonText(member.reason)}.`);
   }
   notes.push(...install.notes);
-  const { hooks = [], checks = [] } = member.pack.manifest;
-  if (hooks.length + checks.length > 0) {
+  const { checks = [] } = member.pack.manifest;
+  if (checks.length > 0) {
     notes.push(
-      `${member.name}'s hooks and checks are installed, but this version of keelson does not run them yet; a later version does.`,
+      `${member.name}'s checks are installed, but this version of keelson does not run them yet; a later version does.`,
     );
   }
   return notes;

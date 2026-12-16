@@ -12,7 +12,9 @@
 //      the `#` markers in `.gitattributes` and the Markdown markers in any
 //      other file, such as `AGENTS.md`, `<path>#mcp/<keys>/<name>` is an
 //      MCP entry keelson wrote in an agent's config file, found by parsing
-//      the file, and any other entry is one this version cannot check,
+//      the file, `<path>#hooks/<EventName>/<agent>/<event>` is a hook entry
+//      keelson wrote in a project's hook file, found by its line (ADR
+//      0059), and any other entry is one this version cannot check,
 //      which fails; and every copy of a project-owned skill matches its
 //      original;
 //   4. no locked pack or bundle comes from a local folder source (ADR 0038);
@@ -26,6 +28,11 @@ import { join, relative, sep } from "node:path";
 import { blockFileOf, markersOf } from "../formats/entry-block.ts";
 import { FACTS_PATH } from "../formats/facts.ts";
 import { hashBlock } from "../formats/keelson-block.ts";
+import {
+  hookPlaceOf,
+  readHookEntry,
+  type HookPlace,
+} from "../formats/hook-entries.ts";
 import {
   configFormat,
   mcpPlaceOf,
@@ -68,6 +75,8 @@ export type VerifyRule =
   | "block-missing"
   | "mcp-entry-edited"
   | "mcp-entry-missing"
+  | "hook-entry-edited"
+  | "hook-entry-missing"
   | "adapter-unknown"
   | "skill-copy-stale"
   | "source-local-folder"
@@ -252,6 +261,48 @@ function mcpEntry(
   ];
 }
 
+/** Check 3 for a hook entry keelson wrote into a project's hook file. */
+function hookEntry(
+  root: string,
+  place: HookPlace,
+  hash: string,
+): VerifyFinding[] {
+  const bytes = readOrUndefined(join(root, place.path));
+  const read =
+    bytes === undefined
+      ? undefined
+      : readHookEntry(place, bytes.toString("utf8"));
+  if (read?.state === "found" && read.hash === hash) return [];
+  const entry = `keelson's hook entry for ${place.agent} ${place.event} under hooks.${place.name}`;
+  const missing = (message: string): VerifyFinding[] => [
+    {
+      rule: "hook-entry-missing",
+      severity: "error",
+      file: place.path,
+      message,
+      fix: SYNC_FIX,
+    },
+  ];
+  if (read === undefined)
+    return missing(`The file is missing, and with it ${entry}.`);
+  if (read.state === "unreadable") {
+    return missing(
+      `The file cannot be read as JSON (${read.message}), so ${entry} cannot be found.`,
+    );
+  }
+  if (read.state === "absent")
+    return missing(`The file does not hold ${entry}.`);
+  return [
+    {
+      rule: "hook-entry-edited",
+      severity: "error",
+      file: place.path,
+      message: `The hook entry for ${place.agent} ${place.event} under hooks.${place.name} differs from the one keelson wrote.`,
+      fix: "Write it again with keelson sync, and keep hooks of your own in groups of their own.",
+    },
+  ];
+}
+
 /** Check 3: every entry of the lockfile's `adapters`. */
 function adapters(root: string, lockfile: Lockfile): VerifyFinding[] {
   const found: VerifyFinding[] = [];
@@ -260,10 +311,13 @@ function adapters(root: string, lockfile: Lockfile): VerifyFinding[] {
   )) {
     const block = blockFileOf(key);
     const place = mcpPlaceOf(key);
+    const hook = hookPlaceOf(key);
     if (block !== undefined) {
       found.push(...keelsonBlock(root, block, hash));
     } else if (place !== undefined) {
       found.push(...mcpEntry(root, place, hash));
+    } else if (hook !== undefined) {
+      found.push(...hookEntry(root, hook, hash));
     } else if (key.includes("#")) {
       found.push({
         rule: "adapter-unknown",
