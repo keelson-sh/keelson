@@ -218,12 +218,14 @@ describe("the agent table", () => {
     ]);
   });
 
-  it("accepts what a failed hook does, the hook's time limit, a root variable, a fail-open suffix and a thrown reply", () => {
+  it("accepts what a failed hook does, the hook's time limit, a root variable, a fail-open suffix, a warning key, JSON on every run, a tool's place and a thrown reply", () => {
     const value = table();
     const hooks = row(value).hooks as Record<string, unknown>;
     hooks.timeoutKey = "timeout";
     hooks.rootVariable = "${CLAUDE_PROJECT_DIR}";
     hooks.failOpenSuffix = { bash: " || exit 0", powershell: "; exit 0" };
+    hooks.warningKey = "systemMessage";
+    hooks.alwaysJson = true;
     const events = hooks.events as Record<string, Record<string, unknown>>;
     Object.assign(events["before-shell-command"] as object, {
       failure: "blocks",
@@ -233,18 +235,21 @@ describe("the agent table", () => {
     events["after-file-edit"] = {
       name: "execute.after",
       tools: ["edit"],
+      tool: "tool",
       reply: "throw-error",
       failure: "allows",
     };
     assert.deepEqual(errors(value), []);
   });
 
-  it("rejects a malformed failure, fail-open field, time limit, timeout key, root variable or fail-open suffix", () => {
+  it("rejects a malformed failure, fail-open field, time limit, timeout key, root variable, fail-open suffix, warning key, JSON flag or tool's place", () => {
     const value = table();
     const hooks = row(value).hooks as Record<string, unknown>;
     hooks.timeoutKey = "";
     hooks.rootVariable = "";
     hooks.failOpenSuffix = { bash: 0 };
+    hooks.warningKey = "";
+    hooks.alwaysJson = "yes";
     const event = (hooks.events as Record<string, Record<string, unknown>>)[
       "before-shell-command"
     ] as Record<string, unknown>;
@@ -252,6 +257,7 @@ describe("the agent table", () => {
       failure: "maybe",
       failOpen: { "on failure": "continue", onFailure: true },
       defaultTimeout: 1.5,
+      tool: "tool name",
     });
     const zero = table();
     (
@@ -268,6 +274,9 @@ describe("the agent table", () => {
       `agent-table-field ${base}/timeoutKey`,
       `agent-table-field ${base}/rootVariable`,
       `agent-table-field ${base}/failOpenSuffix/bash`,
+      `agent-table-field ${base}/warningKey`,
+      `agent-table-field ${base}/alwaysJson`,
+      `agent-table-field ${shell}/tool`,
       `agent-table-field ${shell}/failure`,
       `agent-table-field ${shell}/failOpen/on failure`,
       `agent-table-field ${shell}/failOpen/onFailure`,

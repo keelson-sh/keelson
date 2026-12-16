@@ -67,6 +67,11 @@ export interface HookEvent {
   readonly matcher?: string;
   /** The agent's tool names for the event, where its config has no matcher. */
   readonly tools?: readonly string[];
+  /**
+   * Where the tool's name sits in the payload, as a dotted path, where the
+   * runner checks it against `tools`.
+   */
+  readonly tool?: string;
   /** Where the shell command sits in the payload, as a dotted path. */
   readonly command?: string;
   /** Where the edited file's path sits in the payload, as a dotted path. */
@@ -199,6 +204,17 @@ export interface AgentRow {
      * line whose runner cannot start exits 0 (ADR 0057).
      */
     readonly failOpenSuffix?: Readonly<Record<string, string>>;
+    /**
+     * The top-level reply field whose text the agent shows the user as a
+     * warning, such as `systemMessage`. Absent where the agent documents
+     * none; the runner then writes its warnings to standard error.
+     */
+    readonly warningKey?: string;
+    /**
+     * True when the runner answers with JSON on every run, `{}` when it has
+     * nothing to say (GitHub Copilot, ADR 0057).
+     */
+    readonly alwaysJson?: boolean;
     readonly events: {
       readonly "before-shell-command"?: HookEvent;
       readonly "after-file-edit"?: HookEvent;
@@ -244,6 +260,7 @@ const hookEvent: Schema = object({
         uniqueBy: true,
       }),
     },
+    tool: { schema: dottedPath },
     command: { schema: dottedPath },
     files: { schema: dottedPath },
     patch: { schema: dottedPath },
@@ -453,6 +470,8 @@ const rowSchema: Schema = object({
               key: { hint: "a key name", pattern: /^[A-Za-z][\w-]*$/ },
             }),
           },
+          warningKey: { schema: text },
+          alwaysJson: { schema: boolean({ hint: "a boolean" }) },
           events: {
             required: true,
             schema: object({

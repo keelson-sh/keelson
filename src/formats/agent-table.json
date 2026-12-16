@@ -46,6 +46,7 @@
         "config": "matcher-groups",
         "timeoutKey": "timeout",
         "rootVariable": "${CLAUDE_PROJECT_DIR}",
+        "warningKey": "systemMessage",
         "events": {
           "before-shell-command": {
             "name": "PreToolUse",
@@ -103,6 +104,7 @@
         "format": "json",
         "config": "matcher-groups",
         "timeoutKey": "timeout",
+        "warningKey": "systemMessage",
         "events": {
           "before-shell-command": {
             "name": "PreToolUse",
@@ -203,6 +205,10 @@
         {
           "field": "hooks.events.before-shell-command.defaultTimeout",
           "what": "The hooks page gives a hook's default time limit as the platform default, without a value, for both events."
+        },
+        {
+          "field": "hooks.warningKey",
+          "what": "The hooks page documents no reply field that shows the user a warning without deciding, and does not say whether a hook's standard error is shown."
         }
       ]
     },
@@ -292,6 +298,10 @@
         {
           "field": "hooks.rootVariable",
           "what": "Hooks get GROK_WORKSPACE_ROOT, but the shell that runs a hook command, on Windows too, and so how to write the variable, and the hook's working folder are not documented."
+        },
+        {
+          "field": "hooks.warningKey",
+          "what": "The hooks page documents no reply field that shows the user a warning, and does not say whether a hook's standard error is shown."
         }
       ]
     },
@@ -356,10 +366,12 @@
         "config": "event-list-per-shell",
         "timeoutKey": "timeoutSec",
         "failOpenSuffix": { "bash": " || exit 0", "powershell": "; exit 0" },
+        "alwaysJson": true,
         "events": {
           "before-shell-command": {
             "name": "preToolUse",
             "tools": ["bash", "powershell"],
+            "tool": "toolName",
             "command": "toolArgs.command",
             "reply": "top-level-permission-decision",
             "failure": "blocks",
@@ -368,6 +380,7 @@
           "after-file-edit": {
             "name": "postToolUse",
             "tools": ["edit", "create"],
+            "tool": "toolName",
             "reply": "top-level-additional-context",
             "failure": "allows",
             "defaultTimeout": 30
@@ -390,6 +403,10 @@
         {
           "field": "hooks.events.after-file-edit",
           "what": "toolArgs is typed unknown, and no page names the edit and create tools' argument that holds the file's path."
+        },
+        {
+          "field": "hooks.warningKey",
+          "what": "The hooks reference documents no reply field that shows the user a warning, and says only that standard error is shown on exit code 2."
         }
       ]
     },
@@ -444,12 +461,14 @@
           "before-shell-command": {
             "name": "execute.before",
             "tools": ["shell"],
+            "tool": "tool",
             "reply": "throw-error",
             "failure": "blocks"
           },
           "after-file-edit": {
             "name": "execute.after",
-            "tools": ["edit", "write", "patch"]
+            "tools": ["edit", "write", "patch"],
+            "tool": "tool"
           }
         }
       },
