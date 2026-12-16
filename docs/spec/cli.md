@@ -646,8 +646,8 @@ writes. Project-owned checks are run from roadmap stage 6
 **Exit codes:** `0` when no check returned a finding, and when no installed pack
 has checks, which it says in one line. `1` on any finding; and, with one line
 and no check run, when the lockfile is missing or not valid, when the facts file
-is not valid JSON, or with `--staged` when git is missing, the folder is not in
-a git repository or git fails. `2` when given an argument.
+cannot be read or is not valid JSON, or with `--staged` when git is missing, the
+folder is not in a git repository or git fails. `2` when given an argument.
 
 ```
 npx keelson checks

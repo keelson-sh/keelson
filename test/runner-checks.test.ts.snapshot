@@ -66,6 +66,10 @@ exports[`the runner's checks > a check that cannot run is a finding (ADR 0060) >
 "The check failed: Broken."
 `;
 
+exports[`the runner's checks > no check runs > with a facts file that cannot be read: one line, exit 1 1`] = `
+"keelson checks: The facts file (.agents/project/facts.json) cannot be read (EISDIR), so no check ran.\\n"
+`;
+
 exports[`the runner's checks > no check runs > with a facts file that is not valid JSON: one line, exit 1 1`] = `
 "keelson checks: The facts file (.agents/project/facts.json) is not valid JSON, so no check ran.\\n"
 `;

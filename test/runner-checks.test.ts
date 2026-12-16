@@ -356,6 +356,16 @@ export default async function wait(input) {
           return root;
         },
       ],
+      [
+        "with a facts file that cannot be read",
+        () => {
+          const root = repository({ "acme/one": [check("ok", returns([]))] });
+          mkdirSync(join(root, ".agents/project/facts.json"), {
+            recursive: true,
+          });
+          return root;
+        },
+      ],
     ] as const) {
       it(`${label}: one line, exit 1`, async (t) => {
         const output = checksOutput(await checks(build()), true);
@@ -538,6 +548,20 @@ describe("checks in the runner program and keelson", () => {
       t.assert.snapshot(result.err.split("\n")[0]);
     });
   }
+
+  it("stop with the same line on a facts file that cannot be read", async () => {
+    const repo = repository({ "acme/one": [check("ok", returns([]))] });
+    mkdirSync(join(repo, ".agents/project/facts.json"), { recursive: true });
+    const cli = await run(repo, ["checks"]);
+    assert.equal(cli.code, 1);
+    assert.equal(cli.out, "");
+    assert.match(cli.err, /^keelson checks: [^\n]*\n$/);
+    assert.deepEqual(await runner(repo, ["checks"]), {
+      code: cli.code,
+      out: cli.out,
+      err: cli.err,
+    });
+  });
 
   it("keelson checks exits 2 for an argument", async () => {
     const result = await run(tempDir(), ["checks", "extra"]);

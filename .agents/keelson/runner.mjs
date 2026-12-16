@@ -1490,13 +1490,14 @@ function readFacts(root) {
   try {
     text2 = readFileSync2(join2(root, FACTS_PATH), "utf8");
   } catch (error) {
-    if (error.code === "ENOENT") return {};
-    throw error;
+    const { code, message } = error;
+    if (code === "ENOENT") return { kind: "facts", value: {} };
+    return { kind: "unreadable", reason: code ?? message };
   }
   try {
-    return JSON.parse(text2);
+    return { kind: "facts", value: JSON.parse(text2) };
   } catch {
-    return void 0;
+    return { kind: "not-json" };
   }
 }
 function failureMessage(run, limitMs) {
@@ -1537,7 +1538,12 @@ async function runChecks(io) {
   if (planned.length === 0)
     return { kind: "report", report: { checks: 0, findings: [] } };
   const facts = readFacts(io.root);
-  if (facts === void 0)
+  if (facts.kind === "unreadable")
+    return {
+      kind: "error",
+      message: `The facts file (${FACTS_PATH}) cannot be read (${facts.reason}), so no check ran.`
+    };
+  if (facts.kind === "not-json")
     return {
       kind: "error",
       message: `The facts file (${FACTS_PATH}) is not valid JSON, so no check ran.`
@@ -1553,7 +1559,7 @@ async function runChecks(io) {
     files = staged;
   }
   const limitMs = io.limitMs ?? CHECK_TIME_LIMIT_MS;
-  const input = { root: io.root, files, facts };
+  const input = { root: io.root, files, facts: facts.value };
   const runs = await Promise.all(
     planned.map(
       ({ pack, check }) => runHookModule(

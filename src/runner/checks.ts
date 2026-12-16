@@ -146,23 +146,31 @@ export function stagedFiles(
   return result.stdout.split("\0").filter((name) => name !== "");
 }
 
+/** The facts file's content, or why it cannot be passed to the checks. */
+type FactsRead =
+  | { readonly kind: "facts"; readonly value: unknown }
+  | { readonly kind: "unreadable"; readonly reason: string }
+  | { readonly kind: "not-json" };
+
 /**
  * The content of the facts file under `root`: `{}` when it is missing,
- * undefined when it is not valid JSON, and otherwise as parsed, whether or
+ * unreadable with the error's code when it exists but cannot be read,
+ * not-json when it is not valid JSON, and otherwise as parsed, whether or
  * not it passes the facts schema.
  */
-function readFacts(root: string): unknown {
+function readFacts(root: string): FactsRead {
   let text: string;
   try {
     text = readFileSync(join(root, FACTS_PATH), "utf8");
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
-    throw error;
+    const { code, message } = error as NodeJS.ErrnoException;
+    if (code === "ENOENT") return { kind: "facts", value: {} };
+    return { kind: "unreadable", reason: code ?? message };
   }
   try {
-    return JSON.parse(text) as unknown;
+    return { kind: "facts", value: JSON.parse(text) as unknown };
   } catch {
-    return undefined;
+    return { kind: "not-json" };
   }
 }
 
@@ -190,8 +198,8 @@ function failureOf(run: ModuleRun): CheckFailure {
 /**
  * Runs the checks of the installed packs of the repository at `io.root`
  * and reports their findings (ADR 0060):
- * - a missing or invalid lockfile, a facts file that is not valid JSON,
- *   and with `staged` a git that cannot list the staged files, are one
+ * - a missing or invalid lockfile, a facts file that cannot be read or is
+ *   not valid JSON, and with `staged` a git that cannot list the staged files, are one
  *   error line each, and no check runs;
  * - without checks installed, the report has none;
  * - every check runs at once in its own worker with `{ root, files,
@@ -224,7 +232,12 @@ export async function runChecks(io: ChecksIo): Promise<ChecksRun> {
   if (planned.length === 0)
     return { kind: "report", report: { checks: 0, findings: [] } };
   const facts = readFacts(io.root);
-  if (facts === undefined)
+  if (facts.kind === "unreadable")
+    return {
+      kind: "error",
+      message: `The facts file (${FACTS_PATH}) cannot be read (${facts.reason}), so no check ran.`,
+    };
+  if (facts.kind === "not-json")
     return {
       kind: "error",
       message: `The facts file (${FACTS_PATH}) is not valid JSON, so no check ran.`,
@@ -241,7 +254,7 @@ export async function runChecks(io: ChecksIo): Promise<ChecksRun> {
     files = staged;
   }
   const limitMs = io.limitMs ?? CHECK_TIME_LIMIT_MS;
-  const input = { root: io.root, files, facts };
+  const input = { root: io.root, files, facts: facts.value };
   const runs = await Promise.all(
     planned.map(({ pack, check }) =>
       runHookModule(

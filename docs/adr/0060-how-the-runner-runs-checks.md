@@ -67,7 +67,9 @@ returned its findings."
 included, so a check resolves a file's workspace itself
 ([Project layer](../spec/project-layer.md#workspaces)). "Facts file missing:
 `{}`. Not valid JSON: exit 1 with one line, no check runs. Valid JSON that
-breaks the schema: passed as is."
+breaks the schema: passed as is." A facts file that exists but cannot be read is
+handled as one that is not valid JSON: exit 1 with one line that names the
+reason, and no check runs.
 
 **Exit codes and output.** "Missing or invalid lockfile: exit 1 with one line,
 as verify does. No checks installed: exit 0 with one line." Any finding exits 1;
@@ -115,7 +117,8 @@ the same text, and with `--json` the same data.
 - **Absolute paths in, either form out.**
 - **One check after another.** A run takes as long as all its checks together.
 - **Fail open, with exit 0 and a warning, for `--staged` without git and for a
-  facts file that is not valid JSON.** Checks would pass without running.
+  facts file that is not valid JSON or cannot be read.** Checks would pass
+  without running.
 - **A check's console output passed to standard error.** The findings are the
   report; anything else a check prints is noise in CI logs.
 
