@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join, resolve } from "node:path";
+import { join } from "node:path";
 import { after, describe, it } from "node:test";
 import { loadAgentTable } from "../src/formats/agent-table.ts";
 import {
@@ -12,6 +12,7 @@ import {
   type HookEventName,
   type HookRow,
 } from "../src/formats/hook-lines.ts";
+import { findOnPath } from "./shell-helpers.ts";
 
 // Each hook line keelson writes, run through a real shell on a machine
 // without Node: no `node` on PATH. The agent must not block: the line
@@ -31,31 +32,6 @@ function tempDir(): string {
 }
 
 const windows = process.platform === "win32";
-
-/**
- * Folders whose `bash` is not a shell to run a line in: on Windows, the
- * launchers of WSL in the system folder and in WindowsApps.
- */
-function launcherFolder(dir: string): boolean {
-  const folder = resolve(dir).toLowerCase();
-  const system = resolve(process.env.SystemRoot ?? "C:\\Windows", "System32");
-  return folder === system.toLowerCase() || folder.endsWith("\\windowsapps");
-}
-
-/** The absolute path of `name` on this machine's PATH, if it is there. */
-function findOnPath(name: string): string | undefined {
-  const extensions = windows
-    ? (process.env.PATHEXT ?? ".EXE").split(";")
-    : [""];
-  for (const dir of (process.env.PATH ?? "").split(delimiter)) {
-    if (dir === "" || (windows && launcherFolder(dir))) continue;
-    for (const extension of extensions) {
-      const path = join(dir, `${name}${extension}`);
-      if (existsSync(path)) return path;
-    }
-  }
-  return undefined;
-}
 
 /** A shell that runs a hook line, and how it is given one. */
 interface Shell {
