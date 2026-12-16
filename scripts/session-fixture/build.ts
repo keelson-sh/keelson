@@ -3,11 +3,12 @@
 // given folder with the sample pack of the adapter fixtures
 // (test/fixtures/adapters/source/) and the fixture copies of the official
 // guard packs (test/fixtures/catalog/, ADR 0063) as local-folder sources,
-// the keelson file listing every agent of the checklist, the packs added
+// the keelson file listing every agent of the agent table, the packs added
 // with a yes to their MCP entry and hooks, `keelson sync`, the MCP server
 // the sample pack's entry starts, a project hook in Claude Code's settings
-// that records who runs it (item 8), files to work on, and the checklist
-// as README.md.
+// that records who runs it and with which CLAUDE_PROJECT_DIR (item 7),
+// files to work on, and the checklist for the agents tested in real
+// sessions (ADR 0064) as README.md.
 
 import { spawnSync } from "node:child_process";
 import {
@@ -23,7 +24,7 @@ import { fileURLToPath } from "node:url";
 import { format } from "prettier";
 import { SHIPPED_TABLE } from "../../src/cli/generated.ts";
 import { main } from "../../src/cli/main.ts";
-import { checklist, CHECKLIST_ROWS } from "./checklist.ts";
+import { checklist } from "./checklist.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const SOURCE = join(ROOT, "test/fixtures/adapters/source");
@@ -177,10 +178,11 @@ export async function buildSessionFixture(
     write(folder, path, content);
   write(folder, ".claude/settings.json", probeSettings(folder));
 
+  const agents = SHIPPED_TABLE.agents.map((row) => row.id);
   const commands: string[][] = [
     ["source", "add", SOURCE_NAME, `./${SOURCE_FOLDER}`],
     ["source", "add", GUARD_SOURCE, `./${GUARD_FOLDER}`],
-    ...CHECKLIST_ROWS.map((id) => ["agents", "add", id]),
+    ...agents.map((id) => ["agents", "add", id]),
     ["add", PACK],
     ...GUARD_PACKS.map((pack) => ["add", pack]),
     ["sync"],
@@ -194,6 +196,7 @@ export async function buildSessionFixture(
   const readme = checklist({
     date: clock().toISOString().slice(0, 10),
     agentTable: SHIPPED_TABLE.date,
+    agents,
     report,
   });
   write(

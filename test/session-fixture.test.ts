@@ -44,11 +44,11 @@ describe("the session fixture", () => {
     await buildSessionFixture(folder, clock);
   });
 
-  it("lists every row of the agent table, and the checklist covers each", () => {
+  it("lists every row of the agent table, and the checklist covers the three agents tested in real sessions (ADR 0064)", () => {
     const ids = SHIPPED_TABLE.agents.map((row) => row.id);
     const config = JSON.parse(text(folder, CONFIG_PATH)) as KeelsonConfig;
     assert.deepEqual(config.agents, ids);
-    assert.deepEqual(CHECKLIST_ROWS, ids);
+    assert.deepEqual(CHECKLIST_ROWS, ["claude-code", "codex", "kimi-code"]);
     assert.ok(existsSync(join(folder, "README.md")));
     assert.ok(existsSync(join(folder, ".git")));
   });
@@ -89,7 +89,7 @@ describe("the session fixture", () => {
     assert.equal(reply.hookSpecificOutput.permissionDecision, "deny");
   });
 
-  it("has a probe in Claude Code's hooks that records CLAUDE_PROJECT_DIR and decides nothing (item 8)", () => {
+  it("has a probe in Claude Code's hooks that records CLAUDE_PROJECT_DIR and decides nothing (item 7)", () => {
     const settings = JSON.parse(text(folder, ".claude/settings.json")) as {
       hooks: { PreToolUse: { hooks: { command: string }[] }[] };
     };
@@ -121,12 +121,24 @@ describe("the session fixture", () => {
     });
   });
 
-  it("holds the prompts and result rows for items 5 to 8", () => {
+  it("holds the prompts and result rows for items 5 to 7, with no project hooks for Kimi Code", () => {
     const readme = text(folder, "README.md");
     for (const prompt of ["P8", "P9", "P10", "P11"])
       assert.ok(readme.includes(`| ${prompt} `), prompt);
-    for (const item of ["5a.", "5b.", "6.", "7.", "8a.", "8b.", "8c."])
-      assert.ok(readme.includes(`| ${item} `), item);
+    const hookRows = readme
+      .split("\n")
+      .filter((line) => /^\| [^|]+\|[^|]*\|[^|]*\| (5a|5b|6|7)\. /.test(line));
+    const agents = hookRows.map((line) => line.split("|")[1]?.trim());
+    assert.deepEqual(
+      [...new Set(agents)],
+      ["Claude Code", "Codex CLI", "Kimi Code"],
+    );
+    for (const line of hookRows)
+      assert.equal(
+        line.includes("no project hooks"),
+        line.startsWith("| Kimi Code "),
+        line,
+      );
   });
 
   it("has an MCP server that answers initialize and keelson_echo over stdio", () => {
