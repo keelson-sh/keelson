@@ -1,10 +1,13 @@
 // Builds the session fixture repository for the real-session checklist
 // (docs/spec/adapters.md, "Real-session checklist"): a git repository in a
 // given folder with the sample pack of the adapter fixtures
-// (test/fixtures/adapters/source/) as a local-folder source, the keelson
-// file listing every agent of the checklist, the pack added with a yes to
-// its MCP entry, `keelson sync`, the MCP server the pack's entry starts,
-// files to work on, and the checklist as README.md.
+// (test/fixtures/adapters/source/) and the fixture copies of the official
+// guard packs (test/fixtures/catalog/, ADR 0063) as local-folder sources,
+// the keelson file listing every agent of the checklist, the packs added
+// with a yes to their MCP entry and hooks, `keelson sync`, the MCP server
+// the sample pack's entry starts, a project hook in Claude Code's settings
+// that records who runs it (item 8), files to work on, and the checklist
+// as README.md.
 
 import { spawnSync } from "node:child_process";
 import {
@@ -24,7 +27,9 @@ import { checklist, CHECKLIST_ROWS } from "./checklist.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const SOURCE = join(ROOT, "test/fixtures/adapters/source");
+const GUARDS = join(ROOT, "test/fixtures/catalog");
 const ECHO_SERVER = fileURLToPath(new URL("keelson-echo.mjs", import.meta.url));
+const HOOK_PROBE = fileURLToPath(new URL("hook-probe.mjs", import.meta.url));
 
 /** The file that marks a folder as made by this script. */
 export const MARKER = ".keelson-session-fixture";
@@ -32,6 +37,16 @@ export const MARKER = ".keelson-session-fixture";
 export const SOURCE_FOLDER = "session-source";
 const SOURCE_NAME = "session";
 const PACK = `${SOURCE_NAME}/sample-pack`;
+/** Where the guard packs' source sits in the fixture, and its name. */
+export const GUARD_FOLDER = "guard-source";
+const GUARD_SOURCE = "guards";
+/** The official guard packs, from the local folder (ADR 0063). */
+export const GUARD_PACKS: readonly string[] = [
+  `${GUARD_SOURCE}/git-guard`,
+  `${GUARD_SOURCE}/read-only-guard`,
+];
+/** Where the hook probe sits in the fixture. */
+export const PROBE_PATH = "probe/hook-probe.mjs";
 
 /** Project files to work on, inside and outside `src/`. */
 const PROJECT_FILES: Readonly<Record<string, string>> = {
@@ -64,6 +79,33 @@ function prepare(folder: string): void {
 function write(folder: string, path: string, content: string): void {
   mkdirSync(dirname(join(folder, path)), { recursive: true });
   writeFileSync(join(folder, path), content);
+}
+
+/**
+ * Claude Code's project settings with one project-owned `PreToolUse` hook
+ * that runs the hook probe in `folder` by its absolute path, so it starts
+ * from any folder and whether or not `CLAUDE_PROJECT_DIR` is set, and
+ * exits 0 even when it cannot start. keelson adds its own entries beside
+ * it.
+ */
+function probeSettings(folder: string): string {
+  const probe = join(folder, PROBE_PATH);
+  const settings = {
+    hooks: {
+      PreToolUse: [
+        {
+          matcher: "Bash|PowerShell",
+          hooks: [
+            {
+              type: "command",
+              command: `node ${JSON.stringify(probe)}; exit 0`,
+            },
+          ],
+        },
+      ],
+    },
+  };
+  return `${JSON.stringify(settings, null, 2)}\n`;
 }
 
 /**
@@ -128,14 +170,19 @@ export async function buildSessionFixture(
     throw new Error(`git init failed in ${folder}: ${init.stderr}`);
   }
   cpSync(SOURCE, join(folder, SOURCE_FOLDER), { recursive: true });
+  cpSync(GUARDS, join(folder, GUARD_FOLDER), { recursive: true });
   cpSync(ECHO_SERVER, join(folder, "mcp/keelson-echo.mjs"));
+  cpSync(HOOK_PROBE, join(folder, PROBE_PATH));
   for (const [path, content] of Object.entries(PROJECT_FILES))
     write(folder, path, content);
+  write(folder, ".claude/settings.json", probeSettings(folder));
 
   const commands: string[][] = [
     ["source", "add", SOURCE_NAME, `./${SOURCE_FOLDER}`],
+    ["source", "add", GUARD_SOURCE, `./${GUARD_FOLDER}`],
     ...CHECKLIST_ROWS.map((id) => ["agents", "add", id]),
     ["add", PACK],
+    ...GUARD_PACKS.map((pack) => ["add", pack]),
     ["sync"],
   ];
   let log = "";

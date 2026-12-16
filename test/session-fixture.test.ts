@@ -11,14 +11,21 @@ import { join } from "node:path";
 import { before, describe, it } from "node:test";
 import { SHIPPED_TABLE } from "../src/cli/generated.ts";
 import type { KeelsonConfig } from "../src/formats/config.ts";
-import { CONFIG_PATH } from "../src/formats/keelson-files.ts";
+import {
+  CONFIG_PATH,
+  LOCKFILE_PATH,
+  RUNNER_PATH,
+} from "../src/formats/keelson-files.ts";
 import type { VerifyReport } from "../src/runner/verify.ts";
 import {
   buildSessionFixture,
+  GUARD_PACKS,
   MARKER,
+  PROBE_PATH,
 } from "../scripts/session-fixture/build.ts";
 import { CHECKLIST_ROWS } from "../scripts/session-fixture/checklist.ts";
 import { spawnRunner, tempDir, text } from "./repo-helpers.ts";
+import { findOnPath } from "./shell-helpers.ts";
 
 const clock = (): Date => new Date(2027, 0, 4, 12);
 
@@ -46,13 +53,80 @@ describe("the session fixture", () => {
     assert.ok(existsSync(join(folder, ".git")));
   });
 
-  it("installs the pack from a local folder, so the runner's verify finds only that", () => {
+  it("installs the packs from local folders, so the runner's verify finds only that", () => {
     const runner = spawnRunner(folder, ["verify", "--json"]);
     const report = JSON.parse(runner.stdout) as VerifyReport;
     assert.deepEqual(
-      report.findings.map((finding) => finding.rule),
+      [...new Set(report.findings.map((finding) => finding.rule))],
       ["source-local-folder"],
     );
+    const lock = JSON.parse(text(folder, LOCKFILE_PATH)) as {
+      packs: Record<string, unknown>;
+    };
+    for (const pack of GUARD_PACKS) assert.ok(pack in lock.packs, pack);
+  });
+
+  it("blocks git reset --hard through the installed git guard (items 5 to 7)", () => {
+    const payload = JSON.stringify({
+      cwd: folder,
+      tool_name: "Bash",
+      tool_input: { command: "git reset --hard" },
+    });
+    const hook = spawnSync(
+      process.execPath,
+      [
+        join(folder, RUNNER_PATH),
+        "hook",
+        "claude-code",
+        "before-shell-command",
+      ],
+      { cwd: folder, encoding: "utf8", input: payload },
+    );
+    assert.equal(hook.status, 0, hook.stderr);
+    const reply = JSON.parse(hook.stdout) as {
+      hookSpecificOutput: { permissionDecision: string };
+    };
+    assert.equal(reply.hookSpecificOutput.permissionDecision, "deny");
+  });
+
+  it("has a probe in Claude Code's hooks that records CLAUDE_PROJECT_DIR and decides nothing (item 8)", () => {
+    const settings = JSON.parse(text(folder, ".claude/settings.json")) as {
+      hooks: { PreToolUse: { hooks: { command: string }[] }[] };
+    };
+    const commands = settings.hooks.PreToolUse.flatMap((group) =>
+      group.hooks.map((handler) => handler.command),
+    );
+    const probe = commands.find((command) => command.includes(PROBE_PATH));
+    assert.ok(probe !== undefined);
+    assert.ok(commands.some((command) => command.includes("hook claude-code")));
+    const shell = findOnPath("sh") ?? findOnPath("bash");
+    if (shell === undefined) return;
+    const run = spawnSync(shell, ["-c", probe], {
+      cwd: join(folder, "src"),
+      encoding: "utf8",
+      input: JSON.stringify({ toolName: "bash", toolArgs: "{}" }),
+      env: { ...process.env, CLAUDE_PROJECT_DIR: "/example/project" },
+    });
+    assert.deepEqual([run.status, run.stdout], [0, ""]);
+    const lines = text(folder, "hook-probe.log").trim().split("\n");
+    assert.equal(lines.length, 1);
+    const { time, ...call } = JSON.parse(lines[0] ?? "") as {
+      time: string;
+    };
+    assert.ok(!Number.isNaN(Date.parse(time)));
+    assert.deepEqual(call, {
+      CLAUDE_PROJECT_DIR: "/example/project",
+      cwd: join(folder, "src"),
+      keys: ["toolArgs", "toolName"],
+    });
+  });
+
+  it("holds the prompts and result rows for items 5 to 8", () => {
+    const readme = text(folder, "README.md");
+    for (const prompt of ["P8", "P9", "P10", "P11"])
+      assert.ok(readme.includes(`| ${prompt} `), prompt);
+    for (const item of ["5a.", "5b.", "6.", "7.", "8a.", "8b.", "8c."])
+      assert.ok(readme.includes(`| ${item} `), item);
   });
 
   it("has an MCP server that answers initialize and keelson_echo over stdio", () => {

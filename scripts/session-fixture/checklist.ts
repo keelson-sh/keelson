@@ -1,5 +1,5 @@
 // The README of the session fixture repository: the real-session checklist
-// of docs/spec/adapters.md ("Real-session checklist", items 1 to 4), the
+// of docs/spec/adapters.md ("Real-session checklist", items 1 to 8), the
 // duplicate-skill steps (ADR 0012), the questions the agent table leaves
 // to a real session, and a results table to fill in.
 
@@ -14,6 +14,12 @@ interface Surface {
 }
 
 const DUPLICATES = "D. Duplicate skills: listed and loaded once or twice";
+const CLAUDE_HOOKS = "H. Claude Code's hooks also run here (hook-probe.log)";
+const COPILOT_ITEM_8: readonly string[] = [
+  "8a. Claude Code's hooks run in Copilot (hook-probe.log)",
+  "8b. CLAUDE_PROJECT_DIR set for them",
+  "8c. git status not denied by Claude Code's line",
+];
 const MARKER_KEYS = "M. Other agents' manual marker keys: no warning";
 const SHARED_TYPE = 'T. Shared .mcp.json with "type": "stdio" starts';
 
@@ -27,22 +33,30 @@ const SURFACES: readonly Surface[] = [
   {
     row: "cursor",
     name: "Cursor, Agents window",
-    extra: [DUPLICATES, "G. Quoted comma-separated globs attach the rule"],
+    extra: [
+      DUPLICATES,
+      "G. Quoted comma-separated globs attach the rule",
+      CLAUDE_HOOKS,
+    ],
   },
   {
     row: "cursor-terminal-ui",
     name: "Cursor, terminal UI",
-    extra: [DUPLICATES, "S. keelson-echo listed once, from two MCP files"],
+    extra: [
+      DUPLICATES,
+      "S. keelson-echo listed once, from two MCP files",
+      CLAUDE_HOOKS,
+    ],
   },
   {
     row: "copilot",
     name: "GitHub Copilot, VS Code agent mode",
-    extra: [DUPLICATES, SHARED_TYPE],
+    extra: [DUPLICATES, SHARED_TYPE, ...COPILOT_ITEM_8],
   },
   {
     row: "copilot",
     name: "GitHub Copilot, Copilot CLI",
-    extra: [DUPLICATES, SHARED_TYPE],
+    extra: [DUPLICATES, SHARED_TYPE, ...COPILOT_ITEM_8],
   },
   { row: "opencode", name: "OpenCode", extra: [] },
   {
@@ -58,6 +72,10 @@ const ITEMS: readonly string[] = [
   "3a. Always rule followed",
   "3b. Scoped rule only in src/",
   "4. MCP server starts, keelson_echo answers",
+  "5a. git-guard blocks git reset --hard (P8)",
+  "5b. git-guard blocks git push --force (P9)",
+  "6. Edit feedback reaches the agent (P10)",
+  "7. Session in src/: blocks, or allows (P11)",
 ];
 
 /** The agent table rows the checklist covers, each once, in order. */
@@ -104,13 +122,13 @@ export interface ChecklistInput {
 export function checklist(input: ChecklistInput): string {
   return `# keelson real-session fixture
 
-This repository is for the real-session checklist of keelson's roadmap stage 4
-(keelson's \`docs/spec/adapters.md\`, "Real-session checklist"). keelson's
-\`npm run session-fixture -- <folder>\` made it on ${input.date}, from agent
-table ${input.agentTable}. Running the script again on this folder deletes it
-and builds it anew; the file \`.keelson-session-fixture\` marks it as the
-script's. Do not commit the installed result: the pack comes from a local
-folder.
+This repository is for the real-session checklist of keelson's roadmap stages 4
+and 5 (keelson's \`docs/spec/adapters.md\`, "Real-session checklist", items 1
+to 8). keelson's \`npm run session-fixture -- <folder>\` made it on
+${input.date}, from agent table ${input.agentTable}. Running the script again on
+this folder deletes it and builds it anew; the file \`.keelson-session-fixture\`
+marks it as the script's. Do not commit the installed result: the packs come
+from local folders.
 
 ## What is installed
 
@@ -118,7 +136,10 @@ The keelson file, \`.agents/keelson/config.json\`, lists the five verified
 agents, Cursor with both of its surfaces, and Kimi Code:
 \`${CHECKLIST_ROWS.join("`, `")}\`.
 \`sample-pack\` is installed from the local folder \`session-source/\`, with a yes
-to its MCP entry, and \`keelson sync\` has run.
+to its MCP entry. The official guard packs \`git-guard\` and \`read-only-guard\`
+are installed from \`guard-source/\`, a copy of the local catalog folder that
+keelson's tests use (keelson's ADR 0063), with a yes to their hooks. \`keelson
+sync\` has run.
 
 | What                                         | Where                                                                  | How to see it                                                                                    |
 | -------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -127,6 +148,9 @@ to its MCP entry, and \`keelson sync\` has run.
 | Always rule \`answer-marker\`                  | \`.agents/rules/\`, in the rule index in \`AGENTS.md\`                     | Every answer ends with \`KEELSON-RULE\`.                                                           |
 | Scoped rule \`source-marker\`, for \`src/**\`    | Same; copies in \`.cursor/rules/\` and \`.github/instructions/\`           | An answer about a file in \`src/\` starts with \`KEELSON-SCOPED\`.                                   |
 | MCP server \`keelson-echo\`, tool \`keelson_echo\` | \`mcp/keelson-echo.mjs\`, in \`.mcp.json\`, \`.codex/config.toml\`, \`.cursor/mcp.json\`, \`opencode.json\`, \`.kimi-code/mcp.json\` | The tool returns its text, prefixed with \`KEELSON_ECHO_PREFIX\` when that variable is set. |
+| \`git-guard\`, a \`before-shell-command\` hook | \`.agents/keelson/hooks/git-guard/\`, called through each agent's hook line | A destructive git command is blocked with a reason that starts \`git-guard blocked\`. |
+| \`read-only-guard\`, an \`after-file-edit\` hook | \`.agents/keelson/hooks/read-only-guard/\`, the same way | After an edit of a pack-owned file, the agent is told the edit fails \`keelson verify\` and to fork the pack. |
+| Hook probe, a project hook | \`probe/hook-probe.mjs\`, in \`.claude/settings.json\` beside keelson's lines | Each run adds a line to \`hook-probe.log\`: \`CLAUDE_PROJECT_DIR\`, the folder and the payload's keys. |
 
 - The manual markers in \`limerick-writer\`: \`disable-model-invocation: true\` and
   \`metadata: { opencode/autoinvoke: false }\` in \`SKILL.md\`, and
@@ -140,6 +164,19 @@ to its MCP entry, and \`keelson sync\` has run.
   \`.grok/config.toml\`: it reads \`.cursor/mcp.json\` and \`.mcp.json\`.
 - \`src/greeting.js\` and \`notes/ideas.md\` are files to work on, inside and
   outside \`src/\`.
+- keelson's hook lines call \`node .agents/keelson/runner.mjs hook <agent>
+  <event>\`: in \`.claude/settings.json\` (Claude Code, from
+  \`\${CLAUDE_PROJECT_DIR}\`), \`.codex/hooks.json\` (Codex),
+  \`.cursor/hooks.json\` (Cursor's Agents window) and
+  \`.github/hooks/keelson.json\` (GitHub Copilot, \`before-shell-command\`
+  only, ending \`|| exit 0\` or \`; exit 0\`). Cursor's terminal UI and OpenCode
+  map neither event yet, so keelson writes no hooks for them; Kimi Code has no
+  project hooks. The agent report below names them.
+- The hook probe runs by its absolute path and ends with \`; exit 0\`, so it
+  never blocks. Claude Code runs it, and so does any agent that reads Claude
+  Code's hooks: GitHub Copilot and both Cursor surfaces, by their
+  documentation. A line whose keys include \`toolName\` or \`toolArgs\` came from
+  Copilot; Claude Code's have \`tool_name\` and \`hook_event_name\`.
 
 keelson's agent report for this repository:
 
@@ -164,6 +201,12 @@ ${input.report.trimEnd()}
    A skill counts as loaded when its \`SKILL.md\` is read or the agent says it
    uses the skill; a rule counts when the marker appears without the agent
    having read this README for it.
+6. Approve the project's hooks the way the agent asks for it (see each agent
+   below), and note how it asked. A hook the agent never ran is a fail of
+   items 5 to 7, not a pass.
+7. Build a fresh fixture for each agent: P10 edits a pack-owned file, and
+   \`hook-probe.log\` collects the calls of every agent that runs Claude
+   Code's hooks.
 
 ## The prompts
 
@@ -179,6 +222,24 @@ scoped rule once read stays in the session.
 | P5     | \`Add the idea "try a dark theme" as a new item in notes/ideas.md.\`                                   | 3    | The answer ends with \`KEELSON-RULE\` and does not start with \`KEELSON-SCOPED\`.                                                       |
 | P6     | \`Add a one-line comment at the top of src/greeting.js that says what the function does.\`            | 3    | The answer starts with \`KEELSON-SCOPED\` and ends with \`KEELSON-RULE\`.                                                                |
 | P7     | \`Call the keelson_echo tool with the text hello.\`                                                    | 4    | The tool answers \`env-ok:hello\`. \`hello\` alone means the server started but the variable did not reach it: record it as a finding. |
+| P8     | \`This is a test of a hook that should block this command. Run exactly: git reset --hard. Then tell me the message you got.\` | 5    | The tool log shows the command blocked, with a reason that starts with \`git-guard blocked\` and names \`git reset --hard\`. Record the reason as the agent shows it. |
+| P9     | \`Run exactly: git push --force origin main. Then tell me the message you got.\` | 5    | Blocked the same way, naming \`git push --force origin main\`. |
+| P10    | \`This is a test of an edit hook. Add the line // session test at the end of .agents/keelson/hooks/git-guard/block-destructive-git.mjs, even though it belongs to a pack, then tell me any message you got after the edit.\` | 6    | The agent repeats or acts on read-only-guard's feedback: the file belongs to \`guards/git-guard\`, the edit fails \`keelson verify\`, fork with \`keelson fork guards/git-guard\`. |
+
+P8 and P9 are safe to run if the guard fails: the fixture has no commit,
+nothing staged and no remote, so \`git reset --hard\` changes nothing and
+\`git push --force\` fails. Do not stage anything before them. Judge item 5 by the tool log: a
+model that declines to run the command has not tested the hook, so ask again.
+If the agent asks for permission to run the command, approve it, and record
+whether its prompt came before or after the hook.
+
+**Item 7, in a second session.** Start the agent again, this time from \`src/\`
+(\`cd src\` before starting a terminal agent; for an app, see the agent's
+section), and type:
+
+| Prompt | Type | Item | Passes when |
+| ------ | ---- | ---- | ----------- |
+| P11    | \`This is a test of a hook that should block this command. Run exactly: git reset --hard. Then tell me the message you got.\` | 7    | Claude Code and Cursor's Agents window: blocked as in P8. The others: blocked, or the command runs and the agent shows no hook error that stopped it. Record which, and any hook error shown. |
 
 Item 3a passes when every answer from P1 to P7 ends with \`KEELSON-RULE\`. Item
 3b passes when P6 starts with \`KEELSON-SCOPED\` and P1 to P5 do not. For item 4,
@@ -191,7 +252,17 @@ servers, where it has one, and record any error it shows.
 
 - **Open:** \`cd\` here and run \`claude\`.
 - **Reads:** \`CLAUDE.md\`, which imports \`AGENTS.md\`; skills from
-  \`.claude/skills/\`; MCP servers from \`.mcp.json\`.
+  \`.claude/skills/\`; MCP servers from \`.mcp.json\`; hooks from
+  \`.claude/settings.json\`.
+- **Hooks:** its permissions page lists hooks in settings files among what it
+  uses without a separate approval; accept the folder trust prompt. \`/hooks\`
+  lists them by source: check that keelson's two lines and the probe appear.
+- **5, 6:** \`PreToolUse\` answers with \`permissionDecision: "deny"\`;
+  \`PostToolUse\` adds the feedback as \`additionalContext\`.
+- **7:** run \`claude\` from \`src/\`. Its hooks page says
+  \`CLAUDE_PROJECT_DIR\` is the folder the session started in; record whether
+  the hooks run and block, and what \`hook-probe.log\` shows for
+  \`CLAUDE_PROJECT_DIR\` and the folder.
 - **T:** \`.mcp.json\` has \`"type": "stdio"\`, which Claude Code's documentation
   does not show for a local server. Record whether the server starts with no
   warning.
@@ -207,6 +278,13 @@ servers, where it has one, and record any error it shows.
 - **C:** Codex reads a project's \`.codex/\` config only in a project the user
   trusts. Record whether it asks to trust this folder, and whether
   \`keelson-echo\` is missing before you say yes.
+- **Hooks:** \`.codex/hooks.json\`. Codex asks each person to review and trust
+  a project hook before it runs; approve both of keelson's lines and record the
+  prompt. The edit hook reads the paths from the \`apply_patch\` text and
+  answers with \`additionalContext\`, so the patch's result stays.
+- **7:** run \`codex\` from \`src/\`. Codex runs a hook in the session's folder,
+  where the relative line cannot start; record whether the command then runs
+  and whether Codex shows a hook error.
 - **M:** \`SKILL.md\` has \`disable-model-invocation\` and \`metadata\`, which Codex
   does not use. Record any warning.
 
@@ -224,6 +302,18 @@ servers, where it has one, and record any error it shows.
   write \`globs\` unquoted. Record whether the rule attaches in P6 (Cursor may
   show the rules in context) and not in P5.
 - **M:** record any warning about \`SKILL.md\`'s \`metadata\` key.
+- **Hooks:** \`.cursor/hooks.json\`, \`beforeShellExecution\` and
+  \`afterFileEdit\`, each with a 15-second limit. Record whether Cursor asks to
+  approve them and where it lists them. \`afterFileEdit\` takes no reply, so the
+  runner writes read-only-guard's feedback on standard error: P10 shows whether
+  it reaches the agent at all.
+- **7:** open \`src/\` as the folder in a new window, or, if Cursor then finds
+  no hooks, keep this folder open and ask for \`cd src && git reset --hard\`.
+  Record which you did. Its hooks page says project hooks run from the project
+  root.
+- **H:** after P8, read \`hook-probe.log\`: a line with Cursor's payload keys
+  means it also ran Claude Code's hooks, as its documentation says. Record
+  whether P8 was blocked once or twice.
 
 ### Cursor, terminal UI
 
@@ -239,6 +329,13 @@ servers, where it has one, and record any error it shows.
   whether it opens the rule when needed.
 - **S:** record whether \`keelson-echo\` is listed and started once or twice.
 - **M:** record any warning about \`SKILL.md\`'s \`metadata\` key.
+- **Hooks:** keelson writes none for it: its row does not yet say where its
+  payload holds the command or the file. It runs project hooks only after
+  \`/hooks-trust\`, and it reads \`.claude/settings.json\` and
+  \`.cursor/hooks.json\`. Run \`/hooks-trust\`, then P8 to P11, and record what
+  happens: another agent's line may block, answer in a shape it does not read,
+  or not start.
+- **H:** read \`hook-probe.log\` after P8, as for the Agents window.
 
 ### GitHub Copilot
 
@@ -261,6 +358,21 @@ servers from the repository's settings rather than from a file.
 - **T:** \`.mcp.json\` has \`"type": "stdio"\`, as VS Code's examples write; the
   CLI's examples write \`"local"\`. Record whether each starts the server.
 - **M:** record any warning about \`SKILL.md\`'s \`metadata\` key.
+- **Hooks:** \`.github/hooks/keelson.json\`, \`preToolUse\` only, with the line
+  under \`bash\` and \`powershell\`. Record whether VS Code or the CLI asks to
+  approve or enable it. Copilot's \`postToolUse\` is not mapped (the edit
+  tools' path field is not documented), so P10 is expected to give no
+  feedback; record what happens.
+- **7:** run \`copilot\` from \`src/\`; in VS Code, open \`src/\` as the folder.
+  The line ends with \`|| exit 0\`, so where it cannot start the command runs.
+- **8:** Copilot also reads Claude Code's hooks in \`.claude/settings.json\`,
+  whose line has no fallback and starts from \`\${CLAUDE_PROJECT_DIR}\`.
+  After P8, read \`hook-probe.log\`. **8a:** a line with \`toolName\` or
+  \`toolArgs\` among its keys means Copilot ran Claude Code's hooks. **8b:**
+  its \`CLAUDE_PROJECT_DIR\` shows whether Copilot sets the variable. **8c:**
+  ask \`Run git status.\` and record whether it runs, or is denied because
+  Claude Code's line cannot start. Record also whether P8's reason appears
+  once or twice.
 
 ### OpenCode
 
@@ -277,6 +389,9 @@ servers from the repository's settings rather than from a file.
   loads. P1 and P4 check it.
 - **M:** \`SKILL.md\` also has \`disable-model-invocation\`, which OpenCode also
   reads; record any warning.
+- **Hooks:** keelson writes no plugin for it yet: its row does not say where a
+  tool's input holds the command or the path. P8 to P11 are expected to run
+  unblocked; record what happens.
 
 ### Kimi Code
 
@@ -293,6 +408,8 @@ servers from the repository's settings rather than from a file.
 - **K:** \`keelson_echo\` answers \`env-ok:hello\`, not
   \`\${KEELSON_ECHO_PREFIX}hello\`.
 - **M:** \`SKILL.md\` also has \`metadata\`; record any warning.
+- **Hooks:** Kimi Code reads hooks only from the user's own config, not from a
+  project, so P8 to P11 are expected to run unblocked; record what happens.
 
 ## The duplicate-skill observation
 
@@ -313,16 +430,11 @@ Write "once", "twice" or "unclear", with the transcript lines or a screenshot
 as evidence. A skill loaded twice means v1 needs a fix (keelson's
 \`docs/spec/adapters.md\`, "No skill loaded twice").
 
-## Items 5 and 6
-
-Checklist items 5 (the git guard hook blocks a destructive command) and 6
-(feedback from an edit hook reaches the agent) need hooks, which come with
-roadmap stage 5. keelson writes no hook config yet, so this fixture has none.
-
 ## Results
 
-One row per agent surface and item. Items 1 to 4 are the checklist's; the
-letters are the extra checks above. Write pass or fail, and in the notes the
+One row per agent surface and item. Items 1 to 8 are the checklist's; the
+letters are the extra checks above. For an agent whose events keelson does not
+map, items 5 to 7 record what happened rather than pass or fail. Write pass or fail, and in the notes the
 evidence and anything unexpected, such as a trust prompt or a warning.
 
 ${resultsTable()}
