@@ -1,4 +1,4 @@
-# ADR 0058: Hook time limit, payload mismatch record and a missing hook module
+# ADR 0058: How the runner runs hooks: time limit, paths, several hooks, mismatches
 
 - **Status:** Accepted
 - **Date:** 2026-12-16
@@ -24,6 +24,15 @@ a warning, so a lockfile can name a hook module that is not in the repository.
 What the runner does with such a hook was open
 ([Lockfile and updates](../spec/lockfile-and-updates.md#open-questions)).
 
+A hook on `after-file-edit` may add `match` patterns to run only for matching
+files, and every hook gets `cwd`. The docs did not say what a pattern is
+compared with, what form the files a module gets are in, or what `cwd` is.
+Agents give file paths in different forms: Claude Code and Cursor give absolute
+paths, and Codex's patch text gives paths relative to the session's folder.
+
+Several packs can have hooks on one event. The docs did not say how their
+decisions combine, or whether they run one after another or at once.
+
 ## Decision
 
 **Time limit.** "10 seconds per hook module. Leaves room for an edit hook that
@@ -44,14 +53,35 @@ following a `.git` file's `gitdir:` line in a worktree. Without a git folder it
 only warns. A record it cannot write never fails the hook. Verify says to delete
 the file to clear the warnings.
 
+**Paths.** "Root globs, absolute files: `match` is compared with each file's
+path relative to the repository root, using `/` (`*`, `**`, `?`, `{a,b}`; the
+whole path must match, as in Claude Code's rule `paths`). Modules get absolute
+paths; a relative payload path is resolved against the payload's `cwd`. `cwd` is
+the folder the agent says the action runs in, or the runner's folder when the
+payload gives none. A file outside the repository matches no pattern." A hook
+with `match` gets only the files that match, and is skipped when none do. Each
+row says where its payload gives the folder, in `cwd`, from the agent's
+documentation; where it gives none, the runner's folder is used.
+
+**Several hooks.** "Parallel, any block: run every matching hook at once, each
+in its own worker, so a call waits at most 10 seconds however many hooks there
+are. Results are ordered by pack name, then by manifest order. Any block blocks,
+and every block's reason is given, one per line, in that order. Feedback
+messages are joined the same way."
+
 **A missing module.** "Runner reports: reading the lockfile and verify stay as
 they are. `hook` treats a missing module like a hook that throws: it allows,
 with one warning."
 
 ## Consequences
 
-- One hook module holds the agent for at most 10 seconds. A loop in a module
-  costs a session 10 seconds, not the agent's whole limit.
+- One hook call holds the agent for at most about 10 seconds, however many hooks
+  run. A loop in a module costs a session 10 seconds, not the agent's whole
+  limit.
+- A module opens the files it gets without knowing the repository root, and a
+  shell guard sees the folder the command runs in. A `match` pattern means the
+  same in every session folder.
+- A person sees every reason a command was blocked at once.
 - A payload mismatch shows twice: as one warning in the session, and in the next
   local `verify`, until the person deletes the record. It never fails CI, and it
   leaves no change in the working tree.
@@ -64,6 +94,12 @@ with one warning."
 - **5 seconds.** An edit hook that lints may hit it on a slow machine.
 - **30 seconds.** A stuck hook holds the agent longer, and an agent with a
   shorter limit may stop the runner first.
+- **Everything relative to the root, with `cwd` the root.** A guard loses the
+  command's real folder.
+- **`files` relative to `cwd`.** `match` would depend on the session's folder.
+- **One hook after another, stopping at the first block.** 10 seconds per hook
+  can pass agents' own limits: Copilot gives 30 seconds, Cursor's terminal UI 5.
+- **At once, the first block in order wins.** The other reasons are dropped.
 - **Warn only in the session.** The mismatch would not be reported at verify,
   which would supersede part of ADR 0024.
 - **A tracked file under `.agents/keelson/` that CI's verify fails on.** Every

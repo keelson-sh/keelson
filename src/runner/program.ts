@@ -1,11 +1,14 @@
 // The runner as a program: `node .agents/keelson/runner.mjs <command>`
-// (docs/spec/cli.md#the-runner). This version runs `verify` only, which
-// takes `--json` as `keelson verify` does.
+// (docs/spec/cli.md#the-runner). This version runs `verify`, which takes
+// `--json` as `keelson verify` does, and `hook <agent> <event>`, which an
+// agent's hook config calls.
 //
 // The Node floor check comes first and must itself run on a Node older than
 // the floor, so the code up to it uses only syntax and APIs that Node has had
 // for years: string and array methods and `process.versions` (ADR 0044).
+// `hook` has no floor check in this version.
 
+import { runHook } from "./hook.ts";
 import {
   formatVerifyJson,
   formatVerifyReport,
@@ -25,19 +28,26 @@ export interface RunnerIo {
   readonly nodeVersion: string;
   /** The repository root: two folders above the runner file. */
   readonly root: string;
+  /** The runner's working folder, for `hook`. */
+  readonly cwd: string;
+  /** Reads standard input to its end, for `hook`. */
+  stdin(): Promise<string>;
+  /** The current time, for `hook`. */
+  now(): Date;
 }
 
 const USAGE = `Usage: node .agents/keelson/runner.mjs <command> [--json]
 
 Commands:
-  verify   Check pack-owned and generated files against the lockfile.
+  verify                Check pack-owned and generated files against the lockfile.
+  hook <agent> <event>  Answer an agent's hook call; an agent's hook config runs it.
 
 Options:
   --json   Print verify's report as data.
 `;
 
 /** Subcommands of the runner's design that this version does not have. */
-const LATER = ["checks", "sync", "hook"];
+const LATER = ["checks", "sync"];
 
 /**
  * Runs the runner with `argv`, the arguments after the runner's path, and
@@ -49,11 +59,17 @@ const LATER = ["checks", "sync", "hook"];
  * - `verify` prints the same text as `keelson verify`, or with `--json` the
  *   same data as `keelson verify --json`, and returns 1 on any error
  *   finding, else 0;
+ * - `hook <agent> <event>` reads the payload from standard input, prints
+ *   the agent's reply, and settles with 0 whatever happens, since an exit
+ *   code can block an agent's action; a missing or extra argument allows,
+ *   with one warning (docs/spec/adapters.md#hook-translation);
  * - no command, an unknown one, `verify` with any argument but `--json`,
- *   and `checks`, `sync` or `hook`, which this version does not have,
- *   return 2.
+ *   and `checks` or `sync`, which this version does not have, return 2.
  */
-export function runRunner(argv: readonly string[], io: RunnerIo): number {
+export function runRunner(
+  argv: readonly string[],
+  io: RunnerIo,
+): number | Promise<number> {
   const json = argv.includes("--json");
   const words = argv.filter((arg) => arg !== "--json");
   const command = words[0];
@@ -70,6 +86,7 @@ export function runRunner(argv: readonly string[], io: RunnerIo): number {
     io.err(USAGE);
     return 2;
   }
+  if (command === "hook") return hook(words, io);
   if (LATER.includes(command)) {
     io.err(
       `keelson runner: ${command} is not in this version of the runner.\n`,
@@ -89,4 +106,23 @@ export function runRunner(argv: readonly string[], io: RunnerIo): number {
   const report = verifyRepository(io.root);
   io.out(json ? formatVerifyJson(report) : formatVerifyReport(report));
   return report.errors > 0 ? 1 : 0;
+}
+
+/** The runner's `hook`: answers the agent and settles with 0. */
+async function hook(words: readonly string[], io: RunnerIo): Promise<number> {
+  let stdin = "";
+  try {
+    stdin = await io.stdin();
+  } catch {
+    // An unreadable payload is a payload of another shape.
+  }
+  const extra = words.length > 3;
+  const output = await runHook(
+    extra ? undefined : words[1],
+    extra ? undefined : words[2],
+    { root: io.root, cwd: io.cwd, stdin, now: () => io.now() },
+  );
+  io.out(output.stdout);
+  io.err(output.stderr);
+  return 0;
 }

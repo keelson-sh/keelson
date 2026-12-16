@@ -72,6 +72,11 @@ export interface HookEvent {
    * runner checks it against `tools`.
    */
   readonly tool?: string;
+  /**
+   * Where the folder the action runs in sits in the payload, as a dotted
+   * path; absent when the payload gives none (ADR 0058).
+   */
+  readonly cwd?: string;
   /** Where the shell command sits in the payload, as a dotted path. */
   readonly command?: string;
   /** Where the edited file's path sits in the payload, as a dotted path. */
@@ -261,6 +266,7 @@ const hookEvent: Schema = object({
       }),
     },
     tool: { schema: dottedPath },
+    cwd: { schema: dottedPath },
     command: { schema: dottedPath },
     files: { schema: dottedPath },
     patch: { schema: dottedPath },

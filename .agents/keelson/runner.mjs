@@ -1,100 +1,30 @@
 // keelson runner. Generated file: do not edit. Needs Node 22 or later and nothing else.
 
 // src/runner/main.ts
+import { Buffer as Buffer3 } from "node:buffer";
 import { realpathSync } from "node:fs";
-import { dirname as dirname2, resolve as resolve2 } from "node:path";
+import { dirname as dirname2, resolve as resolve3 } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// src/runner/verify.ts
-import { readFileSync as readFileSync4 } from "node:fs";
-import { join as join4, relative, sep } from "node:path";
+// src/runner/hook.ts
+import { isAbsolute as isAbsolute2, join as join3, resolve as resolve2 } from "node:path";
 
-// src/formats/gitattributes.ts
-import { Buffer as Buffer2 } from "node:buffer";
+// src/formats/agent-table.json
+var agent_table_default = { agents: [{ id: "claude-code", hooks: { path: ".claude/settings.json", format: "json", config: "matcher-groups", timeoutKey: "timeout", rootVariable: "${CLAUDE_PROJECT_DIR}", warningKey: "systemMessage", events: { "before-shell-command": { name: "PreToolUse", cwd: "cwd", matcher: "Bash|PowerShell", command: "tool_input.command", reply: "hook-specific-permission-decision", failure: "blocks", failOpen: { onFailure: "continue" }, defaultTimeout: 600 }, "after-file-edit": { name: "PostToolUse", cwd: "cwd", matcher: "Edit|Write", files: "tool_input.file_path", reply: "hook-specific-additional-context", failure: "allows", defaultTimeout: 600 } } } }, { id: "codex", hooks: { path: ".codex/hooks.json", format: "json", config: "matcher-groups", timeoutKey: "timeout", warningKey: "systemMessage", events: { "before-shell-command": { name: "PreToolUse", cwd: "cwd", matcher: "Bash", command: "tool_input.command", reply: "hook-specific-permission-decision", failure: "allows", defaultTimeout: 600 }, "after-file-edit": { name: "PostToolUse", cwd: "cwd", matcher: "apply_patch", patch: "tool_input.command", reply: "hook-specific-additional-context", failure: "allows", defaultTimeout: 600 } } } }, { id: "cursor", hooks: { path: ".cursor/hooks.json", format: "json", config: "event-list", timeoutKey: "timeout", events: { "before-shell-command": { name: "beforeShellExecution", cwd: "cwd", command: "command", reply: "permission-with-messages", failure: "allows" }, "after-file-edit": { name: "afterFileEdit", files: "file_path", failure: "allows" } } } }, { id: "cursor-terminal-ui", hooks: { path: ".grok/hooks/*.json", format: "json", config: "matcher-groups", timeoutKey: "timeout", events: { "before-shell-command": { name: "PreToolUse", cwd: "cwd", matcher: "Bash", reply: "decision-deny", failure: "allows", defaultTimeout: 5 }, "after-file-edit": { name: "PostToolUse", cwd: "cwd", matcher: "Edit", failure: "allows", defaultTimeout: 600 } } } }, { id: "copilot", hooks: { path: ".github/hooks/*.json", format: "json", config: "event-list-per-shell", timeoutKey: "timeoutSec", failOpenSuffix: { bash: " || exit 0", powershell: "; exit 0" }, alwaysJson: true, events: { "before-shell-command": { name: "preToolUse", cwd: "cwd", tools: ["bash", "powershell"], tool: "toolName", command: "toolArgs.command", reply: "top-level-permission-decision", failure: "blocks", defaultTimeout: 30 }, "after-file-edit": { name: "postToolUse", cwd: "cwd", tools: ["edit", "create"], tool: "toolName", reply: "top-level-additional-context", failure: "allows", defaultTimeout: 30 } } } }, { id: "opencode", hooks: { path: ".opencode/plugins", format: "module", config: "plugin-module", events: { "before-shell-command": { name: "execute.before", tools: ["shell"], tool: "tool", reply: "throw-error", failure: "blocks" }, "after-file-edit": { name: "execute.after", tools: ["edit", "write", "patch"], tool: "tool" } } } }, { id: "kimi-code" }] };
 
-// src/hash/content-hash.ts
-import { Buffer } from "node:buffer";
-import { createHash } from "node:crypto";
-var NUL = 0;
-var CR = 13;
-var LF = 10;
-function isBinary(content) {
-  return content.includes(NUL);
+// src/formats/install-paths.ts
+var SKILLS_FOLDER = ".agents/skills";
+var HOOKS_FOLDER = ".agents/keelson/hooks";
+function bareName(name) {
+  return name.slice(name.indexOf("/") + 1);
 }
-function normalizeLineEndings(content) {
-  if (isBinary(content)) return content;
-  let crlf = 0;
-  for (let i = 0; i + 1 < content.length; i++) {
-    if (content[i] === CR && content[i + 1] === LF) crlf++;
-  }
-  if (crlf === 0) return content;
-  const out = new Uint8Array(content.length - crlf);
-  let j = 0;
-  for (let i = 0; i < content.length; i++) {
-    const byte = content[i];
-    if (byte === CR && content[i + 1] === LF) continue;
-    out[j++] = byte;
-  }
-  return out;
+function underPack(folder, top, name, path2) {
+  if (!path2.startsWith(`${top}/`))
+    throw new Error(`${path2} is not a file under ${top}/.`);
+  return `${folder}/${bareName(name)}/${path2.slice(top.length + 1)}`;
 }
-function hashFiles(files) {
-  const entries = files.map((file) => {
-    const path2 = file.path.split("\\").join("/");
-    const content = typeof file.content === "string" ? Buffer.from(file.content, "utf8") : file.content;
-    return {
-      path: path2,
-      pathBytes: Buffer.from(path2, "utf8"),
-      content: normalizeLineEndings(content)
-    };
-  });
-  entries.sort((a, b) => Buffer.compare(a.pathBytes, b.pathBytes));
-  const hash2 = createHash("sha256");
-  let previous;
-  for (const entry of entries) {
-    if (previous?.equals(entry.pathBytes) === true) {
-      throw new Error(`content hash: duplicate path ${entry.path}`);
-    }
-    previous = entry.pathBytes;
-    hash2.update(entry.pathBytes);
-    hash2.update("\0");
-    hash2.update(String(entry.content.length));
-    hash2.update("\0");
-    hash2.update(entry.content);
-  }
-  return hash2.digest("hex");
-}
-function hashFile(path2, content) {
-  const name = path2.split(/[\\/]/).at(-1) ?? path2;
-  return hashFiles([{ path: name, content }]);
-}
-
-// src/formats/gitattributes.ts
-var GITATTRIBUTES_PATH = ".gitattributes";
-var GITATTRIBUTES_KEY = `${GITATTRIBUTES_PATH}#keelson`;
-var GITATTRIBUTES_MARKERS = {
-  begin: "# keelson:begin \u2014 generated, edit outside this block",
-  end: "# keelson:end"
-};
-var GENERATED_ATTRIBUTES = "linguist-generated=true gitlab-generated=true";
-function gitattributesLine(path2, content, generated = false) {
-  const line = isBinary(content) ? `${path2} -text` : `${path2} text eol=lf`;
-  return generated ? `${line} ${GENERATED_ATTRIBUTES}` : line;
-}
-function gitattributesBlock(files, generated = /* @__PURE__ */ new Set()) {
-  const paths = [...files.keys()].sort(
-    (a, b) => Buffer2.compare(Buffer2.from(a, "utf8"), Buffer2.from(b, "utf8"))
-  );
-  return [
-    GITATTRIBUTES_MARKERS.begin,
-    ...paths.map(
-      (path2) => gitattributesLine(
-        path2,
-        files.get(path2),
-        generated.has(path2)
-      )
-    ),
-    GITATTRIBUTES_MARKERS.end
-  ].join("\n");
+function installedHookModule(name, module) {
+  return underPack(HOOKS_FOLDER, "hooks", name, module);
 }
 
 // src/formats/keelson-files.ts
@@ -1257,6 +1187,590 @@ function readLockfile(root) {
   return readDocument(root, LOCKFILE_PATH, lockfileKind);
 }
 
+// src/runner/glob.ts
+import { isAbsolute, relative, sep } from "node:path";
+function closingBrace(pattern2, open) {
+  let depth = 0;
+  for (let i = open; i < pattern2.length; i += 1) {
+    if (pattern2[i] === "{") depth += 1;
+    else if (pattern2[i] === "}") {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+function alternatives(text2) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < text2.length; i += 1) {
+    if (text2[i] === "{") depth += 1;
+    else if (text2[i] === "}") depth -= 1;
+    else if (text2[i] === "," && depth === 0) {
+      parts.push(text2.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(text2.slice(start));
+  return parts;
+}
+function source(pattern2, atStart) {
+  let out = "";
+  let i = 0;
+  while (i < pattern2.length) {
+    const char = pattern2[i];
+    const atName = i === 0 ? atStart : pattern2[i - 1] === "/";
+    if (char === "*") {
+      let end = i;
+      while (pattern2[end] === "*") end += 1;
+      const double = end - i > 1 && atName;
+      if (double && pattern2[end] === "/") {
+        out += "(?:.*/)?";
+        i = end + 1;
+      } else if (double && end === pattern2.length) {
+        out += ".*";
+        i = end;
+      } else {
+        out += "[^/]*";
+        i = end;
+      }
+      continue;
+    }
+    if (char === "?") {
+      out += "[^/]";
+      i += 1;
+      continue;
+    }
+    if (char === "{") {
+      const close = closingBrace(pattern2, i);
+      if (close !== -1) {
+        const options = alternatives(pattern2.slice(i + 1, close));
+        out += `(?:${options.map((option) => source(option, atName)).join("|")})`;
+        i = close + 1;
+        continue;
+      }
+    }
+    out += char.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+    i += 1;
+  }
+  return out;
+}
+function matchesGlob(path2, pattern2) {
+  return new RegExp(`^${source(pattern2, true)}$`).test(path2);
+}
+function repositoryPath(root, file, paths = { isAbsolute, relative, sep }) {
+  const inside = paths.relative(root, file);
+  if (inside === "" || inside === ".." || inside.startsWith(`..${paths.sep}`) || paths.isAbsolute(inside))
+    return void 0;
+  return inside.split(paths.sep).join("/");
+}
+
+// src/runner/hook-module.ts
+import { existsSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import { Worker } from "node:worker_threads";
+var HOOK_TIME_LIMIT_MS = 1e4;
+var WORKER = `
+import("node:worker_threads").then(({ parentPort, workerData }) => {
+  const post = (message) => {
+    try {
+      parentPort.postMessage(message);
+    } catch {
+      parentPort.postMessage({ kind: "returned", value: undefined });
+    }
+  };
+  return import(workerData.url)
+    .then(async (module) => {
+      const names = Object.keys(module);
+      const run = names.length === 1 ? module[names[0]] : undefined;
+      if (typeof run !== "function") return post({ kind: "no-function" });
+      post({ kind: "returned", value: await run(workerData.input) });
+    })
+    .catch((error) =>
+      post({
+        kind: "threw",
+        message: error instanceof Error ? error.message : String(error),
+      }),
+    );
+});
+`;
+function runHookModule(file, input, limitMs = HOOK_TIME_LIMIT_MS) {
+  if (!existsSync(file)) return Promise.resolve({ kind: "missing" });
+  return new Promise((resolve4) => {
+    let settled = false;
+    const worker = new Worker(WORKER, {
+      eval: true,
+      workerData: { url: pathToFileURL(file).href, input },
+      stdout: true,
+      stderr: true
+    });
+    worker.stdout.resume();
+    worker.stderr.resume();
+    const settle = (run) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve4(run);
+      void worker.terminate();
+    };
+    const timer = setTimeout(() => {
+      settle({ kind: "timeout" });
+    }, limitMs);
+    worker.on("message", (message) => {
+      settle(message);
+    });
+    worker.on("error", (error) => {
+      settle({ kind: "threw", message: error.message });
+    });
+    worker.on("exit", () => {
+      settle({ kind: "threw", message: "it ended without returning" });
+    });
+  });
+}
+function hasKeys(value2, keys) {
+  const own = Object.keys(value2);
+  return own.length === keys.length && keys.every((key) => own.includes(key));
+}
+function isText(value2) {
+  return typeof value2 === "string" && value2.trim() !== "";
+}
+function hookDecision(event, value2) {
+  if (typeof value2 !== "object" || value2 === null || Array.isArray(value2))
+    return void 0;
+  const fields = value2;
+  if (fields.decision === "allow" && hasKeys(value2, ["decision"]))
+    return { decision: "allow" };
+  if (event === "before-shell-command" && fields.decision === "block" && hasKeys(value2, ["decision", "reason"]) && isText(fields.reason))
+    return { decision: "block", reason: fields.reason };
+  if (event === "after-file-edit" && fields.decision === "feedback" && hasKeys(value2, ["decision", "message"]) && isText(fields.message))
+    return { decision: "feedback", message: fields.message };
+  return void 0;
+}
+
+// src/runner/hook-payload.ts
+function valueAt(value2, path2) {
+  let current = value2;
+  for (const key of path2.split(".")) {
+    if (typeof current === "string") {
+      try {
+        current = JSON.parse(current);
+      } catch {
+        return { ok: false };
+      }
+    }
+    if (typeof current !== "object" || current === null) return { ok: false };
+    if (!Object.hasOwn(current, key)) return { ok: false };
+    current = current[key];
+  }
+  return { ok: true, value: current };
+}
+function stringAt(value2, path2) {
+  const found = valueAt(value2, path2);
+  return found.ok && typeof found.value === "string" && found.value !== "" ? found.value : void 0;
+}
+var PATCH_HEADER = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+?)\s*$/;
+function patchPaths(patch) {
+  const paths = [];
+  for (const line of patch.split(/\r?\n/)) {
+    const path2 = PATCH_HEADER.exec(line)?.[1];
+    if (path2 !== void 0 && !paths.includes(path2)) paths.push(path2);
+  }
+  return paths;
+}
+function readHookPayload(event, mapping, text2) {
+  const place = event === "before-shell-command" ? mapping.command : mapping.files ?? mapping.patch;
+  if (place === void 0) {
+    return {
+      kind: "unmapped",
+      field: event === "before-shell-command" ? "the command" : "the edited file"
+    };
+  }
+  let payload;
+  try {
+    payload = JSON.parse(text2);
+  } catch {
+    payload = void 0;
+  }
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
+    return { kind: "mismatch", missing: "a JSON object on standard input" };
+  }
+  if (mapping.tools !== void 0 && mapping.tool !== void 0) {
+    const tool = stringAt(payload, mapping.tool);
+    if (tool === void 0) {
+      return {
+        kind: "mismatch",
+        missing: `the tool's name at ${mapping.tool}`
+      };
+    }
+    if (!mapping.tools.includes(tool)) return { kind: "other-tool", tool };
+  }
+  const value2 = stringAt(payload, place);
+  const cwd = mapping.cwd === void 0 ? void 0 : stringAt(payload, mapping.cwd);
+  if (event === "before-shell-command") {
+    return value2 === void 0 ? { kind: "mismatch", missing: `the command at ${place}` } : { kind: "command", command: value2, cwd };
+  }
+  if (mapping.files !== void 0) {
+    return value2 === void 0 ? { kind: "mismatch", missing: `the file's path at ${place}` } : { kind: "files", paths: [value2], cwd };
+  }
+  const paths = value2 === void 0 ? [] : patchPaths(value2);
+  return paths.length === 0 ? { kind: "mismatch", missing: `patch text naming a file at ${place}` } : { kind: "files", paths, cwd };
+}
+
+// src/runner/hook-reply.ts
+function replyBody(shape, name, text2) {
+  switch (shape) {
+    case "hook-specific-permission-decision":
+      return {
+        hookSpecificOutput: {
+          hookEventName: name,
+          permissionDecision: "deny",
+          permissionDecisionReason: text2
+        }
+      };
+    case "hook-specific-additional-context":
+      return {
+        hookSpecificOutput: { hookEventName: name, additionalContext: text2 }
+      };
+    case "decision-block":
+      return { decision: "block", reason: text2 };
+    case "decision-deny":
+      return { decision: "deny", reason: text2 };
+    case "permission-with-messages":
+      return { permission: "deny", user_message: text2, agent_message: text2 };
+    case "top-level-permission-decision":
+      return { permissionDecision: "deny", permissionDecisionReason: text2 };
+    case "top-level-additional-context":
+      return { additionalContext: text2 };
+    case "throw-error":
+      return { throw: text2 };
+  }
+}
+function hookReply(hooks, event, answer) {
+  let body;
+  const errors = [];
+  if (answer.decision !== "allow" && answer.text !== void 0) {
+    if (event?.reply === void 0) errors.push(answer.text);
+    else body = replyBody(event.reply, event.name, answer.text);
+  }
+  if (answer.warnings.length > 0) {
+    if (hooks?.warningKey === void 0) errors.push(...answer.warnings);
+    else body = { ...body, [hooks.warningKey]: answer.warnings.join("\n") };
+  }
+  const stdout = body !== void 0 ? `${JSON.stringify(body)}
+` : hooks?.alwaysJson === true ? "{}\n" : "";
+  const stderr = errors.map((line) => `${line}
+`).join("");
+  return { stdout, stderr };
+}
+
+// src/runner/hook-warnings.ts
+import {
+  mkdirSync,
+  readFileSync as readFileSync2,
+  renameSync,
+  statSync,
+  writeFileSync
+} from "node:fs";
+import { dirname, join as join2, resolve } from "node:path";
+var HOOK_WARNINGS_FILE = "keelson/hook-warnings.json";
+function gitFolder(root) {
+  const dotGit = join2(root, ".git");
+  try {
+    if (statSync(dotGit).isDirectory()) return dotGit;
+    const line = /^gitdir:\s*(.+?)\s*$/m.exec(readFileSync2(dotGit, "utf8"));
+    return line?.[1] === void 0 ? void 0 : resolve(root, line[1]);
+  } catch {
+    return void 0;
+  }
+}
+function hookWarningsPath(root) {
+  const git = gitFolder(root);
+  return git === void 0 ? void 0 : join2(git, HOOK_WARNINGS_FILE);
+}
+function isMismatch(value2) {
+  if (typeof value2 !== "object" || value2 === null) return false;
+  const fields = value2;
+  return ["agent", "event", "missing", "time"].every(
+    (key) => typeof fields[key] === "string"
+  );
+}
+function readHookWarnings(root) {
+  const path2 = hookWarningsPath(root);
+  if (path2 === void 0) return { state: "none" };
+  let text2;
+  try {
+    text2 = readFileSync2(path2, "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT")
+      return { state: "none" };
+    return { state: "unreadable", path: path2 };
+  }
+  try {
+    const value2 = JSON.parse(text2);
+    const list = value2.mismatches;
+    if (Array.isArray(list) && list.every(isMismatch))
+      return { state: "found", path: path2, mismatches: list };
+  } catch {
+  }
+  return { state: "unreadable", path: path2 };
+}
+function recordHookMismatch(root, mismatch) {
+  try {
+    const path2 = hookWarningsPath(root);
+    if (path2 === void 0) return false;
+    const read = readHookWarnings(root);
+    const kept = (read.state === "found" ? read.mismatches : []).filter(
+      (entry) => entry.agent !== mismatch.agent || entry.event !== mismatch.event || entry.missing !== mismatch.missing
+    );
+    const record2 = { mismatches: [...kept, mismatch] };
+    mkdirSync(dirname(path2), { recursive: true });
+    const temporary = `${path2}.${process.pid}.tmp`;
+    writeFileSync(temporary, `${JSON.stringify(record2, null, 2)}
+`);
+    renameSync(temporary, path2);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// src/runner/hook.ts
+var EVENTS = ["before-shell-command", "after-file-edit"];
+function planHooks(root, packs, event, input, files) {
+  const planned = [];
+  for (const pack of Object.keys(packs).sort()) {
+    for (const hook2 of packs[pack]?.hooks ?? []) {
+      if (hook2.event !== event) continue;
+      if (event === "after-file-edit" && hook2.match !== void 0) {
+        const patterns = hook2.match;
+        const matching = files.filter((file) => {
+          const path2 = repositoryPath(root, file);
+          return path2 !== void 0 && patterns.some((pattern2) => matchesGlob(path2, pattern2));
+        });
+        if (matching.length === 0) continue;
+        planned.push({ pack, hook: hook2, input: { ...input, files: matching } });
+      } else {
+        planned.push({ pack, hook: hook2, input });
+      }
+    }
+  }
+  return planned;
+}
+function failure(run, name, agent, limitMs) {
+  const about = `keelson: the hook ${name} on ${agent}`;
+  switch (run.kind) {
+    case "missing":
+      return `${about} is missing from the repository, so it allowed.`;
+    case "timeout":
+      return `${about} ran over its ${limitMs / 1e3}-second limit and was stopped, so it allowed.`;
+    case "threw":
+      return `${about} failed (${run.message}), so it allowed.`;
+    case "no-function":
+      return `${about} does not export one function, so it allowed.`;
+    case "returned":
+      return `${about} returned something other than a decision the pack format allows, so it allowed.`;
+  }
+}
+async function decide(root, agent, event, planned, limitMs) {
+  const runs = await Promise.all(
+    planned.map(
+      ({ pack, hook: hook2, input }) => runHookModule(
+        join3(root, installedHookModule(pack, hook2.module)),
+        input,
+        limitMs
+      )
+    )
+  );
+  const blocks = [];
+  const feedback = [];
+  const warnings = [];
+  runs.forEach((run, index) => {
+    const { pack, hook: hook2 } = planned[index];
+    const decision = run.kind === "returned" ? hookDecision(event, run.value) : void 0;
+    if (decision === void 0)
+      warnings.push(failure(run, `${pack}/${hook2.id}`, agent, limitMs));
+    else if (decision.decision === "block") blocks.push(decision.reason);
+    else if (decision.decision === "feedback") feedback.push(decision.message);
+  });
+  if (blocks.length > 0)
+    return { decision: "block", text: blocks.join("\n"), warnings };
+  if (feedback.length > 0)
+    return { decision: "feedback", text: feedback.join("\n"), warnings };
+  return { decision: "allow", warnings };
+}
+function allow(warning) {
+  return { decision: "allow", warnings: [warning] };
+}
+async function runHook(agent, event, io) {
+  const table = agent_table_default;
+  const hooks = table.agents.find(
+    (row2) => row2.id === agent
+  )?.hooks;
+  const mapping = EVENTS.find((name) => name === event);
+  const row = mapping === void 0 ? void 0 : hooks?.events[mapping];
+  const answer = (value2) => hookReply(hooks, row, value2);
+  try {
+    if (agent === void 0 || event === void 0)
+      return answer(
+        allow("keelson: hook takes an agent and an event, so it allowed.")
+      );
+    if (hooks === void 0)
+      return answer(
+        allow(
+          `keelson: this runner has no hooks for the agent ${agent}, so it allowed.`
+        )
+      );
+    if (mapping === void 0 || row === void 0)
+      return answer(
+        allow(
+          `keelson: this runner does not map the event ${event} for ${agent}, so it allowed.`
+        )
+      );
+    const reading = readHookPayload(mapping, row, io.stdin);
+    if (reading.kind === "other-tool")
+      return answer({ decision: "allow", warnings: [] });
+    if (reading.kind === "unmapped")
+      return answer(
+        allow(
+          `keelson: ${agent}'s row does not say where its ${mapping} payload holds ${reading.field}, so no hook ran.`
+        )
+      );
+    if (reading.kind === "mismatch") {
+      recordHookMismatch(io.root, {
+        agent,
+        event: mapping,
+        missing: reading.missing,
+        time: io.now().toISOString()
+      });
+      return answer(
+        allow(
+          `keelson: ${agent} sent a ${mapping} payload without ${reading.missing}, so no hook ran; keelson verify lists it.`
+        )
+      );
+    }
+    const lock = readLockfile(io.root);
+    if (lock.state !== "valid")
+      return answer(
+        allow(
+          `keelson: the lockfile is ${lock.state === "missing" ? "missing" : "not valid"}, so no hook ran.`
+        )
+      );
+    const cwd = reading.cwd ?? io.cwd;
+    const files = reading.kind === "files" ? reading.paths.map(
+      (path2) => isAbsolute2(path2) ? resolve2(path2) : resolve2(cwd, path2)
+    ) : [];
+    const input = reading.kind === "command" ? { event: mapping, command: reading.command, cwd } : { event: mapping, files, cwd };
+    const planned = planHooks(io.root, lock.value.packs, mapping, input, files);
+    return answer(
+      await decide(
+        io.root,
+        agent,
+        mapping,
+        planned,
+        io.limitMs ?? HOOK_TIME_LIMIT_MS
+      )
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return answer(
+      allow(`keelson: the runner failed (${message}), so it allowed.`)
+    );
+  }
+}
+
+// src/runner/verify.ts
+import { readFileSync as readFileSync4 } from "node:fs";
+import { join as join5, relative as relative2, sep as sep2 } from "node:path";
+
+// src/formats/gitattributes.ts
+import { Buffer as Buffer2 } from "node:buffer";
+
+// src/hash/content-hash.ts
+import { Buffer } from "node:buffer";
+import { createHash } from "node:crypto";
+var NUL = 0;
+var CR = 13;
+var LF = 10;
+function isBinary(content) {
+  return content.includes(NUL);
+}
+function normalizeLineEndings(content) {
+  if (isBinary(content)) return content;
+  let crlf = 0;
+  for (let i = 0; i + 1 < content.length; i++) {
+    if (content[i] === CR && content[i + 1] === LF) crlf++;
+  }
+  if (crlf === 0) return content;
+  const out = new Uint8Array(content.length - crlf);
+  let j = 0;
+  for (let i = 0; i < content.length; i++) {
+    const byte = content[i];
+    if (byte === CR && content[i + 1] === LF) continue;
+    out[j++] = byte;
+  }
+  return out;
+}
+function hashFiles(files) {
+  const entries = files.map((file) => {
+    const path2 = file.path.split("\\").join("/");
+    const content = typeof file.content === "string" ? Buffer.from(file.content, "utf8") : file.content;
+    return {
+      path: path2,
+      pathBytes: Buffer.from(path2, "utf8"),
+      content: normalizeLineEndings(content)
+    };
+  });
+  entries.sort((a, b) => Buffer.compare(a.pathBytes, b.pathBytes));
+  const hash2 = createHash("sha256");
+  let previous;
+  for (const entry of entries) {
+    if (previous?.equals(entry.pathBytes) === true) {
+      throw new Error(`content hash: duplicate path ${entry.path}`);
+    }
+    previous = entry.pathBytes;
+    hash2.update(entry.pathBytes);
+    hash2.update("\0");
+    hash2.update(String(entry.content.length));
+    hash2.update("\0");
+    hash2.update(entry.content);
+  }
+  return hash2.digest("hex");
+}
+function hashFile(path2, content) {
+  const name = path2.split(/[\\/]/).at(-1) ?? path2;
+  return hashFiles([{ path: name, content }]);
+}
+
+// src/formats/gitattributes.ts
+var GITATTRIBUTES_PATH = ".gitattributes";
+var GITATTRIBUTES_KEY = `${GITATTRIBUTES_PATH}#keelson`;
+var GITATTRIBUTES_MARKERS = {
+  begin: "# keelson:begin \u2014 generated, edit outside this block",
+  end: "# keelson:end"
+};
+var GENERATED_ATTRIBUTES = "linguist-generated=true gitlab-generated=true";
+function gitattributesLine(path2, content, generated = false) {
+  const line = isBinary(content) ? `${path2} -text` : `${path2} text eol=lf`;
+  return generated ? `${line} ${GENERATED_ATTRIBUTES}` : line;
+}
+function gitattributesBlock(files, generated = /* @__PURE__ */ new Set()) {
+  const paths = [...files.keys()].sort(
+    (a, b) => Buffer2.compare(Buffer2.from(a, "utf8"), Buffer2.from(b, "utf8"))
+  );
+  return [
+    GITATTRIBUTES_MARKERS.begin,
+    ...paths.map(
+      (path2) => gitattributesLine(
+        path2,
+        files.get(path2),
+        generated.has(path2)
+      )
+    ),
+    GITATTRIBUTES_MARKERS.end
+  ].join("\n");
+}
+
 // src/formats/entry-block.ts
 var ENTRY_PATH = "AGENTS.md";
 var BLOCK_SUFFIX = "#keelson";
@@ -1815,9 +2329,6 @@ function readMcpEntry(place, text2) {
   return { state: "found", hash: hashFile(place.path, canonicalText(value2)) };
 }
 
-// src/formats/install-paths.ts
-var SKILLS_FOLDER = ".agents/skills";
-
 // src/formats/skill-copies.ts
 function skillCopyOf(path2) {
   const match = /^(\.[^/]+\/skills)\/([^/]+)\/(.+)$/.exec(path2);
@@ -1878,64 +2389,12 @@ function secretIn(line) {
   return SECRET_PATTERNS.find(({ pattern: pattern2 }) => pattern2.test(line))?.label;
 }
 
-// src/runner/hook-warnings.ts
-import {
-  mkdirSync,
-  readFileSync as readFileSync2,
-  renameSync,
-  statSync,
-  writeFileSync
-} from "node:fs";
-import { dirname, join as join2, resolve } from "node:path";
-var HOOK_WARNINGS_FILE = "keelson/hook-warnings.json";
-function gitFolder(root) {
-  const dotGit = join2(root, ".git");
-  try {
-    if (statSync(dotGit).isDirectory()) return dotGit;
-    const line = /^gitdir:\s*(.+?)\s*$/m.exec(readFileSync2(dotGit, "utf8"));
-    return line?.[1] === void 0 ? void 0 : resolve(root, line[1]);
-  } catch {
-    return void 0;
-  }
-}
-function hookWarningsPath(root) {
-  const git = gitFolder(root);
-  return git === void 0 ? void 0 : join2(git, HOOK_WARNINGS_FILE);
-}
-function isMismatch(value2) {
-  if (typeof value2 !== "object" || value2 === null) return false;
-  const fields = value2;
-  return ["agent", "event", "missing", "time"].every(
-    (key) => typeof fields[key] === "string"
-  );
-}
-function readHookWarnings(root) {
-  const path2 = hookWarningsPath(root);
-  if (path2 === void 0) return { state: "none" };
-  let text2;
-  try {
-    text2 = readFileSync2(path2, "utf8");
-  } catch (error) {
-    if (error.code === "ENOENT")
-      return { state: "none" };
-    return { state: "unreadable", path: path2 };
-  }
-  try {
-    const value2 = JSON.parse(text2);
-    const list = value2.mismatches;
-    if (Array.isArray(list) && list.every(isMismatch))
-      return { state: "found", path: path2, mismatches: list };
-  } catch {
-  }
-  return { state: "unreadable", path: path2 };
-}
-
 // src/runner/installed-files.ts
-import { existsSync, readdirSync, readFileSync as readFileSync3 } from "node:fs";
-import { join as join3 } from "node:path";
+import { existsSync as existsSync2, readdirSync, readFileSync as readFileSync3 } from "node:fs";
+import { join as join4 } from "node:path";
 function filesUnder(root, folder) {
-  const absolute = join3(root, folder);
-  if (!existsSync(absolute)) return [];
+  const absolute = join4(root, folder);
+  if (!existsSync2(absolute)) return [];
   const out = [];
   for (const entry of readdirSync(absolute, { withFileTypes: true })) {
     const path2 = `${folder}/${entry.name}`;
@@ -1956,8 +2415,8 @@ function skillFolders(files) {
 function lockedFileDifferences(root, files) {
   const found = [];
   for (const [path2, hash2] of Object.entries(files)) {
-    const absolute = join3(root, path2);
-    if (!existsSync(absolute)) found.push({ path: path2, state: "missing" });
+    const absolute = join4(root, path2);
+    if (!existsSync2(absolute)) found.push({ path: path2, state: "missing" });
     else if (hashFile(path2, readFileSync3(absolute)) !== hash2)
       found.push({ path: path2, state: "edited" });
   }
@@ -2041,7 +2500,7 @@ function packFiles(root, lockfile) {
 }
 var SYNC_FIX = "Write it again with keelson sync.";
 function keelsonBlock(root, path2, hash2) {
-  const bytes = readOrUndefined(join4(root, path2));
+  const bytes = readOrUndefined(join5(root, path2));
   const actual = bytes === void 0 ? void 0 : hashBlock(path2, bytes.toString("utf8"), markersOf(path2));
   if (actual === hash2) return [];
   if (actual === void 0) {
@@ -2066,7 +2525,7 @@ function keelsonBlock(root, path2, hash2) {
   ];
 }
 function mcpEntry(root, place, hash2) {
-  const bytes = readOrUndefined(join4(root, place.path));
+  const bytes = readOrUndefined(join5(root, place.path));
   const read = bytes === void 0 ? void 0 : readMcpEntry(place, bytes.toString("utf8"));
   if (read?.state === "found" && read.hash === hash2) return [];
   const entry = `keelson's MCP entry ${place.name} under ${place.keys.join(".")}`;
@@ -2118,7 +2577,7 @@ function adapters(root, lockfile) {
         fix: "Run keelson sync to write the lockfile and the runner again."
       });
     } else {
-      const bytes = readOrUndefined(join4(root, key));
+      const bytes = readOrUndefined(join5(root, key));
       if (bytes === void 0) {
         found.push({
           rule: "generated-file-missing",
@@ -2164,7 +2623,7 @@ function projectSkillCopies(root, lockfile) {
     ]);
     for (const rest of rests) {
       const copied = files.get(rest);
-      const bytes = readOrUndefined(join4(root, original, rest));
+      const bytes = readOrUndefined(join5(root, original, rest));
       const message = bytes === void 0 ? `This copy's original, ${original}/${rest}, is gone.` : copied === void 0 ? `The original ${original}/${rest} has no copy at this path.` : hashFile(rest, bytes) !== copied ? `This copy differs from its original, ${original}/${rest}.` : void 0;
       if (message === void 0) continue;
       found.push({
@@ -2188,16 +2647,16 @@ function sources(lockfile, sourcesByName) {
     }))
   ].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
   for (const { name, kind } of locked) {
-    const source = name.slice(0, name.indexOf("/"));
-    const location = Object.hasOwn(sourcesByName, source) ? sourcesByName[source] : void 0;
+    const source2 = name.slice(0, name.indexOf("/"));
+    const location = Object.hasOwn(sourcesByName, source2) ? sourcesByName[source2] : void 0;
     if (location === void 0) {
       found.push({
         rule: "source-not-named",
         severity: "error",
         file: CONFIG_PATH,
         pack: name,
-        message: `The ${kind} ${name} comes from the source ${source}, which the keelson file does not name.`,
-        fix: `Add the source ${source} with keelson source add, naming a released source.`
+        message: `The ${kind} ${name} comes from the source ${source2}, which the keelson file does not name.`,
+        fix: `Add the source ${source2} with keelson source add, naming a released source.`
       });
     } else if (sourceKind(location) === "local") {
       found.push({
@@ -2213,7 +2672,7 @@ function sources(lockfile, sourcesByName) {
   return found;
 }
 function factsSecrets(root) {
-  const bytes = readOrUndefined(join4(root, FACTS_PATH));
+  const bytes = readOrUndefined(join5(root, FACTS_PATH));
   if (bytes === void 0) return [];
   const found = [];
   bytes.toString("utf8").split(/\r?\n/).forEach((line, index) => {
@@ -2233,7 +2692,7 @@ function factsSecrets(root) {
 function hookWarnings(root) {
   const read = readHookWarnings(root);
   if (read.state === "none") return [];
-  const file = relative(root, read.path).split(sep).join("/");
+  const file = relative2(root, read.path).split(sep2).join("/");
   if (read.state === "unreadable") {
     return [
       {
@@ -2321,12 +2780,13 @@ var RUNNER_NODE_MAJOR = 22;
 var USAGE = `Usage: node .agents/keelson/runner.mjs <command> [--json]
 
 Commands:
-  verify   Check pack-owned and generated files against the lockfile.
+  verify                Check pack-owned and generated files against the lockfile.
+  hook <agent> <event>  Answer an agent's hook call; an agent's hook config runs it.
 
 Options:
   --json   Print verify's report as data.
 `;
-var LATER = ["checks", "sync", "hook"];
+var LATER = ["checks", "sync"];
 function runRunner(argv, io) {
   const json = argv.includes("--json");
   const words = argv.filter((arg) => arg !== "--json");
@@ -2345,6 +2805,7 @@ function runRunner(argv, io) {
     io.err(USAGE);
     return 2;
   }
+  if (command === "hook") return hook(words, io);
   if (LATER.includes(command)) {
     io.err(
       `keelson runner: ${command} is not in this version of the runner.
@@ -2370,6 +2831,22 @@ ${USAGE}`
   io.out(json ? formatVerifyJson(report2) : formatVerifyReport(report2));
   return report2.errors > 0 ? 1 : 0;
 }
+async function hook(words, io) {
+  let stdin = "";
+  try {
+    stdin = await io.stdin();
+  } catch {
+  }
+  const extra = words.length > 3;
+  const output = await runHook(
+    extra ? void 0 : words[1],
+    extra ? void 0 : words[2],
+    { root: io.root, cwd: io.cwd, stdin, now: () => io.now() }
+  );
+  io.out(output.stdout);
+  io.err(output.stderr);
+  return 0;
+}
 
 // src/runner/main.ts
 function isProgram(moduleUrl, main, script) {
@@ -2382,16 +2859,27 @@ function isProgram(moduleUrl, main, script) {
   }
 }
 function runnerRoot(moduleUrl) {
-  return resolve2(dirname2(fileURLToPath(moduleUrl)), "..", "..");
+  return resolve3(dirname2(fileURLToPath(moduleUrl)), "..", "..");
+}
+async function readStdin() {
+  if (process.stdin.isTTY) return "";
+  const chunks = [];
+  for await (const chunk of process.stdin) chunks.push(chunk);
+  return Buffer3.concat(chunks).toString("utf8");
 }
 if (isProgram(import.meta.url, import.meta.main, process.argv[1])) {
-  process.exitCode = runRunner(process.argv.slice(2), {
+  const code = runRunner(process.argv.slice(2), {
     out: (text2) => process.stdout.write(text2),
     err: (text2) => process.stderr.write(text2),
     env: process.env,
     nodeVersion: process.versions.node,
-    root: runnerRoot(import.meta.url)
+    root: runnerRoot(import.meta.url),
+    cwd: process.cwd(),
+    stdin: readStdin,
+    now: () => /* @__PURE__ */ new Date()
   });
+  if (typeof code === "number") process.exitCode = code;
+  else void code.then((settled) => process.exitCode = settled);
 }
 export {
   GITATTRIBUTES_KEY,

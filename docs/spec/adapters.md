@@ -245,6 +245,7 @@ agent ([ADR 0053](../adr/0053-cursor-name-and-agent-table-rows.md)):
 | `hooks.failOpenSuffix`          | The text keelson appends to each hook line, by the config's shell key, so that a line whose runner cannot start exits 0, such as `" \|\| exit 0"` under `bash`. Only on a row where a failed hook blocks on some event; the table's check refuses it elsewhere ([ADR 0057](../adr/0057-hook-lines-and-replies-in-agent-rows.md)).                                                                                                                                                                          |
 | `hooks.warningKey`              | The top-level reply field whose text the agent shows the user as a warning, such as `systemMessage` (Claude Code, Codex). Absent where the agent documents none; the runner then writes its warnings to standard error.                                                                                                                                                                                                                                                                                    |
 | `hooks.alwaysJson`              | `true` where the runner answers with JSON on every run, `{}` when it has nothing to say: GitHub Copilot ([ADR 0057](../adr/0057-hook-lines-and-replies-in-agent-rows.md)).                                                                                                                                                                                                                                                                                                                                 |
+| `hooks.events.*.cwd`            | Where the folder the action runs in sits in the payload, from the agent's documentation; absent when the payload gives none, and the runner then uses its own working folder ([ADR 0058](../adr/0058-hook-limit-and-mismatch-record.md)).                                                                                                                                                                                                                                                                  |
 | `hooks.events.*.tool`           | Where the tool's name sits in the payload, where the agent calls the hook for tools outside `tools` and the runner checks the name: `toolName` for GitHub Copilot, `tool` in what keelson's OpenCode plugin passes.                                                                                                                                                                                                                                                                                        |
 | `hooks.events.*.reply`          | Absent when the agent takes no answer on that event; `toVerify` names the event when the documentation does not say.                                                                                                                                                                                                                                                                                                                                                                                       |
 | `hooks.events.*.failure`        | What the agent does when the hook fails: its command does not start, as when `node` is missing and the shell exits 127, it exits with a code the agent does not read as a block, or the module throws. `allows` or `blocks`; `blocks` when it blocks on any platform the agent runs on.                                                                                                                                                                                                                    |
@@ -634,7 +635,8 @@ node .agents/keelson/runner.mjs hook copilot <event>; exit 0      (powershell)
 
 The runner reads the agent's payload, extracts the command or the files using
 the row, runs the matching hook modules from packs and from the project, and
-answers in the shape that agent expects.
+answers in the shape that agent expects
+([The runner's hook](#the-runners-hook)).
 
 | Agent                 | `before-shell-command`                                               | `after-file-edit`                                                                                 | How a hook blocks                                                               | How an edit hook reports back                                             | A failed hook                                                                                                         | Default time limit, handler field         |
 | --------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
@@ -716,6 +718,57 @@ Notes:
 - **Time limits.** Each row records the agent's default limit and the handler
   field that changes it. Cursor's terminal UI gives a `PreToolUse` hook 5
   seconds unless the handler sets `timeout`.
+
+### The runner's hook
+
+`node .agents/keelson/runner.mjs hook <agent> <event>` reads the agent's
+payload, as JSON, from standard input, and works from the agent's row
+([ADR 0058](../adr/0058-hook-limit-and-mismatch-record.md)):
+
+1. **Mapped events.** An event is mapped for an agent when the row has it and
+   names where its payload holds the command (`command`, on
+   `before-shell-command`) or the edited file (`files` or `patch`, on
+   `after-file-edit`). An event without such a place counts as not mapped, as a
+   row without hooks does: it is reported as hook not installed
+   ([ADR 0024](../adr/0024-canonical-hook-events.md)), and keelson writes no
+   hook line for it. A runner called anyway for an agent or event it does not
+   know, or one that is not mapped, allows, with one warning, and records
+   nothing.
+2. **The tool.** Where the row gives `tools` and `tool`, a payload about another
+   tool allows, silently: the agent calls the hook for every tool.
+3. **A payload of another shape** allows, with one warning, and is recorded (see
+   the notes above).
+4. **The input.** The command, or the edited files as absolute paths: a relative
+   path is resolved against `cwd`. Codex's patch gives every path it touches:
+   added, updated, moved to and deleted. `cwd` is the folder the payload says
+   the action runs in, at the row's `cwd`, or the runner's working folder when
+   the row names no place or the payload gives none.
+5. **The hooks.** Every hook of the installed packs for the event, from the
+   lockfile's `hooks`. A hook with `match` gets only the files whose path
+   relative to the repository root matches one of its patterns, and is skipped
+   when none does ([Pack format](pack-format.md#hooks)). All of them run at
+   once, each in its own worker, with a time limit of 10 seconds.
+6. **The decision.** In order of pack name, then of the pack's manifest: any
+   block blocks, with every block's reason, one per line. Otherwise feedback
+   messages are joined the same way. A hook that runs over its limit, throws, is
+   missing or returns anything the pack format does not allow counts as allow,
+   with one warning naming the pack, the hook and the agent.
+7. **The reply.** A block or feedback goes in the event's `reply` shape. Where
+   the event takes no reply, as on Cursor after an edit, the text goes to
+   standard error. Warnings go in the row's `warningKey` field, one per line, or
+   to standard error where the row has none. Allow with nothing to say prints
+   nothing, or `{}` on a row with `alwaysJson`. The runner always exits 0,
+   because some agents read exit code 2 as a block. Anything that goes wrong
+   allows, with one warning.
+
+**OpenCode.** keelson's plugin module calls the runner with the same line and
+passes, on standard input, one JSON object: `{ "tool", "input" }`, the tool's
+name and its arguments. The OpenCode row's `tool` is `tool`; where `input` holds
+the command or path is to be verified, so until then the row names no place and
+the events are not mapped. For a block the runner prints
+`{ "throw": "<reason>" }`, and the plugin throws an `Error` with that message,
+which is the row's `throw-error` reply. Warnings and any other text come on
+standard error, which the plugin passes on as OpenCode allows.
 
 ## Reporting what an agent cannot use
 

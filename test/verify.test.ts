@@ -582,6 +582,9 @@ describe("the runner's verify", () => {
         env: {},
         nodeVersion: process.versions.node,
         root: repo,
+        cwd: repo,
+        stdin: () => Promise.resolve(""),
+        now: () => new Date(),
       });
       assert.equal(out, cli.out);
       assert.equal(code, cli.code);

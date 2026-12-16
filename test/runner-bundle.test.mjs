@@ -230,6 +230,106 @@ describe("runner bundle", () => {
     assert.equal(data.status, 1);
   });
 
+  it("answers an agent's hook call with a pack hook's block and feedback", () => {
+    const root = tempDir();
+    write(root, RUNNER, readFileSync(bundleUrl));
+    mkdirSync(join(root, ".git"));
+    write(
+      root,
+      ".agents/keelson/hooks/demo/guard.mjs",
+      'export default function guard(input) {\n  return input.command.includes("--force")\n    ? { decision: "block", reason: "No force pushes." }\n    : { decision: "allow" };\n}\n',
+    );
+    write(
+      root,
+      ".agents/keelson/hooks/demo/lint.mjs",
+      'export default function lint(input) {\n  return { decision: "feedback", message: `Edited ${input.files.length} file.` };\n}\n',
+    );
+    write(
+      root,
+      ".agents/keelson/lock.json",
+      JSON.stringify({
+        schema: 1,
+        writtenBy: "keelson 0.0.0",
+        agentTable: "2026-12-16",
+        packs: {
+          "acme/demo": {
+            version: "1.0.0",
+            commit: "a".repeat(40),
+            hash: "b".repeat(64),
+            hooks: [
+              {
+                id: "guard",
+                event: "before-shell-command",
+                module: "hooks/guard.mjs",
+              },
+              {
+                id: "lint",
+                event: "after-file-edit",
+                module: "hooks/lint.mjs",
+                match: ["src/**/*.ts"],
+              },
+            ],
+            files: {},
+          },
+        },
+      }),
+    );
+    const hook = (event, payload) => {
+      const env = { ...process.env };
+      delete env.CI;
+      return spawnSync(
+        process.execPath,
+        [join(root, RUNNER), "hook", "claude-code", event],
+        {
+          cwd: tempDir(),
+          encoding: "utf8",
+          env,
+          input: JSON.stringify(payload),
+        },
+      );
+    };
+
+    const blocked = hook("before-shell-command", {
+      cwd: root,
+      tool_input: { command: "git push --force" },
+    });
+    assert.equal(blocked.status, 0);
+    assert.equal(blocked.stderr, "");
+    assert.deepEqual(JSON.parse(blocked.stdout), {
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: "No force pushes.",
+      },
+    });
+
+    const allowed = hook("before-shell-command", {
+      cwd: root,
+      tool_input: { command: "git status" },
+    });
+    assert.deepEqual(
+      [allowed.status, allowed.stdout, allowed.stderr],
+      [0, "", ""],
+    );
+
+    const edited = hook("after-file-edit", {
+      cwd: root,
+      tool_input: { file_path: join(root, "src", "app.ts") },
+    });
+    assert.equal(edited.status, 0);
+    assert.deepEqual(JSON.parse(edited.stdout), {
+      hookSpecificOutput: {
+        hookEventName: "PostToolUse",
+        additionalContext: "Edited 1 file.",
+      },
+    });
+
+    const mismatch = hook("before-shell-command", { tool_input: {} });
+    assert.equal(mismatch.status, 0);
+    assert.ok(JSON.parse(mismatch.stdout).systemMessage.length > 0);
+    assert.ok(existsSync(join(root, ".git", "keelson", "hook-warnings.json")));
+  });
+
   it("exits 2 for an unknown command and for checks", () => {
     for (const command of ["frobnicate", "checks"]) {
       const result = spawnRunner(bundlePath, [command]);

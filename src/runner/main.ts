@@ -5,6 +5,7 @@
 // above it, from any working directory. Imported, as the bundle's tests do,
 // it runs nothing and exports the code it shares with the CLI.
 
+import { Buffer } from "node:buffer";
 import { realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -50,12 +51,25 @@ export function runnerRoot(moduleUrl: string): string {
   return resolve(dirname(fileURLToPath(moduleUrl)), "..", "..");
 }
 
+/** Standard input to its end, or nothing when it is a terminal. */
+async function readStdin(): Promise<string> {
+  if (process.stdin.isTTY) return "";
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 if (isProgram(import.meta.url, import.meta.main, process.argv[1])) {
-  process.exitCode = runRunner(process.argv.slice(2), {
+  const code = runRunner(process.argv.slice(2), {
     out: (text) => process.stdout.write(text),
     err: (text) => process.stderr.write(text),
     env: process.env,
     nodeVersion: process.versions.node,
     root: runnerRoot(import.meta.url),
+    cwd: process.cwd(),
+    stdin: readStdin,
+    now: () => new Date(),
   });
+  if (typeof code === "number") process.exitCode = code;
+  else void code.then((settled) => (process.exitCode = settled));
 }

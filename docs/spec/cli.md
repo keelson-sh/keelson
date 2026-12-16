@@ -843,9 +843,15 @@ node .agents/keelson/runner.mjs hook <agent> <event>
 | `sync`                 | Only copies project-owned skills to the second skills folder, so a teammate without keelson can add a skill.                             |
 | `hook <agent> <event>` | Called by an agent's hook config. Runs the matching hooks and answers in that agent's format ([Adapters](adapters.md#hook-translation)). |
 
-This version of the runner has `verify` only. `checks`, `sync` and `hook` say
-they are not in this version and exit `2`, as do an unknown subcommand and a
-missing one.
+This version of the runner has `verify` and `hook`. `checks` and `sync` say they
+are not in this version and exit `2`, as do an unknown subcommand and a missing
+one.
+
+`hook` reads the agent's payload from standard input and prints the agent's
+reply ([Adapters](adapters.md#the-runners-hook)). It always exits `0`, because
+some agents read another exit code as a block: a missing or extra argument, an
+agent or event it does not know, and anything that goes wrong allow the action,
+with one warning.
 
 The runner checks the repository that holds it, the folder that holds its
 `.agents/` folder, from whatever folder it is started in. Its `verify` prints

@@ -34,15 +34,26 @@ function read(agent: string, event: EventName, text?: string): PayloadReading {
   );
 }
 
+const PROJECT = "/home/user/my-project";
+
 const EXPECTED: Record<string, Record<EventName, PayloadReading>> = {
   "claude-code": {
-    "before-shell-command": { kind: "command", command: "npm test" },
-    "after-file-edit": { kind: "files", paths: ["/path/to/file.txt"] },
+    "before-shell-command": {
+      kind: "command",
+      command: "npm test",
+      cwd: "/home/user/my-project",
+    },
+    "after-file-edit": {
+      kind: "files",
+      paths: ["/path/to/file.txt"],
+      cwd: "/Users/...",
+    },
   },
   codex: {
     "before-shell-command": {
       kind: "command",
       command: "git push --force origin main",
+      cwd: PROJECT,
     },
     "after-file-edit": {
       kind: "files",
@@ -53,12 +64,14 @@ const EXPECTED: Record<string, Record<EventName, PayloadReading>> = {
         "src/new-name.ts",
         "src/unused.ts",
       ],
+      cwd: PROJECT,
     },
   },
   copilot: {
     "before-shell-command": {
       kind: "command",
       command: "git push --force origin main",
+      cwd: PROJECT,
     },
     "after-file-edit": { kind: "unmapped", field: "the edited file" },
   },
@@ -66,10 +79,12 @@ const EXPECTED: Record<string, Record<EventName, PayloadReading>> = {
     "before-shell-command": {
       kind: "command",
       command: "git push --force origin main",
+      cwd: PROJECT,
     },
     "after-file-edit": {
       kind: "files",
       paths: ["/home/user/my-project/src/app.ts"],
+      cwd: undefined,
     },
   },
   "cursor-terminal-ui": {
@@ -110,7 +125,7 @@ describe("reading a hook payload", () => {
     const payload = { toolName: "bash", toolArgs: { command: "ls" } };
     assert.deepEqual(
       read("copilot", "before-shell-command", JSON.stringify(payload)),
-      { kind: "command", command: "ls" },
+      { kind: "command", command: "ls", cwd: undefined },
     );
   });
 

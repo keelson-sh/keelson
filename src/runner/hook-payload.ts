@@ -7,10 +7,24 @@ import type { HookEvent } from "../formats/agent-table.ts";
 
 /** What the runner found in a payload for one canonical event. */
 export type PayloadReading =
-  /** The shell command, for `before-shell-command`. */
-  | { readonly kind: "command"; readonly command: string }
-  /** The edited paths, as the payload gives them, for `after-file-edit`. */
-  | { readonly kind: "files"; readonly paths: readonly string[] }
+  /**
+   * The shell command, for `before-shell-command`, and the folder the
+   * payload says it runs in, if the row names its place and it is there.
+   */
+  | {
+      readonly kind: "command";
+      readonly command: string;
+      readonly cwd: string | undefined;
+    }
+  /**
+   * The edited paths, as the payload gives them, for `after-file-edit`,
+   * and the folder as for a command.
+   */
+  | {
+      readonly kind: "files";
+      readonly paths: readonly string[];
+      readonly cwd: string | undefined;
+    }
   /** The payload is about a tool outside the row's `tools`: no hook runs. */
   | { readonly kind: "other-tool"; readonly tool: string }
   /** The row names no place for what the event needs. */
@@ -82,6 +96,8 @@ export function patchPaths(patch: string): string[] {
  * - a command, file path or patch text that is missing, empty or not a
  *   string, or patch text that names no file, is a `mismatch` naming the
  *   place in the payload.
+ * A folder missing from the place the row names (`cwd`) is not a mismatch:
+ * the reading's `cwd` is then undefined.
  */
 export function readHookPayload(
   event: "before-shell-command" | "after-file-edit",
@@ -123,18 +139,20 @@ export function readHookPayload(
     if (!mapping.tools.includes(tool)) return { kind: "other-tool", tool };
   }
   const value = stringAt(payload, place);
+  const cwd =
+    mapping.cwd === undefined ? undefined : stringAt(payload, mapping.cwd);
   if (event === "before-shell-command") {
     return value === undefined
       ? { kind: "mismatch", missing: `the command at ${place}` }
-      : { kind: "command", command: value };
+      : { kind: "command", command: value, cwd };
   }
   if (mapping.files !== undefined) {
     return value === undefined
       ? { kind: "mismatch", missing: `the file's path at ${place}` }
-      : { kind: "files", paths: [value] };
+      : { kind: "files", paths: [value], cwd };
   }
   const paths = value === undefined ? [] : patchPaths(value);
   return paths.length === 0
     ? { kind: "mismatch", missing: `patch text naming a file at ${place}` }
-    : { kind: "files", paths };
+    : { kind: "files", paths, cwd };
 }

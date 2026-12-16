@@ -14,7 +14,7 @@ const REPLY_FILE = {
   "before-shell-command": "before-shell-command.reply-block.json",
   "after-file-edit": "after-file-edit.reply-feedback.json",
 } as const;
-const PAYLOAD_FIELDS = ["command", "files", "patch"] as const;
+const PAYLOAD_FIELDS = ["tool", "cwd", "command", "files", "patch"] as const;
 
 interface Decisions {
   readonly block: { readonly reason: string };
@@ -70,7 +70,7 @@ describe("hook fixtures", () => {
     }
   });
 
-  it("hold the command, file path or patch text at the path the row names", () => {
+  it("hold the tool's name, the folder, the command, file path or patch text at the path the row names", () => {
     for (const agent of agents) {
       for (const name of EVENTS) {
         const event = agent.hooks?.events[name] ?? { name };

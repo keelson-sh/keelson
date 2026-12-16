@@ -234,16 +234,27 @@ A hook is declared in the manifest and shipped as a Node module
 }
 ```
 
-v1 has two events. The module exports one function, which receives a normalised
-input and returns a decision:
+v1 has two events. The module exports one function, as its default export or
+under any name, which receives a normalised input and returns a decision, or a
+promise of one:
 
 | Event                  | Input                                | Return                                                                    | Can block                                                                                   |
 | ---------------------- | ------------------------------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `before-shell-command` | `{ "event", "command", "cwd" }`      | `{ "decision": "allow" }` or `{ "decision": "block", "reason": "…" }`     | yes                                                                                         |
 | `after-file-edit`      | `{ "event", "files": ["…"], "cwd" }` | `{ "decision": "allow" }` or `{ "decision": "feedback", "message": "…" }` | no; it can only tell the agent something, such as a lint failure in the file it just edited |
 
+- `files` holds absolute paths. `cwd` is the folder the agent says the action
+  runs in, or the runner's working folder when the agent does not say
+  ([ADR 0058](../adr/0058-hook-limit-and-mismatch-record.md)).
 - A hook on `after-file-edit` may add `"match": ["**/*.ts"]` to run only for
-  matching files.
+  matching files. A pattern is compared with the whole of each file's path
+  relative to the repository root, with `/`: `*` matches within one folder, `**`
+  across any folders, none included, `?` one character other than `/`, and
+  `{a,b}` either alternative. The hook gets only the files that match, and does
+  not run when none does; a file outside the repository matches no pattern.
+- All the hooks for an event run at once. Any block blocks, and the agent gets
+  every block's reason, one per line, in order of pack name and then of the
+  manifest; feedback messages are joined the same way.
 - The module imports nothing outside `node:*`.
 - The runner runs each hook in a worker thread with a time limit of 10 seconds.
   A hook that runs over it, throws, is missing from the repository, or returns

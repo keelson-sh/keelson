@@ -1,0 +1,39 @@
+exports[`the runner's hook fails open > allows for a missing agent and event, with one warning and no record 1`] = `
+"keelson: hook takes an agent and an event, so it allowed.\\n"
+`;
+
+exports[`the runner's hook fails open > allows for an agent it does not know, with one warning and no record 1`] = `
+"keelson: this runner has no hooks for the agent example-agent, so it allowed.\\n"
+`;
+
+exports[`the runner's hook fails open > allows for an agent without hooks, with one warning and no record 1`] = `
+"keelson: this runner has no hooks for the agent kimi-code, so it allowed.\\n"
+`;
+
+exports[`the runner's hook fails open > allows for an event it does not know, with one warning and no record 1`] = `
+"keelson: this runner does not map the event session-start for copilot, so it allowed.\\n"
+`;
+
+exports[`the runner's hook fails open > allows when a hook does not export one function, with one warning naming the hook and the agent 1`] = `
+"keelson: the hook acme/example-guard/two on claude-code does not export one function, so it allowed."
+`;
+
+exports[`the runner's hook fails open > allows when a hook is missing (ADR 0058), with one warning naming the hook and the agent 1`] = `
+"keelson: the hook acme/example-guard/gone on claude-code is missing from the repository, so it allowed."
+`;
+
+exports[`the runner's hook fails open > allows when a hook returns something the format does not allow, with one warning naming the hook and the agent 1`] = `
+"keelson: the hook acme/example-guard/odd on claude-code returned something other than a decision the pack format allows, so it allowed."
+`;
+
+exports[`the runner's hook fails open > allows when a hook runs over its time limit, with one warning naming the hook and the agent 1`] = `
+"keelson: the hook acme/example-guard/slow on claude-code ran over its 0.3-second limit and was stopped, so it allowed."
+`;
+
+exports[`the runner's hook fails open > allows when a hook throws, with one warning naming the hook and the agent 1`] = `
+"keelson: the hook acme/example-guard/boom on claude-code failed (boom), so it allowed."
+`;
+
+exports[`the runner's hook fails open > records a payload of another shape in the git folder and allows (ADR 0058) 1`] = `
+"keelson: claude-code sent a before-shell-command payload without the command at tool_input.command, so no hook ran; keelson verify lists it."
+`;

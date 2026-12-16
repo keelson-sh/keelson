@@ -25,9 +25,13 @@ function runner(
     env: {},
     nodeVersion: "22.12.0",
     root: join(tmpdir(), "keelson-no-such-repository"),
+    cwd: tmpdir(),
+    stdin: () => Promise.resolve(""),
+    now: () => new Date(),
     ...io,
   });
-  return { code, ...printed };
+  assert.equal(typeof code, "number");
+  return { code: code as number, ...printed };
 }
 
 describe("the runner program", () => {
@@ -59,7 +63,6 @@ describe("the runner program", () => {
     ["an unknown command", ["frobnicate"]],
     ["checks, which this version does not have", ["checks"]],
     ["sync, which this version does not have", ["sync"]],
-    ["hook, which this version does not have", ["hook", "claude-code", "x"]],
     ["verify with an argument", ["verify", "extra"]],
     ["verify with an argument besides --json", ["verify", "--json", "extra"]],
     ["--json alone", ["--json"]],
