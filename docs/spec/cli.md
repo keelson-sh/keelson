@@ -952,14 +952,18 @@ writes no rule index, rule copies, MCP or hook config, never touches a copy of a
 pack-owned skill, and leaves the rest of the lockfile as it is, `writtenBy`,
 `agentTable` and `notInstalled` included. Pack-owned files that fail verify are
 left to verify. It does not show a plan or ask: it writes all or nothing, then
-prints one line per file created, changed or deleted and a summary, or "Nothing
-to change.". It refuses, writing nothing, when the lockfile or the keelson file
-is missing or not valid, naming the file and saying to run `keelson sync`; it
-never creates either file. It also refuses where `keelson sync` does for these
-files: when a second skills folder holds a file keelson did not write, and when
-a project skill it copies has a path that is not plain. It exits `0` when it
-wrote or had nothing to change, `1` when it refuses, printing the message, any
-detail lines and the fix, and `2` when given any argument, `--json` included.
+prints one line per file created, changed or deleted, one `remove-folder <path>`
+line per folder it removes, and a summary such as
+`sync: 1 file created, 2 changed, 2 deleted.`, or "Nothing to change.". It
+refuses, writing nothing, when the lockfile or the keelson file is missing or
+not valid, naming the file and saying to run `keelson sync`; it never creates
+either file. It also refuses where `keelson sync` does for these files: when the
+keelson file names an agent the agent table does not have, when a second skills
+folder holds a file keelson did not write, and when a project skill it copies
+has a path that is not plain. With such an unknown agent, verify skips only its
+check for project skills that have no copy. It exits `0` when it wrote or had
+nothing to change, `1` when it refuses, printing the message, any detail lines
+and the fix, and `2` when given any argument, `--json` included.
 
 `hook` reads the agent's payload from standard input, runs the installed packs'
 hooks and then the project's own in `.agents/project/hooks.json`, and prints the

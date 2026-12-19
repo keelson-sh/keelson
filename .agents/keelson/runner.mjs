@@ -3620,7 +3620,7 @@ function projectSkillCopies(root, lockfile, agents) {
         severity: "error",
         file: `${folder}/${rest}`,
         message,
-        fix: "Copy the project's skills again with keelson sync."
+        fix: "Copy the project's skills again with keelson sync, or with node .agents/keelson/runner.mjs sync."
       });
     }
   }

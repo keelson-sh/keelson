@@ -7,19 +7,19 @@ exports[`verify of skill copies > fails on a missing copy, as the runner does 1`
 `;
 
 exports[`verify of skill copies > fails on a new project skill with no copy yet, as the runner does 1`] = `
-".claude/skills/fresh/SKILL.md  error  skill-copy-stale\\n  The original .agents/skills/fresh/SKILL.md has no copy at this path.\\n  Fix: Copy the project's skills again with keelson sync.\\n.claude/skills/fresh/notes.md  error  skill-copy-stale\\n  The original .agents/skills/fresh/notes.md has no copy at this path.\\n  Fix: Copy the project's skills again with keelson sync.\\n\\nverify: 2 packs checked: 2 errors, 0 warnings.\\n"
+".claude/skills/fresh/SKILL.md  error  skill-copy-stale\\n  The original .agents/skills/fresh/SKILL.md has no copy at this path.\\n  Fix: Copy the project's skills again with keelson sync, or with node .agents/keelson/runner.mjs sync.\\n.claude/skills/fresh/notes.md  error  skill-copy-stale\\n  The original .agents/skills/fresh/notes.md has no copy at this path.\\n  Fix: Copy the project's skills again with keelson sync, or with node .agents/keelson/runner.mjs sync.\\n\\nverify: 2 packs checked: 2 errors, 0 warnings.\\n"
 `;
 
 exports[`verify of skill copies > fails on a project skill that is gone, as the runner does 1`] = `
-".claude/skills/team-notes/SKILL.md  error  skill-copy-stale\\n  This copy's original, .agents/skills/team-notes/SKILL.md, is gone.\\n  Fix: Copy the project's skills again with keelson sync.\\n.claude/skills/team-notes/notes/reference.md  error  skill-copy-stale\\n  This copy's original, .agents/skills/team-notes/notes/reference.md, is gone.\\n  Fix: Copy the project's skills again with keelson sync.\\n\\nverify: 2 packs checked: 2 errors, 0 warnings.\\n"
+".claude/skills/team-notes/SKILL.md  error  skill-copy-stale\\n  This copy's original, .agents/skills/team-notes/SKILL.md, is gone.\\n  Fix: Copy the project's skills again with keelson sync, or with node .agents/keelson/runner.mjs sync.\\n.claude/skills/team-notes/notes/reference.md  error  skill-copy-stale\\n  This copy's original, .agents/skills/team-notes/notes/reference.md, is gone.\\n  Fix: Copy the project's skills again with keelson sync, or with node .agents/keelson/runner.mjs sync.\\n\\nverify: 2 packs checked: 2 errors, 0 warnings.\\n"
 `;
 
 exports[`verify of skill copies > fails on a project skill whose copy is stale, as the runner does 1`] = `
-".claude/skills/team-notes/SKILL.md  error  skill-copy-stale\\n  This copy differs from its original, .agents/skills/team-notes/SKILL.md.\\n  Fix: Copy the project's skills again with keelson sync.\\n\\nverify: 2 packs checked: 1 error, 0 warnings.\\n"
+".claude/skills/team-notes/SKILL.md  error  skill-copy-stale\\n  This copy differs from its original, .agents/skills/team-notes/SKILL.md.\\n  Fix: Copy the project's skills again with keelson sync, or with node .agents/keelson/runner.mjs sync.\\n\\nverify: 2 packs checked: 1 error, 0 warnings.\\n"
 `;
 
 exports[`verify of skill copies > fails on a project skill with a file its copy lacks, as the runner does 1`] = `
-".claude/skills/team-notes/more.md  error  skill-copy-stale\\n  The original .agents/skills/team-notes/more.md has no copy at this path.\\n  Fix: Copy the project's skills again with keelson sync.\\n\\nverify: 2 packs checked: 1 error, 0 warnings.\\n"
+".claude/skills/team-notes/more.md  error  skill-copy-stale\\n  The original .agents/skills/team-notes/more.md has no copy at this path.\\n  Fix: Copy the project's skills again with keelson sync, or with node .agents/keelson/runner.mjs sync.\\n\\nverify: 2 packs checked: 1 error, 0 warnings.\\n"
 `;
 
 exports[`verify of skill copies > fails on an edited copy, as the runner does 1`] = `

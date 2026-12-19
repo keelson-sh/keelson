@@ -48,11 +48,15 @@ row's skills folders for that, beside its id and hooks.
 **Verify catches a missing copy.** Verify, in keelson and in the runner, also
 reports each file of a skill under `.agents/skills/` that no pack owns and that
 has no copy in a second skills folder the keelson file's agents need, chosen as
-sync chooses them, under `skill-copy-stale`.
+sync chooses them, under `skill-copy-stale`. The finding's fix names both
+`keelson sync` and `node .agents/keelson/runner.mjs sync`.
 
 **It just writes.** The runner's `sync` does not show a plan or ask. It writes
-all or nothing, then prints one line per file created, changed or deleted, and a
-summary. With nothing to change it prints "Nothing to change.".
+all or nothing, then prints one line per file created, changed or deleted, such
+as `create  .claude/skills/notes/SKILL.md`, one `remove-folder <path>` line per
+folder it removes, and a summary such as
+`sync: 1 file created, 2 changed, 2 deleted.` With nothing to change it prints
+"Nothing to change.".
 
 **Missing or invalid files.** When the lockfile or the keelson file is missing
 or not valid, it refuses, names the file, says to run `keelson sync`, writes
@@ -62,10 +66,13 @@ nothing and exits `1`. The runner never creates either file.
 writes nothing and exits `0`, in CI too
 ([ADR 0031](0031-node-version-policy.md)).
 
-**Refusals.** As `keelson sync` does, it refuses, writing nothing, when a second
-skills folder holds a file keelson did not write, and when a project skill it
-would copy has a path that is not plain
-([Lockfile and updates](../spec/lockfile-and-updates.md#open-questions)).
+**Refusals.** As `keelson sync` does, it refuses, writing nothing, when the
+keelson file names an agent the agent table does not have, when a second skills
+folder holds a file keelson did not write, and when a project skill it would
+copy has a path that is not plain
+([Lockfile and updates](../spec/lockfile-and-updates.md#open-questions)). With
+such an unknown agent, verify skips only its check for project skills that have
+no copy, because sync chooses no folders then; its other checks run.
 
 **Exit codes and output.** `0` when it wrote or had nothing to change; `1` on a
 refusal, printed as keelson prints an error: the message, any detail lines and
@@ -84,6 +91,8 @@ the fix; `2` for any argument. It takes no `--json`: `--json` is a usage error.
   writer and the lockfile writer. `keelson sync` and the runner share the folder
   choice and the refusals, so they cannot drift apart.
 - A rule, MCP entry or hook added without keelson still needs `keelson sync`.
+- The runner bundle grows from about 112 KB to about 130 KB, 18.6 KB more, above
+  the 15 KB first estimated.
 
 ## Alternatives considered
 
