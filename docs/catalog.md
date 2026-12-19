@@ -58,7 +58,7 @@ Installed by `init` and `adopt`.
 | `fix-bug`               | Reproduce, find the root cause, fix, prove it                                                                                                                                      | Superpowers' systematic-debugging (MIT) or mattpocock's diagnosing-bugs (MIT)                                  |
 | `implement-feature`     | Build a change from a named data shape                                                                                                                                             | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                           |
 | `tdd`                   | Test-first development                                                                                                                                                             | Superpowers (MIT)                                                                                              |
-| `code-review`           | Asking for and responding to review                                                                                                                                                | Superpowers (MIT)                                                                                              |
+| `code-review`           | Asking for and responding to review. Its skill is named `review-loop`, because Claude Code ships a built-in `/code-review` command.                                                | Superpowers (MIT)                                                                                              |
 | `prove-it-works`        | Verify against the real artifact before calling a task done                                                                                                                        | Superpowers' verification-before-completion (MIT); the same idea appears in pstack                             |
 | `to-spec`, `to-tickets` | Turn a conversation into a spec, and a spec into tracker tickets. Manual.                                                                                                          | mattpocock/skills (MIT)                                                                                        |
 | `correct`               | Turn a repeated agent mistake into a check, at the highest level that works                                                                                                        | pstack (MIT)                                                                                                   |
@@ -68,14 +68,14 @@ Installed by `init` and `adopt`.
 
 ### `web-frontend`
 
-| Pack                                         | What it is                                                          | Source / license                                                                                                                                                                                |
-| -------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `typescript`                                 | Rule                                                                | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                                                                                                            |
-| `react`                                      | Rule, plus best-practice and composition skills                     | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md), [ADR 0073](adr/0073-licenses-of-the-anthropic-and-vercel-skills.md)); the skills' idea comes from vercel-labs/agent-skills |
-| `frontend-design`                            | Design guidance that rejects generated-looking defaults             | Anthropic's skill (Apache 2.0, [ADR 0073](adr/0073-licenses-of-the-anthropic-and-vercel-skills.md))                                                                                             |
-| `webapp-testing`                             | Drive a real browser to test a web app, with a Playwright MCP entry | Anthropic's skill (Apache 2.0, [ADR 0073](adr/0073-licenses-of-the-anthropic-and-vercel-skills.md))                                                                                             |
-| `semantic-html`, `break-ui`, `mobile-native` | Markup, worst-case data, mobile browser quirks                      | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)); Emil Kowalski's skills (MIT) for `break-ui` and `mobile-native`                                                           |
-| `storybook`                                  | Rule and a stories skill                                            | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                                                                                                            |
+| Pack                                         | What it is                                                                                                                       | Source / license                                                                                                                                                                                |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `typescript`                                 | Rule                                                                                                                             | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                                                                                                            |
+| `react`                                      | Rule, plus one skill, `react-components`, for writing and reviewing components ([ADR 0006](adr/0006-small-packs-and-bundles.md)) | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md), [ADR 0073](adr/0073-licenses-of-the-anthropic-and-vercel-skills.md)); the skill's idea comes from vercel-labs/agent-skills |
+| `frontend-design`                            | Design guidance that rejects generated-looking defaults                                                                          | Anthropic's skill (Apache 2.0, [ADR 0073](adr/0073-licenses-of-the-anthropic-and-vercel-skills.md))                                                                                             |
+| `webapp-testing`                             | Drive a real browser to test a web app, with a Playwright MCP entry                                                              | Anthropic's skill (Apache 2.0, [ADR 0073](adr/0073-licenses-of-the-anthropic-and-vercel-skills.md))                                                                                             |
+| `semantic-html`, `break-ui`, `mobile-native` | Markup, worst-case data, mobile browser quirks                                                                                   | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)); Emil Kowalski's skills (MIT) for `break-ui` and `mobile-native`                                                           |
+| `storybook`                                  | Rule and a stories skill                                                                                                         | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                                                                                                            |
 
 ### `backend`
 
@@ -120,11 +120,17 @@ exercises.
 
 The remaining candidate packs follow after launch, one pack at a time.
 
-Until stage 7 builds the catalog repository, `git-guard` and `read-only-guard`
-are in a local git folder next to the CLI repository, `keelson-catalog`, with
-`packs/git-guard` and `packs/read-only-guard`. The CLI repository's tests use
-byte-for-byte copies of them in `test/fixtures/catalog/packs/`
-([ADR 0063](adr/0063-guard-packs-local-catalog-and-lose-work-set.md)).
+The catalog repository is
+[github.com/keelson-sh/keelson-catalog](https://github.com/keelson-sh/keelson-catalog),
+with `master` as its default branch. It holds the launch set's packs except
+`kickoff`, `grilling`, `first-backlog` and `discover`, which come with roadmap
+stage 8, and the five bundles of the table above, each listing those of its
+launch packs that the catalog holds. Its protections are in
+[Sources and trust](spec/sources-and-trust.md#recommended-protections-for-the-catalog-repository).
+The CLI repository's tests use byte-for-byte copies of `git-guard` and
+`read-only-guard` in `test/fixtures/catalog/packs/`
+([ADR 0063](adr/0063-guard-packs-local-catalog-and-lose-work-set.md)). A change
+to either pack is copied to the other place by hand.
 
 ### git-guard's lose-work set
 
