@@ -52,6 +52,11 @@ How many questions come at once depends on the [audience mode](#audience-mode).
 A phase is never skipped because the user seems to know what they want. That
 impression is how the wrong thing gets built. A phase can be short.
 
+The glossary and the decision log are written as words and decisions come up,
+and a progress file in `.kickoff/` records each finished phase, so an interview
+can stop and continue in a later session
+([ADR 0079](../adr/0079-kickoff-scratch-folder-resume-and-scaffold.md)).
+
 ## Modes
 
 The two modes are set in phase 0 and are independent: an engineer with a weekend
@@ -96,10 +101,11 @@ about it. A mock exists to get that reaction.
 
 - **Variants differ in one thing that matters,** such as the flow, the layout or
   the tone. Three variants of the same idea in different colors teach nothing.
-- **Mocks are thrown away.** They are written to an ignored scratch folder in
-  the repository and deleted when kickoff ends. The chosen one is described in
-  the project brief. A mock never becomes the codebase: the project is built
-  from the official generator.
+- **Mocks are thrown away.** They are written to kickoff's scratch folder,
+  `.kickoff/`, which ignores itself, and deleted when kickoff ends
+  ([ADR 0079](../adr/0079-kickoff-scratch-folder-resume-and-scaffold.md)). The
+  chosen one is described in the project brief. A mock never becomes the
+  codebase: the project is built from the official generator.
 - **Mocks are small.** A mock that takes long to build is already a prototype,
   and the user starts defending it.
 
@@ -171,7 +177,11 @@ Phase 6 turns the confirmed decisions into a running project.
 2. The agent runs `keelson add` for the bundles that fit the stack.
 3. The agent applies the bundles' conventions (lint presets, formatter config,
    CI workflows) by following their skills. The CLI does not install
-   conventions; the files they touch belong to the project.
+   conventions; the files they touch belong to the project. Without such a
+   skill, the generator's own setup stays, and the agent adds the CI step that
+   runs `verify`. The generator writes into the folder beside keelson's files
+   without replacing any of them
+   ([ADR 0079](../adr/0079-kickoff-scratch-folder-resume-and-scaffold.md)).
 4. The agent runs the project's dev command and confirms it works.
 
 ## First backlog (optional)
