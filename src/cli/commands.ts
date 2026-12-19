@@ -11,6 +11,7 @@ import {
 import { checksCommand } from "./checks.ts";
 import type { Command } from "./command.ts";
 import { factsCommand, factsSetCommand } from "./facts.ts";
+import { initCommand } from "./init.ts";
 import { forkCommand } from "./fork.ts";
 import { forkDiffCommand, forkUpstreamCommand } from "./fork-diff.ts";
 import { listCommand } from "./list.ts";
@@ -29,6 +30,7 @@ import { verifyCommand } from "./verify.ts";
 import { whyCommand } from "./why.ts";
 
 export const COMMANDS: readonly Command[] = [
+  initCommand,
   adoptCommand,
   addCommand,
   removeCommand,

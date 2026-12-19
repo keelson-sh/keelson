@@ -1,0 +1,31 @@
+exports[`keelson init: a folder that is not new > refuses a folder that is already set up, with .agents/keelson/config.json 1`] = `
+"keelson init: This folder already has keelson's files, so it is already set up.\\nUse keelson add to install packs, or keelson sync to write the agents' files again.\\n"
+`;
+
+exports[`keelson init: a folder that is not new > refuses a folder that is already set up, with .agents/keelson/lock.json 1`] = `
+"keelson init: This folder already has keelson's files, so it is already set up.\\nUse keelson add to install packs, or keelson sync to write the agents' files again.\\n"
+`;
+
+exports[`keelson init: a folder that is not new > stops in a folder that has code, points to adopt and writes nothing 1`] = `
+"keelson init: This folder already holds files a new repository does not, so init stops.\\n  package.json\\n  src/\\nRun keelson adopt to bring an existing repository under keelson.\\n"
+`;
+
+exports[`keelson init: an empty folder > asks for the agents and a git repository, then installs core and writes the skeleton 1`] = `
+[
+  "Which agents does the project use? Give their ids separated by spaces (claude-code, codex, cursor, cursor-terminal-ui, copilot, opencode, kimi-code), or Enter for none.",
+  "Create a git repository in this folder?",
+  "Apply this plan?"
+]
+`;
+
+exports[`keelson init: an empty folder > asks for the agents and a git repository, then installs core and writes the skeleton 2`] = `
+"Plan:\\n  create  .agents/project/facts.json\\n  create  .agents/keelson/config.json\\n  create  .agents/keelson/hooks/read-only-guard/flag-pack-owned-edit.mjs\\n  create  .agents/rules/ask-instead-of-guessing.md\\n  create  .agents/rules/write-decisions-down.md\\n  create  CLAUDE.md\\n  create  AGENTS.md\\n  create  .claude/settings.json\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\n  Create a git repository: git init\\nAgent report:\\n                skills   rules    MCP      hooks\\n  claude-code   ok       ok       ok       ok\\nNote: official/read-only-guard is added through the bundle official/core.\\nNote: official/working-agreements is added through the bundle official/core.\\nNote: docs.decisions has no entry in the facts file (read by official/working-agreements); set its path with keelson facts set docs.decisions <path>.\\nDone. Review the files, then commit them.\\nTo start kickoff, open claude-code in this folder and ask it to run the kickoff skill.\\n"
+`;
+
+exports[`keelson init: an empty folder > with --yes and no terminal, lists no agents and creates no git repository, with a note for each 1`] = `
+"Plan:\\n  create  .agents/project/facts.json\\n  create  .agents/keelson/config.json\\n  create  .agents/keelson/hooks/read-only-guard/flag-pack-owned-edit.mjs\\n  create  .agents/rules/ask-instead-of-guessing.md\\n  create  .agents/rules/write-decisions-down.md\\n  create  AGENTS.md\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNote: The keelson file lists no agents; add each agent the project uses with keelson agents add <id>.\\nNote: This folder is not in a git repository, and init creates none; create one with git init.\\nNote: official/read-only-guard is added through the bundle official/core.\\nNote: official/working-agreements is added through the bundle official/core.\\nNote: docs.decisions has no entry in the facts file (read by official/working-agreements); set its path with keelson facts set docs.decisions <path>.\\nDone. Review the files, then commit them.\\nTo start kickoff, add the agent you use with keelson agents add <id>, then open it in this folder and ask it to run the kickoff skill.\\n"
+`;
+
+exports[`keelson init: an empty folder > without a terminal and without --yes, shows the plan and writes nothing 1`] = `
+"Nothing was changed, because keelson does not ask without a terminal or in CI.\\nRun the command again with --yes to apply this plan.\\n"
+`;

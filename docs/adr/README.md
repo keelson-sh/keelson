@@ -115,3 +115,4 @@ rejected options, not who proposed what.
 | [0074](0074-catalog-ci-runs-the-cli-from-a-pinned-commit.md)           | The catalog's CI runs the CLI from a pinned commit                            | Accepted                   |
 | [0075](0075-catalog-install-test-in-two-steps.md)                      | The catalog's install test runs in two steps                                  | Accepted                   |
 | [0076](0076-notice-file-optional-for-apache-origins.md)                | The NOTICE file is optional for Apache origins                                | Accepted                   |
+| [0077](0077-what-init-checks-asks-and-writes.md)                       | What `init` checks, asks and writes                                           | Accepted                   |
