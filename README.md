@@ -14,9 +14,8 @@ team uses, across every repository the team works in.
 > and MCP config. Its real-session checks passed on Claude Code, Codex CLI and
 > Kimi Code. Stage 5, hooks and checks, is built: the runner's `hook` and
 > `checks`, each agent's hook config, and the `git-guard` and `read-only-guard`
-> packs. Tests show the git guard blocking through each mapped agent's hook
-> line; its real-session checks on Claude Code and Codex CLI wait on a
-> maintainer. Nothing is published to npm.
+> packs. In real sessions the git guard blocked a destructive command on Claude
+> Code and Codex CLI. Nothing is published to npm.
 
 ## The problem
 
