@@ -55,3 +55,46 @@ if (fromPackages.length > 0) {
     `runner bundle includes package code: ${fromPackages.join(", ")}`,
   );
 }
+
+// Node links the bundle's named imports before the floor check runs, so each
+// must be an export Node 12.20's built-in has (ADR 0062). This lists the ones
+// checked against Node 12.20's documentation; add a name only after checking
+// it there. A newer API is read from a namespace import at call time.
+const NODE_12_EXPORTS: Readonly<Record<string, readonly string[]>> = {
+  "node:buffer": ["Buffer"],
+  "node:child_process": ["spawnSync"],
+  "node:crypto": ["createHash"],
+  "node:fs": [
+    "chmodSync",
+    "existsSync",
+    "mkdirSync",
+    "readFileSync",
+    "readdirSync",
+    "realpathSync",
+    "renameSync",
+    "rmdirSync",
+    "statSync",
+    "unlinkSync",
+    "writeFileSync",
+  ],
+  "node:path": ["dirname", "isAbsolute", "join", "relative", "resolve", "sep"],
+  "node:url": ["fileURLToPath", "pathToFileURL"],
+  "node:worker_threads": ["Worker"],
+};
+
+const bundle = readFileSync("dist/runner/runner.mjs", "utf8");
+const unchecked: string[] = [];
+for (const [, names = "", from = ""] of bundle.matchAll(
+  /^import\s*\{([^}]*)\}\s*from\s*"([^"]+)";/gm,
+)) {
+  for (const entry of names.split(",")) {
+    const name = entry.trim().split(/\s+as\s+/)[0] ?? "";
+    if (name !== "" && !NODE_12_EXPORTS[from]?.includes(name))
+      unchecked.push(`${name} from ${from}`);
+  }
+}
+if (unchecked.length > 0) {
+  throw new Error(
+    `runner bundle imports names not checked against Node 12.20: ${[...new Set(unchecked)].join(", ")}`,
+  );
+}
