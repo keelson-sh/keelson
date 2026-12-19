@@ -16,7 +16,8 @@
 //      keelson wrote in a project's hook file, found by its line (ADR
 //      0059), and any other entry is one this version cannot check,
 //      which fails; and every copy of a project-owned skill matches its
-//      original;
+//      original, with a copy in every second skills folder the keelson
+//      file's agents need (ADR 0066);
 //   4. no locked pack or bundle comes from a local folder source (ADR 0038);
 //   5. the project's own hooks, checks and MCP files are valid (ADR 0065);
 //   6. warning only: a line of the facts file looks like a secret;
@@ -60,6 +61,7 @@ import {
   type ProjectFile,
 } from "../formats/project-files.ts";
 import { secretIn } from "../validator/heuristics.ts";
+import { CommandError } from "../cli/command.ts";
 import { readHookWarnings } from "./hook-warnings.ts";
 import {
   filesUnder,
@@ -68,6 +70,7 @@ import {
   skillFolders,
   unlistedInSkillFolders,
 } from "./installed-files.ts";
+import { projectSkillFiles, secondSkillFolders } from "./skill-copy-plan.ts";
 
 /** What a verify finding is about. Stable ids: tests and `--json` readers use them. */
 export type VerifyRule =
@@ -360,17 +363,44 @@ function adapters(root: string, lockfile: Lockfile): VerifyFinding[] {
 }
 
 /**
+ * The second skills folders the agents `ids` need, as `keelson sync`
+ * chooses them; none when an agent is not in the agent table, which sync
+ * refuses.
+ */
+function neededSecondFolders(ids: readonly string[]): string[] {
+  try {
+    return secondSkillFolders(ids);
+  } catch (error) {
+    if (error instanceof CommandError) return [];
+    throw error;
+  }
+}
+
+/**
  * Check 3 for copies of project-owned skills: each skill folder under a
  * second skills folder that `adapters` lists files of, for a skill no
- * locked pack owns, holds the same files as its original under
- * `.agents/skills/`, with the same file hashes. A file of the original
- * that has no copy is named at the path its copy would have. A copy that
- * was itself edited or deleted is the generated-file check's finding, not
- * this one's.
+ * locked pack owns, and each such skill's folder in every second skills
+ * folder the keelson file's agents need (ADR 0066), holds the same files
+ * as its original under `.agents/skills/`, with the same file hashes. A
+ * file of the original that has no copy is named at the path its copy
+ * would have. A copy that was itself edited or deleted is the
+ * generated-file check's finding, not this one's.
  */
-function projectSkillCopies(root: string, lockfile: Lockfile): VerifyFinding[] {
+function projectSkillCopies(
+  root: string,
+  lockfile: Lockfile,
+  agents: readonly string[],
+): VerifyFinding[] {
   const packOwned = skillFolderOwners(lockfile.packs);
   const copies = new Map<string, Map<string, string>>();
+  const skills = new Set(
+    projectSkillFiles(root, lockfile.packs).map(
+      (path) => path.split("/")[2] as string,
+    ),
+  );
+  for (const folder of neededSecondFolders(agents)) {
+    for (const skill of skills) copies.set(`${folder}/${skill}`, new Map());
+  }
   for (const [key, hash] of Object.entries(lockfile.adapters ?? {})) {
     const copy = skillCopyOf(key);
     if (copy === undefined) continue;
@@ -575,7 +605,11 @@ export function verifyRepository(root: string): VerifyReport {
     findings.push(
       ...packFiles(root, lockfile),
       ...adapters(root, lockfile),
-      ...projectSkillCopies(root, lockfile),
+      ...projectSkillCopies(
+        root,
+        lockfile,
+        configRead.state === "valid" ? configRead.value.agents : [],
+      ),
     );
     if (configRead.state !== "invalid") {
       const named =

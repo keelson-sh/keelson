@@ -129,9 +129,11 @@ There is no keelson step. That is the point.
 
 1. **Person or agent.** Creates the skill under `.agents/skills/<name>/`.
 2. **Person.** Runs `node .agents/keelson/runner.mjs sync`, which copies it to
-   the second skills folder. The runner can do this part of sync on its own,
-   because the lockfile already names the folders, so a teammate without keelson
-   can add a skill.
+   each second skills folder the agents need, chosen from the agent table as
+   `keelson sync` chooses them, and records the copies in the lockfile and
+   `.gitattributes`. The runner can do this part of sync on its own, so a
+   teammate without keelson can add, change or remove a skill
+   ([ADR 0066](../adr/0066-the-runners-sync.md)).
 3. **CI.** Verify fails if step 2 was forgotten, and names the missing copy.
 
 ## Send an improvement back to its pack

@@ -11,7 +11,7 @@ design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
 [`remove`](#remove), [`update`](#update), [`outdated`](#outdated),
 [`list`](#list), [`why`](#why), [`sync`](#sync), [`verify`](#verify),
 [`checks`](#checks), [`agents`](#agents), [`facts`](#facts),
-[`release`](#release) and the runner's `verify`, `checks` and `hook`
+[`release`](#release) and the runner's `verify`, `checks`, `sync` and `hook`
 ([The runner](#the-runner)) are implemented so far. `source add` takes a git URL
 or a local folder, and `add` reads packs from both
 ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). `add`
@@ -932,16 +932,34 @@ node .agents/keelson/runner.mjs sync
 node .agents/keelson/runner.mjs hook <agent> <event>
 ```
 
-| Subcommand             | What it does                                                                                                                             |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `verify`               | Same as `keelson verify`. The CI enforcement point.                                                                                      |
-| `checks [--staged]`    | Same as `keelson checks`. CI runs it without an option, a pre-commit hook with `--staged`.                                               |
-| `sync`                 | Only copies project-owned skills to the second skills folder, so a teammate without keelson can add a skill.                             |
-| `hook <agent> <event>` | Called by an agent's hook config. Runs the matching hooks and answers in that agent's format ([Adapters](adapters.md#hook-translation)). |
+| Subcommand             | What it does                                                                                                                                                   |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `verify`               | Same as `keelson verify`. The CI enforcement point.                                                                                                            |
+| `checks [--staged]`    | Same as `keelson checks`. CI runs it without an option, a pre-commit hook with `--staged`.                                                                     |
+| `sync`                 | Copies project-owned skills to the second skills folders and records them in the lockfile and `.gitattributes`, so a teammate without keelson can add a skill. |
+| `hook <agent> <event>` | Called by an agent's hook config. Runs the matching hooks and answers in that agent's format ([Adapters](adapters.md#hook-translation)).                       |
 
-This version of the runner has `verify`, `checks` and `hook`. `sync` says it is
-not in this version and exits `2`, as do an unknown subcommand and a missing
-one.
+An unknown subcommand and a missing one exit `2`.
+
+`sync` writes exactly what verify needs for the project's own skills, and
+nothing else ([ADR 0066](../adr/0066-the-runners-sync.md)): a copy of every
+project-owned skill in each second skills folder the keelson file's agents need,
+chosen from the agent table as [`sync`](#sync) chooses them, deleting copies of
+project-owned skills that are gone, with the folders that leaves empty; their
+hashes in the lockfile's `adapters`; and the keelson block in `.gitattributes`,
+with its hash. The result equals what `keelson sync` writes for those files. It
+writes no rule index, rule copies, MCP or hook config, never touches a copy of a
+pack-owned skill, and leaves the rest of the lockfile as it is, `writtenBy`,
+`agentTable` and `notInstalled` included. Pack-owned files that fail verify are
+left to verify. It does not show a plan or ask: it writes all or nothing, then
+prints one line per file created, changed or deleted and a summary, or "Nothing
+to change.". It refuses, writing nothing, when the lockfile or the keelson file
+is missing or not valid, naming the file and saying to run `keelson sync`; it
+never creates either file. It also refuses where `keelson sync` does for these
+files: when a second skills folder holds a file keelson did not write, and when
+a project skill it copies has a path that is not plain. It exits `0` when it
+wrote or had nothing to change, `1` when it refuses, printing the message, any
+detail lines and the fix, and `2` when given any argument, `--json` included.
 
 `hook` reads the agent's payload from standard input, runs the installed packs'
 hooks and then the project's own in `.agents/project/hooks.json`, and prints the
@@ -961,8 +979,10 @@ Below the runner's Node floor, `verify` and `checks` print one line saying they
 need Node 22 or later, and run nothing. When the `CI` environment variable is
 set, with any value, they then exit non-zero; elsewhere they exit `0`, so a
 commit is never blocked ([ADR 0044](../adr/0044-verify-below-the-node-floor.md),
-[ADR 0061](../adr/0061-checks-below-the-node-floor.md)). `hook` runs no hook
-there and allows, with one warning saying hooks need Node 22 or later, where the
-agent shows warnings, and exits `0` ([Adapters](adapters.md#the-runners-hook)).
+[ADR 0061](../adr/0061-checks-below-the-node-floor.md)). `sync` prints one line
+saying it needs Node 22 or later, writes nothing and exits `0`, in CI too
+([ADR 0066](../adr/0066-the-runners-sync.md)). `hook` runs no hook there and
+allows, with one warning saying hooks need Node 22 or later, where the agent
+shows warnings, and exits `0` ([Adapters](adapters.md#the-runners-hook)).
 Without Node, the hook line does not start, and the agent allows
 ([ADR 0057](../adr/0057-hook-lines-and-replies-in-agent-rows.md)).

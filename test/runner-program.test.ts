@@ -95,7 +95,6 @@ describe("the runner program", () => {
   for (const [label, argv] of [
     ["no command", []],
     ["an unknown command", ["frobnicate"]],
-    ["sync, which this version does not have", ["sync"]],
     ["verify with an argument", ["verify", "extra"]],
     ["verify with an argument besides --json", ["verify", "--json", "extra"]],
     ["--json alone", ["--json"]],

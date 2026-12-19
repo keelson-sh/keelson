@@ -160,6 +160,17 @@ describe("verify of skill copies", () => {
       [["skill-copy-stale", ".claude/skills/team-notes/more.md"]],
     ],
     [
+      "a new project skill with no copy yet",
+      (repo) => {
+        write(repo, ".agents/skills/fresh/SKILL.md", "---\nname: fresh\n---\n");
+        write(repo, ".agents/skills/fresh/notes.md", "Notes.\n");
+      },
+      [
+        ["skill-copy-stale", ".claude/skills/fresh/SKILL.md"],
+        ["skill-copy-stale", ".claude/skills/fresh/notes.md"],
+      ],
+    ],
+    [
       "a project skill that is gone",
       (repo) => {
         rmSync(join(repo, ".agents/skills/team-notes"), { recursive: true });

@@ -213,7 +213,9 @@ mean little on Windows.
 2. No file has been added inside a pack-owned skill folder.
 3. Every adapter file, the runner, each keelson block and each keelson-written
    config entry matches its hash, and every copy of a project-owned skill
-   matches its original.
+   matches its original. Each project-owned skill has a copy in every second
+   skills folder the keelson file's agents need, chosen as `sync` chooses them
+   ([ADR 0066](../adr/0066-the-runners-sync.md)).
 4. The lockfile does not point at a local folder
    ([Sources and trust](sources-and-trust.md#local-folder-sources)).
 5. The project's own `.agents/project/hooks.json`, `checks.json` and `mcp.json`,
@@ -280,7 +282,7 @@ on any error; warnings alone exit 0.
 | `mcp-entry-missing`                  | the config file              | An MCP entry keelson wrote is not in the file, or the file is missing or cannot be read as JSON or TOML.                                                                                                                   | `keelson sync`.                                                             |
 | `hook-entry-edited`                  | the hook file                | A hook entry keelson wrote differs from its hash.                                                                                                                                                                          | `keelson sync`, with hooks of your own in groups of their own.              |
 | `hook-entry-missing`                 | the hook file                | A hook entry keelson wrote is not in the file, or the file is missing or cannot be read as JSON.                                                                                                                           | `keelson sync`.                                                             |
-| `skill-copy-stale`                   | the copy                     | A copy of a project-owned skill differs from its original, its original is gone, or a file of the original has no copy.                                                                                                    | `keelson sync`.                                                             |
+| `skill-copy-stale`                   | the copy                     | A copy of a project-owned skill differs from its original, its original is gone, or a file of the original has no copy, also in a second skills folder the agents need that holds no copy of the skill yet.                | `keelson sync`.                                                             |
 | `adapter-unknown`                    | the lockfile                 | An `adapters` entry is not one this version of verify can check. It fails, never passes.                                                                                                                                   | `keelson sync`, which writes the lockfile and the runner again.             |
 | `source-local-folder`                | the lockfile                 | A locked pack or bundle comes from a source that is a local folder.                                                                                                                                                        | Install it again from a released source before committing.                  |
 | `source-not-named`                   | the keelson file             | A locked pack or bundle's source is not in the keelson file's `sources`.                                                                                                                                                   | Add the source with `keelson source add`, naming a released source.         |

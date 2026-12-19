@@ -1,7 +1,8 @@
 // The runner as a program: `node .agents/keelson/runner.mjs <command>`
-// (docs/spec/cli.md#the-runner). This version runs `verify` and `checks`,
-// which take `--json` as `keelson verify` and `keelson checks` do, and
-// `hook <agent> <event>`, which an agent's hook config calls.
+// (docs/spec/cli.md#the-runner). It runs `verify` and `checks`, which take
+// `--json` as `keelson verify` and `keelson checks` do, `sync`, which copies
+// the project's own skills (ADR 0066), and `hook <agent> <event>`, which an
+// agent's hook config calls.
 //
 // The Node floor check comes first and must itself run on a Node older than
 // the floor, down to Node 12.20, the oldest the bundle starts on (ADR 0062).
@@ -9,11 +10,12 @@
 // Node 12.20 has: string and array methods and `process.versions`
 // (ADR 0044).
 // Below the floor `verify` and `checks` print one line and fail only in CI
-// (ADR 0044, ADR 0061); `hook` runs no hook and allows, with one warning
-// (ADR 0031).
+// (ADR 0044, ADR 0061); `sync` prints one line and writes nothing (ADR
+// 0066); `hook` runs no hook and allows, with one warning (ADR 0031).
 
 import { checksOutput, runChecks } from "./checks.ts";
 import { allowHook, runHook } from "./hook.ts";
+import { runSync } from "./sync.ts";
 import {
   formatVerifyJson,
   formatVerifyReport,
@@ -55,15 +57,13 @@ const USAGE = `Usage: node .agents/keelson/runner.mjs <command> [--json]
 Commands:
   verify                Check pack-owned and generated files against the lockfile.
   checks [--staged]     Run the installed packs' checks.
+  sync                  Copy the project's own skills to the agents' skills folders.
   hook <agent> <event>  Answer an agent's hook call; an agent's hook config runs it.
 
 Options:
   --json     Print the report of verify or checks as data.
   --staged   Check only the files staged for commit.
 `;
-
-/** Subcommands of the runner's design that this version does not have. */
-const LATER = ["sync"];
 
 /**
  * Runs the runner with `argv`, the arguments after the runner's path, and
@@ -79,6 +79,10 @@ const LATER = ["sync"];
  *   with `--staged` on the staged files, and prints the same text as
  *   `keelson checks`, or with `--json` the same data, with the same exit
  *   code: 1 on any finding or when no check could run, else 0 (ADR 0060);
+ * - `sync` copies the project's own skills and records them in the
+ *   lockfile and `.gitattributes`, printing what it wrote, and returns 0,
+ *   or 1 when it refuses (ADR 0066); below the Node floor it prints one
+ *   line, writes nothing and returns 0, in CI too;
  * - `hook <agent> <event>` reads the payload from standard input, prints
  *   the agent's reply, and settles with 0 whatever happens, since an exit
  *   code can block an agent's action; a missing or extra argument allows,
@@ -86,8 +90,8 @@ const LATER = ["sync"];
  *   Node floor it runs no hook and allows, with one warning saying hooks
  *   need the floor (ADR 0031);
  * - no command, an unknown one, `verify` with any argument but `--json`,
- *   `checks` with any but `--staged` and `--json`, and `sync`, which this
- *   version does not have, return 2.
+ *   `checks` with any but `--staged` and `--json`, and `sync` with any
+ *   argument, `--json` included, return 2.
  */
 export function runRunner(
   argv: readonly string[],
@@ -111,12 +115,7 @@ export function runRunner(
   }
   if (command === "hook") return hook(words, io);
   if (command === "checks") return checks(words, json, io);
-  if (LATER.includes(command)) {
-    io.err(
-      `keelson runner: ${command} is not in this version of the runner.\n`,
-    );
-    return 2;
-  }
+  if (command === "sync") return sync(argv, io);
   if (command !== "verify") {
     io.err(`keelson runner: unknown command "${command}".\n\n${USAGE}`);
     return 2;
@@ -130,6 +129,27 @@ export function runRunner(
   const report = verifyRepository(io.root);
   io.out(json ? formatVerifyJson(report) : formatVerifyReport(report));
   return report.errors > 0 ? 1 : 0;
+}
+
+/**
+ * The runner's `sync`: takes no argument; below the Node floor it prints
+ * one line and writes nothing, and never fails (ADR 0031).
+ */
+function sync(argv: readonly string[], io: RunnerIo): number {
+  if (argv.length > 1) {
+    io.err(`keelson runner: sync takes no arguments.\n\n${USAGE}`);
+    return 2;
+  }
+  if (belowFloor(io.nodeVersion)) {
+    io.err(
+      `keelson runner: sync needs Node ${RUNNER_NODE_MAJOR} or later; this is Node ${io.nodeVersion}, so it wrote nothing.\n`,
+    );
+    return 0;
+  }
+  const output = runSync(io.root);
+  io.out(output.stdout);
+  io.err(output.stderr);
+  return output.code;
 }
 
 /** The runner's `checks`: the same code and output as `keelson checks`. */

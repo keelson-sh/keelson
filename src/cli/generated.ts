@@ -8,7 +8,7 @@
 // place.
 
 import { Buffer } from "node:buffer";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadAgentTable, type AgentTable } from "../formats/agent-table.ts";
 import type { KeelsonConfig } from "../formats/config.ts";
@@ -36,7 +36,12 @@ import { isRulePath, readRule, type Rule } from "../formats/rule-file.ts";
 import { skillCopyOf } from "../formats/skill-copies.ts";
 import { hashFile } from "../hash/content-hash.ts";
 import { filesUnder } from "../runner/installed-files.ts";
-import { agentRows, planAdapters, type Adapters } from "./adapters.ts";
+import {
+  agentRows,
+  emptiedFolders,
+  refuseForeignFiles,
+} from "../runner/skill-copy-plan.ts";
+import { planAdapters, type Adapters } from "./adapters.ts";
 import {
   agentReport,
   type AgentReport,
@@ -243,65 +248,6 @@ function unverifiedWithScripts(
     )
     .map(([name]) => name)
     .sort(byBytes);
-}
-
-/**
- * Throws a CommandError naming every file under `folders` that `previous`
- * (the lockfile's earlier `adapters`) does not list: keelson did not write
- * it, so it never replaces or deletes it.
- */
-function refuseForeignFiles(
-  root: string,
-  folders: readonly string[],
-  previous: Readonly<Record<string, string>>,
-): void {
-  const foreign = folders
-    .flatMap((folder) => filesUnder(root, folder))
-    .filter((path) => !Object.hasOwn(previous, path))
-    .sort(byBytes);
-  if (foreign.length === 0) return;
-  throw new CommandError(
-    `${folders.join(", ")} must hold only the skill copies keelson writes, and holds files keelson did not write, which it never replaces or deletes.`,
-    `Move each skill you want to keep into ${SKILLS_FOLDER}/ and delete these files, then run the command again.`,
-    foreign.map((path) => `not written by keelson: ${path}`),
-  );
-}
-
-/**
- * The folders that deleting `deleted` leaves empty, deepest first: each
- * folder above a deleted file, below the root, that holds only deleted
- * files and such folders, and that no path of `kept` sits in.
- */
-function emptiedFolders(
-  root: string,
-  deleted: ReadonlySet<string>,
-  kept: Iterable<string>,
-): string[] {
-  const keptPaths = [...kept];
-  const candidates = new Set<string>();
-  for (const path of deleted) {
-    const parts = path.split("/");
-    for (let end = parts.length - 1; end > 0; end--)
-      candidates.add(parts.slice(0, end).join("/"));
-  }
-  const depth = (path: string): number => path.split("/").length;
-  const ordered = [...candidates].sort(
-    (a, b) => depth(b) - depth(a) || byBytes(a, b),
-  );
-  const removed = new Set<string>();
-  for (const folder of ordered) {
-    const absolute = join(root, folder);
-    if (!existsSync(absolute)) continue;
-    if (keptPaths.some((path) => path.startsWith(`${folder}/`))) continue;
-    const empty = readdirSync(absolute, { withFileTypes: true }).every(
-      (entry) => {
-        const path = `${folder}/${entry.name}`;
-        return entry.isDirectory() ? removed.has(path) : deleted.has(path);
-      },
-    );
-    if (empty) removed.add(folder);
-  }
-  return ordered.filter((folder) => removed.has(folder));
 }
 
 /**
