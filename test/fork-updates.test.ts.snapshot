@@ -1,0 +1,23 @@
+exports[`list > shows a fork as unmodified until its files change 1`] = `
+"No packs are installed.\\nForks:\\n  notes  from acme/notes 1.0.0, unmodified\\nProject-owned rules:\\n  .agents/rules/notes.md\\n"
+`;
+
+exports[`update and outdated with a fork > give a note when the fork's source is not in the keelson file 1`] = `
+"Nothing to change.\\nNote: The source acme of the fork notes is not in the keelson file, so keelson cannot say whether acme/notes has a newer version.\\nNote: The fork notes is unmodified: its files equal acme/notes 1.0.0, so keelson add acme/notes can install the pack again to get its updates.\\nEvery pack and bundle is up to date.\\n"
+`;
+
+exports[`update and outdated with a fork > report the pack's newer version and an unmodified fork, without counting as behind 1`] = `
+"Nothing to change.\\nNote: The fork notes is based on acme/notes 1.0.0, and 1.1.0 is available; keelson fork upstream notes prints what changed.\\nNote: The fork notes is unmodified: its files equal acme/notes 1.0.0, so keelson add acme/notes can install the pack again to get its updates.\\nEvery pack and bundle is up to date.\\n"
+`;
+
+exports[`update and outdated with a fork > update acme/notes says the fork is left alone and exits 0 1`] = `
+"Nothing to change.\\nNote: notes is a fork of acme/notes, and its files are project-owned, so update leaves it alone.\\nNote: The fork notes is unmodified: its files equal acme/notes 1.0.0, so keelson add acme/notes can install the pack again to get its updates.\\n"
+`;
+
+exports[`update and outdated with a fork > update leaves the fork alone and exits 0 1`] = `
+"Nothing to change.\\nNote: The fork notes is based on acme/notes 1.0.0, and 1.1.0 is available; keelson fork upstream notes prints what changed.\\nNote: The fork notes is unmodified: its files equal acme/notes 1.0.0, so keelson add acme/notes can install the pack again to get its updates.\\n"
+`;
+
+exports[`update and outdated with a fork > update notes says the fork is left alone and exits 0 1`] = `
+"Nothing to change.\\nNote: notes is a fork of acme/notes, and its files are project-owned, so update leaves it alone.\\nNote: The fork notes is unmodified: its files equal acme/notes 1.0.0, so keelson add acme/notes can install the pack again to get its updates.\\n"
+`;

@@ -37,6 +37,7 @@ import {
 import type { CommandIo, GlobalOptions } from "./command.ts";
 import { withDeclined, withPacks, withoutPacks } from "./config-edits.ts";
 import { formatReport, reportData } from "./agent-report.ts";
+import { forkUpdates, type ForkUpdate } from "./fork-updates.ts";
 import { generatedFiles } from "./generated.ts";
 import {
   collect,
@@ -95,6 +96,11 @@ export interface UpdateInput {
   readonly interactive: boolean;
   /** True with `--json`: what a question is about is then shown on stderr. */
   readonly json: boolean;
+  /**
+   * The forks to report, names in the lockfile's `forks`, in the order to
+   * show them; none when absent (ADR 0071).
+   */
+  readonly forks?: readonly string[];
   /** True when the packs were named on the command line. */
   readonly named: boolean;
   /**
@@ -179,6 +185,8 @@ export interface UpdatePlan {
   readonly packs: readonly PackUpdate[];
   /** Every bundle updated, in plan order. */
   readonly bundles: readonly BundleUpdate[];
+  /** Every fork reported, in plan order; they never change the exit code. */
+  readonly forks: readonly ForkUpdate[];
   /**
    * True when something is left undone that makes the exit non-zero: a
    * refused pack, or a major version or a yes that a run without
@@ -829,6 +837,13 @@ async function planBundles(
 export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
   const { config, lockfile, io } = input;
   const reader = packReader(config, lockfile, io);
+  const forked = await forkUpdates(input.forks ?? [], {
+    root: io.cwd,
+    config,
+    lockfile,
+    reader,
+    named: input.named,
+  });
   const bundled = await planBundles(input, reader);
   const choices: Choice[] = [];
   for (const target of input.targets) {
@@ -959,6 +974,7 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
       : { report: formatReport(generated.report) }),
     notes: [
       ...infoNotes(choices, bundled.choices, input.named),
+      ...forked.notes,
       ...planned.flatMap(({ member, install }) => memberNotes(member, install)),
       ...removals.flatMap((removal) => removal.notes),
       ...(generated?.notes ?? []),
@@ -971,6 +987,7 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
     data: {
       packs,
       bundles,
+      forks: forked.forks,
       ...(generated === undefined ? {} : reportData(generated.report)),
     },
   };
@@ -988,6 +1005,7 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
     plan,
     packs,
     bundles,
+    forks: forked.forks,
     failed:
       [...undone.values()].some((items) =>
         items.some((item) => item.code !== "declined"),

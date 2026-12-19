@@ -22,12 +22,12 @@ exports[`keelson update > exits 2 for [\"outdated\",\"acme/notes\"] 1`] = `
 "keelson outdated: takes no arguments."
 `;
 
-exports[`keelson update > exits 2 for [\"update\",\"a/b\",\"c/d\"] 1`] = `
-"keelson update: give at most one pack or bundle name, as <source>/<name>, such as dev/example-pack."
+exports[`keelson update > exits 2 for [\"update\",\"Not a name\"] 1`] = `
+"keelson update: give at most one pack or bundle name, as <source>/<name>, such as dev/example-pack, or a fork's name."
 `;
 
-exports[`keelson update > exits 2 for [\"update\",\"notes\"] 1`] = `
-"keelson update: give at most one pack or bundle name, as <source>/<name>, such as dev/example-pack."
+exports[`keelson update > exits 2 for [\"update\",\"a/b\",\"c/d\"] 1`] = `
+"keelson update: give at most one pack or bundle name, as <source>/<name>, such as dev/example-pack, or a fork's name."
 `;
 
 exports[`keelson update > installs a pack a new version requires into packs, and records the new requires 1`] = `

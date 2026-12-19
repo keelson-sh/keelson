@@ -457,7 +457,9 @@ pack's, so edits made before forking count as the fork's changes. From then on:
 - It stands in for the pack it came from: it satisfies another pack's
   `requires`, and counts as installed for a bundle that lists the pack.
 - Update leaves them alone and reports when the pack they came from has a newer
-  version.
+  version that is not a pre-release, of any major. `update`, `outdated` and
+  `list` report a fork whose content still equals its recorded hash as
+  unmodified. Neither report changes an exit code.
 - `keelson fork upstream <name>` prints the upstream diff from the fork's base
   version to the newest one.
 - `keelson fork diff <name>` prints the fork's own changes as a patch against

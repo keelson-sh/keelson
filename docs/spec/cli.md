@@ -307,7 +307,7 @@ npx keelson remove official/software-engineering
 ### update
 
 ```
-keelson update [pack | bundle]
+keelson update [pack | bundle | fork]
 ```
 
 Updates all installed packs and subscribed bundles, or the one pack or bundle
@@ -324,6 +324,16 @@ When a newer major version exists, an interactive run asks about the newest
 version of the newest major. On a no, or in a run with `--yes`, without a
 terminal or in CI, the newest newer version of the same major is applied when
 there is one, and the major version is reported as left undone.
+
+A fork is left alone. Update lists the source of the pack each fork came from,
+and notes the newest version that is not a pre-release, of any major, when it is
+newer than the fork's base, and a fork whose content still equals its recorded
+hash as unmodified, with the suggestion to install the pack again with
+`keelson add <from>`. A fork's base tag is never checked for having moved, and a
+fork whose source the keelson file no longer names gets a note. `update <fork>`,
+by the fork's name or the pack it came from, says it is a fork and leaves it
+alone. None of this changes the exit code
+([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)).
 
 A pinned pack is left alone, also when it is named; `update <pack>` on a pinned
 pack says that it is pinned and that `keelson add <pack>` unpins it
@@ -445,16 +455,18 @@ information. With `--json` it prints the plan as data: whether the repository is
 behind, the files, notes and warnings; per pack the installed version, the
 version update would install, a newer major version, the pin and a pinned pack's
 newer version, a version gone from its source, the files, the executable changes
-and what is left undone; and per bundle the locked version, the version update
-would move it to, a newer major version, a version gone from its source, the
-packs it offers and what is left undone.
+and what is left undone; per bundle the locked version, the version update would
+move it to, a newer major version, a version gone from its source, the packs it
+offers and what is left undone; and per fork its name, `from`, base version, a
+newer version of the pack it came from, and whether it is unmodified
+([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)).
 
 **Exit codes:** non-zero when the repository is behind: `update` would apply or
 ask about something. That is a newer version of a pack that is not pinned or of
 a bundle, a pack a bundle lists that is not installed and not declined, also
 when the bundle is already at its newest version, and a pack a bundle no longer
-lists. A pinned pack's newer version and a version gone from its source do not
-count. Also non-zero when a step fails, as for `update`.
+lists. A pinned pack's newer version, a version gone from its source and a
+fork's notes do not count. Also non-zero when a step fails, as for `update`.
 
 ```
 npx keelson outdated --json
@@ -467,9 +479,11 @@ keelson list
 ```
 
 Shows what is installed: packs with versions, sources and the bundle each came
-through, bundles, forks, project-owned content, and the repository's passive
-context cost ([Validator](validator.md#size-and-context-cost)). Packs from
-non-official sources are labelled unverified.
+through, bundles, forks, each marked unmodified while its content still equals
+its recorded hash ([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)),
+project-owned content, and the repository's passive context cost
+([Validator](validator.md#size-and-context-cost)). Packs from non-official
+sources are labelled unverified.
 
 Project-owned content is each folder under `.agents/skills/` and each `.md` file
 under `.agents/rules/` that no installed pack owns. The passive cost adds up the

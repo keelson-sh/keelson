@@ -5,8 +5,8 @@
 // nothing.
 
 import type { KeelsonConfig } from "../formats/config.ts";
-import type { Lockfile } from "../formats/lockfile.ts";
-import { NAMESPACED } from "../formats/primitives.ts";
+import { forkOf, type Lockfile } from "../formats/lockfile.ts";
+import { NAME, NAMESPACED } from "../formats/primitives.ts";
 import {
   CommandError,
   runMode,
@@ -19,21 +19,24 @@ import { loadForWriting, loadKeelsonFiles } from "./repository.ts";
 import { applyUpdates, planUpdates, type UpdateInput } from "./updates.ts";
 
 /**
- * The packs and bundles to update: every installed pack and subscribed
- * bundle, sorted; the bundle `name` names, with each pack that came
- * through it; or the pack it names. Throws a CommandError for a name that
- * is neither installed nor a subscribed bundle in the lockfile.
+ * The packs and bundles to update, and the forks to report: every
+ * installed pack, subscribed bundle and fork, sorted; the bundle `name`
+ * names, with each pack that came through it; the fork it names by its
+ * name or by the pack it came from, alone (ADR 0071); or the pack it names.
+ * Throws a CommandError for a name that is neither installed, a subscribed
+ * bundle nor a fork in the lockfile.
  */
 function targetsOf(
   name: string | undefined,
   lockfile: Lockfile | undefined,
-): { packs: string[]; bundles: string[] } {
+): { packs: string[]; bundles: string[]; forks: string[] } {
   const packs = Object.entries(lockfile?.packs ?? {});
   const bundles = Object.keys(lockfile?.bundles ?? {});
   if (name === undefined) {
     return {
       packs: packs.map(([pack]) => pack).sort(),
       bundles: bundles.sort(),
+      forks: Object.keys(lockfile?.forks ?? {}).sort(),
     };
   }
   if (bundles.includes(name)) {
@@ -43,15 +46,20 @@ function targetsOf(
         .map(([pack]) => pack)
         .sort(),
       bundles: [name],
+      forks: [],
     };
   }
+  const fork = Object.hasOwn(lockfile?.forks ?? {}, name)
+    ? name
+    : forkOf(lockfile, name);
+  if (fork !== undefined) return { packs: [], bundles: [], forks: [fork] };
   if (lockfile?.packs[name] === undefined) {
     throw new CommandError(
       `${name} is not installed in this repository.`,
       `Give the name of a pack or bundle the lockfile lists, or install it with keelson add ${name}.`,
     );
   }
-  return { packs: [name], bundles: [] };
+  return { packs: [name], bundles: [], forks: [] };
 }
 
 /** The keelson file, or a CommandError when the repository has none. */
@@ -79,7 +87,7 @@ export function updateInputOf(
   const targets = targetsOf(name, lockfile);
   if (
     lockfile === undefined ||
-    targets.packs.length + targets.bundles.length === 0
+    targets.packs.length + targets.bundles.length + targets.forks.length === 0
   )
     return undefined;
   return {
@@ -87,6 +95,7 @@ export function updateInputOf(
     lockfile,
     targets: targets.packs.map((target) => ({ name: target })),
     bundles: targets.bundles,
+    forks: targets.forks,
     interactive,
     json,
     named: name !== undefined,
@@ -103,9 +112,11 @@ function packArgument(
   io: CommandIo,
 ): { name: string | undefined } | undefined {
   const [name] = args;
-  if (args.length > 1 || (name !== undefined && !NAMESPACED.test(name))) {
+  // A fork's name has no namespace (ADR 0071).
+  const valid = name === undefined || NAMESPACED.test(name) || NAME.test(name);
+  if (args.length > 1 || !valid) {
     io.err(
-      `keelson ${command}: give at most one pack or bundle name, as <source>/<name>, such as dev/example-pack.\n\n${usage}`,
+      `keelson ${command}: give at most one pack or bundle name, as <source>/<name>, such as dev/example-pack, or a fork's name.\n\n${usage}`,
     );
     return undefined;
   }
@@ -136,7 +147,7 @@ async function updatePacks(
 
 export const updateCommand: Command = {
   name: "update",
-  args: "[<source>/<name>]",
+  args: "[<source>/<name> | <fork>]",
   summary:
     "Update every installed pack and bundle, or one, to its newest version.",
   run({ args, globals, usage }, io) {
@@ -182,6 +193,7 @@ async function showOutdated(
       warnings: plan.warnings,
       packs: update?.packs ?? [],
       bundles: update?.bundles ?? [],
+      forks: update?.forks ?? [],
     };
     io.out(`${JSON.stringify(data, null, 2)}\n`);
   } else {
