@@ -12,6 +12,7 @@ import { CONFIG_PATH, LOCKFILE_PATH } from "../src/formats/keelson-files.ts";
 import type { Lockfile } from "../src/formats/lockfile.ts";
 import type { VerifyReport } from "../src/runner/verify.ts";
 import {
+  bundleFiles,
   release,
   rulePack,
   servedEnv,
@@ -240,6 +241,67 @@ describe("a pack name the project already uses", () => {
       "dev/starter": { declined: ["dev/helper-pack"] },
     });
     assert.equal(text(repo, ".agents/rules/helper-always.md"), OUR_RULE);
+  });
+});
+
+describe("a bundle pack that requires a pack kept out", () => {
+  it("is left out of add and recorded as declined too, saying why", async (t) => {
+    const repo = withOurSkill();
+    catalogPack(repo, "needs-example", { requires: ["example-pack"] });
+    write(
+      join(repo, "..", "catalog"),
+      "bundles/pair/bundle.json",
+      json({
+        schema: 1,
+        name: "pair",
+        version: "1.0.0",
+        description: "A pack and the pack it requires.",
+        packs: ["needs-example", "example-pack"],
+      }),
+    );
+    const result = await run(repo, ["add", "dev/pair"], {
+      answers: [false, true],
+    });
+    assert.equal(result.code, 0, result.err);
+    t.assert.snapshot(result.out);
+    assert.deepEqual(config(repo).bundles, {
+      "dev/pair": { declined: ["dev/needs-example", "dev/example-pack"] },
+    });
+    assert.equal(text(repo, SKILL), OURS);
+  });
+
+  it("is left out of update and recorded as declined too", async (t) => {
+    const URL = "https://git.example.com/acme/packs.git";
+    const repository = release(sourceRepository(), {
+      ...rulePack("p1"),
+      ...bundleFiles("basics", "1.0.0", ["p1"]),
+    });
+    const repo = setup({
+      [CONFIG_PATH]: json({ schema: 1, agents: [], sources: { acme: URL } }),
+    });
+    const env = servedEnv({ [URL]: repository });
+    const added = await run(repo, ["add", "--yes", "acme/basics"], {
+      io: { env },
+    });
+    assert.equal(added.code, 0, added.err);
+    write(repo, ".agents/rules/b.md", OUR_RULE);
+    release(repository, {
+      ...rulePack("a", { requires: ["b"] }),
+      ...rulePack("b"),
+      ...bundleFiles("basics", "1.1.0", ["p1", "a", "b"]),
+    });
+    const result = await run(repo, ["update"], {
+      io: { env },
+      answers: [true, true, false, true],
+    });
+    assert.equal(result.code, 0, result.err);
+    t.assert.snapshot(result.questions);
+    t.assert.snapshot(result.out);
+    assert.deepEqual(config(repo).bundles, {
+      "acme/basics": { declined: ["acme/a", "acme/b"] },
+    });
+    assert.deepEqual(Object.keys(lock(repo).packs), ["acme/p1"]);
+    assert.equal(text(repo, ".agents/rules/b.md"), OUR_RULE);
   });
 });
 

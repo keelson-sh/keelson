@@ -55,6 +55,10 @@ writes over. It applies to `add`, `update`, adopt and reinstalling a fork.
   with the packs it newly requires, stays at its installed version.
 - A bundle's pack that is kept out is recorded under `declined` for the bundle,
   as a no to a newly offered pack is. The way back is `keelson add <pack>`.
+- A bundle's pack that is left out because it requires a pack kept out is
+  recorded under `declined` too, with a plan note saying why: "requires B, which
+  you kept out". `keelson add <pack>` brings both back through the same
+  question. This was confirmed by the user after the first build.
 
 **`update`.** When a new version of an installed pack, or a pack it newly
 requires, uses a name the project uses, an interactive run asks. Keep leaves the
@@ -114,6 +118,9 @@ and `update` holds `collisions: [{ pack, kind, name, path, choice }]`, where
   content, not asked to remove the pack.
 - **Install the pack that requires a kept-out pack anyway.** Rejected: its
   requirement would be unmet.
+- **Recording only the kept pack as declined, not a bundle's pack that requires
+  it.** Rejected: later updates would offer that pack again, and in CI it would
+  be left undone, exiting non-zero, every run.
 - **Not recording a kept bundle pack as declined.** Rejected: every later update
   would offer it again, and every run without questions would exit non-zero.
 - **An interactive `add` that kept something exits 1.** Rejected: keeping is a

@@ -156,12 +156,13 @@ review of dev/example-pack is already used by your project at
 .agents/skills/review/. Replace yours with the pack's?". The files replacing
 deletes or writes over are listed first. No, the default, keeps yours, and the
 pack is not installed; its other names are not asked, and a pack in the plan
-that requires it is not installed either. A bundle's pack left out this way is
-recorded under `declined` for the bundle. Yes deletes your content at those
-paths, the whole skill folder or the rule file, and installs the pack in the
-same plan. With `--yes`, without a terminal or in CI, nothing is asked: `add`
-names each collision and exits non-zero, writing nothing. A name another
-installed pack, or another pack in the plan, uses is refused with no question
+that requires it is not installed either. A bundle's pack left out this way,
+kept out or requiring a pack kept out, is recorded under `declined` for the
+bundle, with a note saying why. Yes deletes your content at those paths, the
+whole skill folder or the rule file, and installs the pack in the same plan.
+With `--yes`, without a terminal or in CI, nothing is asked: `add` names each
+collision and exits non-zero, writing nothing. A name another installed pack, or
+another pack in the plan, uses is refused with no question
 ([ADR 0067](../adr/0067-asking-which-to-keep-on-a-name-collision.md)).
 
 Adding a pack that was forked asks once, "dev/tdd was forked as tdd. Replace the
@@ -448,7 +449,8 @@ each, with the reason and the way out:
   in CI. In an interactive run, such a name is asked about as for [`add`](#add):
   replacing applies the pack, and keeping leaves the pack and the packs it newly
   requires at their installed versions, named as declined; a pack a bundle newly
-  lists that is kept out is recorded under `declined`
+  lists that is kept out, or that requires a pack kept out, is recorded under
+  `declined`
   ([ADR 0067](../adr/0067-asking-which-to-keep-on-a-name-collision.md));
 - a pack a bundle no longer lists that the person said yes to removing, while a
   pack that stays requires it or one of its files was edited; it stays as it is,

@@ -398,7 +398,9 @@ async function askYes(
  * what it covers and the diff shown first. A member refused only for names
  * that project-owned content uses is asked about in an interactive run
  * (chooseCollisions, ADR 0067): a keep leaves its unit undone as declined,
- * and is returned in `kept`; replacing plans it again over that content. Units left undone are dropped
+ * and the unit and the member are returned in `kept`, so a bundle's pack
+ * that requires a pack kept out is declined too; replacing plans it again
+ * over that content. Units left undone are dropped
  * and the rest planned again, until none is dropped, so no plan counts a
  * dropped pack as taken. Any other refusal throws, with every such
  * refusal, and nothing is written.
@@ -490,10 +492,14 @@ async function planUnits(
           const again = (active.find(({ name }) => name === unit) as Unit)
             .again;
           kept.add(unit);
+          kept.add(member.name);
           drop(unit, [
             {
               code: "declined",
-              message: `You kept your ${keep.kind} ${keep.name}, which ${member.name} also uses.`,
+              message:
+                member.name === unit
+                  ? `You kept your ${keep.kind} ${keep.name}, which ${member.name} also uses.`
+                  : `${unit} requires ${member.name}, which you kept out: you kept your ${keep.kind} ${keep.name}, which ${member.name} also uses.`,
               details: [keep.path],
               fix: `Run ${again} in a terminal and choose to replace yours to apply it.`,
             },

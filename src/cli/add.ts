@@ -121,30 +121,35 @@ function planMembers(
  * The members left out once the person kept their own content
  * (ADR 0067): each member with a keep; each member that requires a member
  * left out, transitively; and each required member that no member staying
- * requires. Each with the note that says why.
+ * requires. Each with the note that says why, and whether the person kept
+ * it out or it requires a pack kept out (`declined`): a bundle's pack left
+ * out so is recorded as declined for the bundle.
  */
 function leftOut(
   members: readonly Member[],
   chosen: ReadonlyMap<string, CollisionChoice>,
-): Map<string, string> {
-  const out = new Map<string, string>();
+): Map<string, { note: string; declined: boolean }> {
+  const out = new Map<string, { note: string; declined: boolean }>();
+  const kept = new Set<string>();
   for (const choice of chosen.values()) {
     if (
       choice.choice === "keep" &&
       !out.has(choice.pack) &&
       members.some((m) => m.name === choice.pack)
-    )
-      out.set(choice.pack, choiceNote(choice));
+    ) {
+      out.set(choice.pack, { note: choiceNote(choice), declined: true });
+      kept.add(choice.pack);
+    }
   }
   for (let grew = true; grew;) {
     grew = false;
     for (const member of members) {
       const missing = member.requires.find((name) => out.has(name));
       if (out.has(member.name) || missing === undefined) continue;
-      out.set(
-        member.name,
-        `${member.name} is not installed, because it requires ${missing}, which is not installed.`,
-      );
+      out.set(member.name, {
+        note: `${member.name} is not installed, because it requires ${missing}, which ${kept.has(missing) ? "you kept out" : "is not installed"}.`,
+        declined: true,
+      });
       grew = true;
     }
   }
@@ -162,20 +167,24 @@ function leftOut(
   }
   for (const member of members) {
     if (!staying.has(member.name) && !out.has(member.name)) {
-      out.set(
-        member.name,
-        `${member.name} is not installed, because no pack that is installed requires it.`,
-      );
+      out.set(member.name, {
+        note: `${member.name} is not installed, because no pack that is installed requires it.`,
+        declined: false,
+      });
     }
   }
   return out;
 }
 
-/** The members that stay, their installs, and the notes about those left out. */
+/**
+ * The members that stay, their installs, the notes about those left out,
+ * and the bundle's packs left out that are recorded as declined.
+ */
 interface Settled {
   readonly members: Member[];
   readonly installs: InstallPlan[];
   readonly notes: string[];
+  readonly declined: string[];
 }
 
 /**
@@ -201,8 +210,19 @@ async function settle(
     const collisions = refused.flatMap(({ member, refusals }) =>
       refusals.map((refusal) => collisionOf(member.name, refusal)),
     );
-    if (collisions.length === 0)
-      return { members: staying, installs, notes: [...out.values()] };
+    if (collisions.length === 0) {
+      return {
+        members: staying,
+        installs,
+        notes: [...out.values()].map(({ note }) => note),
+        declined: members
+          .filter(
+            (m) =>
+              m.reason?.kind === "bundle" && out.get(m.name)?.declined === true,
+          )
+          .map((m) => m.name),
+      };
+    }
     if (!asking.interactive || collisions.includes(undefined)) {
       throw refusalError(
         `${added.name} cannot be installed, and nothing was changed.`,
@@ -234,14 +254,14 @@ type Added =
  * The keelson file once the members are added: each that is not installed
  * through a bundle appended to `packs` when it is not there (ADR 0045); and
  * the pack named on the command line pinned at the version named, if one
- * was, or the bundle named subscribed to, with each of its packs in `kept`
- * recorded as declined (docs/spec/cli.md#add, ADR 0067).
+ * was, or the bundle named subscribed to, with each of its packs in
+ * `declined` recorded as declined (docs/spec/cli.md#add, ADR 0067).
  */
 function addedConfig(
   config: KeelsonConfig,
   members: readonly Member[],
   added: Added,
-  kept: readonly string[],
+  declined: readonly string[],
 ): KeelsonConfig {
   const direct = withPacks(
     config,
@@ -250,7 +270,7 @@ function addedConfig(
       .map((member) => member.name),
   );
   if (added.kind === "bundle")
-    return withDeclined(withBundle(direct, added.name), added.name, kept);
+    return withDeclined(withBundle(direct, added.name), added.name, declined);
   if (added.version === undefined) return direct;
   return {
     ...direct,
@@ -276,6 +296,7 @@ function addPlan(
     first: readonly string[];
     suggested: readonly string[];
     choices: readonly CollisionChoice[];
+    declined: readonly string[];
   },
 ): Plan {
   const { config, lockfile } = files;
@@ -287,10 +308,7 @@ function addPlan(
         ? { ...entry, via: member.reason.by }
         : entry;
   });
-  const kept = notes.choices
-    .filter((choice) => choice.choice === "keep")
-    .map((choice) => choice.pack);
-  const nextConfig = addedConfig(config, members, added, kept);
+  const nextConfig = addedConfig(config, members, added, notes.declined);
   const configChange = writeChange(
     io.cwd,
     CONFIG_PATH,
@@ -536,6 +554,7 @@ async function installMembers(
       first,
       suggested,
       choices,
+      declined: settled.declined,
     }),
     settled.members.map((member, i) => [
       member.name,

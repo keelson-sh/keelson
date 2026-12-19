@@ -1,3 +1,20 @@
+exports[`a bundle pack that requires a pack kept out > is left out of add and recorded as declined too, saying why 1`] = `
+"Replacing deletes or writes over:\\n  .agents/skills/example-skill/SKILL.md\\n  .agents/skills/example-skill/notes/extra.md\\nPlan:\\n  change  .agents/keelson/config.json\\n  create  AGENTS.md\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNote: This subscribes the repository to the bundle dev/pair 1.0.0.\\nNote: Kept your skill example-skill at .agents/skills/example-skill/; dev/example-pack is not installed.\\nNote: dev/needs-example is not installed, because it requires dev/example-pack, which you kept out.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`a bundle pack that requires a pack kept out > is left out of update and recorded as declined too 1`] = `
+[
+  "Install acme/a, which the bundle acme/basics now lists?",
+  "Install acme/b, which the bundle acme/basics now lists?",
+  "The rule b of acme/b is already used by your project at .agents/rules/b.md. Replace yours with the pack's?",
+  "Apply this plan?"
+]
+`;
+
+exports[`a bundle pack that requires a pack kept out > is left out of update and recorded as declined too 2`] = `
+"Replacing deletes or writes over:\\n  .agents/rules/b.md\\nUpdates:\\n  bundle acme/basics 1.0.0 -> 1.1.0\\nLeft undone:\\n  acme/a: acme/a requires acme/b, which you kept out: you kept your rule b, which acme/b also uses.\\n    .agents/rules/b.md\\n    Fix: Run keelson update acme/basics in a terminal and choose to replace yours to apply it.\\n  acme/b: You kept your rule b, which acme/b also uses.\\n    .agents/rules/b.md\\n    Fix: Run keelson update acme/basics in a terminal and choose to replace yours to apply it.\\nPlan:\\n  change  .agents/keelson/config.json\\n  change  AGENTS.md\\n  change  .agents/keelson/lock.json\\nDone. Review the diff, then commit it.\\n"
+`;
+
 exports[`a pack name the project already uses > is kept by default, and the pack is not installed, exiting 0 1`] = `
 "Replacing deletes or writes over:\\n  .agents/skills/example-skill/SKILL.md\\n  .agents/skills/example-skill/notes/extra.md\\nNothing to change.\\nNote: Kept your skill example-skill at .agents/skills/example-skill/; dev/example-pack is not installed.\\n"
 `;
@@ -40,7 +57,7 @@ exports[`a pack name the project already uses > kept for a bundle member leaves 
 `;
 
 exports[`a pack name the project already uses > kept for a required pack leaves out the pack that requires it 1`] = `
-"Replacing deletes or writes over:\\n  .agents/skills/example-skill/SKILL.md\\n  .agents/skills/example-skill/notes/extra.md\\nNothing to change.\\nNote: Kept your skill example-skill at .agents/skills/example-skill/; dev/example-pack is not installed.\\nNote: dev/needs-example is not installed, because it requires dev/example-pack, which is not installed.\\n"
+"Replacing deletes or writes over:\\n  .agents/skills/example-skill/SKILL.md\\n  .agents/skills/example-skill/notes/extra.md\\nNothing to change.\\nNote: Kept your skill example-skill at .agents/skills/example-skill/; dev/example-pack is not installed.\\nNote: dev/needs-example is not installed, because it requires dev/example-pack, which you kept out.\\n"
 `;
 
 exports[`an update whose new version uses a name the project uses > keeps the pack at its version after a keep, which is a decision and exits 0 1`] = `
