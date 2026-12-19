@@ -50,7 +50,7 @@ import {
 import { formatReport, listed, reportData } from "./agent-report.ts";
 import { choicesData } from "./collision-choice.ts";
 import { withBundle, withDeclined, withPacks } from "./config-edits.ts";
-import { withFactsCheck } from "./facts-check.ts";
+import { withFactsCheck, withOneFactsChange } from "./facts-check.ts";
 import {
   dateOf,
   memberNotes,
@@ -73,7 +73,7 @@ import { loadFacts, loadForWriting } from "./repository.ts";
 import { writeChange, type FileChange } from "./writer.ts";
 
 /** The official catalog's URL, written as the source `official` (D5). */
-const OFFICIAL_URL = `https://${OFFICIAL_SOURCE}`;
+export const OFFICIAL_URL = `https://${OFFICIAL_SOURCE}`;
 
 /** The file Codex reads in place of `AGENTS.md`; keelson does not write it. */
 const OVERRIDE_PATH = "AGENTS.override.md";
@@ -122,9 +122,9 @@ async function confirmLinks(
 
 /**
  * Asks which agents the project uses, as ids separated by spaces, until
- * every id given is known; an empty answer is none.
+ * every id given is known; an empty answer is none. init asks it too.
  */
-async function askAgents(io: CommandIo): Promise<string[]> {
+export async function askAgents(io: CommandIo): Promise<string[]> {
   const known = table.agents.map((row) => row.id);
   for (;;) {
     const answer = await io.prompt(
@@ -209,7 +209,7 @@ interface Built {
 }
 
 /** A create, change or nothing for `path`, as {@link writeChange} gives. */
-function own(
+export function own(
   root: string,
   path: string,
   content: Uint8Array | string,
@@ -498,19 +498,7 @@ async function adopt(globals: GlobalOptions, io: CommandIo): Promise<number> {
           { interactive, io, facts: settled.facts as unknown as Facts },
         );
   // The facts check's answers, when it took any, replace adopt's facts file.
-  const first = checked.changes.findIndex((c) => c.path === FACTS_PATH);
-  const last = checked.changes.findLastIndex((c) => c.path === FACTS_PATH);
-  const plan: Plan =
-    first === last
-      ? checked
-      : {
-          ...checked,
-          changes: checked.changes
-            .map((change, i) =>
-              i === first ? (checked.changes[last] as FileChange) : change,
-            )
-            .filter((_, i) => i !== last),
-        };
+  const plan = withOneFactsChange(checked);
   return (await runPlan(plan, globals, io)).exitCode;
 }
 

@@ -7,8 +7,8 @@ npx keelson <command> [arguments] [options]
 ```
 
 Terms are defined in [Concepts](concepts.md). Command names are part of the v1
-design. Only [`adopt`](#adopt), [`validate`](#validate), [`source`](#source),
-[`add`](#add), [`remove`](#remove), [`update`](#update),
+design. Only [`init`](#init), [`adopt`](#adopt), [`validate`](#validate),
+[`source`](#source), [`add`](#add), [`remove`](#remove), [`update`](#update),
 [`outdated`](#outdated), [`list`](#list), [`why`](#why), [`sync`](#sync),
 [`verify`](#verify), [`repair`](#repair), [`checks`](#checks), [`fork`](#fork),
 [`fork diff`](#fork-diff), [`fork upstream`](#fork-upstream),
@@ -100,17 +100,37 @@ dependencies, all pinned, and none with an install script. The runner has none.
 keelson init
 ```
 
-Sets up keelson in an empty folder:
+Sets up keelson in a new folder
+([ADR 0077](../adr/0077-what-init-checks-asks-and-writes.md)):
 
-1. Asks which agents the project uses.
-2. Offers to create a git repository.
-3. Installs the core bundle.
-4. Writes the project layer skeleton and the adapter files.
-5. Prints how to start kickoff ([Kickoff](../product/kickoff.md)).
+1. Asks which agents the project uses, as [`adopt`](#adopt) asks when it found
+   none: agent ids separated by spaces, and an unknown id asks again. Without a
+   terminal, or with `--yes`, the keelson file lists no agents and a note points
+   to `keelson agents add <id>`.
+2. Offers to create a git repository when the folder is not in one, after the
+   agents question. `git init` runs only after the plan is applied. With `--yes`
+   or without a terminal it does not run `git init`; a note gives the command.
+3. Installs the core bundle from the official catalog: the keelson file gets the
+   source `official` and subscribes to `official/core`, as [`add`](#add)
+   subscribes to a bundle.
+4. Writes the project layer skeleton, the facts file holding only
+   `{ "schema": 1 }`, and everything [`sync`](#sync) writes: `AGENTS.md` with
+   the keelson block and the adapter files.
+5. Prints how to start kickoff ([Kickoff](../product/kickoff.md)) in one line
+   naming the chosen agents: "Open <agent> in this folder and ask it to run the
+   kickoff skill." With no agents, it names `keelson agents add` first.
 
-In a folder that already has code, `init` stops and points to `adopt`.
+It writes in one plan, all or nothing. A folder that holds anything other than
+`.git/`, `README*`, `LICENSE*`, `COPYING*`, `.gitignore`, `.gitattributes`,
+`.editorconfig` and `.DS_Store` already has code: `init` stops, names the first
+few other paths and points to `adopt`. A folder with
+`.agents/keelson/config.json` or `.agents/keelson/lock.json` is already set up:
+`init` stops and points to `add` and `sync`.
 
-**Exit codes:** non-zero when the folder already has code.
+**Exit codes:** `0` when written, also when no git repository was created.
+Non-zero when the folder already has code or is already set up, when the
+official catalog cannot be reached, and when a run without a terminal and
+without `--yes` only showed the plan. `2` when given an argument.
 
 ```
 mkdir corner-shop && cd corner-shop
@@ -217,8 +237,7 @@ plan, then prints the CI step for verify.
    `script:` when `.gitlab-ci.yml` exists, both when both do, and the plain
    commands otherwise. It never edits a CI file. When a source has a pack named
    `discover`, it then suggests adding it, or running its skill when the plan
-   installed it; otherwise it says nothing about it, until the discover pack
-   comes with roadmap stage 8.
+   installed it; otherwise it says nothing about it.
 
 An existing keelson file keeps its sources, and its agents unless it lists none.
 An existing facts file keeps every value; adopt writes only the keys it lacks,

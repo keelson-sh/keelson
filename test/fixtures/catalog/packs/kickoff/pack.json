@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "name": "kickoff",
+  "version": "1.0.0",
+  "description": "A skill that interviews the user about a new project before any code exists, writes the brief, decisions, glossary and facts, and scaffolds the project with its stack's official generator, one phase at a time.",
+  "license": "MIT",
+  "skills": [{ "name": "kickoff", "invocation": "manual" }],
+  "facts": {
+    "reads": [
+      "brief",
+      "decisions",
+      "glossary",
+      "backlog",
+      "project.name",
+      "project.kind",
+      "language.prose",
+      "language.ui",
+      "stack.packageManager",
+      "stack.manifests",
+      "commands.install",
+      "commands.dev",
+      "commands.build",
+      "commands.test",
+      "commands.lint",
+      "commands.format"
+    ]
+  },
+  "requires": ["grilling"],
+  "suggests": ["first-backlog"]
+}

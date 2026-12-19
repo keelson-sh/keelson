@@ -1,5 +1,8 @@
 // The official guard packs, git-guard and read-only-guard, as copied into
-// test/fixtures/catalog/packs/ from the local catalog folder (ADR 0063).
+// test/fixtures/catalog/packs/ from the local catalog folder (ADR 0063),
+// with the core bundle and the other packs it lists, working-agreements and
+// the kickoff packs (kickoff, grilling, first-backlog, discover), copied
+// from the released catalog's commit 8e4bc90 for init's tests (ADR 0077).
 // The catalog has no CI until roadmap stage 7, so their hook modules are
 // tested here: the copies validate with no finding, git-guard blocks the
 // lose-work set and nothing else (docs/catalog.md, "git-guard's lose-work
@@ -42,14 +45,22 @@ async function hookModule(file: string): Promise<HookFunction> {
   return module.default;
 }
 
-describe("the guard packs' fixture copies", () => {
+describe("the official packs' fixture copies", () => {
   it("validate as a source with no finding", () => {
     const result = validatePath(CATALOG, { strict: true });
     assert.equal(result.kind, "source");
     assert.deepEqual(result.findings, []);
     assert.deepEqual(
       result.packs.map((pack) => pack.name),
-      ["git-guard", "read-only-guard"],
+      [
+        "discover",
+        "first-backlog",
+        "git-guard",
+        "grilling",
+        "kickoff",
+        "read-only-guard",
+        "working-agreements",
+      ],
     );
   });
 });

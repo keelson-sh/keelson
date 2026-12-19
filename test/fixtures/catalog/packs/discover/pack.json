@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "name": "discover",
+  "version": "1.0.0",
+  "description": "A skill that reads an existing codebase, drafts project-owned rules for the conventions it actually follows, each with the files that show it, and writes the ones the user confirms.",
+  "license": "MIT",
+  "skills": [{ "name": "discover", "invocation": "manual" }],
+  "facts": { "reads": ["decisions", "glossary"] },
+  "requires": ["grilling"]
+}

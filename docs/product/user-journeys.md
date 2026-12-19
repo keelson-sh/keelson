@@ -22,9 +22,11 @@ For someone who may not be an engineer.
 1. **Person.** In an empty folder, runs `npx keelson init`.
 2. **CLI.** Asks which agents the person uses. Offers to create a git repository
    if there is none. Installs the core bundle from the official catalog, which
-   contains the kickoff skill. Creates `AGENTS.md` with the keelson block, an
-   empty facts file, and the adapter files for the chosen agents. Prints one
-   line: which agent to open and what to type to start.
+   contains the kickoff skill. Creates `AGENTS.md` with the keelson block, a
+   facts file holding only its format number, and the adapter files for the
+   chosen agents. Prints one line: which agents to open, and to ask them to run
+   the kickoff skill
+   ([ADR 0077](../adr/0077-what-init-checks-asks-and-writes.md)).
 3. **Agent.** Runs the [kickoff interview](kickoff.md) and writes the project
    brief, the decisions, the glossary and the facts file.
 4. **Agent.** Proposes the official generator for the chosen stack and runs it
