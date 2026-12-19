@@ -22,8 +22,14 @@ package does not hold.
 ## Decision
 
 - **Who and how.** The package `keelson` is published by a maintainer from a
-  tagged commit on master, by hand, with `npm publish --provenance` from a clean
-  checkout after `npm ci` and `npm run check`; no CI job publishes in v1.
+  tagged commit on master, by hand, with `npm publish` from a clean checkout
+  after `npm ci` and `npm run check`; no CI job publishes in v1.
+- **Provenance.** 0.1.0 is published by hand without `--provenance`, because npm
+  generates provenance only inside a supported CI provider. Trusted publishing
+  with provenance is set up after the package exists, through a new ADR after
+  v1.
+- **The release tag.** The commit a version is published from is tagged
+  `v<version>`; the first is `v0.1.0`.
 - **The first version.** The first published version is 0.1.0: v1.0.0 waits for
   every v1 done criterion ([roadmap](../roadmap.md#v1-done-criteria)).
 - **When `private` goes.** `"private": true` is removed in the same change that
@@ -43,7 +49,8 @@ package does not hold.
 - Nothing can reach the registry until the maintainer's own publish change, and
   that change is reviewed as a pull request like any other.
 - Publishing needs no npm token in CI. Each release is a maintainer's manual
-  step, with provenance tying the tarball to the tagged commit.
+  step from the tagged commit. 0.1.0 carries no provenance statement, so nothing
+  but the tag ties the tarball to its commit until trusted publishing is set up.
 - Versions 0.x can change commands and formats before 1.0.0; 1.0.0 states that
   every v1 done criterion is met.
 - The clean-machine runs of the stage 9 done criterion happen after the first
@@ -58,6 +65,10 @@ package does not hold.
   maintainer's checks.
 - **Publishing from CI on a tag.** Needs an npm token in CI; deferred until
   after v1.
+- **A GitHub Actions job started by hand for the first publish.** Goes against
+  no CI publish in v1, and still needs a token.
+- **Never using provenance.** It is worth having once trusted publishing is
+  possible.
 - **Starting at 1.0.0.** The v1 done criteria are not all met.
 - **A scoped name for the CLI, such as `@keelson-sh/keelson`.** `npx keelson` is
   the command every doc uses; the scope is kept for later packages.
