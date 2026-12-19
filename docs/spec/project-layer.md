@@ -80,12 +80,13 @@ any short fact keys it reads only when present
 
 These names are shared by convention, so that official packs agree on them:
 
-| Name                  | Holds                                   |
-| --------------------- | --------------------------------------- |
-| `brief`               | What the project is and who it is for.  |
-| `decisions`           | The project's decision log.             |
-| `glossary`            | Domain terms.                           |
-| `tracker-conventions` | How the project uses its issue tracker. |
+| Name                  | Holds                                                                                           |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| `brief`               | What the project is and who it is for.                                                          |
+| `decisions`           | The project's decision log.                                                                     |
+| `glossary`            | Domain terms.                                                                                   |
+| `backlog`             | The first milestone's task list ([ADR 0078](../adr/0078-backlog-is-a-shared-document-name.md)). |
+| `tracker-conventions` | How the project uses its issue tracker.                                                         |
 
 ### Workspaces
 
