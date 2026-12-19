@@ -111,3 +111,6 @@ rejected options, not who proposed what.
 | [0070](0070-facts-in-the-lockfile-and-the-install-time-facts-check.md) | Facts in the lockfile and the install-time facts check                        | Accepted                   |
 | [0071](0071-forks-entry-name-and-commands.md)                          | Forks: the lockfile entry, the name, and the fork commands                    | Accepted                   |
 | [0072](0072-repair.md)                                                 | What `repair` restores, and what it leaves                                    | Accepted                   |
+| [0073](0073-licenses-of-the-anthropic-and-vercel-skills.md)            | Licenses of the Anthropic and Vercel skills in the launch set                 | Accepted                   |
+| [0074](0074-catalog-ci-runs-the-cli-from-a-pinned-commit.md)           | The catalog's CI runs the CLI from a pinned commit                            | Accepted                   |
+| [0075](0075-catalog-install-test-in-two-steps.md)                      | The catalog's install test runs in two steps                                  | Accepted                   |

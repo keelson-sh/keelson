@@ -251,7 +251,10 @@ fixture folders.
 - A new rule is a warning for one CLI release before it becomes an error.
 - The catalog's CI runs two CLI versions: a pinned version, whose findings are
   blocking, and the latest version, whose findings are for information
-  ([ADR 0015](../adr/0015-separate-cli-and-catalog-repos.md)).
+  ([ADR 0015](../adr/0015-separate-cli-and-catalog-repos.md)). Until the CLI is
+  on npm, both are commits of the CLI repository: a pinned commit and the head
+  of `master`
+  ([ADR 0074](../adr/0074-catalog-ci-runs-the-cli-from-a-pinned-commit.md)).
 
 ## Non-official content
 

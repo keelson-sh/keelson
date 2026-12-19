@@ -175,6 +175,10 @@ How a version comes to exist in the official catalog:
 4. For each manifest whose version changed, CI creates the tag
    `keelson/<pack>/v<version>`. Nobody tags by hand, and the tag ruleset
    enforces that.
+5. CI installs every bundle from the official URL at the new tags into a fixture
+   repository and runs verify. On each pull request it already installed each
+   bundle from the checkout as a local folder and printed its context cost
+   ([ADR 0075](../adr/0075-catalog-install-test-in-two-steps.md)).
 
 A team's own source needs the same three things on a smaller scale: the
 validator, the no-change-without-a-bump check, and the tag. For a source with no
