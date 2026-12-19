@@ -223,20 +223,20 @@ export function shallowClone(repository: SourceRepository): string {
 }
 
 /**
- * A source repository holding a copy of the fixture source, committed, with
- * each pack and bundle tagged at the version its manifest or bundle.json
- * names, and published.
+ * A source repository holding a copy of the source folder `from`, the
+ * fixture source by default, committed, with each pack and bundle tagged
+ * at the version its manifest or bundle.json names, and published.
  */
-export function fixtureRepository(): SourceRepository {
-  const repository = sourceRepository().copy(FIXTURE_SOURCE, ".");
+export function fixtureRepository(from = FIXTURE_SOURCE): SourceRepository {
+  const repository = sourceRepository().copy(from, ".");
   repository.commit("Add the fixture source");
   for (const [folder, file] of [
     ["packs", "pack.json"],
     ["bundles", "bundle.json"],
   ] as const) {
-    for (const name of readdirSync(join(FIXTURE_SOURCE, folder))) {
+    for (const name of readdirSync(join(from, folder))) {
       const { version } = JSON.parse(
-        readFileSync(join(FIXTURE_SOURCE, folder, name, file), "utf8"),
+        readFileSync(join(from, folder, name, file), "utf8"),
       ) as { version: string };
       repository.tag(name, version);
     }

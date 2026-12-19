@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "name": "working-agreements",
+  "version": "1.0.0",
+  "description": "Two always-on rules: decisions made with the user are written into the repository, and the agent asks one clear question instead of guessing.",
+  "license": "MIT",
+  "rules": [
+    "rules/write-decisions-down.md",
+    "rules/ask-instead-of-guessing.md"
+  ],
+  "facts": { "reads": ["decisions"] }
+}
