@@ -13,7 +13,12 @@ import { join } from "node:path";
 import { configKind, type KeelsonConfig } from "./config.ts";
 import { checkText, type DocumentKind, type LocatedIssue } from "./document.ts";
 import { FACTS_PATH, factsKind, type Facts } from "./facts.ts";
-import { lockfileKind, type LockedPack, type Lockfile } from "./lockfile.ts";
+import {
+  lockfileKind,
+  type LockedFork,
+  type LockedPack,
+  type Lockfile,
+} from "./lockfile.ts";
 
 /** The keelson file, relative to the repository root. */
 export const CONFIG_PATH = ".agents/keelson/config.json";
@@ -170,11 +175,27 @@ export function renderConfig(config: KeelsonConfig): string {
 }
 
 function lockedPack(pack: LockedPack): Ordered {
-  return fields([
+  return fields(entryFields(pack));
+}
+
+/** A fork entry: `from` first, then the fields it shares with a pack entry. */
+function lockedFork(fork: LockedFork): Ordered {
+  return fields([["from", fork.from], ...entryFields(fork)]);
+}
+
+/**
+ * The fields of a pack or fork entry in the spec's order, `facts` before
+ * `files` and `consent` last; absent ones are undefined.
+ */
+function entryFields(
+  pack: LockedPack | LockedFork,
+): (readonly [string, Ordered | undefined])[] {
+  const { consent, via } = "from" in pack ? {} : pack;
+  return [
     ["version", pack.version],
     ["commit", pack.commit],
     ["hash", pack.hash],
-    ["via", pack.via],
+    ["via", via],
     ["requires", pack.requires],
     [
       "mcp",
@@ -220,14 +241,14 @@ function lockedPack(pack: LockedPack): Ordered {
     ["files", sorted(pack.files, asIs)],
     [
       "consent",
-      pack.consent === undefined
+      consent === undefined
         ? undefined
         : fields([
-            ["date", pack.consent.date],
-            ["scripts", sorted(pack.consent.scripts, asIs)],
+            ["date", consent.date],
+            ["scripts", sorted(consent.scripts, asIs)],
           ]),
     ],
-  ]);
+  ];
 }
 
 /**
@@ -254,17 +275,7 @@ export function renderLockfile(lock: Lockfile): string {
           ]),
         ),
       ],
-      [
-        "forks",
-        sorted(lock.forks, (fork) =>
-          fields([
-            ["from", fork.from],
-            ["version", fork.version],
-            ["commit", fork.commit],
-            ["hash", fork.hash],
-          ]),
-        ),
-      ],
+      ["forks", sorted(lock.forks, lockedFork)],
       ["adapters", sorted(lock.adapters, asIs)],
       ["notInstalled", sorted(lock.notInstalled, list)],
     ]),

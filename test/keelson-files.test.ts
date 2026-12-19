@@ -148,6 +148,8 @@ describe("writing keelson's files", () => {
       adapters: { "b.md": hash("2"), "B.md": hash("1"), "a.md": hash("3") },
       forks: {
         tdd: {
+          files: { "s/z.md": hash("8"), "s/y.md": hash("9") },
+          checks: [{ description: "D.", script: "checks/c.mjs", id: "c" }],
           hash: hash("4"),
           commit: commit("c"),
           version: "1.1.0",
@@ -258,7 +260,18 @@ describe("writing keelson's files", () => {
       "from": "official/tdd",
       "version": "1.1.0",
       "commit": "${commit("c")}",
-      "hash": "${hash("4")}"
+      "hash": "${hash("4")}",
+      "checks": [
+        {
+          "id": "c",
+          "script": "checks/c.mjs",
+          "description": "D."
+        }
+      ],
+      "files": {
+        "s/y.md": "${hash("9")}",
+        "s/z.md": "${hash("8")}"
+      }
     }
   },
   "adapters": {

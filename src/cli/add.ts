@@ -15,7 +15,7 @@
 
 import type { KeelsonConfig } from "../formats/config.ts";
 import { CONFIG_PATH, renderConfig } from "../formats/keelson-files.ts";
-import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
+import { forkOf, type LockedPack, type Lockfile } from "../formats/lockfile.ts";
 import { withBundle, withPacks, withoutPin } from "./config-edits.ts";
 import { NAMESPACED, OFFICIAL_SOURCE, SEMVER } from "../formats/primitives.ts";
 import {
@@ -233,7 +233,12 @@ function suggestionsOf(
     const namespace = member.name.split("/")[0] as string;
     for (const entry of member.pack.manifest.suggests ?? []) {
       const name = dependencyName(entry, namespace);
-      if (seen.has(name) || lockfile?.packs[name] !== undefined) continue;
+      if (
+        seen.has(name) ||
+        lockfile?.packs[name] !== undefined ||
+        forkOf(lockfile, name) !== undefined
+      )
+        continue;
       seen.add(name);
       suggestions.push({ name, by: member.name });
     }
@@ -391,8 +396,13 @@ async function addBundle(
   const wanted: Wanted[] = [];
   for (const pack of bundle.packs.map((bare) => `${namespace}/${bare}`)) {
     const installed = lockfile?.packs[pack];
+    const fork = forkOf(lockfile, pack);
     if (declined.includes(pack)) {
       notes.push(`${pack} is declined for ${name}, so it is not installed.`);
+    } else if (fork !== undefined) {
+      notes.push(
+        `${pack} is forked as ${fork}, which stands in for it, so it is not installed.`,
+      );
     } else if (installed?.via !== undefined) {
       notes.push(
         `${pack} is installed already, through the bundle ${installed.via}, and stays so at ${installed.version}.`,

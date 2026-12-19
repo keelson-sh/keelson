@@ -7,7 +7,7 @@
 import { realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { FACTS_PATH, type Facts } from "../formats/facts.ts";
-import type { LockedPack } from "../formats/lockfile.ts";
+import { contentOwners, type Lockfile } from "../formats/lockfile.ts";
 import {
   NAME_HINT,
   RELATIVE_PATH,
@@ -46,15 +46,16 @@ interface FactRow {
   readonly workspaces: Readonly<Record<string, unknown>>;
 }
 
-/** The row for each fact the installed packs need, in the order found. */
+/**
+ * The row for each fact the installed packs and forks need, in the order
+ * found: packs by name, then forks by name (contentOwners, ADR 0071).
+ */
 function factRows(
   facts: Facts | undefined,
-  packs: Readonly<Record<string, LockedPack>>,
+  lockfile: Lockfile | undefined,
 ): FactRow[] {
-  const sorted = Object.entries(packs).sort(([a], [b]) =>
-    a < b ? -1 : a > b ? 1 : 0,
-  );
-  return neededFacts(sorted).map((need) => {
+  const owners = lockfile === undefined ? [] : contentOwners(lockfile);
+  return neededFacts(owners).map((need) => {
     const key = factKeyOf(need.key) as FactKey;
     const value = factValue(facts, key);
     const workspaces: Record<string, unknown> = {};
@@ -99,7 +100,7 @@ function rowLines(rows: readonly FactRow[]): string[] {
 function showFacts(json: boolean, io: CommandIo): number {
   const { lockfile } = loadKeelsonFiles(io.cwd);
   const facts = loadFacts(io.cwd);
-  const rows = factRows(facts, lockfile?.packs ?? {});
+  const rows = factRows(facts, lockfile);
   if (json) {
     io.out(`${JSON.stringify({ facts: rows }, null, 2)}\n`);
     return 0;

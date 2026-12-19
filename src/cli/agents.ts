@@ -25,7 +25,7 @@ import { writeChange, type FileChange } from "./writer.ts";
  */
 function listAgents(json: boolean, io: CommandIo): number {
   const { config, lockfile } = loadKeelsonFiles(io.cwd);
-  const report = currentReport(io.cwd, config, lockfile?.packs ?? {});
+  const report = currentReport(io.cwd, config, lockfile);
   if (json) {
     io.out(
       `${JSON.stringify({ ...reportData(report), notes: report.notes }, null, 2)}\n`,

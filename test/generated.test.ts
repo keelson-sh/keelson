@@ -35,6 +35,7 @@ const earlier: Lockfile = {
       version: "1.0.0",
       commit: "0".repeat(40),
       hash: H("2"),
+      files: {},
     },
   },
   adapters: { "AGENTS.md#keelson": H("3"), [RUNNER_PATH]: H("4") },

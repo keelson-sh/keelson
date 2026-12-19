@@ -13,6 +13,7 @@ import tableJson from "../formats/agent-table.json" with { type: "json" };
 import { HOOK_EVENTS, type HookEventName } from "../formats/hook-lines.ts";
 import { installedHookModule } from "../formats/install-paths.ts";
 import { readLockfile } from "../formats/keelson-files.ts";
+import { contentOwners, type Lockfile } from "../formats/lockfile.ts";
 import type { HookEntry } from "../formats/manifest.ts";
 import {
   PROJECT_HOOKS,
@@ -105,19 +106,20 @@ function planHooks(
 }
 
 /**
- * Every hook of the installed `packs`, packs by name and each pack's in
- * its manifest's order, then the project's own from `.agents/project/hooks.json`
+ * Every hook in `lock`: the installed packs' by pack name, then the forks'
+ * by fork name (ADR 0071), each in its manifest's order; then the
+ * project's own from `.agents/project/hooks.json`
  * in their file's order. A project file that is not valid, or cannot be
  * read, adds none and gives one warning, so the packs' hooks still run
  * (ADR 0065).
  */
 function allHooks(
   root: string,
-  packs: Readonly<Record<string, { readonly hooks?: readonly HookEntry[] }>>,
+  lock: Lockfile,
 ): { hooks: Owned[]; warnings: string[] } {
   const hooks: Owned[] = [];
-  for (const pack of Object.keys(packs).sort()) {
-    for (const hook of packs[pack]?.hooks ?? [])
+  for (const [pack, entry] of contentOwners(lock)) {
+    for (const hook of entry.hooks ?? [])
       hooks.push({
         pack,
         hook,
@@ -330,7 +332,7 @@ export async function runHook(
       reading.kind === "command"
         ? { event: mapping, command: reading.command, cwd }
         : { event: mapping, files, cwd };
-    const { hooks: all, warnings } = allHooks(io.root, lock.value.packs);
+    const { hooks: all, warnings } = allHooks(io.root, lock.value);
     const planned = planHooks(io.root, all, mapping, input, files);
     const decided = await decide(
       io.root,

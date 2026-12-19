@@ -80,6 +80,27 @@ export interface LockedPack {
   };
 }
 
+/**
+ * A fork's lockfile entry (ADR 0071): the pack it came from, as
+ * `<source>/<name>`, the version, commit and content hash of that pack when
+ * it was forked, and the lists and files its pack entry had then. Verify
+ * never checks `files`: they record which installed paths belong to the
+ * fork. Sync, the runner and the facts commands read the lists as they
+ * read a pack's.
+ */
+export interface LockedFork {
+  readonly from: string;
+  readonly version: string;
+  readonly commit: string;
+  readonly hash: string;
+  readonly requires?: readonly string[];
+  readonly mcp?: readonly McpEntry[];
+  readonly hooks?: readonly HookEntry[];
+  readonly checks?: readonly CheckEntry[];
+  readonly facts?: FactNeeds;
+  readonly files: Readonly<Record<string, string>>;
+}
+
 export interface Lockfile {
   readonly schema: 1;
   readonly writtenBy: string;
@@ -88,17 +109,8 @@ export interface Lockfile {
   readonly bundles?: Readonly<
     Record<string, { readonly version: string; readonly commit: string }>
   >;
-  readonly forks?: Readonly<
-    Record<
-      string,
-      {
-        readonly from: string;
-        readonly version: string;
-        readonly commit: string;
-        readonly hash: string;
-      }
-    >
-  >;
+  /** Each fork by its name without namespace (ADR 0019, ADR 0071). */
+  readonly forks?: Readonly<Record<string, LockedFork>>;
   readonly adapters?: Readonly<Record<string, string>>;
   readonly notInstalled?: Readonly<Record<string, readonly string[]>>;
 }
@@ -108,6 +120,55 @@ const commit = string({ hint: COMMIT_HINT, pattern: COMMIT });
 const version = string({ hint: SEMVER_HINT, pattern: SEMVER });
 const namespaced = string({ hint: NAMESPACED_HINT, pattern: NAMESPACED });
 const namespacedKey = { hint: NAMESPACED_HINT, pattern: NAMESPACED };
+
+/** The version, commit and content hash a pack entry and a fork entry share. */
+const idFields = {
+  version: { required: true, schema: version },
+  commit: { required: true, schema: commit },
+  hash: { required: true, schema: hash },
+};
+
+/** The lists a pack entry and a fork entry share. */
+const listFields = {
+  requires: {
+    schema: array(namespaced, {
+      hint: "a list of required packs, each as <source>/<pack>",
+      minItems: 1,
+      uniqueBy: true,
+    }),
+  },
+  mcp: {
+    schema: array(mcpEntrySchema, {
+      hint: "a list of MCP entries, as the pack's manifest gives them",
+      minItems: 1,
+      uniqueBy: "name",
+    }),
+  },
+  hooks: {
+    schema: array(hookEntrySchema, {
+      hint: "a list of hook entries, as the pack's manifest gives them",
+      minItems: 1,
+      uniqueBy: "id",
+    }),
+  },
+  checks: {
+    schema: array(checkEntrySchema, {
+      hint: "a list of check entries, as the pack's manifest gives them",
+      minItems: 1,
+      uniqueBy: "id",
+    }),
+  },
+  facts: { schema: factNeedsSchema },
+};
+
+/** An entry's `files`: installed paths to file hashes. */
+const filesField = {
+  required: true,
+  schema: record(hash, {
+    hint: "a map of installed paths to file hashes",
+    key: { hint: RELATIVE_PATH_HINT, pattern: RELATIVE_PATH },
+  }),
+};
 
 export const lockfileSchema: Schema = object({
   hint: "a lockfile object",
@@ -138,39 +199,9 @@ export const lockfileSchema: Schema = object({
           hint: "a locked pack entry",
           unknown: "error",
           fields: {
-            version: { required: true, schema: version },
-            commit: { required: true, schema: commit },
-            hash: { required: true, schema: hash },
+            ...idFields,
             via: { schema: namespaced },
-            requires: {
-              schema: array(namespaced, {
-                hint: "a list of required packs, each as <source>/<pack>",
-                minItems: 1,
-                uniqueBy: true,
-              }),
-            },
-            mcp: {
-              schema: array(mcpEntrySchema, {
-                hint: "a list of MCP entries, as the pack's manifest gives them",
-                minItems: 1,
-                uniqueBy: "name",
-              }),
-            },
-            hooks: {
-              schema: array(hookEntrySchema, {
-                hint: "a list of hook entries, as the pack's manifest gives them",
-                minItems: 1,
-                uniqueBy: "id",
-              }),
-            },
-            checks: {
-              schema: array(checkEntrySchema, {
-                hint: "a list of check entries, as the pack's manifest gives them",
-                minItems: 1,
-                uniqueBy: "id",
-              }),
-            },
-            facts: { schema: factNeedsSchema },
+            ...listFields,
             consent: {
               schema: object({
                 hint: "a consent object with the date and the agreed scripts",
@@ -193,13 +224,7 @@ export const lockfileSchema: Schema = object({
                 },
               }),
             },
-            files: {
-              required: true,
-              schema: record(hash, {
-                hint: "a map of installed paths to file hashes",
-                key: { hint: RELATIVE_PATH_HINT, pattern: RELATIVE_PATH },
-              }),
-            },
+            files: filesField,
           },
         }),
         { hint: "a map of installed packs", key: namespacedKey },
@@ -225,9 +250,9 @@ export const lockfileSchema: Schema = object({
           unknown: "error",
           fields: {
             from: { required: true, schema: namespaced },
-            version: { required: true, schema: version },
-            commit: { required: true, schema: commit },
-            hash: { required: true, schema: hash },
+            ...idFields,
+            ...listFields,
+            files: filesField,
           },
         }),
         { hint: "a map of forks", key: { hint: NAME_HINT, pattern: NAME } },
@@ -266,3 +291,34 @@ export const lockfileKind: DocumentKind = {
   rule: "lock-field",
   schema: lockfileSchema,
 };
+
+/**
+ * The owners of installed hooks, checks, MCP entries and facts in `lock`,
+ * in the order the runner runs and reports them (ADR 0071): every
+ * installed pack, sorted by name, then every fork, sorted by name. A pack's
+ * name is namespaced and a fork's is not, so no two share a name.
+ */
+export function contentOwners(
+  lock: Pick<Lockfile, "packs" | "forks">,
+): [string, LockedPack | LockedFork][] {
+  const sorted = <T>(record: Readonly<Record<string, T>>): [string, T][] =>
+    Object.keys(record)
+      .sort()
+      .map((name) => [name, record[name] as T]);
+  return [...sorted(lock.packs), ...sorted(lock.forks ?? {})];
+}
+
+/**
+ * The name of the fork in `lock` that came from the pack `name`
+ * (`<source>/<name>`), or undefined when there is none. A fork stands in
+ * for its pack: it satisfies a `requires`, and counts as installed for a
+ * bundle that lists the pack (ADR 0022, ADR 0071).
+ */
+export function forkOf(
+  lock: Pick<Lockfile, "forks"> | undefined,
+  name: string,
+): string | undefined {
+  return Object.entries(lock?.forks ?? {}).find(
+    ([, fork]) => fork.from === name,
+  )?.[0];
+}

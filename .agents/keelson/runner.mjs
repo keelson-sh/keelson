@@ -1101,6 +1101,49 @@ var commit = string({ hint: COMMIT_HINT, pattern: COMMIT });
 var version = string({ hint: SEMVER_HINT, pattern: SEMVER });
 var namespaced2 = string({ hint: NAMESPACED_HINT, pattern: NAMESPACED });
 var namespacedKey2 = { hint: NAMESPACED_HINT, pattern: NAMESPACED };
+var idFields = {
+  version: { required: true, schema: version },
+  commit: { required: true, schema: commit },
+  hash: { required: true, schema: hash }
+};
+var listFields = {
+  requires: {
+    schema: array(namespaced2, {
+      hint: "a list of required packs, each as <source>/<pack>",
+      minItems: 1,
+      uniqueBy: true
+    })
+  },
+  mcp: {
+    schema: array(mcpEntrySchema, {
+      hint: "a list of MCP entries, as the pack's manifest gives them",
+      minItems: 1,
+      uniqueBy: "name"
+    })
+  },
+  hooks: {
+    schema: array(hookEntrySchema, {
+      hint: "a list of hook entries, as the pack's manifest gives them",
+      minItems: 1,
+      uniqueBy: "id"
+    })
+  },
+  checks: {
+    schema: array(checkEntrySchema, {
+      hint: "a list of check entries, as the pack's manifest gives them",
+      minItems: 1,
+      uniqueBy: "id"
+    })
+  },
+  facts: { schema: factNeedsSchema }
+};
+var filesField = {
+  required: true,
+  schema: record(hash, {
+    hint: "a map of installed paths to file hashes",
+    key: { hint: RELATIVE_PATH_HINT, pattern: RELATIVE_PATH }
+  })
+};
 var lockfileSchema = object({
   hint: "a lockfile object",
   unknown: "error",
@@ -1130,39 +1173,9 @@ var lockfileSchema = object({
           hint: "a locked pack entry",
           unknown: "error",
           fields: {
-            version: { required: true, schema: version },
-            commit: { required: true, schema: commit },
-            hash: { required: true, schema: hash },
+            ...idFields,
             via: { schema: namespaced2 },
-            requires: {
-              schema: array(namespaced2, {
-                hint: "a list of required packs, each as <source>/<pack>",
-                minItems: 1,
-                uniqueBy: true
-              })
-            },
-            mcp: {
-              schema: array(mcpEntrySchema, {
-                hint: "a list of MCP entries, as the pack's manifest gives them",
-                minItems: 1,
-                uniqueBy: "name"
-              })
-            },
-            hooks: {
-              schema: array(hookEntrySchema, {
-                hint: "a list of hook entries, as the pack's manifest gives them",
-                minItems: 1,
-                uniqueBy: "id"
-              })
-            },
-            checks: {
-              schema: array(checkEntrySchema, {
-                hint: "a list of check entries, as the pack's manifest gives them",
-                minItems: 1,
-                uniqueBy: "id"
-              })
-            },
-            facts: { schema: factNeedsSchema },
+            ...listFields,
             consent: {
               schema: object({
                 hint: "a consent object with the date and the agreed scripts",
@@ -1185,13 +1198,7 @@ var lockfileSchema = object({
                 }
               })
             },
-            files: {
-              required: true,
-              schema: record(hash, {
-                hint: "a map of installed paths to file hashes",
-                key: { hint: RELATIVE_PATH_HINT, pattern: RELATIVE_PATH }
-              })
-            }
+            files: filesField
           }
         }),
         { hint: "a map of installed packs", key: namespacedKey2 }
@@ -1217,9 +1224,9 @@ var lockfileSchema = object({
           unknown: "error",
           fields: {
             from: { required: true, schema: namespaced2 },
-            version: { required: true, schema: version },
-            commit: { required: true, schema: commit },
-            hash: { required: true, schema: hash }
+            ...idFields,
+            ...listFields,
+            files: filesField
           }
         }),
         { hint: "a map of forks", key: { hint: NAME_HINT, pattern: NAME } }
@@ -1257,6 +1264,11 @@ var lockfileKind = {
   rule: "lock-field",
   schema: lockfileSchema
 };
+function contentOwners(lock) {
+  var _a;
+  const sorted2 = (record2) => Object.keys(record2).sort().map((name) => [name, record2[name]]);
+  return [...sorted2(lock.packs), ...sorted2((_a = lock.forks) != null ? _a : {})];
+}
 
 // src/formats/keelson-files.ts
 var CONFIG_PATH = ".agents/keelson/config.json";
@@ -1331,12 +1343,19 @@ function sorted(record2, convert) {
 var asIs = (value2) => value2;
 var list = (values) => values;
 function lockedPack(pack) {
+  return fields(entryFields(pack));
+}
+function lockedFork(fork) {
+  return fields([["from", fork.from], ...entryFields(fork)]);
+}
+function entryFields(pack) {
   var _a, _b, _c;
-  return fields([
+  const { consent, via } = "from" in pack ? {} : pack;
+  return [
     ["version", pack.version],
     ["commit", pack.commit],
     ["hash", pack.hash],
-    ["via", pack.via],
+    ["via", via],
     ["requires", pack.requires],
     [
       "mcp",
@@ -1380,12 +1399,12 @@ function lockedPack(pack) {
     ["files", sorted(pack.files, asIs)],
     [
       "consent",
-      pack.consent === void 0 ? void 0 : fields([
-        ["date", pack.consent.date],
-        ["scripts", sorted(pack.consent.scripts, asIs)]
+      consent === void 0 ? void 0 : fields([
+        ["date", consent.date],
+        ["scripts", sorted(consent.scripts, asIs)]
       ])
     ]
-  ]);
+  ];
 }
 function renderLockfile(lock) {
   return render(
@@ -1404,18 +1423,7 @@ function renderLockfile(lock) {
           ])
         )
       ],
-      [
-        "forks",
-        sorted(
-          lock.forks,
-          (fork) => fields([
-            ["from", fork.from],
-            ["version", fork.version],
-            ["commit", fork.commit],
-            ["hash", fork.hash]
-          ])
-        )
-      ],
+      ["forks", sorted(lock.forks, lockedFork)],
       ["adapters", sorted(lock.adapters, asIs)],
       ["notInstalled", sorted(lock.notInstalled, list)]
     ])
@@ -1733,7 +1741,7 @@ function failureOf(run) {
   return run.kind === "returned" ? "invalid-return" : run.kind;
 }
 async function runChecks(io) {
-  var _a, _b, _c;
+  var _a, _b;
   const lock = readLockfile(io.root);
   if (lock.state === "missing")
     return {
@@ -1757,9 +1765,8 @@ async function runChecks(io) {
       message: `The project's checks file (${PROJECT_CHECKS.path}) is not valid, so no check ran; keelson verify lists what is wrong.`
     };
   const planned = [];
-  const packs = lock.value.packs;
-  for (const pack of Object.keys(packs).sort()) {
-    for (const check of (_b = (_a = packs[pack]) == null ? void 0 : _a.checks) != null ? _b : [])
+  for (const [pack, entry] of contentOwners(lock.value)) {
+    for (const check of (_a = entry.checks) != null ? _a : [])
       planned.push({
         pack,
         check,
@@ -1795,7 +1802,7 @@ async function runChecks(io) {
       };
     files = staged;
   }
-  const limitMs = (_c = io.limitMs) != null ? _c : CHECK_TIME_LIMIT_MS;
+  const limitMs = (_b = io.limitMs) != null ? _b : CHECK_TIME_LIMIT_MS;
   const input = { root: io.root, files, facts: facts.value };
   const runs = await Promise.all(
     planned.map(
@@ -2096,11 +2103,11 @@ function planHooks(root, hooks, event, input, files) {
   }
   return planned;
 }
-function allHooks(root, packs) {
-  var _a, _b;
+function allHooks(root, lock) {
+  var _a;
   const hooks = [];
-  for (const pack of Object.keys(packs).sort()) {
-    for (const hook2 of (_b = (_a = packs[pack]) == null ? void 0 : _a.hooks) != null ? _b : [])
+  for (const [pack, entry] of contentOwners(lock)) {
+    for (const hook2 of (_a = entry.hooks) != null ? _a : [])
       hooks.push({
         pack,
         hook: hook2,
@@ -2233,7 +2240,7 @@ async function runHook(agent, event, io) {
     const cwd = (_a = reading.cwd) != null ? _a : io.cwd;
     const files = reading.kind === "files" ? reading.paths.map((path2) => resolve3(cwd, path2)) : [];
     const input = reading.kind === "command" ? { event: mapping, command: reading.command, cwd } : { event: mapping, files, cwd };
-    const { hooks: all, warnings } = allHooks(io.root, lock.value.packs);
+    const { hooks: all, warnings } = allHooks(io.root, lock.value);
     const planned = planHooks(io.root, all, mapping, input, files);
     const decided = await decide(
       io.root,

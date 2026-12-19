@@ -278,6 +278,167 @@
           "hash": {
             "type": "string",
             "pattern": "^[0-9a-f]{64}$"
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*\\/[a-z0-9]+(?:-[a-z0-9]+)*$"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "mcp": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                  "maxLength": 64
+                },
+                "command": {
+                  "type": "string",
+                  "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+                },
+                "args": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  }
+                },
+                "env": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "command"
+              ]
+            },
+            "minItems": 1
+          },
+          "hooks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                  "maxLength": 64
+                },
+                "event": {
+                  "enum": [
+                    "before-shell-command",
+                    "after-file-edit"
+                  ]
+                },
+                "module": {
+                  "type": "string",
+                  "pattern": "^hooks\\/(?:[A-Za-z0-9_][A-Za-z0-9._-]*\\/)*[A-Za-z0-9_][A-Za-z0-9._-]*\\.mjs$"
+                },
+                "match": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "event",
+                "module"
+              ]
+            },
+            "minItems": 1
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                  "maxLength": 64
+                },
+                "script": {
+                  "type": "string",
+                  "pattern": "^checks\\/(?:[A-Za-z0-9_][A-Za-z0-9._-]*\\/)*[A-Za-z0-9_][A-Za-z0-9._-]*\\.mjs$"
+                },
+                "description": {
+                  "type": "string",
+                  "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "script",
+                "description"
+              ]
+            },
+            "minItems": 1
+          },
+          "facts": {
+            "type": "object",
+            "properties": {
+              "requires": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "project.name",
+                    "project.kind",
+                    "language.prose",
+                    "language.ui",
+                    "stack.packageManager",
+                    "stack.manifests",
+                    "commands.install",
+                    "commands.dev",
+                    "commands.build",
+                    "commands.test",
+                    "commands.lint",
+                    "commands.format",
+                    "tracker.type",
+                    "tracker.cli"
+                  ]
+                },
+                "uniqueItems": true
+              },
+              "reads": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^(?:[a-z0-9]+(?:-[a-z0-9]+)*|project\\.name|project\\.kind|language\\.prose|language\\.ui|stack\\.packageManager|stack\\.manifests|commands\\.install|commands\\.dev|commands\\.build|commands\\.test|commands\\.lint|commands\\.format|tracker\\.type|tracker\\.cli)$",
+                  "maxLength": 64
+                },
+                "uniqueItems": true
+              }
+            },
+            "additionalProperties": false
+          },
+          "files": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "propertyNames": {
+              "pattern": "^(?![.]{1,2}(?:\\/|$))[^/\\\\\\u0000]+(?:\\/(?![.]{1,2}(?:\\/|$))[^/\\\\\\u0000]+)*$"
+            }
           }
         },
         "additionalProperties": false,
@@ -285,7 +446,8 @@
           "from",
           "version",
           "commit",
-          "hash"
+          "hash",
+          "files"
         ]
       },
       "propertyNames": {

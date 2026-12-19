@@ -16,6 +16,7 @@ import {
   readLockfile,
   type ReadResult,
 } from "../formats/keelson-files.ts";
+import { contentOwners } from "../formats/lockfile.ts";
 import type { CheckEntry } from "../formats/manifest.ts";
 import {
   PROJECT_CHECKS,
@@ -227,8 +228,8 @@ function failureOf(run: ModuleRun): CheckFailure {
  *   is the facts file's content, `{}` when it is missing;
  * - a check that is missing, runs over its limit, throws, or returns
  *   anything but a list of findings yields one finding about itself;
- * - findings come by pack name, then the pack's manifest order, then the
- *   project's own checks in their file's order under the name `project`
+ * - findings come by pack name, then by fork name under the fork's name
+ *   (ADR 0071), each in its manifest's order, then the project's own checks in their file's order under the name `project`
  *   (ADR 0065), then the order the check returned them.
  */
 export async function runChecks(io: ChecksIo): Promise<ChecksRun> {
@@ -255,9 +256,8 @@ export async function runChecks(io: ChecksIo): Promise<ChecksRun> {
       message: `The project's checks file (${PROJECT_CHECKS.path}) is not valid, so no check ran; keelson verify lists what is wrong.`,
     };
   const planned: Planned[] = [];
-  const packs = lock.value.packs;
-  for (const pack of Object.keys(packs).sort()) {
-    for (const check of packs[pack]?.checks ?? [])
+  for (const [pack, entry] of contentOwners(lock.value)) {
+    for (const check of entry.checks ?? [])
       planned.push({
         pack,
         check,

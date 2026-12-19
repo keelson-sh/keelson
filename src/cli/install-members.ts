@@ -3,7 +3,7 @@
 // the questions their install asks, and the notes it shows.
 
 import type { KeelsonConfig } from "../formats/config.ts";
-import type { Lockfile } from "../formats/lockfile.ts";
+import { forkOf, type Lockfile } from "../formats/lockfile.ts";
 import { OFFICIAL_SOURCE, type SourceKind } from "../formats/primitives.ts";
 import { CommandError } from "./command.ts";
 import type { InstallPlan, InstallPrompt, Refusal } from "./install-plan.ts";
@@ -93,7 +93,11 @@ export async function collect(
     if (members.has(next.name)) continue;
     const { reason } = next;
     if (reason?.kind === "required") {
-      if (files.lockfile?.packs[next.name] !== undefined) continue;
+      if (
+        files.lockfile?.packs[next.name] !== undefined ||
+        forkOf(files.lockfile, next.name) !== undefined
+      )
+        continue;
       if (
         next.name.startsWith("official/") &&
         !Object.hasOwn(files.config.sources, "official")

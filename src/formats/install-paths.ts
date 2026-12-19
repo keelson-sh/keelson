@@ -87,3 +87,29 @@ export function installedHookModule(name: string, module: string): string {
 export function installedCheckScript(name: string, script: string): string {
   return underPack(CHECKS_FOLDER, "checks", name, script);
 }
+
+/**
+ * The path inside the pack whose bare name is `pack` of its installed file
+ * `installed`, as {@link installedPath} maps it: `skills/...` for a file in
+ * `.agents/skills/`, `rules/...` for one in `.agents/rules/`, `hooks/...`
+ * and `checks/...` for one under the pack's folder in
+ * `.agents/keelson/hooks` and `checks`, and the path itself for an upstream
+ * license or NOTICE file under its folder in `.agents/keelson/licenses`.
+ * Undefined for any other path. A fork's content hash and its patches use
+ * it (ADR 0071).
+ */
+export function packPath(pack: string, installed: string): string | undefined {
+  const under = (folder: string): string | undefined =>
+    installed.startsWith(`${folder}/`)
+      ? installed.slice(folder.length + 1)
+      : undefined;
+  const skill = under(SKILLS_FOLDER);
+  if (skill !== undefined) return `skills/${skill}`;
+  const rule = under(RULES_FOLDER);
+  if (rule !== undefined) return `rules/${rule}`;
+  const hook = under(`${HOOKS_FOLDER}/${pack}`);
+  if (hook !== undefined) return `hooks/${hook}`;
+  const check = under(`${CHECKS_FOLDER}/${pack}`);
+  if (check !== undefined) return `checks/${check}`;
+  return under(`${LICENSES_FOLDER}/${pack}`);
+}

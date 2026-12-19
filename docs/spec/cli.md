@@ -10,7 +10,7 @@ Terms are defined in [Concepts](concepts.md). Command names are part of the v1
 design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
 [`remove`](#remove), [`update`](#update), [`outdated`](#outdated),
 [`list`](#list), [`why`](#why), [`sync`](#sync), [`verify`](#verify),
-[`checks`](#checks), [`agents`](#agents), [`facts`](#facts),
+[`checks`](#checks), [`fork`](#fork), [`agents`](#agents), [`facts`](#facts),
 [`release`](#release) and the runner's `verify`, `checks`, `sync` and `hook`
 ([The runner](#the-runner)) are implemented so far. `source add` takes a git URL
 or a local folder, and `add` reads packs from both
@@ -664,9 +664,11 @@ check. It is the same code as the runner's `checks` and prints the same text:
 per finding, the file and line, the pack and the check, the message and the
 check's description, then a summary line. A project check comes after the
 packs', named `project` where a pack's name would be: `project/<id>` in the text
-and `"pack": "project"` in the data. With `--json` it prints the report as data.
-A check that cannot run is a finding. What a check prints is not shown. It never
-writes.
+and `"pack": "project"` in the data. A fork's checks come after the packs' and
+before the project's, named by the fork: `tdd/<id>` and `"pack": "tdd"`
+([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)). With `--json` it
+prints the report as data. A check that cannot run is a finding. What a check
+prints is not shown. It never writes.
 
 | Option     | Effect                                                                                 |
 | ---------- | -------------------------------------------------------------------------------------- |
@@ -696,6 +698,29 @@ keelson fork <pack>
 Turns a pack into project-owned content, in place, and records what it came from
 ([ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)). The files are not
 changed. See [Lockfile and updates](lockfile-and-updates.md#forks).
+
+The pack moves from the lockfile's `packs` to `forks`, under its name without
+the namespace, and leaves the keelson file's `packs` and `pinned`. Its lockfile
+entry keeps the pack entry's lists and files, so its hooks, checks, MCP entries
+and facts keep working
+([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)). A forked member of a
+subscribed bundle counts as installed for the bundle, and nothing is recorded as
+declined. A pack another installed pack requires can be forked; the plan notes
+that the fork stands in for it, and `add` and `update` never install the
+original beside it. A pack with edited files can be forked, and its edits become
+the fork's changes. It shows the plan and asks, as every writing command does,
+and writes the adapter files, the runner, the `.gitattributes` block and the
+lockfile as [`sync`](#sync) does.
+
+Until keelson asks which to keep on a name collision
+([Open questions](lockfile-and-updates.md#open-questions)), `add` on a forked
+pack refuses, naming the fork's files
+([ADR 0040](../adr/0040-name-collisions.md)).
+
+**Exit codes:** `1` when the pack is not installed, is already a fork, its name
+without namespace is already a fork's or is `project`, and when a
+non-interactive run without `--yes` only showed the plan. `2` without exactly
+one `<source>/<name>`.
 
 ```
 npx keelson fork official/tdd

@@ -26,7 +26,11 @@ import {
   renderLockfile,
   RUNNER_PATH,
 } from "../formats/keelson-files.ts";
-import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
+import {
+  contentOwners,
+  type LockedPack,
+  type Lockfile,
+} from "../formats/lockfile.ts";
 import {
   checkProjectFile,
   PROJECT_HOOKS,
@@ -107,6 +111,12 @@ export interface GeneratedInput {
   readonly config: KeelsonConfig | undefined;
   /** Every installed pack once the command's changes are applied. */
   readonly packs: Readonly<Record<string, LockedPack>>;
+  /**
+   * Every fork once the command's changes are applied; the lockfile's
+   * earlier forks when not given. Their hooks and MCP entries are written
+   * as a pack's are (ADR 0071).
+   */
+  readonly forks?: Lockfile["forks"];
   /**
    * The command's own file changes, applied before these. The files they
    * create, change and delete are read as the changes leave them; every
@@ -282,6 +292,19 @@ function projectContent(
   };
 }
 
+/**
+ * The installed packs, then the forks, as one record of the entries whose
+ * hooks and MCP entries keelson writes (contentOwners, ADR 0071).
+ */
+function ownersOf(
+  packs: Readonly<Record<string, LockedPack>>,
+  forks: Lockfile["forks"],
+): Record<string, LockedPack> {
+  return Object.fromEntries(
+    contentOwners({ packs, ...(forks === undefined ? {} : { forks }) }),
+  );
+}
+
 /** What {@link planned} works out before any file is read for writing. */
 interface Planned {
   readonly table: AgentTable;
@@ -298,11 +321,12 @@ interface Planned {
  * files the generic writer plans from them, and the agent report.
  */
 function planned(
-  input: Pick<GeneratedInput, "root" | "config" | "packs" | "table">,
+  input: Pick<GeneratedInput, "root" | "config" | "packs" | "forks" | "table">,
   written: ReadonlyMap<string, Uint8Array>,
   deleted: ReadonlySet<string>,
 ): Planned {
   const table = input.table ?? SHIPPED_TABLE;
+  const owners = ownersOf(input.packs, input.forks);
   const rows = agentRows(input.config?.agents ?? [], table);
   const { rules, warnings } = canonicalRules(input.root, written, deleted);
   const skills = canonicalSkills(input.root, written, deleted);
@@ -310,12 +334,12 @@ function planned(
   const adapters = planAdapters(rows, table, {
     skills,
     rules,
-    hookEvents: installedHookEvents(input.packs, project.hooks),
+    hookEvents: installedHookEvents(owners, project.hooks),
   });
   const report = agentReport(rows, adapters, {
     skills: skills.size > 0,
     rules: rules.length > 0,
-    packs: input.packs,
+    packs: owners,
     project,
   });
   return { table, project, rules, warnings, adapters, report };
@@ -331,9 +355,18 @@ function planned(
 export function currentReport(
   root: string,
   config: KeelsonConfig | undefined,
-  packs: Readonly<Record<string, LockedPack>>,
+  lockfile: Pick<Lockfile, "packs" | "forks"> | undefined,
 ): AgentReport {
-  return planned({ root, config, packs }, new Map(), new Set()).report;
+  return planned(
+    {
+      root,
+      config,
+      packs: lockfile?.packs ?? {},
+      ...(lockfile?.forks === undefined ? {} : { forks: lockfile.forks }),
+    },
+    new Map(),
+    new Set(),
+  ).report;
 }
 
 /**
@@ -362,8 +395,8 @@ export function currentReport(
  *   added at the end when its markers are missing; the rest of the file is
  *   kept byte for byte;
  * - the lockfile: `writtenBy` this CLI, `agentTable` the table's date, the
- *   given packs, the given bundles or else the earlier ones, the earlier
- *   forks, `notInstalled` from the agent report when an agent lacks
+ *   given packs, the given bundles or else the earlier ones, the given
+ *   forks or else the earlier ones, `notInstalled` from the agent report when an agent lacks
  *   something, and `adapters` rebuilt: the file hash of the
  *   runner and of each adapter file, the block hash of
  *   `.gitattributes#keelson`, `AGENTS.md#keelson` and each pointer block,
@@ -387,8 +420,9 @@ export function generatedFiles(input: GeneratedInput): Generated {
       .map((change) => change.path),
   );
 
+  const forks = input.forks ?? previous?.forks;
   const { table, project, rules, warnings, adapters, report } = planned(
-    input,
+    { ...input, ...(forks === undefined ? {} : { forks }) },
     written,
     deleted,
   );
@@ -429,7 +463,7 @@ export function generatedFiles(input: GeneratedInput): Generated {
   });
   const mcp = mcpConfig({
     files: adapters.mcp,
-    packs: input.packs,
+    packs: ownersOf(input.packs, forks),
     project: project.mcp,
     earlier,
     read,
@@ -486,7 +520,9 @@ export function generatedFiles(input: GeneratedInput): Generated {
     ...(bundles === undefined || Object.keys(bundles).length === 0
       ? {}
       : { bundles }),
-    ...(previous?.forks === undefined ? {} : { forks: previous.forks }),
+    ...(forks === undefined || Object.keys(forks).length === 0
+      ? {}
+      : { forks }),
     adapters: {
       [RUNNER_PATH]: hashFile(RUNNER_PATH, runner),
       [GITATTRIBUTES_KEY]: hashBlock(

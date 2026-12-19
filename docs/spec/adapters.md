@@ -861,7 +861,9 @@ payload, as JSON, from standard input, and works from the agent's row
    the action runs in, at the row's `cwd`, or the runner's working folder when
    the row names no place or the payload gives none.
 5. **The hooks.** Every hook of the installed packs for the event, from the
-   lockfile's `hooks`, then every hook of the project's own for the event, from
+   lockfile's `hooks`, then every hook of the forks for the event, from their
+   lockfile entries ([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)),
+   then every hook of the project's own for the event, from
    `.agents/project/hooks.json`, each module read from `.agents/project/`
    ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)). A
    `hooks.json` that is not valid adds none and gives one warning, so the packs'
@@ -870,11 +872,12 @@ payload, as JSON, from standard input, and works from the agent's row
    does ([Pack format](pack-format.md#hooks)). All of them run at once, each in
    its own worker, with a time limit of 10 seconds.
 6. **The decision.** In order of pack name, then of the pack's manifest, then
-   the project's hooks in their file's order: any block blocks, with every
-   block's reason, one per line. Otherwise feedback messages are joined the same
-   way. A hook that runs over its limit, throws, is missing or returns anything
-   the pack format does not allow counts as allow, with one warning naming the
-   pack, the hook and the agent; a project hook is named `project/<id>`.
+   the forks' hooks by fork name, then the project's hooks in their file's
+   order: any block blocks, with every block's reason, one per line. Otherwise
+   feedback messages are joined the same way. A hook that runs over its limit,
+   throws, is missing or returns anything the pack format does not allow counts
+   as allow, with one warning naming the pack, the hook and the agent; a fork's
+   hook is named `<fork>/<id>`, and a project hook `project/<id>`.
 7. **The reply.** A block or feedback goes in the event's `reply` shape. Where
    the event takes no reply, as on Cursor after an edit, the text goes to
    standard error. Warnings go in the row's `warningKey` field, one per line, or

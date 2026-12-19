@@ -39,7 +39,7 @@ exports[`keelson, lock and facts files > reports findings with lines, messages a
     "error lock-field line 27: packs[\\"acme/release-notes\\"].consent.by is not a known field (known: date, scripts). Fix: Remove \`by\` or correct its spelling."
   ],
   "lock/invalid/lock-field-content-type.json": [
-    "error lock-field line 37: notInstalled.aider[1] is \\"agents\\"; it must be a content type (skills, rules, hooks, mcp, checks). Fix: Change notInstalled.aider[1] to a content type (skills, rules, hooks, mcp, checks)."
+    "error lock-field line 40: notInstalled.aider[1] is \\"agents\\"; it must be a content type (skills, rules, hooks, mcp, checks). Fix: Change notInstalled.aider[1] to a content type (skills, rules, hooks, mcp, checks)."
   ],
   "lock/invalid/lock-field-date.json": [
     "error lock-field line 4: agentTable is \\"2026-13-01\\"; it must be a date such as 2026-12-15. Fix: Change agentTable to a date such as 2026-12-15."

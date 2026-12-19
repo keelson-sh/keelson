@@ -7,7 +7,7 @@
 
 import { FACTS_PATH, type Facts } from "../formats/facts.ts";
 import { readFacts } from "../formats/keelson-files.ts";
-import type { LockedPack } from "../formats/lockfile.ts";
+import type { LockedFork, LockedPack } from "../formats/lockfile.ts";
 import { SHORT_FACT_KEYS } from "../formats/primitives.ts";
 import type { CommandIo } from "./command.ts";
 import {
@@ -37,7 +37,7 @@ export interface NeededFact {
  * keys in `reads` are optional and left out (ADR 0035).
  */
 export function neededFacts(
-  packs: readonly (readonly [string, LockedPack])[],
+  packs: readonly (readonly [string, LockedPack | LockedFork])[],
 ): NeededFact[] {
   const needs = new Map<string, { packs: string[]; long: boolean }>();
   const add = (key: string, pack: string, long: boolean): void => {

@@ -256,7 +256,9 @@ promise of one:
   repository matches no pattern.
 - All the hooks for an event run at once. Any block blocks, and the agent gets
   every block's reason, one per line, in order of pack name and then of the
-  manifest, then the project's own hooks in their file's order
+  manifest, then the forks' hooks by fork name
+  ([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)), then the project's
+  own hooks in their file's order
   ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md));
   feedback messages are joined the same way.
 - The module imports nothing outside `node:*`.
@@ -327,8 +329,9 @@ return: [ { "file", "line", "message" }, … ]      an empty list means pass
   anything other than a list of findings yields one finding about itself, naming
   its script. A check that cannot run never passes.
 - The runner prints each finding with the pack and the check's description, by
-  pack name, then the manifest's order, then the project's own checks in their
-  file's order, named `project`
+  pack name, then the manifest's order, then the forks' checks by fork name,
+  named by the fork ([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)),
+  then the project's own checks in their file's order, named `project`
   ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)), then
   the order the check returned them, and exits non-zero if any check returned a
   finding.

@@ -261,8 +261,9 @@ content of this kind.
   skills folder, lists project-owned rules in the entry file's rule index, and
   writes project-owned hooks and MCP entries into each agent's config next to
   the pack-owned ones ([Adapters](adapters.md)). The runner runs the project's
-  hooks and checks after the packs', named `project` where a pack's name would
-  be ([CLI](cli.md#the-runner)).
+  hooks and checks after the packs' and the forks', named `project` where a
+  pack's name would be ([CLI](cli.md#the-runner)). A fork's hooks and checks are
+  named by the fork ([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)).
 - **Never overwritten, never pinned.** keelson does not overwrite them or pin
   them to a hash, and project-owned hooks and checks need no script consent.
   Verify only confirms that their generated copies match the originals, and that
