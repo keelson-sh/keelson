@@ -1,0 +1,61 @@
+exports[`a project file that is not valid (ADR 0065) > fails verify in keelson and the runner, as project-file-invalid 1`] = `
+[
+  {
+    "rule": "project-file-invalid",
+    "severity": "error",
+    "file": ".agents/project/hooks.json",
+    "line": 1,
+    "message": "The project's hooks file is not valid JSON: Expected a key in quotes, found end of file at line 1, column 3.",
+    "fix": "Fix the JSON syntax; keelson's files allow no comments or trailing commas."
+  },
+  {
+    "rule": "project-file-invalid",
+    "severity": "error",
+    "file": ".agents/project/checks.json",
+    "line": 2,
+    "message": "[0].script is missing; it is required.",
+    "fix": "Add the \`script\` field."
+  },
+  {
+    "rule": "project-file-invalid",
+    "severity": "error",
+    "file": ".agents/project/checks.json",
+    "line": 2,
+    "message": "[0].description is missing; it is required.",
+    "fix": "Add the \`description\` field."
+  },
+  {
+    "rule": "project-file-invalid",
+    "severity": "error",
+    "file": ".agents/project/mcp.json",
+    "line": 12,
+    "message": "the file lists \\"example-server\\" more than once.",
+    "fix": "Remove the second \\"example-server\\" from the file."
+  }
+]
+`;
+
+exports[`a project file that is not valid (ADR 0065) > stops sync, naming the file and each problem, and writes nothing 1`] = `
+[
+  "keelson sync: The project's hooks file .agents/project/hooks.json is not valid.\\n.agents/project/hooks.json:1  error  json-syntax\\n  The project's hooks file is not valid JSON: Expected a key in quotes, found end of file at line 1, column 3.\\n  Fix: Fix the JSON syntax; keelson's files allow no comments or trailing commas.\\nCorrect .agents/project/hooks.json as each finding says, then run the command again.\\n",
+  "keelson sync: The project's hooks file .agents/project/hooks.json is not valid.\\n.agents/project/hooks.json:1  error  project-file-field\\n  the file is an object; it must be a list of hook entries.\\n  Fix: Change the file to a list of hook entries.\\nCorrect .agents/project/hooks.json as each finding says, then run the command again.\\n",
+  "keelson sync: The project's hooks file .agents/project/hooks.json is not valid.\\n.agents/project/hooks.json:7  error  project-file-field\\n  the file lists \\"lint-on-edit\\" more than once.\\n  Fix: Remove the second \\"lint-on-edit\\" from the file.\\nCorrect .agents/project/hooks.json as each finding says, then run the command again.\\n",
+  "keelson sync: The project's MCP file .agents/project/mcp.json is not valid.\\n.agents/project/mcp.json:2  error  project-file-field\\n  [0].command is missing; it is required.\\n  Fix: Add the \`command\` field.\\nCorrect .agents/project/mcp.json as each finding says, then run the command again.\\n"
+]
+`;
+
+exports[`sync writes the project's own MCP entries (ADR 0065) > refuses a project server with the name of a pack's server, and writes nothing 1`] = `
+"keelson sync: Packs, or a pack and the project's MCP file, have MCP servers of the same name, and an agent's config holds one server per name.\\nexample-server: acme/example-pack, .agents/project/mcp.json\\nKeep only one of the packs that use each name installed, or rename the server in .agents/project/mcp.json, then run the command again.\\n"
+`;
+
+exports[`the runner's checks run the project's own checks (ADR 0065) > reports their findings after the packs', under project 1`] = `
+"src/a.ts  acme/example-pack/tests-exist\\n  The pack found this.\\n  Check: Every module has tests.\\nsrc/b.ts:3  project/tests-exist\\n  The project found this.\\n  Check: Every service has a test file.\\n.agents/project/checks/gone.mjs  project/gone\\n  The check's script is missing from the repository, so the check did not run.\\n  Check: A check whose script is missing.\\n\\nchecks: 3 checks run: 3 findings.\\n"
+`;
+
+exports[`the runner's checks run the project's own checks (ADR 0065) > runs no check and exits 1 with one line when checks.json is not valid 1`] = `
+"keelson checks: The project's checks file (.agents/project/checks.json) is not valid, so no check ran; keelson verify lists what is wrong.\\n"
+`;
+
+exports[`the runner's hook runs the project's own hooks (ADR 0065) > runs the packs' hooks with one warning when hooks.json is not valid 1`] = `
+"keelson: .agents/project/hooks.json is not valid, so the project's own hooks did not run; keelson verify lists what is wrong."
+`;

@@ -27,16 +27,26 @@ import {
   RUNNER_PATH,
 } from "../formats/keelson-files.ts";
 import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
+import {
+  checkProjectFile,
+  PROJECT_HOOKS,
+  PROJECT_MCP,
+} from "../formats/project-files.ts";
 import { isRulePath, readRule, type Rule } from "../formats/rule-file.ts";
 import { skillCopyOf } from "../formats/skill-copies.ts";
 import { hashFile } from "../hash/content-hash.ts";
 import { filesUnder } from "../runner/installed-files.ts";
 import { agentRows, planAdapters, type Adapters } from "./adapters.ts";
-import { agentReport, type AgentReport } from "./agent-report.ts";
+import {
+  agentReport,
+  type AgentReport,
+  type ProjectContent,
+} from "./agent-report.ts";
 import { CommandError } from "./command.ts";
 import { entryFiles } from "./entry-files.ts";
 import { hookConfig, installedHookEvents } from "./hook-config.ts";
 import { mcpConfig } from "./mcp-config.ts";
+import { valueOf } from "./repository.ts";
 import { CLI_WRITTEN_BY } from "./version.ts";
 import { writeChange, type FileChange } from "./writer.ts";
 
@@ -294,9 +304,42 @@ function emptiedFolders(
   return ordered.filter((folder) => removed.has(folder));
 }
 
+/**
+ * The project's own hooks and MCP entries under `root`, from
+ * `.agents/project/hooks.json` and `mcp.json` once `written` is written and
+ * `deleted` deleted; none for a missing file. Throws a CommandError naming
+ * a file that is not valid and each of its problems (ADR 0065).
+ */
+function projectContent(
+  root: string,
+  written: ReadonlyMap<string, Uint8Array>,
+  deleted: ReadonlySet<string>,
+): ProjectContent {
+  const text = (path: string): string | undefined => {
+    if (deleted.has(path)) return undefined;
+    const bytes = written.get(path) ?? readOrUndefined(join(root, path));
+    return bytes === undefined
+      ? undefined
+      : Buffer.from(bytes).toString("utf8");
+  };
+  return {
+    hooks:
+      valueOf(
+        checkProjectFile(PROJECT_HOOKS, text(PROJECT_HOOKS.path)),
+        "project's hooks file",
+      ) ?? [],
+    mcp:
+      valueOf(
+        checkProjectFile(PROJECT_MCP, text(PROJECT_MCP.path)),
+        "project's MCP file",
+      ) ?? [],
+  };
+}
+
 /** What {@link planned} works out before any file is read for writing. */
 interface Planned {
   readonly table: AgentTable;
+  readonly project: ProjectContent;
   readonly rules: readonly Rule[];
   readonly warnings: readonly string[];
   readonly adapters: Adapters;
@@ -317,17 +360,19 @@ function planned(
   const rows = agentRows(input.config?.agents ?? [], table);
   const { rules, warnings } = canonicalRules(input.root, written, deleted);
   const skills = canonicalSkills(input.root, written, deleted);
+  const project = projectContent(input.root, written, deleted);
   const adapters = planAdapters(rows, table, {
     skills,
     rules,
-    hookEvents: installedHookEvents(input.packs),
+    hookEvents: installedHookEvents(input.packs, project.hooks),
   });
   const report = agentReport(rows, adapters, {
     skills: skills.size > 0,
     rules: rules.length > 0,
     packs: input.packs,
+    project,
   });
-  return { table, rules, warnings, adapters, report };
+  return { table, project, rules, warnings, adapters, report };
 }
 
 /**
@@ -353,10 +398,12 @@ export function currentReport(
  *   command's changes leave them: skill copies and native rule copies;
  * - the keelson block in `AGENTS.md`, and each entry pointer as a file of
  *   its own or a block (entryFiles); a pointer file is an adapter file;
- * - the MCP entries of the packs in each MCP file the agents read
+ * - the MCP entries of the packs and the project's own
+ *   (`.agents/project/mcp.json`) in each MCP file the agents read
  *   (mcpConfig), the entries keelson wrote before that are no longer
  *   written removed, and a file left empty deleted;
- * - the hook entries for the installed packs' hooks in each project hook
+ * - the hook entries for the installed packs' hooks and the project's own
+ *   (`.agents/project/hooks.json`) in each project hook
  *   file the agents read (hookConfig), handled as the MCP entries are; an
  *   agent's own hook file in a glob or folder is an adapter file;
  * - deletes of the adapter files the lockfile's earlier `adapters` lists
@@ -378,8 +425,9 @@ export function currentReport(
  * Throws a CommandError when a folder keelson owns as a whole, one it
  * writes or one it wrote before, holds a file the earlier `adapters` does
  * not list; when a native rule copy's path is held by a file it does not
- * list; when an agent is not in the table; and when the MCP config cannot
- * be written (mcpConfig). A rule whose frontmatter
+ * list; when an agent is not in the table; when the project's hooks or
+ * MCP file is not valid; and when the MCP config cannot be written
+ * (mcpConfig). A rule whose frontmatter
  * cannot be read is left out, with a warning.
  */
 export function generatedFiles(input: GeneratedInput): Generated {
@@ -393,7 +441,7 @@ export function generatedFiles(input: GeneratedInput): Generated {
       .map((change) => change.path),
   );
 
-  const { table, rules, warnings, adapters, report } = planned(
+  const { table, project, rules, warnings, adapters, report } = planned(
     input,
     written,
     deleted,
@@ -436,6 +484,7 @@ export function generatedFiles(input: GeneratedInput): Generated {
   const mcp = mcpConfig({
     files: adapters.mcp,
     packs: input.packs,
+    project: project.mcp,
     earlier,
     read,
   });

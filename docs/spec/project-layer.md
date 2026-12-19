@@ -14,8 +14,10 @@ defined in [Concepts](concepts.md).
   rules/             the same, for rules
   project/
     facts.json       short facts
-    hooks/           project-owned hooks
-    checks/          project-owned checks
+    hooks.json       project-owned hooks
+    hooks/           their modules
+    checks.json      project-owned checks
+    checks/          their scripts
     mcp.json         project-owned MCP entries
 ```
 
@@ -232,28 +234,40 @@ A repository's own skills, rules, hooks, checks and MCP entries are first-class
 skills, such as skills for a team's tracker CLI or its house writing style, are
 content of this kind.
 
-| Content     | Where it lives             |
-| ----------- | -------------------------- |
-| Skills      | `.agents/skills/<name>/`   |
-| Rules       | `.agents/rules/<name>.md`  |
-| Hooks       | `.agents/project/hooks/`   |
-| Checks      | `.agents/project/checks/`  |
-| MCP entries | `.agents/project/mcp.json` |
+| Content     | Where it lives                                                      |
+| ----------- | ------------------------------------------------------------------- |
+| Skills      | `.agents/skills/<name>/`                                            |
+| Rules       | `.agents/rules/<name>.md`                                           |
+| Hooks       | `.agents/project/hooks.json`, modules in `.agents/project/hooks/`   |
+| Checks      | `.agents/project/checks.json`, scripts in `.agents/project/checks/` |
+| MCP entries | `.agents/project/mcp.json`                                          |
 
 - **Same formats as pack content**
   ([Pack format](pack-format.md#content-types)). A fork therefore needs no
   conversion, and promoting a project-owned skill to a pack later is a move plus
   a manifest.
+- **Hooks, checks and MCP entries are JSON lists.** `hooks.json`, `checks.json`
+  and `mcp.json` each hold a list in the shape of the manifest's `hooks`,
+  `checks` and `mcp` ([Pack format](pack-format.md#fields)). A hook's `module`
+  and a check's `script` are read from `.agents/project/`, as a pack's are from
+  its folder: `hooks/x.mjs` is `.agents/project/hooks/x.mjs`. Ids and server
+  names are unique within one file; a project id may equal a pack's
+  ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)). A
+  fork needs neither file, because its lockfile entry keeps its lists.
 - **Ownership.** The lockfile lists every pack-owned path. Anything else in
   `.agents/skills/` or `.agents/rules/` is project-owned. That covers skills the
   team wrote and skills another tool installed, such as the skills CLI.
 - **Every agent gets them.** Sync copies project-owned skills to the second
   skills folder, lists project-owned rules in the entry file's rule index, and
   writes project-owned hooks and MCP entries into each agent's config next to
-  the pack-owned ones ([Adapters](adapters.md)).
+  the pack-owned ones ([Adapters](adapters.md)). The runner runs the project's
+  hooks and checks after the packs', named `project` where a pack's name would
+  be ([CLI](cli.md#the-runner)).
 - **Never overwritten, never pinned.** keelson does not overwrite them or pin
-  them to a hash. Verify only confirms that their generated copies match the
-  originals.
+  them to a hash, and project-owned hooks and checks need no script consent.
+  Verify only confirms that their generated copies match the originals, and that
+  `hooks.json`, `checks.json` and `mcp.json` are valid
+  ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)).
 - **Lighter validation.** Structural problems are errors; quality findings are
   warnings; the rule against naming a stack or command does not apply
   ([Validator](validator.md#project-owned-content)).

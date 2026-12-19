@@ -4,7 +4,7 @@
   "agentTable": "2026-12-15",
   "packs": {},
   "adapters": {
-    ".agents/keelson/runner.mjs": "f672d725809e21c80bd90b27a55c967c229335703af83835a3244df572850940",
+    ".agents/keelson/runner.mjs": "62f7a0738da043971346ba2e5312b9c7169621b641a7a29f112cb651df1bd9f3",
     ".claude/rules/cli-commands.md": "822f7a5512651485f47f912af92b3bbeed704fcebb8bccaec8f775eeafa4ef68",
     ".claude/rules/docs-style.md": "5b7879a3b01217db35536774b39cfc67dffccb7aac082f6b38d57f8e4158523d",
     ".claude/rules/testing.md": "1ef96bbf6d96da619250c179841153c20dff6571b32895ead5e05c2f7b2fe9d3",

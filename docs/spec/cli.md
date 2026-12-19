@@ -541,17 +541,21 @@ What this version writes:
   ([ADR 0050](../adr/0050-rule-copies-beside-terminal-ui.md)); copies of a rule
   or an agent that is gone are deleted;
 - the MCP entries of the installed packs, from their lockfile entries
-  ([ADR 0051](../adr/0051-mcp-entries-in-the-lockfile.md)), in each MCP file the
-  agents read, with every other setting in those files kept; entries of a pack
-  or an agent that is gone are taken out, and a file left empty is deleted
-  ([MCP config](adapters.md#mcp-config));
+  ([ADR 0051](../adr/0051-mcp-entries-in-the-lockfile.md)), and the project's
+  own, from `.agents/project/mcp.json`
+  ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)), in
+  each MCP file the agents read, with every other setting in those files kept;
+  entries of a pack, a project entry or an agent that is gone are taken out, and
+  a file left empty is deleted ([MCP config](adapters.md#mcp-config));
 - the hook config: for each agent whose row maps hooks, a line that calls the
-  runner for each event an installed hook is on, in the project's own hook file
-  beside its own hooks, or in a hook file of keelson's own, such as
+  runner for each event an installed hook or a hook in
+  `.agents/project/hooks.json` is on, in the project's own hook file beside its
+  own hooks, or in a hook file of keelson's own, such as
   `.github/hooks/keelson.json`; no hook config when no hook is installed. Lines
   of an event, a pack or an agent that is gone are taken out, and a file left
   empty is deleted ([Hook config](adapters.md#hook-config),
-  [ADR 0059](../adr/0059-hook-config-writer.md));
+  [ADR 0059](../adr/0059-hook-config-writer.md)); lines of an event only a
+  project hook was on go when that hook goes;
 - the runner and the keelson block in `.gitattributes`;
 - the lockfile, created with no packs when the repository has none. Its pack
   entries stay as they are: rebuilding them needs the packs' sources.
@@ -585,13 +589,16 @@ copies has a path that is not plain, when an agent's MCP file holds a server
 keelson did not write under the name of one it writes, when such a file is not
 plain JSON (for `opencode.jsonc`, it has comments or trailing commas), is not
 TOML as keelson reads it, or writes the servers' key as a value, when two
-installed packs have MCP servers of the same name
-([MCP config](adapters.md#mcp-config)), when an agent's hook file holds
-keelson's line in an entry keelson did not write, or is not plain JSON, when a
-file keelson did not write holds the path of keelson's own hook file, and when
-such a file's `hooks` or an event's list there is not an object or a list
-([Hook config](adapters.md#hook-config)). `add`, `update` and `remove` refuse in
-the same cases, writing nothing.
+installed packs, or a pack and `.agents/project/mcp.json`, have MCP servers of
+the same name ([MCP config](adapters.md#mcp-config)), when
+`.agents/project/hooks.json` or `.agents/project/mcp.json` is not valid, naming
+the file and each problem
+([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)), when an
+agent's hook file holds keelson's line in an entry keelson did not write, or is
+not plain JSON, when a file keelson did not write holds the path of keelson's
+own hook file, and when such a file's `hooks` or an event's list there is not an
+object or a list ([Hook config](adapters.md#hook-config)). `add`, `update` and
+`remove` refuse in the same cases, writing nothing.
 
 **Exit codes:** non-zero when it refuses, and when a non-interactive run without
 `--yes` only showed the plan. `2` when given an argument.
@@ -615,9 +622,11 @@ what differs and the way out, then a summary line
 prints the findings as data. It never writes.
 
 **Exit codes:** `1` on any mismatch, when the lockfile is missing or not valid,
-or when the lockfile points at a local folder. A secret-looking value in the
-facts file is a warning only, and so is a hook payload mismatch the runner
-recorded in the git folder
+when the lockfile points at a local folder, or when
+`.agents/project/hooks.json`, `checks.json` or `mcp.json` is not valid
+([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)). A
+secret-looking value in the facts file is a warning only, and so is a hook
+payload mismatch the runner recorded in the git folder
 ([ADR 0058](../adr/0058-hook-limit-and-mismatch-record.md)). `2` when given an
 argument.
 
@@ -644,27 +653,32 @@ npx keelson repair official/grilling
 keelson checks [--staged]
 ```
 
-Runs the checks of the installed packs, all at once, and prints their findings
+Runs the checks of the installed packs and the project's own checks in
+`.agents/project/checks.json`, all at once, and prints their findings
 ([Pack format](pack-format.md#checks),
-[ADR 0060](../adr/0060-how-the-runner-runs-checks.md)). Without an option it
-checks the whole repository. With `--staged` it asks git for the staged files,
-leaving out deleted files and submodules, and passes them to each check. It is
-the same code as the runner's `checks` and prints the same text: per finding,
-the file and line, the pack and the check, the message and the check's
-description, then a summary line. With `--json` it prints the report as data. A
-check that cannot run is a finding. What a check prints is not shown. It never
-writes. Project-owned checks are run from roadmap stage 6
-([Roadmap](../roadmap.md)).
+[ADR 0060](../adr/0060-how-the-runner-runs-checks.md),
+[ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)). Without
+an option it checks the whole repository. With `--staged` it asks git for the
+staged files, leaving out deleted files and submodules, and passes them to each
+check. It is the same code as the runner's `checks` and prints the same text:
+per finding, the file and line, the pack and the check, the message and the
+check's description, then a summary line. A project check comes after the
+packs', named `project` where a pack's name would be: `project/<id>` in the text
+and `"pack": "project"` in the data. With `--json` it prints the report as data.
+A check that cannot run is a finding. What a check prints is not shown. It never
+writes.
 
 | Option     | Effect                                                                                 |
 | ---------- | -------------------------------------------------------------------------------------- |
 | `--staged` | Check only the files staged for commit, for a pre-commit hook. Needs a git repository. |
 
-**Exit codes:** `0` when no check returned a finding, and when no installed pack
-has checks, which it says in one line. `1` on any finding; and, with one line
-and no check run, when the lockfile is missing or not valid, when the facts file
-cannot be read or is not valid JSON, or with `--staged` when git is missing, the
-folder is not in a git repository or git fails. `2` when given an argument.
+**Exit codes:** `0` when no check returned a finding, and when there are no
+checks, which it says in one line. `1` on any finding; and, with one line and no
+check run, when the lockfile is missing or not valid, when
+`.agents/project/checks.json` is not valid or cannot be read, when the facts
+file cannot be read or is not valid JSON, or with `--staged` when git is
+missing, the folder is not in a git repository or git fails. `2` when given an
+argument.
 
 ```
 npx keelson checks
@@ -773,7 +787,11 @@ changes the list. Changing the list runs sync.
 
 - `agents` shows the report for the repository as it is, as `sync` would write
   it, and writes nothing. With `--json`, it prints `agents`, one entry per agent
-  with its id, state and one value per column, `notInstalled` and `notes`.
+  with its id, state and one value per column, `notInstalled` and `notes`. The
+  project's own hooks and MCP entries count, as in `sync`, and a
+  `.agents/project/hooks.json` or `mcp.json` that is not valid stops it, naming
+  the file and each problem
+  ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)).
 - `agents add <id>` adds the agent at the end of the keelson file's `agents`,
   and `agents remove <id>` takes it out. Either writes the keelson file and
   everything [`sync`](#sync) writes for the new list in one plan, all or
@@ -925,11 +943,13 @@ This version of the runner has `verify`, `checks` and `hook`. `sync` says it is
 not in this version and exits `2`, as do an unknown subcommand and a missing
 one.
 
-`hook` reads the agent's payload from standard input and prints the agent's
-reply ([Adapters](adapters.md#the-runners-hook)). It always exits `0`, because
-some agents read another exit code as a block: a missing or extra argument, an
-agent or event it does not know, and anything that goes wrong allow the action,
-with one warning.
+`hook` reads the agent's payload from standard input, runs the installed packs'
+hooks and then the project's own in `.agents/project/hooks.json`, and prints the
+agent's reply ([Adapters](adapters.md#the-runners-hook),
+[ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)). It
+always exits `0`, because some agents read another exit code as a block: a
+missing or extra argument, an agent or event it does not know, and anything that
+goes wrong allow the action, with one warning.
 
 The runner checks the repository that holds it, the folder that holds its
 `.agents/` folder, from whatever folder it is started in. Its `verify` and

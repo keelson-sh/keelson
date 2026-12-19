@@ -103,5 +103,6 @@ rejected options, not who proposed what.
 | [0062](0062-runner-starts-on-node-12.md)                               | The runner starts on Node 12.20                                               | Accepted |
 | [0063](0063-guard-packs-local-catalog-and-lose-work-set.md)            | The guard packs' local catalog folder, and git-guard's lose-work set          | Accepted |
 | [0064](0064-three-agents-tested-in-real-sessions.md)                   | Three agents tested in real sessions, and Kimi Code's hooks                   | Accepted |
+| [0065](0065-project-owned-hooks-checks-and-mcp-entries.md)             | Project-owned hooks, checks and MCP entries                                   | Accepted |
 | [0069](0069-what-facts-set-accepts.md)                                 | What `facts set` accepts                                                      | Accepted |
 | [0070](0070-facts-in-the-lockfile-and-the-install-time-facts-check.md) | Facts in the lockfile and the install-time facts check                        | Accepted |

@@ -18,8 +18,9 @@
 //      which fails; and every copy of a project-owned skill matches its
 //      original;
 //   4. no locked pack or bundle comes from a local folder source (ADR 0038);
-//   5. warning only: a line of the facts file looks like a secret;
-//   6. warning only: the runner recorded a hook payload of another shape
+//   5. the project's own hooks, checks and MCP files are valid (ADR 0065);
+//   6. warning only: a line of the facts file looks like a secret;
+//   7. warning only: the runner recorded a hook payload of another shape
 //      than the agent's row describes (ADR 0058).
 
 import type { Buffer } from "node:buffer";
@@ -51,6 +52,13 @@ import { SKILLS_FOLDER } from "../formats/install-paths.ts";
 import { sourceKind } from "../formats/primitives.ts";
 import { skillCopyOf } from "../formats/skill-copies.ts";
 import { hashFile } from "../hash/content-hash.ts";
+import {
+  PROJECT_CHECKS,
+  PROJECT_HOOKS,
+  PROJECT_MCP,
+  readProjectFile,
+  type ProjectFile,
+} from "../formats/project-files.ts";
 import { secretIn } from "../validator/heuristics.ts";
 import { readHookWarnings } from "./hook-warnings.ts";
 import {
@@ -81,6 +89,7 @@ export type VerifyRule =
   | "skill-copy-stale"
   | "source-local-folder"
   | "source-not-named"
+  | "project-file-invalid"
   | "facts-secret"
   | "hook-payload-mismatch"
   | "hook-warnings-unreadable";
@@ -123,7 +132,7 @@ const byKey = <T>(a: readonly [string, T], b: readonly [string, T]): number =>
 /** One error finding per error issue of an invalid file. */
 function invalidFile<T>(
   result: ReadResult<T>,
-  rule: "lockfile-invalid" | "keelson-file-invalid",
+  rule: "lockfile-invalid" | "keelson-file-invalid" | "project-file-invalid",
 ): VerifyFinding[] {
   if (result.state !== "invalid") return [];
   return result.issues
@@ -450,7 +459,36 @@ function sources(
   return found;
 }
 
-/** Check 5: a warning per line of the facts file that looks like a secret. */
+/**
+ * Check 5: the project's own hooks, checks and MCP files (ADR 0065): one error per
+ * error issue of each that is not valid, or one when it cannot be read.
+ * A missing file is no finding.
+ */
+function projectFiles(root: string): VerifyFinding[] {
+  const files: readonly ProjectFile<unknown>[] = [
+    PROJECT_HOOKS,
+    PROJECT_CHECKS,
+    PROJECT_MCP,
+  ];
+  return files.flatMap((file) => {
+    try {
+      return invalidFile(readProjectFile(root, file), "project-file-invalid");
+    } catch (error) {
+      const { code, message } = error as NodeJS.ErrnoException;
+      return [
+        {
+          rule: "project-file-invalid",
+          severity: "error",
+          file: file.path,
+          message: `The file cannot be read (${code ?? message}).`,
+          fix: `Make ${file.path} readable, or delete it.`,
+        },
+      ];
+    }
+  });
+}
+
+/** Check 6: a warning per line of the facts file that looks like a secret. */
 function factsSecrets(root: string): VerifyFinding[] {
   const bytes = readOrUndefined(join(root, FACTS_PATH));
   if (bytes === undefined) return [];
@@ -474,7 +512,7 @@ function factsSecrets(root: string): VerifyFinding[] {
 }
 
 /**
- * Check 6: a warning per hook payload mismatch the runner recorded in the
+ * Check 7: a warning per hook payload mismatch the runner recorded in the
  * git folder, or one when the record cannot be read. Each says how to
  * clear it: delete the record.
  */
@@ -507,7 +545,8 @@ function hookWarnings(root: string): VerifyFinding[] {
  * Verifies the repository at `root` (absolute) against its lockfile and
  * keelson file, reading files only. A missing lockfile, or a lockfile or
  * keelson file that is not valid, is an error that names the file; without
- * a valid lockfile only the facts and hook warning checks run, and without
+ * a valid lockfile only the project file, facts and hook warning checks
+ * run, and without
  * a valid keelson file the source check is skipped. The hook warnings are
  * read from the git folder (ADR 0058). A missing keelson file names no
  * sources. Findings come in the order of the checks, each check's sorted by
@@ -544,7 +583,11 @@ export function verifyRepository(root: string): VerifyReport {
       findings.push(...sources(lockfile, named));
     }
   }
-  findings.push(...factsSecrets(root), ...hookWarnings(root));
+  findings.push(
+    ...projectFiles(root),
+    ...factsSecrets(root),
+    ...hookWarnings(root),
+  );
   const warnings = findings.filter((f) => f.severity === "warning").length;
   return {
     packs: Object.keys(lockfile?.packs ?? {}).length,

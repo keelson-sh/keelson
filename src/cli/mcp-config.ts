@@ -1,5 +1,5 @@
 // MCP config (docs/spec/adapters.md#mcp-config): the MCP entries of the
-// installed packs (ADR 0051), written into each MCP file the agents read,
+// installed packs (ADR 0051) and the project's own (ADR 0065), written into each MCP file the agents read,
 // in the file's format and the entry shape of its rows. keelson changes only
 // the entries it wrote, which the lockfile's `adapters` lists, and keeps
 // everything else: a JSON file keeps every other key and value in its order
@@ -21,6 +21,7 @@ import {
 import { JsonSyntaxError } from "../formats/json.ts";
 import type { LockedPack } from "../formats/lockfile.ts";
 import type { McpEntry } from "../formats/manifest.ts";
+import { PROJECT_MCP_PATH } from "../formats/project-files.ts";
 import {
   configFormat,
   mcpKey,
@@ -44,6 +45,8 @@ export interface McpConfigInput {
   readonly files: readonly McpFile[];
   /** Every installed pack once the command's changes are applied. */
   readonly packs: Readonly<Record<string, LockedPack>>;
+  /** The project's own MCP entries, from `.agents/project/mcp.json`. */
+  readonly project: readonly McpEntry[];
   /** The lockfile's earlier `adapters`. */
   readonly earlier: Readonly<Record<string, string>>;
   /** A file's text as the command's changes leave it; undefined when missing. */
@@ -64,26 +67,30 @@ const byBytes = (a: string, b: string): number =>
   Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
 
 /**
- * Every MCP entry of the installed packs, by server name, sorted. Throws a
- * CommandError naming each name two packs use, because an agent's config
- * holds one server per name.
+ * Every MCP entry of the installed packs and of the project's own
+ * `project` entries, by server name, sorted. Throws a CommandError naming
+ * each name two packs, or a pack and the project's MCP file, use, because
+ * an agent's config holds one server per name (ADR 0065).
  */
 function serversOf(
   packs: Readonly<Record<string, LockedPack>>,
+  project: readonly McpEntry[],
 ): Map<string, McpEntry> {
   const owners = new Map<string, string[]>();
   const servers = new Map<string, McpEntry>();
+  const add = (owner: string, entry: McpEntry): void => {
+    owners.set(entry.name, [...(owners.get(entry.name) ?? []), owner]);
+    servers.set(entry.name, entry);
+  };
   for (const pack of Object.keys(packs).sort(byBytes)) {
-    for (const entry of packs[pack]?.mcp ?? []) {
-      owners.set(entry.name, [...(owners.get(entry.name) ?? []), pack]);
-      servers.set(entry.name, entry);
-    }
+    for (const entry of packs[pack]?.mcp ?? []) add(pack, entry);
   }
+  for (const entry of project) add(PROJECT_MCP_PATH, entry);
   const shared = [...owners].filter(([, by]) => by.length > 1);
   if (shared.length > 0) {
     throw new CommandError(
-      "Packs have MCP servers of the same name, and an agent's config holds one server per name.",
-      "Keep only one of the packs that use each name installed, then run the command again.",
+      "Packs, or a pack and the project's MCP file, have MCP servers of the same name, and an agent's config holds one server per name.",
+      `Keep only one of the packs that use each name installed, or rename the server in ${PROJECT_MCP_PATH}, then run the command again.`,
       shared.map(([name, by]) => `${name}: ${by.join(", ")}`),
     );
   }
@@ -346,7 +353,7 @@ function editToml(
  * earlier `adapters` does not list. Nothing is written then.
  */
 export function mcpConfig(input: McpConfigInput): McpConfig {
-  const servers = serversOf(input.packs);
+  const servers = serversOf(input.packs, input.project);
   const earlierPlaces = Object.keys(input.earlier)
     .map((key) => mcpPlaceOf(key))
     .filter((place) => place !== undefined);

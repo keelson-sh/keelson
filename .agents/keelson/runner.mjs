@@ -8,8 +8,8 @@ import { fileURLToPath } from "node:url";
 
 // src/runner/checks.ts
 import { spawnSync } from "node:child_process";
-import { readFileSync as readFileSync2 } from "node:fs";
-import { isAbsolute as isAbsolute2, join as join2 } from "node:path";
+import { readFileSync as readFileSync3 } from "node:fs";
+import { isAbsolute as isAbsolute2, join as join3 } from "node:path";
 
 // src/formats/primitives.ts
 var NAME_SOURCE = "[a-z0-9]+(?:-[a-z0-9]+)*";
@@ -1285,6 +1285,74 @@ function readLockfile(root) {
   return readDocument(root, LOCKFILE_PATH, lockfileKind);
 }
 
+// src/formats/project-files.ts
+import { readFileSync as readFileSync2 } from "node:fs";
+import { join as join2 } from "node:path";
+var PROJECT_FOLDER = ".agents/project";
+var PROJECT_HOOKS_PATH = `${PROJECT_FOLDER}/hooks.json`;
+var PROJECT_CHECKS_PATH = `${PROJECT_FOLDER}/checks.json`;
+var PROJECT_MCP_PATH = `${PROJECT_FOLDER}/mcp.json`;
+var PROJECT_LABEL = "project";
+var PROJECT_HOOKS = {
+  path: PROJECT_HOOKS_PATH,
+  kind: {
+    label: "project's hooks file",
+    rule: "project-file-field",
+    schema: array(hookEntrySchema, {
+      hint: "a list of hook entries",
+      uniqueBy: "id"
+    })
+  }
+};
+var PROJECT_CHECKS = {
+  path: PROJECT_CHECKS_PATH,
+  kind: {
+    label: "project's checks file",
+    rule: "project-file-field",
+    schema: array(checkEntrySchema, {
+      hint: "a list of check entries",
+      uniqueBy: "id"
+    })
+  }
+};
+var PROJECT_MCP = {
+  path: PROJECT_MCP_PATH,
+  kind: {
+    label: "project's MCP file",
+    rule: "project-file-field",
+    schema: array(mcpEntrySchema, {
+      hint: "a list of MCP entries",
+      uniqueBy: "name"
+    })
+  }
+};
+function checkProjectFile(file, text2) {
+  if (text2 === void 0) return { state: "missing", path: file.path };
+  const result = checkText(file.kind, text2);
+  if (!result.valid)
+    return { state: "invalid", path: file.path, issues: result.issues };
+  return {
+    state: "valid",
+    path: file.path,
+    value: result.value,
+    issues: result.issues
+  };
+}
+function readProjectFile(root, file) {
+  let text2;
+  try {
+    text2 = readFileSync2(join2(root, file.path), "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT")
+      return { state: "missing", path: file.path };
+    throw error;
+  }
+  return checkProjectFile(file, text2);
+}
+function projectScript(path2) {
+  return `${PROJECT_FOLDER}/${path2}`;
+}
+
 // src/runner/glob.ts
 import { isAbsolute, relative, sep } from "node:path";
 function closingBrace(pattern2, open) {
@@ -1498,7 +1566,7 @@ function stagedFiles(root, env) {
 function readFacts(root) {
   let text2;
   try {
-    text2 = readFileSync2(join2(root, FACTS_PATH), "utf8");
+    text2 = readFileSync3(join3(root, FACTS_PATH), "utf8");
   } catch (error) {
     const { code, message } = error;
     if (code === "ENOENT") return { kind: "facts", value: {} };
@@ -1540,12 +1608,33 @@ async function runChecks(io) {
       kind: "error",
       message: `The lockfile (${LOCKFILE_PATH}) is not valid, so no check ran; keelson verify lists what is wrong.`
     };
+  let project;
+  try {
+    project = readProjectFile(io.root, PROJECT_CHECKS);
+  } catch {
+    project = { state: "invalid", path: PROJECT_CHECKS.path, issues: [] };
+  }
+  if (project.state === "invalid")
+    return {
+      kind: "error",
+      message: `The project's checks file (${PROJECT_CHECKS.path}) is not valid, so no check ran; keelson verify lists what is wrong.`
+    };
   const planned = [];
   const packs = lock.value.packs;
   for (const pack of Object.keys(packs).sort()) {
     for (const check of (_b = (_a = packs[pack]) == null ? void 0 : _a.checks) != null ? _b : [])
-      planned.push({ pack, check });
+      planned.push({
+        pack,
+        check,
+        script: installedCheckScript(pack, check.script)
+      });
   }
+  for (const check of project.state === "valid" ? project.value : [])
+    planned.push({
+      pack: PROJECT_LABEL,
+      check,
+      script: projectScript(check.script)
+    });
   if (planned.length === 0)
     return { kind: "report", report: { checks: 0, findings: [] } };
   const facts = readFacts(io.root);
@@ -1573,22 +1662,18 @@ async function runChecks(io) {
   const input = { root: io.root, files, facts: facts.value };
   const runs = await Promise.all(
     planned.map(
-      ({ pack, check }) => runHookModule(
-        join2(io.root, installedCheckScript(pack, check.script)),
-        input,
-        limitMs
-      )
+      ({ script }) => runHookModule(join3(io.root, script), input, limitMs)
     )
   );
   const findings = [];
   runs.forEach((run, index) => {
-    const { pack, check } = planned[index];
+    const { pack, check, script } = planned[index];
     const about = { pack, check: check.id, description: check.description };
     const returned = run.kind === "returned" ? checkFindings(run.value) : void 0;
     if (returned === void 0) {
       findings.push({
         ...about,
-        file: installedCheckScript(pack, check.script),
+        file: script,
         message: failureMessage(run, limitMs),
         failure: failureOf(run)
       });
@@ -1605,7 +1690,7 @@ function plural(count, word) {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 function formatChecksReport(report2) {
-  if (report2.checks === 0) return "checks: no installed pack has checks.\n";
+  if (report2.checks === 0) return "checks: there are no checks.\n";
   const lines = [];
   for (const finding of report2.findings) {
     const where = finding.line === void 0 ? finding.file : `${finding.file}:${finding.line}`;
@@ -1636,7 +1721,7 @@ function checksOutput(run, json) {
 }
 
 // src/runner/hook.ts
-import { join as join4, resolve as resolve3 } from "node:path";
+import { join as join5, resolve as resolve3 } from "node:path";
 
 // src/formats/agent-table.json
 var agent_table_default = { agents: [{ id: "claude-code", hooks: { path: ".claude/settings.json", format: "json", config: "matcher-groups", timeoutKey: "timeout", rootVariable: "${CLAUDE_PROJECT_DIR}", warningKey: "systemMessage", events: { "before-shell-command": { name: "PreToolUse", cwd: "cwd", matcher: "Bash|PowerShell", command: "tool_input.command", reply: "hook-specific-permission-decision", failure: "blocks", failOpen: { onFailure: "continue" }, defaultTimeout: 600 }, "after-file-edit": { name: "PostToolUse", cwd: "cwd", matcher: "Edit|Write", files: "tool_input.file_path", reply: "hook-specific-additional-context", failure: "allows", defaultTimeout: 600 } } } }, { id: "codex", hooks: { path: ".codex/hooks.json", format: "json", config: "matcher-groups", timeoutKey: "timeout", warningKey: "systemMessage", events: { "before-shell-command": { name: "PreToolUse", cwd: "cwd", matcher: "Bash", command: "tool_input.command", reply: "hook-specific-permission-decision", failure: "allows", defaultTimeout: 600 }, "after-file-edit": { name: "PostToolUse", cwd: "cwd", matcher: "apply_patch", patch: "tool_input.command", reply: "hook-specific-additional-context", failure: "allows", defaultTimeout: 600 } } } }, { id: "cursor", hooks: { path: ".cursor/hooks.json", format: "json", config: "event-list", timeoutKey: "timeout", events: { "before-shell-command": { name: "beforeShellExecution", cwd: "cwd", command: "command", reply: "permission-with-messages", failure: "allows" }, "after-file-edit": { name: "afterFileEdit", files: "file_path", failure: "allows" } } } }, { id: "cursor-terminal-ui", hooks: { path: ".grok/hooks/*.json", format: "json", config: "matcher-groups", timeoutKey: "timeout", events: { "before-shell-command": { name: "PreToolUse", cwd: "cwd", matcher: "Bash", reply: "decision-deny", failure: "allows", defaultTimeout: 5 }, "after-file-edit": { name: "PostToolUse", cwd: "cwd", matcher: "Edit", failure: "allows", defaultTimeout: 600 } } } }, { id: "copilot", hooks: { path: ".github/hooks/*.json", format: "json", config: "event-list-per-shell", timeoutKey: "timeoutSec", failOpenSuffix: { bash: " || exit 0", powershell: "; exit 0" }, alwaysJson: true, events: { "before-shell-command": { name: "preToolUse", cwd: "cwd", tools: ["bash", "powershell"], tool: "toolName", command: "toolArgs.command", reply: "top-level-permission-decision", failure: "blocks", defaultTimeout: 30 }, "after-file-edit": { name: "postToolUse", cwd: "cwd", tools: ["edit", "create"], tool: "toolName", reply: "top-level-additional-context", failure: "allows", defaultTimeout: 30 } } } }, { id: "opencode", hooks: { path: ".opencode/plugins", format: "module", config: "plugin-module", events: { "before-shell-command": { name: "execute.before", tools: ["shell"], tool: "tool", reply: "throw-error", failure: "blocks" }, "after-file-edit": { name: "execute.after", tools: ["edit", "write", "patch"], tool: "tool" } } } }, { id: "kimi-code" }] };
@@ -1785,18 +1870,18 @@ function hookReply(hooks, event, answer) {
 // src/runner/hook-warnings.ts
 import {
   mkdirSync,
-  readFileSync as readFileSync3,
+  readFileSync as readFileSync4,
   renameSync,
   statSync,
   writeFileSync
 } from "node:fs";
-import { dirname as dirname2, join as join3, resolve as resolve2 } from "node:path";
+import { dirname as dirname2, join as join4, resolve as resolve2 } from "node:path";
 var HOOK_WARNINGS_FILE = "keelson/hook-warnings.json";
 function gitFolder(root) {
-  const dotGit = join3(root, ".git");
+  const dotGit = join4(root, ".git");
   try {
     if (statSync(dotGit).isDirectory()) return dotGit;
-    const line = /^gitdir:\s*(.+?)\s*$/m.exec(readFileSync3(dotGit, "utf8"));
+    const line = /^gitdir:\s*(.+?)\s*$/m.exec(readFileSync4(dotGit, "utf8"));
     return (line == null ? void 0 : line[1]) === void 0 ? void 0 : resolve2(root, line[1]);
   } catch {
     return void 0;
@@ -1804,7 +1889,7 @@ function gitFolder(root) {
 }
 function hookWarningsPath(root) {
   const git = gitFolder(root);
-  return git === void 0 ? void 0 : join3(git, HOOK_WARNINGS_FILE);
+  return git === void 0 ? void 0 : join4(git, HOOK_WARNINGS_FILE);
 }
 function isMismatch(value2) {
   if (typeof value2 !== "object" || value2 === null) return false;
@@ -1818,7 +1903,7 @@ function readHookWarnings(root) {
   if (path2 === void 0) return { state: "none" };
   let text2;
   try {
-    text2 = readFileSync3(path2, "utf8");
+    text2 = readFileSync4(path2, "utf8");
   } catch (error) {
     if (error.code === "ENOENT")
       return { state: "none" };
@@ -1854,27 +1939,56 @@ function recordHookMismatch(root, mismatch) {
 }
 
 // src/runner/hook.ts
-function planHooks(root, packs, event, input, files) {
-  var _a, _b;
+function planHooks(root, hooks, event, input, files) {
   const planned = [];
   const realRoot = realPath(root);
-  for (const pack of Object.keys(packs).sort()) {
-    for (const hook2 of (_b = (_a = packs[pack]) == null ? void 0 : _a.hooks) != null ? _b : []) {
-      if (hook2.event !== event) continue;
-      if (event === "after-file-edit" && hook2.match !== void 0) {
-        const patterns = hook2.match;
-        const matching = files.filter((file) => {
-          const path2 = repositoryPath(realRoot, realPath(file));
-          return path2 !== void 0 && patterns.some((pattern2) => matchesGlob(path2, pattern2));
-        });
-        if (matching.length === 0) continue;
-        planned.push({ pack, hook: hook2, input: { ...input, files: matching } });
-      } else {
-        planned.push({ pack, hook: hook2, input });
-      }
+  for (const owned of hooks) {
+    const { hook: hook2 } = owned;
+    if (hook2.event !== event) continue;
+    if (event === "after-file-edit" && hook2.match !== void 0) {
+      const patterns = hook2.match;
+      const matching = files.filter((file) => {
+        const path2 = repositoryPath(realRoot, realPath(file));
+        return path2 !== void 0 && patterns.some((pattern2) => matchesGlob(path2, pattern2));
+      });
+      if (matching.length === 0) continue;
+      planned.push({ ...owned, input: { ...input, files: matching } });
+    } else {
+      planned.push({ ...owned, input });
     }
   }
   return planned;
+}
+function allHooks(root, packs) {
+  var _a, _b;
+  const hooks = [];
+  for (const pack of Object.keys(packs).sort()) {
+    for (const hook2 of (_b = (_a = packs[pack]) == null ? void 0 : _a.hooks) != null ? _b : [])
+      hooks.push({
+        pack,
+        hook: hook2,
+        module: installedHookModule(pack, hook2.module)
+      });
+  }
+  let state;
+  try {
+    const read = readProjectFile(root, PROJECT_HOOKS);
+    state = read.state;
+    if (read.state === "valid") {
+      for (const hook2 of read.value)
+        hooks.push({
+          pack: PROJECT_LABEL,
+          hook: hook2,
+          module: projectScript(hook2.module)
+        });
+    }
+  } catch {
+    state = "invalid";
+  }
+  const warnings = state === "invalid" ? [
+    `keelson: ${PROJECT_HOOKS.path} is not valid, so the project's own hooks did not run; keelson verify lists what is wrong.`
+  ] : [];
+  return { hooks, warnings };
 }
 function failure(run, name, agent, limitMs) {
   const about = `keelson: the hook ${name} on ${agent}`;
@@ -1894,11 +2008,7 @@ function failure(run, name, agent, limitMs) {
 async function decide(root, agent, event, planned, limitMs) {
   const runs = await Promise.all(
     planned.map(
-      ({ pack, hook: hook2, input }) => runHookModule(
-        join4(root, installedHookModule(pack, hook2.module)),
-        input,
-        limitMs
-      )
+      ({ module, input }) => runHookModule(join5(root, module), input, limitMs)
     )
   );
   const blocks = [];
@@ -1986,16 +2096,19 @@ async function runHook(agent, event, io) {
     const cwd = (_a = reading.cwd) != null ? _a : io.cwd;
     const files = reading.kind === "files" ? reading.paths.map((path2) => resolve3(cwd, path2)) : [];
     const input = reading.kind === "command" ? { event: mapping, command: reading.command, cwd } : { event: mapping, files, cwd };
-    const planned = planHooks(io.root, lock.value.packs, mapping, input, files);
-    return answer(
-      await decide(
-        io.root,
-        agent,
-        mapping,
-        planned,
-        (_b = io.limitMs) != null ? _b : HOOK_TIME_LIMIT_MS
-      )
+    const { hooks: all, warnings } = allHooks(io.root, lock.value.packs);
+    const planned = planHooks(io.root, all, mapping, input, files);
+    const decided = await decide(
+      io.root,
+      agent,
+      mapping,
+      planned,
+      (_b = io.limitMs) != null ? _b : HOOK_TIME_LIMIT_MS
     );
+    return answer({
+      ...decided,
+      warnings: [...warnings, ...decided.warnings]
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return answer(
@@ -2005,8 +2118,8 @@ async function runHook(agent, event, io) {
 }
 
 // src/runner/verify.ts
-import { readFileSync as readFileSync5 } from "node:fs";
-import { join as join6, relative as relative3, sep as sep2 } from "node:path";
+import { readFileSync as readFileSync6 } from "node:fs";
+import { join as join7, relative as relative3, sep as sep2 } from "node:path";
 
 // src/formats/gitattributes.ts
 import { Buffer as Buffer2 } from "node:buffer";
@@ -2700,10 +2813,10 @@ function secretIn(line) {
 }
 
 // src/runner/installed-files.ts
-import { existsSync as existsSync2, readdirSync, readFileSync as readFileSync4 } from "node:fs";
-import { join as join5 } from "node:path";
+import { existsSync as existsSync2, readdirSync, readFileSync as readFileSync5 } from "node:fs";
+import { join as join6 } from "node:path";
 function filesUnder(root, folder) {
-  const absolute = join5(root, folder);
+  const absolute = join6(root, folder);
   if (!existsSync2(absolute)) return [];
   const out = [];
   for (const entry of readdirSync(absolute, { withFileTypes: true })) {
@@ -2725,9 +2838,9 @@ function skillFolders(files) {
 function lockedFileDifferences(root, files) {
   const found = [];
   for (const [path2, hash2] of Object.entries(files)) {
-    const absolute = join5(root, path2);
+    const absolute = join6(root, path2);
     if (!existsSync2(absolute)) found.push({ path: path2, state: "missing" });
-    else if (hashFile(path2, readFileSync4(absolute)) !== hash2)
+    else if (hashFile(path2, readFileSync5(absolute)) !== hash2)
       found.push({ path: path2, state: "edited" });
   }
   return found.sort((a, b) => a.path < b.path ? -1 : 1);
@@ -2752,7 +2865,7 @@ function skillFolderOwners(packs) {
 // src/runner/verify.ts
 function readOrUndefined(path2) {
   try {
-    return readFileSync5(path2);
+    return readFileSync6(path2);
   } catch (error) {
     if (error.code === "ENOENT") return void 0;
     throw error;
@@ -2810,7 +2923,7 @@ function packFiles(root, lockfile) {
 }
 var SYNC_FIX = "Write it again with keelson sync.";
 function keelsonBlock(root, path2, hash2) {
-  const bytes = readOrUndefined(join6(root, path2));
+  const bytes = readOrUndefined(join7(root, path2));
   const actual = bytes === void 0 ? void 0 : hashBlock(path2, bytes.toString("utf8"), markersOf(path2));
   if (actual === hash2) return [];
   if (actual === void 0) {
@@ -2835,7 +2948,7 @@ function keelsonBlock(root, path2, hash2) {
   ];
 }
 function mcpEntry(root, place, hash2) {
-  const bytes = readOrUndefined(join6(root, place.path));
+  const bytes = readOrUndefined(join7(root, place.path));
   const read = bytes === void 0 ? void 0 : readMcpEntry(place, bytes.toString("utf8"));
   if ((read == null ? void 0 : read.state) === "found" && read.hash === hash2) return [];
   const entry = `keelson's MCP entry ${place.name} under ${place.keys.join(".")}`;
@@ -2868,7 +2981,7 @@ function mcpEntry(root, place, hash2) {
   ];
 }
 function hookEntry(root, place, hash2) {
-  const bytes = readOrUndefined(join6(root, place.path));
+  const bytes = readOrUndefined(join7(root, place.path));
   const read = bytes === void 0 ? void 0 : readHookEntry(place, bytes.toString("utf8"));
   if ((read == null ? void 0 : read.state) === "found" && read.hash === hash2) return [];
   const entry = `keelson's hook entry for ${place.agent} ${place.event} under hooks.${place.name}`;
@@ -2924,7 +3037,7 @@ function adapters(root, lockfile) {
         fix: "Run keelson sync to write the lockfile and the runner again."
       });
     } else {
-      const bytes = readOrUndefined(join6(root, key));
+      const bytes = readOrUndefined(join7(root, key));
       if (bytes === void 0) {
         found.push({
           rule: "generated-file-missing",
@@ -2971,7 +3084,7 @@ function projectSkillCopies(root, lockfile) {
     ]);
     for (const rest of rests) {
       const copied = files.get(rest);
-      const bytes = readOrUndefined(join6(root, original, rest));
+      const bytes = readOrUndefined(join7(root, original, rest));
       const message = bytes === void 0 ? `This copy's original, ${original}/${rest}, is gone.` : copied === void 0 ? `The original ${original}/${rest} has no copy at this path.` : hashFile(rest, bytes) !== copied ? `This copy differs from its original, ${original}/${rest}.` : void 0;
       if (message === void 0) continue;
       found.push({
@@ -3020,8 +3133,31 @@ function sources(lockfile, sourcesByName) {
   }
   return found;
 }
+function projectFiles(root) {
+  const files = [
+    PROJECT_HOOKS,
+    PROJECT_CHECKS,
+    PROJECT_MCP
+  ];
+  return files.flatMap((file) => {
+    try {
+      return invalidFile(readProjectFile(root, file), "project-file-invalid");
+    } catch (error) {
+      const { code, message } = error;
+      return [
+        {
+          rule: "project-file-invalid",
+          severity: "error",
+          file: file.path,
+          message: `The file cannot be read (${code != null ? code : message}).`,
+          fix: `Make ${file.path} readable, or delete it.`
+        }
+      ];
+    }
+  });
+}
 function factsSecrets(root) {
-  const bytes = readOrUndefined(join6(root, FACTS_PATH));
+  const bytes = readOrUndefined(join7(root, FACTS_PATH));
   if (bytes === void 0) return [];
   const found = [];
   bytes.toString("utf8").split(/\r?\n/).forEach((line, index) => {
@@ -3091,7 +3227,11 @@ function verifyRepository(root) {
       findings.push(...sources(lockfile, named));
     }
   }
-  findings.push(...factsSecrets(root), ...hookWarnings(root));
+  findings.push(
+    ...projectFiles(root),
+    ...factsSecrets(root),
+    ...hookWarnings(root)
+  );
   const warnings = findings.filter((f) => f.severity === "warning").length;
   return {
     packs: Object.keys((_a = lockfile == null ? void 0 : lockfile.packs) != null ? _a : {}).length,

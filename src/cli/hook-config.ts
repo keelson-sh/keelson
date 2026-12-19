@@ -43,6 +43,7 @@ import {
   type JsonTree,
 } from "../formats/json-tree.ts";
 import type { LockedPack } from "../formats/lockfile.ts";
+import type { HookEntry } from "../formats/manifest.ts";
 import { CommandError } from "./command.ts";
 import { pluginModule } from "./hook-plugin.ts";
 
@@ -91,16 +92,19 @@ const byBytes = (a: string, b: string): number =>
   Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
 
 /**
- * The canonical events at least one hook of `packs` is on, from the
- * lockfile's `hooks` (ADR 0056), in canonical order.
+ * The canonical events at least one hook of `packs`, from the lockfile's
+ * `hooks` (ADR 0056), or of the project's own `project` hooks (ADR 0065)
+ * is on, in canonical order.
  */
 export function installedHookEvents(
   packs: Readonly<Record<string, LockedPack>>,
+  project: readonly HookEntry[],
 ): HookEventName[] {
   const on = new Set(
-    Object.values(packs).flatMap((pack) =>
-      (pack.hooks ?? []).map((hook) => hook.event),
-    ),
+    [
+      ...Object.values(packs).flatMap((pack) => pack.hooks ?? []),
+      ...project,
+    ].map((hook) => hook.event),
   );
   return HOOK_EVENTS.filter((event) => on.has(event));
 }

@@ -22,7 +22,15 @@ export interface KeelsonFiles {
   readonly lockfile: Lockfile | undefined;
 }
 
-function valueOf<T>(result: ReadResult<T>, label: string): T | undefined {
+/**
+ * The value of a file read as `result`: undefined when it is missing; a
+ * file that is not valid throws a CommandError naming it as `label` and
+ * its path, with one detail block per issue.
+ */
+export function valueOf<T>(
+  result: ReadResult<T>,
+  label: string,
+): T | undefined {
   if (result.state === "missing") return undefined;
   if (result.state === "valid") return result.value;
   const details = result.issues.flatMap((issue) => [
