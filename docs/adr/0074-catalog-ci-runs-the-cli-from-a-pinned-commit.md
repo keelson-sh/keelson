@@ -10,7 +10,8 @@ merge, and the latest version, whose findings are for information
 ([validator](../spec/validator.md#rolling-out-new-rules),
 [ADR 0015](0015-separate-cli-and-catalog-repos.md)). The CLI is not published to
 npm before roadmap stage 9, and the package stays `"private": true` until then
-([ADR 0032](0032-build-and-test-foundations.md)). The CLI repository,
+([ADR 0032](0032-build-and-test-foundations.md),
+[ADR 0081](0081-publishing-the-cli.md)). The CLI repository,
 `keelson-sh/keelson`, is public.
 
 ## Decision

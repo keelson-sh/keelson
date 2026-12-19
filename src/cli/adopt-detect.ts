@@ -424,7 +424,7 @@ function tracker(root: string): TrackerFound {
 /** Every path a row names: its entry files, skills folders, rules, MCP and hook paths. */
 function namedPaths(row: AgentRow): string[] {
   return [
-    ...row.entry.reads,
+    ...(row.entry?.reads ?? []),
     ...row.skills.reads,
     row.rules?.path,
     row.mcp?.path,
@@ -451,7 +451,7 @@ export function detectAgents(root: string, table: AgentTable): FoundAgent[] {
     const signals = [...new Set(namedPaths(row))].filter(
       (path) =>
         path !== ENTRY_PATH &&
-        (rows.get(path) === 1 || path === row.entry.reads[0]),
+        (rows.get(path) === 1 || path === row.entry?.reads[0]),
     );
     const from = signals.filter((path) => expandPattern(root, path).length > 0);
     if (from.length > 0) found.push({ id: row.id, from });

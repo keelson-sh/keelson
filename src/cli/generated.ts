@@ -12,7 +12,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadAgentTable, type AgentTable } from "../formats/agent-table.ts";
 import type { KeelsonConfig } from "../formats/config.ts";
-import { IMPORT_POINTER } from "../formats/entry-block.ts";
 import {
   GITATTRIBUTES_KEY,
   GITATTRIBUTES_MARKERS,
@@ -45,7 +44,7 @@ import {
   emptiedFolders,
   refuseForeignFiles,
 } from "../runner/skill-copy-plan.ts";
-import { planAdapters, type Adapters } from "./adapters.ts";
+import { planAdapters, pointerFiles, type Adapters } from "./adapters.ts";
 import {
   agentReport,
   type AgentReport,
@@ -455,11 +454,7 @@ export function generatedFiles(input: GeneratedInput): Generated {
     rules,
     unverified: unverifiedWithScripts(input.packs),
     pointers: adapters.pointers,
-    pointerFiles: new Map(
-      table.agents
-        .filter((row) => row.entry.pointer === "import")
-        .map((row) => [row.entry.reads[0] as string, IMPORT_POINTER]),
-    ),
+    pointerFiles: pointerFiles(table.agents),
   });
   const mcp = mcpConfig({
     files: adapters.mcp,

@@ -2,6 +2,25 @@
 .agents/keelson/hooks/sample-hooks/block-force-push.mjs text eol=lf
 .agents/keelson/hooks/sample-hooks/note-edit.mjs text eol=lf
 .agents/keelson/runner.mjs text eol=lf
+.bb/AGENTS.md text eol=lf linguist-generated=true gitlab-generated=true
+.clinerules text eol=lf linguist-generated=true gitlab-generated=true
+.deepagents/AGENTS.md text eol=lf linguist-generated=true gitlab-generated=true
+.fx/AGENTS.md text eol=lf linguist-generated=true gitlab-generated=true
 .github/hooks/keelson.json text eol=lf linguist-generated=true gitlab-generated=true
+.gitlab/duo/chat-rules.md text eol=lf linguist-generated=true gitlab-generated=true
+.gjc/AGENTS.md text eol=lf linguist-generated=true gitlab-generated=true
+.goosehints text eol=lf linguist-generated=true gitlab-generated=true
+.hermes.md text eol=lf linguist-generated=true gitlab-generated=true
+.jcode/prompt-overlay.md text eol=lf linguist-generated=true gitlab-generated=true
+.junie/guidelines.md text eol=lf linguist-generated=true gitlab-generated=true
+.omp/AGENTS.md text eol=lf linguist-generated=true gitlab-generated=true
+.rovodev/AGENTS.md text eol=lf linguist-generated=true gitlab-generated=true
+.xum/AGENTS.md text eol=lf linguist-generated=true gitlab-generated=true
 CLAUDE.md text eol=lf linguist-generated=true gitlab-generated=true
+CODEBUDDY.md text eol=lf linguist-generated=true gitlab-generated=true
+CRUSH.md text eol=lf linguist-generated=true gitlab-generated=true
+REASONIX.md text eol=lf linguist-generated=true gitlab-generated=true
+TABNINE.md text eol=lf linguist-generated=true gitlab-generated=true
+WARP.md text eol=lf linguist-generated=true gitlab-generated=true
+replit.md text eol=lf linguist-generated=true gitlab-generated=true
 # keelson:end

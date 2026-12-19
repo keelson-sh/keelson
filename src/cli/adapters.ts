@@ -8,7 +8,7 @@
 
 import { Buffer } from "node:buffer";
 import type { AgentRow, AgentTable, RowState } from "../formats/agent-table.ts";
-import { IMPORT_POINTER } from "../formats/entry-block.ts";
+import { pointerLine } from "../formats/entry-block.ts";
 import { SKILLS_FOLDER } from "../formats/install-paths.ts";
 import { PLAIN_PATH, PLAIN_PATH_HINT } from "../formats/primitives.ts";
 import {
@@ -237,23 +237,27 @@ function ruleCopies(
 
 /**
  * The entry pointers `rows` need: one per row with `entry.pointer`, in the
- * first file of its `entry.reads`, once per file. Throws an Error for a
- * `sentence` pointer, whose text no row of this version needs yet.
+ * first file of its `entry.reads`, once per file, as an import line or a
+ * sentence (ADR 0080).
  */
 function pointers(rows: readonly AgentRow[]): Pointer[] {
   const found = new Map<string, Pointer>();
   for (const row of rows) {
-    const kind = row.entry.pointer;
+    const kind = row.entry?.pointer;
     if (kind === undefined) continue;
-    if (kind !== "import") {
-      throw new Error(
-        `The agent table's row ${row.id} asks for a ${kind} pointer, which this version of keelson cannot write.`,
-      );
-    }
-    const path = row.entry.reads[0] as string;
-    found.set(path, { path, line: IMPORT_POINTER });
+    const path = (row.entry as NonNullable<AgentRow["entry"]>)
+      .reads[0] as string;
+    found.set(path, { path, line: pointerLine(kind) });
   }
   return [...found.values()].sort((a, b) => byBytes(a.path, b.path));
+}
+
+/**
+ * The pointer line of every file `rows` point from, by path: the first
+ * file of `entry.reads` of each row with `entry.pointer`.
+ */
+export function pointerFiles(rows: readonly AgentRow[]): Map<string, string> {
+  return new Map(pointers(rows).map(({ path, line }) => [path, line]));
 }
 
 /**

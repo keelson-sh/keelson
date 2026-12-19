@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, rmSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { before, describe, it } from "node:test";
+import { AGENT_TABLE } from "../src/cli/generated.ts";
 import { CONFIG_PATH, LOCKFILE_PATH } from "../src/formats/keelson-files.ts";
 import type { VerifyReport } from "../src/runner/verify.ts";
 import {
@@ -241,7 +242,7 @@ describe("keelson sync", () => {
     assert.equal(
       (JSON.parse(text(repo, LOCKFILE_PATH)) as { agentTable: string })
         .agentTable,
-      "2026-12-15",
+      AGENT_TABLE,
     );
   });
 

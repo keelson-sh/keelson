@@ -34,7 +34,7 @@ must have one implementation, never a copy.
 - **Runtime dependencies.** None, unless agreed first. Each one is pinned and
   has no install script ([CLI](../spec/cli.md#requirements)). The package is
   `private` until the first publish (stage 9), so it cannot be published by
-  mistake.
+  mistake ([ADR 0081](0081-publishing-the-cli.md) says when it goes).
 - **Tests.** Node's built-in `node:test`, running the `.ts` test files with
   Node's type stripping. Coverage of `src/` is enforced at 90% of lines, 85% of
   branches and 90% of functions. Validator output is checked with `node:test`

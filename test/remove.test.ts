@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { chmodSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { AGENT_TABLE } from "../src/cli/generated.ts";
 import { CLI_WRITTEN_BY } from "../src/cli/version.ts";
 import { MARKDOWN_MARKERS } from "../src/formats/entry-block.ts";
 import { hashBlock } from "../src/formats/keelson-block.ts";
@@ -98,7 +99,7 @@ describe("keelson remove", () => {
     const expected = {
       schema: 1,
       writtenBy: CLI_WRITTEN_BY,
-      agentTable: "2026-12-15",
+      agentTable: AGENT_TABLE,
       packs: {},
       adapters: {
         ".agents/keelson/runner.mjs": hashFiles([

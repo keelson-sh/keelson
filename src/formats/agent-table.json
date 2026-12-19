@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-15",
+  "date": "2026-12-19",
   "agents": [
     {
       "id": "claude-code",
@@ -37,7 +37,11 @@
         "key": ["mcpServers"],
         "entry": {
           "command": "separate",
-          "env": { "key": "env", "form": "map", "reference": "${NAME}" }
+          "env": {
+            "key": "env",
+            "form": "map",
+            "reference": "${NAME}"
+          }
         }
       },
       "hooks": {
@@ -55,7 +59,9 @@
             "command": "tool_input.command",
             "reply": "hook-specific-permission-decision",
             "failure": "blocks",
-            "failOpen": { "onFailure": "continue" },
+            "failOpen": {
+              "onFailure": "continue"
+            },
             "defaultTimeout": 600
           },
           "after-file-edit": {
@@ -83,7 +89,9 @@
           "https://github.com/openai/codex/blob/main/codex-rs/core/gpt_5_1_prompt.md"
         ]
       },
-      "entry": { "reads": ["AGENTS.override.md", "AGENTS.md"] },
+      "entry": {
+        "reads": ["AGENTS.override.md", "AGENTS.md"]
+      },
       "skills": {
         "reads": [".agents/skills"],
         "manualMarker": {
@@ -98,7 +106,10 @@
         "key": ["mcp_servers"],
         "entry": {
           "command": "separate",
-          "env": { "key": "env_vars", "form": "names" }
+          "env": {
+            "key": "env_vars",
+            "form": "names"
+          }
         }
       },
       "hooks": {
@@ -148,7 +159,9 @@
           "https://docs.grok.com/build/agents-window/reference/third-party-hooks"
         ]
       },
-      "entry": { "reads": ["AGENTS.md"] },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
       "skills": {
         "reads": [".agents/skills", ".cursor/skills"],
         "manualMarker": {
@@ -162,7 +175,9 @@
         "extension": ".mdc",
         "scopeKey": "globs",
         "scopeValue": "comma-separated",
-        "frontmatter": { "alwaysApply": false }
+        "frontmatter": {
+          "alwaysApply": false
+        }
       },
       "mcp": {
         "path": ".cursor/mcp.json",
@@ -171,7 +186,11 @@
         "entry": {
           "type": "stdio",
           "command": "separate",
-          "env": { "key": "env", "form": "map", "reference": "${env:NAME}" }
+          "env": {
+            "key": "env",
+            "form": "map",
+            "reference": "${env:NAME}"
+          }
         }
       },
       "hooks": {
@@ -259,7 +278,11 @@
         "key": ["mcp_servers"],
         "entry": {
           "command": "separate",
-          "env": { "key": "env", "form": "map", "reference": "${NAME}" }
+          "env": {
+            "key": "env",
+            "form": "map",
+            "reference": "${NAME}"
+          }
         }
       },
       "hooks": {
@@ -364,7 +387,11 @@
         "entry": {
           "type": "stdio",
           "command": "separate",
-          "env": { "key": "env", "form": "map", "reference": "${NAME}" }
+          "env": {
+            "key": "env",
+            "form": "map",
+            "reference": "${NAME}"
+          }
         }
       },
       "hooks": {
@@ -372,7 +399,10 @@
         "format": "json",
         "config": "event-list-per-shell",
         "timeoutKey": "timeoutSec",
-        "failOpenSuffix": { "bash": " || exit 0", "powershell": "; exit 0" },
+        "failOpenSuffix": {
+          "bash": " || exit 0",
+          "powershell": "; exit 0"
+        },
         "alwaysJson": true,
         "events": {
           "before-shell-command": {
@@ -437,7 +467,9 @@
           "https://opencode.ai/docs/permissions/"
         ]
       },
-      "entry": { "reads": ["AGENTS.md", "CLAUDE.md"] },
+      "entry": {
+        "reads": ["AGENTS.md", "CLAUDE.md"]
+      },
       "skills": {
         "reads": [".claude/skills", ".agents/skills", ".opencode/skills"],
         "duplicates": "later-wins",
@@ -509,7 +541,9 @@
           "https://www.kimi.com/code/docs/en/kimi-code-cli/customization/hooks.html"
         ]
       },
-      "entry": { "reads": ["AGENTS.md"] },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
       "skills": {
         "reads": [".kimi-code/skills", ".agents/skills"],
         "manualMarker": {
@@ -524,10 +558,1068 @@
         "key": ["mcpServers"],
         "entry": {
           "command": "separate",
-          "env": { "form": "inherited" }
+          "env": {
+            "form": "inherited"
+          }
         }
       },
       "userHooks": true
+    },
+    {
+      "id": "adal",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".adal/skills"]
+      }
+    },
+    {
+      "id": "aider-desk",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync"]
+      },
+      "skills": {
+        "reads": [".aider-desk/skills"]
+      }
+    },
+    {
+      "id": "amp",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "ruler"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "antigravity-cli",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "antigravity-ide",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "rulesync-source", "ruler"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".agents/skills", ".agent/skills"]
+      }
+    },
+    {
+      "id": "augment-code",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "ruler"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "autohand-code",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "bb",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": [".bb/AGENTS.md"],
+        "pointer": "sentence"
+      },
+      "skills": {
+        "reads": [".bb/skills"]
+      }
+    },
+    {
+      "id": "bob",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".bob/skills"]
+      }
+    },
+    {
+      "id": "cline",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "ruler"]
+      },
+      "entry": {
+        "reads": [".clinerules"],
+        "pointer": "sentence"
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "code-studio",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "codearts-agent",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".codeartsdoer/skills"]
+      }
+    },
+    {
+      "id": "codebuddy",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "ruler"]
+      },
+      "entry": {
+        "reads": ["CODEBUDDY.md"],
+        "pointer": "sentence"
+      },
+      "skills": {
+        "reads": [".codebuddy/skills"]
+      }
+    },
+    {
+      "id": "codemaker",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".codemaker/skills"]
+      }
+    },
+    {
+      "id": "codewhale",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".codewhale/skills"]
+      }
+    },
+    {
+      "id": "command-code",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "cortex-code",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "crush",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "ruler"]
+      },
+      "entry": {
+        "reads": ["CRUSH.md"],
+        "pointer": "sentence"
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "deep-agents",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": [".deepagents/AGENTS.md"],
+        "pointer": "sentence"
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "deepcode",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "deepseek-harness",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".dsh/skills"]
+      }
+    },
+    {
+      "id": "devin",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "dexto",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "factory-droid",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "ruler"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".agents/skills", ".factory/skills"]
+      }
+    },
+    {
+      "id": "forgecode",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".forge/skills"]
+      }
+    },
+    {
+      "id": "fx",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": [".fx/AGENTS.md"],
+        "pointer": "sentence"
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "gajae-code",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": [".gjc/AGENTS.md"],
+        "pointer": "sentence"
+      },
+      "skills": {
+        "reads": [".gjc/skills"]
+      }
+    },
+    {
+      "id": "gemini-android-studio",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["rulesync", "rulesync-source"]
+      },
+      "skills": {
+        "reads": [".android-studio/skills"]
+      }
+    },
+    {
+      "id": "gemini-cli",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "ruler"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".agents/skills", ".gemini/skills"]
+      }
+    },
+    {
+      "id": "gitlab-duo",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": [".gitlab/duo/chat-rules.md"],
+        "pointer": "sentence"
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "goose",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "ruler"]
+      },
+      "entry": {
+        "reads": [".goosehints"],
+        "pointer": "sentence"
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "hermes-agent",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": [".hermes.md"],
+        "pointer": "sentence"
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "inference-sh",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".inferencesh/skills"]
+      }
+    },
+    {
+      "id": "jazz",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".jazz/skills"]
+      }
+    },
+    {
+      "id": "jcode",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": [".jcode/prompt-overlay.md"],
+        "pointer": "sentence"
+      },
+      "skills": {
+        "reads": [".jcode/skills"]
+      }
+    },
+    {
+      "id": "jetbrains-ai-assistant",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["rulesync", "rulesync-source", "ruler"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "junie",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "ruler"]
+      },
+      "entry": {
+        "reads": [".junie/guidelines.md"],
+        "pointer": "sentence"
+      },
+      "skills": {
+        "reads": [".agents/skills", ".junie/skills"]
+      }
+    },
+    {
+      "id": "kilo-code",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "ruler"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".agents/skills", ".claude/skills"]
+      }
+    },
+    {
+      "id": "kimchi",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "kiro-cli",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "ruler"]
+      },
+      "skills": {
+        "reads": [".agents/skills", ".kiro/skills"]
+      }
+    },
+    {
+      "id": "kiro-ide",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["rulesync", "ruler"]
+      },
+      "skills": {
+        "reads": [".kiro/skills"]
+      }
+    },
+    {
+      "id": "kode",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".kode/skills"]
+      }
+    },
+    {
+      "id": "letta-code",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["rulesync", "rulesync-source"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "lingma",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".lingma/skills"]
+      }
+    },
+    {
+      "id": "loaf",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "maki",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".maki/skills"]
+      }
+    },
+    {
+      "id": "mcpjam",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "mimo-code",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".mimocode/skills"]
+      }
+    },
+    {
+      "id": "minimax-code",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "mistral-vibe",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "ruler"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".agents/skills", ".vibe/skills"]
+      }
+    },
+    {
+      "id": "moxby",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".moxby/skills"]
+      }
+    },
+    {
+      "id": "muse-code",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "mux",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "neovate",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".neovate/skills"]
+      }
+    },
+    {
+      "id": "oh-my-pi",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": [".omp/AGENTS.md"],
+        "pointer": "sentence"
+      },
+      "skills": {
+        "reads": [".omp/skills"]
+      }
+    },
+    {
+      "id": "ona",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "openbitfun",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["rulesync", "rulesync-source"]
+      },
+      "skills": {
+        "reads": [".openbitfun/skills"]
+      }
+    },
+    {
+      "id": "openclaw",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "openhands",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "ruler"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "pi",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "ruler"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".agents/skills", ".pi/skills"]
+      }
+    },
+    {
+      "id": "pochi",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "poolside",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".poolside/skills"]
+      }
+    },
+    {
+      "id": "posit-assistant",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "qoder",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "qwen-code",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "ruler"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "reasonix",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": ["REASONIX.md"],
+        "pointer": "sentence"
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "replit",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": ["replit.md"],
+        "pointer": "sentence"
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "rovo-dev",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": [".rovodev/AGENTS.md", "AGENTS.md"],
+        "pointer": "sentence"
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "sarvam-code",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "tabnine-cli",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": ["TABNINE.md"],
+        "pointer": "sentence"
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "terramind",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".terramind/skills"]
+      }
+    },
+    {
+      "id": "theia-ai",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "tinycloud",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".tinycloud/skills"]
+      }
+    },
+    {
+      "id": "trae",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "ruler"]
+      },
+      "skills": {
+        "reads": [".trae/skills"]
+      }
+    },
+    {
+      "id": "warp",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "ruler"]
+      },
+      "entry": {
+        "reads": ["WARP.md"],
+        "pointer": "sentence"
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "windsurf",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "ruler"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".agents/skills", ".windsurf/skills"]
+      }
+    },
+    {
+      "id": "xum",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": [".xum/AGENTS.md"],
+        "pointer": "sentence"
+      },
+      "skills": {
+        "reads": [".xum/skills"]
+      }
+    },
+    {
+      "id": "zcode",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "rulesync-source"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "zed",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli", "rulesync", "ruler"]
+      },
+      "entry": {
+        "reads": ["AGENTS.md"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "zencoder",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "zenflow",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["skills-cli"]
+      },
+      "skills": {
+        "reads": [".agents/skills"]
+      }
+    },
+    {
+      "id": "zoo-code",
+      "state": "seeded",
+      "seeded": {
+        "date": "2026-12-19",
+        "lists": ["rulesync", "rulesync-source"]
+      },
+      "skills": {
+        "reads": [".roo/skills"]
+      }
     }
   ]
 }

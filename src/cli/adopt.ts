@@ -47,6 +47,7 @@ import {
   suggestionLine,
   unreachableLine,
 } from "./adopt-suggest.ts";
+import { pointerFiles } from "./adapters.ts";
 import { formatReport, listed, reportData } from "./agent-report.ts";
 import { choicesData } from "./collision-choice.ts";
 import { withBundle, withDeclined, withPacks } from "./config-edits.ts";
@@ -261,9 +262,9 @@ async function adopt(globals: GlobalOptions, io: CommandIo): Promise<number> {
       ? { schema: 1, agents, sources: { official: OFFICIAL_URL } }
       : { ...config, agents };
   const second = secondSkillFolders(agents);
-  const pointerFiles = table.agents
-    .filter((row) => agents.includes(row.id) && row.entry.pointer !== undefined)
-    .map((row) => row.entry.reads[0] as string);
+  const pointers = pointerFiles(
+    table.agents.filter((row) => agents.includes(row.id)),
+  );
   const skills = settleSecondFolders(root, second);
   const moved: MovedSkill[] = skills.moved.map((move) => ({
     ...move,
@@ -340,7 +341,7 @@ async function adopt(globals: GlobalOptions, io: CommandIo): Promise<number> {
     const unmoved = (path: string): boolean =>
       [...taken.unmoved].some((folder) => path.startsWith(`${folder}/`));
     const ownChanges: FileChange[] = [
-      ...[...linkReplacements(root, links, pointerFiles, second)].map(
+      ...[...linkReplacements(root, links, pointers, second)].map(
         ([path, content]): FileChange => ({ action: "create", path, content }),
       ),
       ...[...skills.files]

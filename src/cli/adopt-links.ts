@@ -14,7 +14,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import type { AgentTable } from "../formats/agent-table.ts";
-import { ENTRY_PATH, IMPORT_POINTER } from "../formats/entry-block.ts";
+import { ENTRY_PATH } from "../formats/entry-block.ts";
 import { GITATTRIBUTES_PATH } from "../formats/gitattributes.ts";
 import { SKILLS_FOLDER } from "../formats/install-paths.ts";
 import { repositoryPath } from "../runner/glob.ts";
@@ -57,7 +57,7 @@ export function placesFor(
   const paths = new Set<string>([ENTRY_PATH, GITATTRIBUTES_PATH]);
   for (const row of table.agents) {
     if (!ids.includes(row.id)) continue;
-    if (row.entry.pointer !== undefined)
+    if (row.entry?.pointer !== undefined)
       paths.add(row.entry.reads[0] as string);
     if (row.rules !== undefined) paths.add(row.rules.path);
     if (row.mcp !== undefined) {
@@ -191,14 +191,15 @@ export function readTree(root: string, path: string): Map<string, Buffer> {
 export function linkReplacements(
   root: string,
   links: readonly Link[],
-  pointerFiles: readonly string[],
+  pointerFiles: ReadonlyMap<string, string>,
   second: readonly string[],
 ): Map<string, Uint8Array | string> {
   const files = new Map<string, Uint8Array | string>();
   for (const link of links) {
     if (second.some((folder) => isUnder(link.path, folder))) continue;
-    if (pointerFiles.includes(link.path) && link.target === ENTRY_PATH) {
-      files.set(link.path, `${IMPORT_POINTER}\n`);
+    const line = pointerFiles.get(link.path);
+    if (line !== undefined && link.target === ENTRY_PATH) {
+      files.set(link.path, `${line}\n`);
       continue;
     }
     for (const [inner, bytes] of readTree(root, link.path))

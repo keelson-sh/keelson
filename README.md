@@ -1,100 +1,134 @@
 # keelson
 
-keelson is an npm CLI for starting and running projects with AI coding agents.
-It keeps a repository's agent setup engineered and current, for every agent the
-team uses, across every repository the team works in.
+keelson is an npm CLI that installs and updates versioned packs of agent skills,
+rules, hooks, MCP config and checks in a repository, for every coding agent a
+team uses. Packs are committed to the repository and pinned by a lockfile, so
+teammates get them through git without installing keelson. One command updates
+them, as one reviewable diff.
 
-> **Status: in development.** Stages 1 to 3 of the [roadmap](docs/roadmap.md)
-> are built: keelson's file formats and `keelson validate`; installing packs
-> with `add`, `remove`, `list`, `why` and `source`, with a lockfile and
-> `verify`; and git sources, with versioned packs, `update` and `outdated`,
-> bundles as subscriptions, required and suggested packs, and `release`. Stage
-> 4, the adapters for the first agents, is built: `sync`, `agents`, the agent
-> report, the `AGENTS.md` block and pointers, skill copies, native rule copies
-> and MCP config. Its real-session checks passed on Claude Code, Codex CLI and
-> Kimi Code. Stage 5, hooks and checks, is built: the runner's `hook` and
-> `checks`, each agent's hook config, and the `git-guard` and `read-only-guard`
-> packs. In real sessions the git guard blocked a destructive command on Claude
-> Code and Codex CLI. Stage 6 is built: the facts file, `adopt` for existing
-> repositories with pack suggestions, the project's own hooks, checks and MCP
-> entries, and forks; it waits on the maintainer's real adopt runs. Nothing is
-> published to npm.
+## Status
 
-## The problem
+keelson is not yet published to npm. Until it is, the `npx keelson` commands
+below do not work; run keelson from a checkout instead
+([Running from a checkout](#running-from-a-checkout)). The
+[roadmap](docs/roadmap.md) shows what is built.
 
-Teams that use several AI coding agents across several repositories carry skills
-and rules in each repository. Sharing them fails in two ways:
+## Who it is for
 
-- Kept in one person's agent setup, the skills never reach teammates.
-- Copied into every repository, each change has to be repeated by hand, and the
-  copies drift apart.
+keelson fits a team that uses several agents across several repositories and
+wants shared content updated in one place, committed, read-only, and kept apart
+from each project's facts ([PRD](docs/product/prd.md)).
 
-A second problem starts before any code exists. People who start a project with
-an agent often describe something other than what they want, and the agent
-builds what was described.
+It also serves a person starting a new project who cannot yet say what they
+want: the kickoff skill lets their own agent interview them before any code
+exists, writes the brief into the repository, then scaffolds the project
+([kickoff](docs/product/kickoff.md)).
 
-## What keelson does
+## When keelson is the wrong tool
 
-keelson does two jobs.
+| Your situation                                                                               | Better choice                                                                                                                   |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Your team uses a single agent                                                                | That agent's plugin marketplace. It bundles skills, hooks and MCP config under one version and is the native way to share them. |
+| A repository needs only a few third-party skills                                             | The skills CLI. It installs them with a lockfile and content hashes.                                                            |
+| You want a structured method to work inside, with phases and commands                        | Spec-Kit, BMAD or GSD Core. Each covers planning and delivery more thoroughly than keelson's kickoff.                           |
+| You want one source of rules regenerated for many agents, without committing fetched content | rulesync or Ruler.                                                                                                              |
+| You want a project generated from a template                                                 | A scaffolder such as create-t3-app or Yeoman.                                                                                   |
+| You want skills installed for yourself across all your projects, not per repository          | gstack's default install, or an agent's own marketplace. keelson installs nothing outside the repository.                       |
 
-- **Packs.** keelson installs versioned packs of skills, rules, hooks, MCP
-  config and checks into a repository, for every supported agent at once, and
-  keeps them updated with one command and one reviewable diff.
-- **Kickoff.** A skill that keelson installs lets your own agent interview you
-  like a product manager before any code exists. It writes the project brief,
-  decisions and glossary into the repository, then scaffolds the project with
-  the stack's official generator.
+[Positioning](docs/product/positioning.md) compares keelson with these tools and
+says what is its own.
 
-## How it works
+## First steps
 
-- **Installed into the repository.** Packs are copied in and committed, pinned
-  by a lockfile. Teammates get everything through git, with no keelson and no
-  setup.
-- **Read-only packs plus a project layer.** Installed pack files are never
-  edited in place. What is specific to one repository, such as its commands,
-  stack, tracker and language, lives in a project layer that skills read at run
-  time. Changing a pack's wording means forking it.
-- **All agents.** Content lands at the paths agents already read. Claude Code,
-  Codex CLI and Kimi Code are verified in real sessions. Every other known
-  agent, Cursor, GitHub Copilot and OpenCode included, is supported from its
-  documentation, and keelson states which tier each agent is in.
-- **No hidden parts.** The CLI makes no model calls, sends no telemetry, runs no
-  background process and writes nothing outside the repository.
-
-The main commands. `init` is planned and not yet available, and `adopt` does not
-yet suggest or install packs:
+The CLI needs Node 24 or later. It makes no model calls, sends no telemetry and
+writes nothing outside the repository.
 
 ```sh
-npx keelson init      # new project: install the core packs, then start kickoff
-npx keelson adopt     # existing repository: detect, ask, install packs
-npx keelson update    # show the update plan and apply it as a diff
+npx keelson init                               # new project: core bundle, then kickoff
+npx keelson adopt                              # existing repository: detect, suggest packs
+npx keelson add official/software-engineering  # add a pack, or subscribe to a bundle
+npx keelson update                             # show the update plan and apply it
+npx keelson verify                             # check installed files against the lockfile
 ```
 
-## Developing keelson
+Every command that writes shows its plan first and asks to go ahead, and nothing
+is committed for you. Installed pack files are read-only: to change one, fork
+its pack with `keelson fork <pack>`. What is specific to one repository, such as
+its commands and stack, lives in the facts file `.agents/project/facts.json`,
+which skills read. The [CLI reference](docs/spec/cli.md) lists every command.
 
-keelson needs Node 24 or later. From a checkout:
+### Teammates and CI
+
+Teammates need neither keelson nor any setup: the packs and agent files are
+committed. keelson also commits a runner, which needs Node 22 or later and no
+dependencies:
 
 ```sh
+node .agents/keelson/runner.mjs verify   # installed files match the lockfile
+node .agents/keelson/runner.mjs checks   # the packs' checks
+```
+
+Run both in CI. `adopt` prints the step for GitHub Actions or GitLab CI; it
+never edits a CI file. See [the runner](docs/spec/cli.md#the-runner).
+
+## Agents
+
+keelson writes each pack to the paths each agent already reads
+([adapters](docs/spec/adapters.md)). Agents are in three tiers:
+
+- **Verified** in real sessions: Claude Code, Codex CLI and Kimi Code
+  ([ADR 0064](docs/adr/0064-three-agents-tested-in-real-sessions.md)).
+- **Checked** against their documentation, not tested in real sessions: Cursor,
+  Cursor's terminal UI, GitHub Copilot and OpenCode. They get everything the
+  table maps.
+- **Seeded**: every other known agent. Its row is copied from other tools' agent
+  lists and not yet checked, so it gets skills and the entry-file pointer only.
+
+`keelson agents` and the agent report say which tier each agent is in. The
+seeded rows come from the agent lists of the skills CLI, rulesync and Ruler;
+[NOTICE](NOTICE) credits them.
+
+## The catalog
+
+The official packs live in
+[keelson-sh/keelson-catalog](https://github.com/keelson-sh/keelson-catalog), the
+default source. `init`, and `adopt` when the repository has no keelson file, add
+it to the keelson file under the name `official`, so its packs are named
+`official/<pack>`. `adopt` suggests the packs and bundles that match what it
+finds in the repository, and installs the ones you pick. Packs are grouped into
+bundles ([catalog](docs/catalog.md)):
+
+- `core`: kickoff, grilling, first backlog, discover, the read-only guard and
+  working agreements. `init` installs it.
+- `software-engineering`: the git guard, fixing bugs, implementing features,
+  TDD, code review and a definition of done.
+- `web-frontend`: TypeScript, React, frontend design and web app testing.
+- `backend`: Python and Django, and testing.
+- `websites-marketing`: copywriting, SEO audits and site architecture.
+
+A team can add its own git repository as a source
+([sources and trust](docs/spec/sources-and-trust.md)).
+
+## Running from a checkout
+
+```sh
+git clone https://github.com/keelson-sh/keelson.git
+cd keelson
 npm ci
-npm run check                              # format, lint, types, build, tests
-node dist/cli/bin.js validate <pack-or-source>
+npm run build
+node dist/cli/bin.js --help
 ```
 
-`npm run check` is what CI runs. `test/fixtures/source/` is a small source of
-example packs, and `test/fixtures/invalid/` holds one pack or source per
-validator rule that fails it. `test/fixtures/adapters/` holds a sample pack and,
-for each agent table row, the files keelson writes for it, which
-`test/stage-4.test.ts` compares byte for byte. The build and test setup is
-described in [ADR 0032](docs/adr/0032-build-and-test-foundations.md).
+In another repository, run `node <path-to-checkout>/dist/cli/bin.js` wherever
+this README says `npx keelson`.
 
-## Documentation
+## Contributing
 
-Start at [docs/README.md](docs/README.md). The product requirements are in
-[docs/product/prd.md](docs/product/prd.md).
-
-The official packs will live in
-[keelson-sh/keelson-catalog](https://github.com/keelson-sh/keelson-catalog).
+[AGENTS.md](AGENTS.md) has the working rules and
+[docs/README.md](docs/README.md) the design, with the reasons in
+[the ADRs](docs/adr/). `npm run check` runs the format check, lint, type check,
+build and tests, as CI does.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

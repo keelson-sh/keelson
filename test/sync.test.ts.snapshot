@@ -15,7 +15,7 @@ exports[`keelson sync > refuses a skill file whose path is not plain, naming it,
 `;
 
 exports[`keelson sync > refuses an agent the agent table does not know, naming it, and writes nothing 1`] = `
-"keelson sync: The keelson file lists agents that keelson's agent table does not know, so keelson cannot write their adapter files.\\nunknown agent: example-agent\\nCorrect the agents in the keelson file; the known agents are claude-code, codex, cursor, cursor-terminal-ui, copilot, opencode, kimi-code.\\n"
+"keelson sync: The keelson file lists agents that keelson's agent table does not know, so keelson cannot write their adapter files.\\nunknown agent: example-agent\\nCorrect the agents in the keelson file; the known agents are claude-code, codex, cursor, cursor-terminal-ui, copilot, opencode, kimi-code, adal, aider-desk, amp, antigravity-cli, antigravity-ide, augment-code, autohand-code, bb, bob, cline, code-studio, codearts-agent, codebuddy, codemaker, codewhale, command-code, cortex-code, crush, deep-agents, deepcode, deepseek-harness, devin, dexto, factory-droid, forgecode, fx, gajae-code, gemini-android-studio, gemini-cli, gitlab-duo, goose, hermes-agent, inference-sh, jazz, jcode, jetbrains-ai-assistant, junie, kilo-code, kimchi, kiro-cli, kiro-ide, kode, letta-code, lingma, loaf, maki, mcpjam, mimo-code, minimax-code, mistral-vibe, moxby, muse-code, mux, neovate, oh-my-pi, ona, openbitfun, openclaw, openhands, pi, pochi, poolside, posit-assistant, qoder, qwen-code, reasonix, replit, rovo-dev, sarvam-code, tabnine-cli, terramind, theia-ai, tinycloud, trae, warp, windsurf, xum, zcode, zed, zencoder, zenflow, zoo-code.\\n"
 `;
 
 exports[`keelson sync > refuses no keelson file, naming it, and writes nothing 1`] = `
@@ -27,7 +27,7 @@ exports[`keelson sync > refuses the project's own skills in a second folder keel
 `;
 
 exports[`keelson sync > says when the change comes from the agent table 1`] = `
-"Plan:\\n  change  .agents/keelson/lock.json\\nNote: keelson's agent table changed from 2026-01-01 to 2026-12-15, so the adapter files change because of the agent table, not because of a pack.\\nDone. Review the diff, then commit it.\\n"
+"Plan:\\n  change  .agents/keelson/lock.json\\nNote: keelson's agent table changed from 2026-01-01 to 2026-12-19, so the adapter files change because of the agent table, not because of a pack.\\nDone. Review the diff, then commit it.\\n"
 `;
 
 exports[`keelson sync > says when there is nothing to change 1`] = `

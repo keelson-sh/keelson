@@ -192,16 +192,20 @@ describe("native rule copies and pointers", () => {
     );
   });
 
-  it("throw for a sentence pointer, which no row needs yet", () => {
-    assert.throws(
-      () =>
-        plan([
-          row("one", [".agents/skills"], {
-            entry: { reads: ["ONE.md"], pointer: "sentence" },
-          }),
-        ]),
-      /sentence pointer/,
-    );
+  it("write a sentence where the row's pointer is a sentence, and none for a row without entry files (ADR 0080)", () => {
+    const adapters = plan([
+      row("one", [".agents/skills"], {
+        state: "seeded",
+        entry: { reads: ["ONE.md"], pointer: "sentence" },
+      }),
+      { id: "two", state: "seeded", skills: { reads: [".agents/skills"] } },
+    ]);
+    assert.deepEqual(adapters.pointers, [
+      {
+        path: "ONE.md",
+        line: "Read AGENTS.md at the repository root first: it holds this project's instructions for agents.",
+      },
+    ]);
   });
 });
 
