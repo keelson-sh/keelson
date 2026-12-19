@@ -30,8 +30,12 @@ in their CI and a teammate on Windows. Stage 7 is closed: the catalog is on
 GitHub with green CI and tagged releases. Stage 8 is built: `init` and the four
 kickoff packs in `core`; tests show its done criteria as far as they can
 (`test/stage-8.test.ts`), and it closes when the maintainer's own run, the shop
-website and the watched kickoff pass. Stage 9 is not built. The scope of v1 is
-set in [ADR 0010](adr/0010-v1-scope.md); what is out of scope is listed in the
+website and the watched kickoff pass. Stage 9 is started: the seeded rows for
+every other known agent and the notice crediting their lists are in, and tests
+show its first done criterion (`test/stage-9.test.ts`,
+[ADR 0080](adr/0080-seeded-rows-where-their-data-comes-from.md)); the README,
+the npm name and the first publish are not done. The scope of v1 is set in
+[ADR 0010](adr/0010-v1-scope.md); what is out of scope is listed in the
 [PRD](product/prd.md).
 
 In this page, "the verified agents" means Claude Code, Codex CLI and Kimi Code,
