@@ -90,6 +90,75 @@ detection.
   its shape ([Pack format](../spec/pack-format.md)).
 - Roadmap stage 6's real runs add a git source first, such as the throwaway
   private repository.
+- A hint's files are looked for at the repository root and in every workspace
+  adopt detected, so a monorepo whose root is JavaScript still matches a Python
+  pack through `services/api`. The suggestion names each file that matched, such
+  as `services/api/pyproject.toml`.
+- A pack is read at its newest version that is not a pre-release. A pack or
+  bundle in a reachable source that cannot be read, or that has only pre-release
+  versions, is left out without a word; `add` still reports it when it is named.
+- A bundle has no `detect`. It is suggested when at least one pack it lists is
+  suggested, and its line names those packs.
+- A pack or bundle the keelson file lists already is not suggested.
+- An unreachable source does not change the exit code.
+
+### Picking and installing packs
+
+- In a terminal adopt shows one numbered list, bundles first, then packs. Each
+  line names what matched and each skill or rule name the pack, or a bundle's
+  packs, shares with the project's own (journey step 4). The answer is numbers
+  separated by spaces; Enter installs none, and a number not on the list asks
+  again. The question comes after the fact questions and before the plan.
+- A chosen bundle is subscribed to as `add <bundle>` subscribes, and its packs
+  are installed through it. A pack that a chosen bundle lists is not installed
+  again as a direct pack. A chosen pack is installed as `add <pack>` installs
+  it, into `packs`, with the packs it requires. The packs a chosen pack suggests
+  are listed, not offered.
+- The packs and bundles a keelson file without a lockfile already lists, such as
+  one a teammate wrote by hand, are installed in the same plan, at a pinned
+  version where the keelson file pins one.
+- Everything is installed in adopt's one plan through `add`'s planner: required
+  packs, validation and consent for a source that is not official, and the
+  install-time facts check
+  ([ADR 0070](0070-facts-in-the-lockfile-and-the-install-time-facts-check.md)),
+  which checks the facts adopt writes in the same plan and writes its answers
+  into the same facts file.
+- A name a pack shares with the project's skill or rule is asked about as
+  [ADR 0067](0067-asking-which-to-keep-on-a-name-collision.md) says: keep, the
+  default, leaves the pack out with the packs that need it; replace installs it.
+  That includes a skill adopt moves from a second skills folder: replace leaves
+  the move out, and the pack's copy takes the old path, while git keeps the
+  person's version.
+- A skill `skills-lock.json` lists gets the same question, with a note that
+  `skills-lock.json` still lists it and the skills CLI could write over the
+  pack's copy. Adopt never edits `skills-lock.json`.
+- Without a terminal, or with `--yes`, suggestions are listed with the `add`
+  command for each and none is installed
+  ([CLI](../spec/cli.md#common-behavior)). A pack the keelson file lists whose
+  name the project uses is left out and named, and the exit code stays 0.
+- Any other refusal of a pack to install, such as a validation error, stops
+  adopt with exit 1 and writes nothing.
+
+### MCP servers and hook lines keelson did not write
+
+These arise when a pack to install writes a server or a hook line under a name
+the repository already uses, and the lockfile does not list it
+([Adapters](../spec/adapters.md#mcp-config)).
+
+- **An MCP server** that holds exactly what keelson would write is taken as
+  keelson's entry, with a note. One that differs is asked about as a skill is:
+  keep, the default, leaves the pack and the packs that need it out; replace
+  writes the pack's entry. Without a terminal it is kept.
+- **keelson's hook line** for an agent and event that holds exactly what keelson
+  would write is taken as keelson's entry, with a note. Such a line is usually
+  left from an earlier keelson setup whose lockfile was deleted. One that
+  differs stops adopt with exit 1, naming the file and the entry, and nothing is
+  written.
+- The repository's own servers under other names stay where they are, in each
+  agent's MCP file. Adopt does not move them into `.agents/project/mcp.json`.
+- A project server in `.agents/project/mcp.json` with a pack's server name is
+  still refused, as two packs with one name are
+  ([ADR 0065](0065-project-owned-hooks-checks-and-mcp-entries.md)).
 
 ### Symlinks (D6)
 
@@ -141,6 +210,22 @@ detection.
   `.gitlab-ci.yml` exists, it prints the GitLab job's script line. Otherwise it
   prints the plain command.
 - Adopt never edits CI files; the person pastes the snippet.
+- The GitHub snippet is two steps,
+  `- run: node .agents/keelson/runner.mjs verify` and
+  `- run: node .agents/keelson/runner.mjs checks`, with no setup-node step. The
+  GitLab snippet says to add `- node .agents/keelson/runner.mjs verify` and
+  `- node .agents/keelson/runner.mjs checks` to the job's `script:`. The plain
+  snippet is both commands. When both CI files exist, both snippets are printed.
+  `checks` is always included.
+- The snippets are printed once adopt has written.
+
+### The discover suggestion
+
+- Adopt suggests the discover skill (journey step 6) only when that can be acted
+  on: when a pack named `discover` from any source in the keelson file is in the
+  plan, it says to run the discover skill; when a source has one but it is not
+  in the plan, it says to add it with `keelson add`, then run it. Otherwise it
+  prints nothing. The discover pack comes with roadmap stage 8.
 
 ### A repository already partly under keelson
 
@@ -180,20 +265,32 @@ held by a file keelson did not write stops adopt, as it stops sync.
   4. the fact questions: managers, then two-candidate commands (the root, then
      each workspace in path order), then conventional commands, then the
      tracker;
-  5. the plan and its yes.
-- **One plan, all or nothing:** the facts file, the keelson file and everything
-  `sync` writes, with the lockfile holding no packs.
+  5. a line for each source it cannot reach, then the suggestions to pick from;
+  6. the name questions for the packs to install, then the facts check;
+  7. the plan, its consent questions and its yes;
+  8. once written, the CI step and the discover suggestion.
+- **One plan, all or nothing:** the facts file, the keelson file, the packs it
+  installs and everything `sync` writes.
 - **`--json`** adds:
   - `detected`: `agents` with `id` and `from`, `packageManager`, `manifests`,
     `commands`, `workspaces`, `tracker`, `skills`, `rules`, `skillsLock`;
   - `undecided`: `key`, `workspace` when it is one, `reason` and `candidates`;
   - `symlinks` and `moved`;
-  - sync's plan data.
+  - `suggested`, each with `name`, `kind` (`pack` or `bundle`), `source`,
+    `matched` and `shared`; `unreachable`, each with `source` and `reason`;
+    `installed`; `collisions` as `add` gives them; and `ci`, a list of the
+    snippets printed, each with `kind` (`github`, `gitlab` or `plain`) and
+    `lines`;
+  - sync's plan data, and the facts check's `missingFacts` when packs are
+    installed.
 - **Exit codes:**
   - `0` when written;
   - `1` when a run without a terminal and without `--yes` only showed the plan,
     when the symlink question or a skill that differs stops it, when the
-    repository already has a lockfile, or when sync's checks refuse;
+    repository already has a lockfile, when sync's checks refuse, when a pack to
+    install is refused for a reason other than a name, when a hook line keelson
+    did not write differs from its own, or when a run that is not interactive
+    needs consent;
   - `2` when given an argument.
 
 ## Consequences
@@ -207,11 +304,12 @@ held by a file keelson did not write stops adopt, as it stops sync.
   reads that file. A terminal asks which agents it uses.
 - Adopt can run in CI, and its exit code tells whether it wrote, not whether
   every fact was found.
-- Suggestions, installing chosen packs, the agent report at the end and the CI
-  step are built on this ADR in roadmap stage 6's next section. So is settling
-  MCP entries and hook lines that keelson did not write under names it writes
-  ([Adapters](../spec/adapters.md#mcp-config)): they arise only when packs are
-  installed, so adopt settles them as it installs packs.
+- Adopt settles MCP entries and hook lines that keelson did not write under
+  names it writes ([Adapters](../spec/adapters.md#mcp-config)) as it installs
+  packs. Every other command still refuses them.
+- A team server in `.mcp.json` reaches only the agents that read that file;
+  another agent gets it only when the team moves it to
+  `.agents/project/mcp.json` by hand.
 
 ## Alternatives considered
 
@@ -257,6 +355,28 @@ held by a file keelson did not write stops adopt, as it stops sync.
   file**, such as `.github/workflows/keelson.yml`.
 - **A repository with any keelson file refused**, or **overwritten** with what
   adopt detects.
+- **One yes/no question per suggestion**, as `add` asks about `suggests`; and
+  **bundles and packs as two separate questions.** One numbered list is shorter
+  when a catalog suggests many packs.
+- **A non-zero exit when a source cannot be reached.** Suggestions are optional,
+  and adopt goes on without them.
+- **`detect` in bundle.json**, a format change; **a bundle suggested only when
+  every pack it lists with a hint matches**; and **suggesting packs only.**
+- **`detect` checked at the root only.** A stack that lives only in a workspace
+  would never get a suggestion.
+- **One line for each pack that cannot be read** in a reachable source.
+- **An MCP server keelson did not write always asked about**, even when it is
+  what keelson writes; and **refused**, as sync refuses it.
+- **A differing hook line asked about** as a server is. keelson's line has no
+  variant a team writes on purpose.
+- **The discover suggestion always printed**, or **left out until stage 8**; and
+  **only `official/discover`** counting.
+- **The keelson file's packs pointed to `keelson add`** instead of installed,
+  and **left as an open question.**
+- **Replace never offered for a skill `skills-lock.json` lists.**
+- **The repository's own MCP servers imported** into `.agents/project/mcp.json`.
+- **One CI step joined with `&&`**, and **only the GitHub snippet** when both CI
+  files exist.
 - **Second-folder skills refused**, to be moved by hand; and **asking keep or
   replace per skill.**
 

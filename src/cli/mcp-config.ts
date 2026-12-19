@@ -39,6 +39,7 @@ import {
 } from "../formats/toml.ts";
 import type { McpFile } from "./adapters.ts";
 import { CommandError } from "./command.ts";
+import { ForeignEntriesError, type ForeignEntry } from "./foreign-entries.ts";
 
 export interface McpConfigInput {
   /** The MCP files the agents need. */
@@ -174,19 +175,31 @@ function removeEntry(
 }
 
 /**
- * Throws a CommandError naming each entry in `taken`: a server a file
- * already holds under a name keelson writes, which keelson did not write
- * and never replaces.
+ * Throws a ForeignEntriesError naming each entry in `taken`: a server a
+ * file already holds under a name keelson writes, which keelson did not
+ * write and never replaces. `same` tells whether one already holds what
+ * keelson would write.
  */
-function refuseForeign(taken: readonly McpPlace[]): void {
+function refuseForeign(
+  taken: readonly McpPlace[],
+  same: (place: McpPlace) => boolean,
+): void {
   if (taken.length === 0) return;
-  throw new CommandError(
+  const entries: ForeignEntry[] = taken.map((place) => ({
+    kind: "mcp",
+    key: mcpKey(place),
+    path: place.path,
+    name: place.name,
+    same: same(place),
+  }));
+  throw new ForeignEntriesError(
     "The agents' MCP config holds servers keelson did not write under the names of servers it writes, and it never replaces them.",
     "Rename or remove each of these servers in its file, then run the command again.",
     taken.map(
       (place) =>
         `not written by keelson: ${place.path} ${[...place.keys, place.name].join(".")}`,
     ),
+    entries,
   );
 }
 
@@ -350,7 +363,8 @@ function editToml(
  * keelson must change is not plain JSON or not TOML as it reads it, its
  * servers' keys are not an object, or a TOML file writes them as a value;
  * and when a file holds a server, under a name keelson writes, that the
- * earlier `adapters` does not list. Nothing is written then.
+ * earlier `adapters` does not list, as a ForeignEntriesError. Nothing is
+ * written then.
  */
 export function mcpConfig(input: McpConfigInput): McpConfig {
   const servers = serversOf(input.packs, input.project);
@@ -408,6 +422,9 @@ export function mcpConfig(input: McpConfigInput): McpConfig {
       hashes[mcpKey(place)] = (read as { hash: string }).hash;
     }
   }
-  refuseForeign(taken);
+  refuseForeign(taken, (place) => {
+    const before = readMcpEntry(place, input.read(place.path) ?? "");
+    return before.state === "found" && before.hash === hashes[mcpKey(place)];
+  });
   return { texts, hashes };
 }

@@ -57,10 +57,10 @@ For an engineer.
    what it found, asks the person to confirm the agents, and asks only for what
    it could not detect, such as which of two scripts is the test command.
    Without a terminal it leaves such a fact out and names it.
-4. **CLI.** Suggests bundles and packs from their `detect` hints. Lists every
-   name that an existing skill or rule shares with a suggested pack. By default
-   the repository keeps what it has, as project-owned content. The person can
-   choose, per name, to replace it
+4. **CLI.** Suggests packs from their `detect` hints, and the bundles that list
+   them. Lists every name that an existing skill or rule shares with a suggested
+   pack. By default the repository keeps what it has, as project-owned content.
+   The person can choose, per name, to replace it
    ([ADR 0007](../adr/0007-flat-native-layout.md)).
 5. **CLI.** Writes the facts file and keelson's own files, installs the chosen
    packs, adds the keelson block to the existing `AGENTS.md` and pointer blocks

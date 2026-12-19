@@ -1,3 +1,7 @@
+exports[`adopt's CI step > is printed once adopt has written 1`] = `
+"Done. Review the diff, then commit it.\\nAdd these steps to a job in .github/workflows/ so CI runs verify:\\n  - run: node .agents/keelson/runner.mjs verify\\n  - run: node .agents/keelson/runner.mjs checks\\n"
+`;
+
 exports[`keelson adopt: detection > asks which script fills a fact two scripts fit, in a terminal 1`] = `
 [
   "Use these agents?",
@@ -6,8 +10,20 @@ exports[`keelson adopt: detection > asks which script fills a fact two scripts f
 ]
 `;
 
+exports[`keelson adopt: suggestions and packs > installs a pack picked in a terminal in the same plan, with the collision question and the facts check 1`] = `
+[
+  "Use these agents?",
+  "commands.test: which one? 1) npm run test  2) npm run test:unit (a number, or Enter to leave it out)",
+  "Install which? Give their numbers separated by spaces, or Enter for none.",
+  "The rule node-notes of acme/node-notes is already used by your project at .agents/rules/node-notes.md. Replace yours with the pack's?",
+  "Enter the missing facts now?",
+  "commands.test (needed by acme/node-notes):",
+  "Apply this plan?"
+]
+`;
+
 exports[`keelson adopt: writing > shows what it found, then the plan, and writes nothing without a terminal 1`] = `
-"Found:\\n  agent claude-code, from CLAUDE.md\\n  package manager: npm\\n  manifests: package.json\\n  tracker: no git remote\\n  skills, kept as the project's own: notes\\nFacts left out; a skill asks for each one when it needs it:\\n  commands.dev: not found\\n  commands.test: test and test:unit both fit\\n  tracker.type: not found\\nPlan:\\n  create  .agents/skills/review/SKILL.md\\n  create  .agents/project/facts.json\\n  create  .agents/keelson/config.json\\n  create  .claude/skills/notes/SKILL.md\\n  change  AGENTS.md\\n  change  CLAUDE.md\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nAgent report:\\n                skills   rules    MCP      hooks\\n  claude-code   ok       ok       ok       ok\\nNote: .claude/skills/review moves to .agents/skills/review, as the project's own skill, and keelson copies it back to .claude/skills/review.\\nNote: AGENTS.md has no keelson block, so keelson adds the block at the end of the file.\\nNote: CLAUDE.md holds content of its own and no keelson block, so keelson adds its pointer to AGENTS.md in a block at the end of the file.\\n"
+"Found:\\n  agent claude-code, from CLAUDE.md\\n  package manager: npm\\n  manifests: package.json\\n  tracker: no git remote\\n  skills, kept as the project's own: notes\\nThe source official cannot be reached at https://github.com/keelson-sh/keelson-catalog. Adopt goes on without suggestions from official.\\nFacts left out; a skill asks for each one when it needs it:\\n  commands.dev: not found\\n  commands.test: test and test:unit both fit\\n  tracker.type: not found\\nPlan:\\n  create  .agents/skills/review/SKILL.md\\n  create  .agents/project/facts.json\\n  create  .agents/keelson/config.json\\n  create  .claude/skills/notes/SKILL.md\\n  change  AGENTS.md\\n  change  CLAUDE.md\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nAgent report:\\n                skills   rules    MCP      hooks\\n  claude-code   ok       ok       ok       ok\\nNote: .claude/skills/review moves to .agents/skills/review, as the project's own skill, and keelson copies it back to .claude/skills/review.\\nNote: AGENTS.md has no keelson block, so keelson adds the block at the end of the file.\\nNote: CLAUDE.md holds content of its own and no keelson block, so keelson adds its pointer to AGENTS.md in a block at the end of the file.\\n"
 `;
 
 exports[`keelson adopt: writing > writes the facts file, the keelson file, the lockfile and sync's files, and verify passes 1`] = `

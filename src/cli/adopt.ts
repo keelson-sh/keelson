@@ -2,16 +2,18 @@
 // It brings an existing repository under keelson: it detects what needs no
 // judgment, asks about the symlinks in places keelson writes, shows what
 // it found, confirms the agents, settles the facts, and writes the facts
-// file, the keelson file and everything sync writes in one plan, all or
-// nothing. Suggesting and installing packs is not part of this version.
+// file, the keelson file, the packs the keelson file lists and the
+// suggestions picked (adopt-suggest, adopt-packs) and everything sync
+// writes in one plan, all or nothing; then prints the CI step for verify.
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { KeelsonConfig } from "../formats/config.ts";
 import { ENTRY_PATH } from "../formats/entry-block.ts";
-import { FACTS_PATH } from "../formats/facts.ts";
+import { FACTS_PATH, type Facts } from "../formats/facts.ts";
 import { CONFIG_PATH, renderConfig } from "../formats/keelson-files.ts";
-import type { Lockfile } from "../formats/lockfile.ts";
+import { SKILLS_FOLDER } from "../formats/install-paths.ts";
+import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
 import { OFFICIAL_SOURCE } from "../formats/primitives.ts";
 import { secondSkillFolders } from "../runner/skill-copy-plan.ts";
 import { detect, type Detection } from "./adopt-detect.ts";
@@ -29,7 +31,34 @@ import {
   settleSecondFolders,
   type Link,
 } from "./adopt-links.ts";
+import {
+  readMembers,
+  settleMembers,
+  type MovedSkill,
+  type Taken,
+} from "./adopt-packs.ts";
+import {
+  ciLines,
+  ciSteps,
+  discoverLine,
+  pickSuggestions,
+  skillsLockNames,
+  suggest,
+  suggestionLine,
+  unreachableLine,
+} from "./adopt-suggest.ts";
 import { formatReport, listed, reportData } from "./agent-report.ts";
+import { choicesData } from "./collision-choice.ts";
+import { withBundle, withDeclined, withPacks } from "./config-edits.ts";
+import { withFactsCheck } from "./facts-check.ts";
+import {
+  dateOf,
+  memberNotes,
+  questionOf,
+  type Member,
+} from "./install-members.ts";
+import type { InstallPlan } from "./install-plan.ts";
+import { packReader } from "./pack-reader.ts";
 import {
   CommandError,
   runMode,
@@ -38,7 +67,7 @@ import {
   type GlobalOptions,
 } from "./command.ts";
 import { factsText } from "./fact-values.ts";
-import { generatedFiles, SHIPPED_TABLE } from "./generated.ts";
+import { generatedFiles, SHIPPED_TABLE, type Generated } from "./generated.ts";
 import { runPlan, type Plan } from "./plan.ts";
 import { loadFacts, loadForWriting } from "./repository.ts";
 import { writeChange, type FileChange } from "./writer.ts";
@@ -171,6 +200,14 @@ function detectedData(
   };
 }
 
+/** The plan's files for the members that stay, as settling leaves them. */
+interface Built {
+  readonly changes: FileChange[];
+  readonly generated: Generated;
+  /** The skills moved into `.agents/skills/`, without those a pack replaces. */
+  readonly moved: readonly { from: string; to: string }[];
+}
+
 /** A create, change or nothing for `path`, as {@link writeChange} gives. */
 function own(
   root: string,
@@ -228,53 +265,153 @@ async function adopt(globals: GlobalOptions, io: CommandIo): Promise<number> {
     .filter((row) => agents.includes(row.id) && row.entry.pointer !== undefined)
     .map((row) => row.entry.reads[0] as string);
   const skills = settleSecondFolders(root, second);
-  const factsFile = factsText(existingFacts, settled.facts);
-  const ownChanges: FileChange[] = [
-    ...[...linkReplacements(root, links, pointerFiles, second)].map(
-      ([path, content]): FileChange => ({ action: "create", path, content }),
-    ),
-    ...[...skills.files].map(([path, content]): FileChange => ({
-      action: "create",
-      path,
-      content,
-    })),
-    ...(factsFile === undefined ? [] : own(root, FACTS_PATH, factsFile)),
-    ...own(root, CONFIG_PATH, renderConfig(next)),
-  ];
-  // The second folders' files adopt settled count as keelson's copies.
-  const earlier = {
-    schema: 1,
-    writtenBy: "",
-    agentTable: table.date,
-    packs: {},
-    adapters: Object.fromEntries(skills.copies.map((path) => [path, ""])),
-  } satisfies Lockfile;
-  const generated = generatedFiles({
-    root,
-    lockfile: earlier,
-    config: next,
-    packs: {},
-    changes: ownChanges,
-  });
+  const moved: MovedSkill[] = skills.moved.map((move) => ({
+    ...move,
+    files: [...skills.files.keys()]
+      .filter((path) => path.startsWith(`${move.to}/`))
+      .map((path) => `${move.from}/${path.slice(move.to.length + 1)}`),
+  }));
 
-  // A path at or under a replaced link is written as a new file.
+  // Suggestions (D5), then the packs to install: the keelson file's and
+  // the suggestions picked in a terminal.
+  const suggestions = await suggest(
+    next,
+    {
+      root,
+      folders: ["", ...detection.workspaces.map((scope) => scope.path)],
+      moved: skills.moved.map((move) =>
+        move.to.slice(SKILLS_FOLDER.length + 1),
+      ),
+      listed: new Set([
+        ...(next.packs ?? []),
+        ...Object.keys(next.bundles ?? {}),
+      ]),
+    },
+    io,
+  );
+  say(suggestions.unreachable.map(unreachableLine));
+  const picked = interactive
+    ? await pickSuggestions(suggestions.suggested, io, say)
+    : [];
+  const read = await readMembers(
+    next,
+    {
+      packs: picked.filter((p) => p.kind === "pack").map((p) => p.name),
+      bundles: picked.filter((p) => p.kind === "bundle").map((p) => p.name),
+    },
+    packReader(next, undefined, io),
+  );
+  const factsFile = factsText(existingFacts, settled.facts);
+  const factsChange =
+    factsFile === undefined ? [] : own(root, FACTS_PATH, factsFile);
+
   const linkPaths = links.map((link) => link.path);
-  const underLink = (path: string): boolean =>
-    linkPaths.some((link) => isUnder(path, link));
-  const replaced = new Map<string, Uint8Array | string>();
-  const changes: FileChange[] = [];
-  for (const change of [...ownChanges, ...generated.changes]) {
-    if (!underLink(change.path)) changes.push(change);
-    else if (change.action === "create" || change.action === "change")
-      replaced.set(change.path, change.content);
-  }
-  for (const [path, content] of generated.adapters.files)
-    if (underLink(path) && !replaced.has(path)) replaced.set(path, content);
-  for (const [path, content] of replaced)
-    changes.push({ action: "create", path, content });
+  const build = (
+    members: Member[],
+    installs: InstallPlan[],
+    taken: Taken,
+  ): Built => {
+    const packs: Record<string, LockedPack> = {};
+    members.forEach((member, i) => {
+      const { entry } = installs[i] as InstallPlan;
+      packs[member.name] =
+        member.reason?.kind === "bundle"
+          ? { ...entry, via: member.reason.by }
+          : entry;
+    });
+    const staying = new Set(members.map((member) => member.name));
+    let config = withPacks(
+      next,
+      members
+        .filter((member) => member.reason?.kind !== "bundle")
+        .map((member) => member.name),
+    );
+    for (const bundle of Object.keys(read.bundles)) {
+      const declined = [...read.members.values()]
+        .filter(
+          (m) =>
+            m.reason?.kind === "bundle" &&
+            m.reason.by === bundle &&
+            !staying.has(m.name),
+        )
+        .map((m) => m.name);
+      config = withDeclined(withBundle(config, bundle), bundle, declined);
+    }
+    const unmoved = (path: string): boolean =>
+      [...taken.unmoved].some((folder) => path.startsWith(`${folder}/`));
+    const ownChanges: FileChange[] = [
+      ...[...linkReplacements(root, links, pointerFiles, second)].map(
+        ([path, content]): FileChange => ({ action: "create", path, content }),
+      ),
+      ...[...skills.files]
+        .filter(([path]) => !unmoved(path))
+        .map(([path, content]): FileChange => ({
+          action: "create",
+          path,
+          content,
+        })),
+      ...factsChange,
+      ...own(root, CONFIG_PATH, renderConfig(config)),
+      ...installs.flatMap((install) => install.changes),
+    ];
+    // The second folders' files adopt settled count as keelson's copies,
+    // and so do the MCP and hook entries it takes or replaces.
+    const earlier = {
+      schema: 1,
+      writtenBy: "",
+      agentTable: table.date,
+      packs: {},
+      adapters: Object.fromEntries(
+        [...skills.copies, ...taken.keys].map((key) => [key, ""]),
+      ),
+    } satisfies Lockfile;
+    const generated = generatedFiles({
+      root,
+      lockfile: earlier,
+      config,
+      packs,
+      bundles: read.bundles,
+      changes: ownChanges,
+    });
+
+    // A path at or under a replaced link is written as a new file.
+    const underLink = (path: string): boolean =>
+      linkPaths.some((link) => isUnder(path, link));
+    const replaced = new Map<string, Uint8Array | string>();
+    const changes: FileChange[] = [];
+    for (const change of [...ownChanges, ...generated.changes]) {
+      if (!underLink(change.path)) changes.push(change);
+      else if (change.action === "create" || change.action === "change")
+        replaced.set(change.path, change.content);
+    }
+    for (const [path, content] of generated.adapters.files)
+      if (underLink(path) && !replaced.has(path)) replaced.set(path, content);
+    for (const [path, content] of replaced)
+      changes.push({ action: "create", path, content });
+    return {
+      changes,
+      generated,
+      moved: skills.moved.filter((move) => !taken.unmoved.has(move.to)),
+    };
+  };
+  const result = await settleMembers(
+    [...read.members.values()],
+    {
+      root,
+      date: dateOf(io.clock?.() ?? new Date()),
+      moved,
+      skillsLock: detection.skillsLock ? skillsLockNames(root) : [],
+      interactive,
+      json: globals.json,
+      io,
+      say,
+    },
+    build,
+  );
+  const { generated } = result.built;
 
   const notes: string[] = [...detection.notes, ...settled.notes];
-  for (const move of skills.moved)
+  for (const move of result.built.moved)
     notes.push(
       `${move.from} moves to ${move.to}, as the project's own skill, and keelson copies it back to ${move.from}.`,
     );
@@ -290,9 +427,18 @@ async function adopt(globals: GlobalOptions, io: CommandIo): Promise<number> {
     notes.push(
       `${OVERRIDE_PATH} exists, and Codex reads it in place of ${ENTRY_PATH}, so Codex does not see the keelson block; keelson does not write ${OVERRIDE_PATH}.`,
     );
+  notes.push(...result.notes);
+  if (!interactive)
+    for (const item of suggestions.suggested)
+      notes.push(
+        `Suggested: ${suggestionLine(item)}; ${item.kind === "bundle" ? "subscribe to it" : "install it"} with keelson add ${item.name}.`,
+      );
   const left = settled.undecided.map(undecidedLine);
   const { skillFolders, duplicates } = generated.adapters;
-  const plan: Plan = {
+  const installed = result.members.map((member) => member.name);
+  const ci = ciSteps(root);
+  const discover = discoverLine(suggestions.discover, new Set(installed));
+  const base: Plan = {
     summary:
       left.length === 0
         ? []
@@ -301,20 +447,70 @@ async function adopt(globals: GlobalOptions, io: CommandIo): Promise<number> {
             ...left.map((line) => `  ${line}`),
           ],
     unlinks: linkPaths,
-    changes,
+    changes: result.built.changes,
     report: formatReport(generated.report),
-    notes: [...notes, ...generated.notes, ...generated.report.notes],
-    warnings: generated.warnings,
+    notes: [
+      ...notes,
+      ...result.members.flatMap((member, i) =>
+        memberNotes(member, result.installs[i] as InstallPlan),
+      ),
+      ...generated.notes,
+      ...generated.report.notes,
+    ],
+    warnings: [
+      ...result.installs.flatMap((install) => install.warnings),
+      ...generated.warnings,
+    ],
+    questions: result.members.flatMap((member, i) =>
+      (result.installs[i] as InstallPlan).prompts.map((prompt) =>
+        questionOf(member.name, prompt),
+      ),
+    ),
+    done: [
+      "Done. Review the diff, then commit it.",
+      ...ciLines(ci),
+      ...(discover === undefined ? [] : [discover]),
+    ],
     data: {
       detected: detectedData(detection, settled),
       undecided: settled.undecided,
       symlinks: linkPaths,
-      moved: skills.moved,
+      moved: result.built.moved,
+      suggested: suggestions.suggested,
+      unreachable: suggestions.unreachable,
+      installed,
+      collisions: choicesData(result.choices),
+      ci,
       skillFolders,
       duplicateSkills: duplicates,
       ...reportData(generated.report),
     },
   };
+  const checked =
+    result.members.length === 0
+      ? base
+      : await withFactsCheck(
+          base,
+          result.members.map((member, i) => [
+            member.name,
+            (result.installs[i] as InstallPlan).entry,
+          ]),
+          { interactive, io, facts: settled.facts as unknown as Facts },
+        );
+  // The facts check's answers, when it took any, replace adopt's facts file.
+  const first = checked.changes.findIndex((c) => c.path === FACTS_PATH);
+  const last = checked.changes.findLastIndex((c) => c.path === FACTS_PATH);
+  const plan: Plan =
+    first === last
+      ? checked
+      : {
+          ...checked,
+          changes: checked.changes
+            .map((change, i) =>
+              i === first ? (checked.changes[last] as FileChange) : change,
+            )
+            .filter((_, i) => i !== last),
+        };
   return (await runPlan(plan, globals, io)).exitCode;
 }
 

@@ -124,16 +124,19 @@ export interface Refusal {
  * Project-owned content a pack's install would take the place of
  * (ADR 0067): a skill folder or a rule file the project wrote, another
  * tool installed, or a fork of another pack holds; or the fork of this
- * very pack, which the install replaces as a whole.
+ * very pack, which the install replaces as a whole. `adopt` also asks
+ * about an MCP server the repository has under the name of a pack's
+ * (ADR 0068); the planner never reports one.
  */
 export interface OwnedCollision {
-  readonly kind: "skill" | "rule" | "fork";
-  /** The skill's or rule's name, or the fork's. */
+  readonly kind: "skill" | "rule" | "fork" | "mcp";
+  /** The skill's, rule's or MCP server's name, or the fork's. */
   readonly name: string;
   /**
-   * Where it is: the skill folder with a final `/`, the rule file, or for
-   * a fork its lockfile entry, as `.agents/keelson/lock.json#forks/<name>`.
-   * It is the key of {@link InstallInput.replace}.
+   * Where it is: the skill folder with a final `/`, the rule file, for a
+   * fork its lockfile entry, as `.agents/keelson/lock.json#forks/<name>`,
+   * or for an MCP server its first `adapters` key. It is the key of
+   * {@link InstallInput.replace}.
    */
   readonly path: string;
   /** The files that replacing it deletes or writes over, sorted. */

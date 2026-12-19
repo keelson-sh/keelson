@@ -130,15 +130,24 @@ async function askFacts(
  * data. In an interactive run, it first offers to ask for the missing short
  * facts, and writes the answers into the facts file in the same plan. A
  * missing fact never stops the plan. A facts file that is not valid is not
- * checked, with a warning.
+ * checked, with a warning. `context.facts`, when given, stands in for the
+ * facts file, as adopt writes it in the same plan.
  */
 export async function withFactsCheck(
   plan: Plan,
   packs: readonly (readonly [string, LockedPack])[],
-  context: { readonly interactive: boolean; readonly io: CommandIo },
+  context: {
+    readonly interactive: boolean;
+    readonly io: CommandIo;
+    /** The facts the plan writes, read in place of the facts file. */
+    readonly facts?: Facts;
+  },
 ): Promise<Plan> {
   const { io } = context;
-  const read = readFacts(io.cwd);
+  const read =
+    context.facts === undefined
+      ? readFacts(io.cwd)
+      : { state: "valid" as const, value: context.facts };
   if (read.state === "invalid") {
     return {
       ...plan,

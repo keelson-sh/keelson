@@ -45,6 +45,7 @@ import {
 import type { LockedPack } from "../formats/lockfile.ts";
 import type { HookEntry } from "../formats/manifest.ts";
 import { CommandError } from "./command.ts";
+import { ForeignEntriesError } from "./foreign-entries.ts";
 import { pluginModule } from "./hook-plugin.ts";
 
 /**
@@ -365,7 +366,8 @@ function editFile(
  * Throws a CommandError when a file keelson must change is not plain JSON,
  * does not hold an object, or holds `hooks` or an event's list of another
  * type; and when a file holds keelson's line for an agent and event that
- * the earlier `adapters` does not list. Nothing is written then.
+ * the earlier `adapters` does not list, as a ForeignEntriesError. Nothing is
+ * written then.
  */
 export function hookConfig(input: HookConfigInput): HookConfig {
   const work = new Map<string, FileWork>();
@@ -412,13 +414,24 @@ export function hookConfig(input: HookConfigInput): HookConfig {
     }
   }
   if (taken.length > 0) {
-    throw new CommandError(
+    throw new ForeignEntriesError(
       "The agents' hook config holds keelson's line in entries keelson did not write, and it never replaces them.",
       "Remove each of these entries from its file, then run the command again.",
       taken.map(
         (place) =>
           `not written by keelson: ${place.path} ${HOOKS_KEY}.${place.name} (${place.agent} ${place.event})`,
       ),
+      taken.map((place) => {
+        const before = readHookEntry(place, input.read(place.path) ?? "");
+        return {
+          kind: "hook",
+          key: hookKey(place),
+          path: place.path,
+          name: place.name,
+          same:
+            before.state === "found" && before.hash === hashes[hookKey(place)],
+        };
+      }),
     );
   }
   return { texts, hashes };

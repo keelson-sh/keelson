@@ -2,7 +2,7 @@
 // keep yours, the default, and the pack is not installed; or replace yours
 // with the pack's. Asked per name, in a terminal only; one keep leaves the
 // whole pack out, so its other names are not asked. A run without
-// questions keeps every one. add and update call it, and adopt will.
+// questions keeps every one. add, update and adopt call it.
 
 import type { LockedFork, Lockfile } from "../formats/lockfile.ts";
 import type { CommandIo } from "./command.ts";
@@ -34,16 +34,23 @@ export function collisionKey(collision: Collision): string {
   return `${collision.pack}#${collision.path}`;
 }
 
-/** What is used, as words, such as "skill review" or "fork tdd". */
+/** What is used, as words, such as "skill review", "fork tdd" or "MCP server docs". */
 function what(collision: Collision): string {
-  return `${collision.kind} ${collision.name}`;
+  return collision.kind === "mcp"
+    ? `MCP server ${collision.name}`
+    : `${collision.kind} ${collision.name}`;
+}
+
+/** Where it is, as shown: the files of an MCP server, else its path. */
+function where(collision: Collision): string {
+  return collision.kind === "mcp" ? collision.files.join(", ") : collision.path;
 }
 
 /** The yes/no question for `collision`; yes replaces, and no, the default, keeps. */
 export function collisionQuestion(collision: Collision): string {
   if (collision.kind === "fork")
     return `${collision.pack} was forked as ${collision.name}. Replace the fork with the pack?`;
-  return `The ${what(collision)} of ${collision.pack} is already used by your project at ${collision.path}. Replace yours with the pack's?`;
+  return `The ${what(collision)} of ${collision.pack} is already used by your project at ${where(collision)}. Replace yours with the pack's?`;
 }
 
 /** The lines shown before the question: the fork's state, then the files replacing touches. */
@@ -116,8 +123,8 @@ export function choiceNote(choice: CollisionChoice): string {
       : `The fork ${choice.name} is replaced by ${choice.pack}; git keeps its content.`;
   }
   return choice.choice === "keep"
-    ? `Kept your ${what(choice)} at ${choice.path}; ${choice.pack} is not installed.`
-    : `Your ${what(choice)} at ${choice.path} is replaced by ${choice.pack}'s; git keeps yours.`;
+    ? `Kept your ${what(choice)} at ${where(choice)}; ${choice.pack} is not installed.`
+    : `Your ${what(choice)} at ${where(choice)} is replaced by ${choice.pack}'s; git keeps yours.`;
 }
 
 /** The choices as the `--json` report holds them. */

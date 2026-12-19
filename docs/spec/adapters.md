@@ -608,7 +608,10 @@ agent's file and format
   - **An entry keelson did not write.** When the file already holds a server
     under a name keelson writes, and the lockfile's `adapters` does not list it,
     the command refuses, names the file and the entry, and writes nothing.
-    [`adopt`](cli.md#adopt) settles those in stage 6.
+    [`adopt`](cli.md#adopt) settles those as it installs packs: it takes an
+    entry that holds what keelson would write as keelson's, and asks keep or
+    replace about one that differs, keep being the default
+    ([ADR 0068](../adr/0068-what-adopt-detects-asks-and-writes.md)).
 - **Removing entries.** An entry keelson wrote whose pack, project entry or
   agent is gone is removed, with a JSON object that its removal leaves empty,
   and a TOML table with the blank line before it. A file in which nothing is
@@ -824,7 +827,9 @@ hooks ([ADR 0059](../adr/0059-hook-config-writer.md),
   - **An entry keelson did not write.** When the file already holds keelson's
     line for an agent and event, and `adapters` does not list that entry, the
     command refuses, names the file and the entry, and writes nothing.
-    [`adopt`](cli.md#adopt) settles those in stage 6.
+    [`adopt`](cli.md#adopt) takes such an entry as keelson's when it holds what
+    keelson would write, and stops, naming it, when it differs
+    ([ADR 0068](../adr/0068-what-adopt-detects-asks-and-writes.md)).
   - **Removing entries.** An entry whose last hook, event or agent is gone is
     removed, with the event's list when that leaves it empty, and `hooks` when
     that leaves it empty. A file left with nothing, or with only `version`, is

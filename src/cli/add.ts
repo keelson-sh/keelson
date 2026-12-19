@@ -73,7 +73,7 @@ function requireConfig(
 }
 
 /** The planned installs of the members, and the refusals of those refused. */
-interface Planned {
+export interface Planned {
   readonly installs: InstallPlan[];
   readonly refused: { member: Member; refusals: readonly Refusal[] }[];
 }
@@ -84,7 +84,7 @@ interface Planned {
  * members planned before it (ADR 0040), with the project-owned content
  * chosen to be replaced (ADR 0067).
  */
-function planMembers(
+export function planMembers(
   members: readonly Member[],
   context: { root: string; lockfile: Lockfile | undefined; date: string },
   chosen: ReadonlyMap<string, CollisionChoice>,
@@ -125,7 +125,7 @@ function planMembers(
  * it out or it requires a pack kept out (`declined`): a bundle's pack left
  * out so is recorded as declined for the bundle.
  */
-function leftOut(
+export function leftOut(
   members: readonly Member[],
   chosen: ReadonlyMap<string, CollisionChoice>,
 ): Map<string, { note: string; declined: boolean }> {
