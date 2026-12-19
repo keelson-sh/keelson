@@ -527,20 +527,19 @@ describe("removing links for a plan", () => {
   it("makes every removed link again when the writing fails", () => {
     const repo = setup({ "AGENTS.md": "# Project\n" });
     symlinkSync("AGENTS.md", join(repo, "CLAUDE.md"), "file");
-    assert.throws(
-      () =>
-        withoutLinks(repo, ["CLAUDE.md"], () => {
-          assert.ok(!existsSync(join(repo, "CLAUDE.md")));
-          throw new Error("disk full");
-        }),
-      /disk full/,
-    );
+    assert.throws(() => {
+      withoutLinks(repo, ["CLAUDE.md"], () => {
+        assert.ok(!existsSync(join(repo, "CLAUDE.md")));
+        throw new Error("disk full");
+      });
+    }, /disk full/);
     assert.ok(lstatSync(join(repo, "CLAUDE.md")).isSymbolicLink());
     assert.throws(
-      () =>
+      () => {
         withoutLinks(repo, ["AGENTS.md"], () => {
           throw new Error("not reached");
-        }),
+        });
+      },
       (error: Error) =>
         error.message === "AGENTS.md is no longer a symbolic link.",
     );

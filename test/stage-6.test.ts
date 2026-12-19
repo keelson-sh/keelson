@@ -178,7 +178,9 @@ describe("stage 6 done criteria: three repositories adopted in order", () => {
     assert.match(result.out, /Run these commands in your CI:/);
     nothingLost(before, repo, {
       [CONFIG_PATH]: (_, now) => {
-        assert.deepEqual(JSON.parse(now).sources, { acme: URL });
+        assert.deepEqual((JSON.parse(now) as { sources: unknown }).sources, {
+          acme: URL,
+        });
       },
       "CLAUDE.md": keepsText,
     });
@@ -224,7 +226,9 @@ describe("stage 6 done criteria: three repositories adopted in order", () => {
     );
     nothingLost(before, repo, {
       [CONFIG_PATH]: (_, now) => {
-        assert.deepEqual(JSON.parse(now).sources, { acme: URL });
+        assert.deepEqual((JSON.parse(now) as { sources: unknown }).sources, {
+          acme: URL,
+        });
       },
       "AGENTS.md": keepsText,
       "CLAUDE.md": keepsText,
@@ -295,7 +299,9 @@ describe("stage 6 done criteria: three repositories adopted in order", () => {
       );
       nothingLost(before, repo, {
         [CONFIG_PATH]: (_, now) => {
-          assert.deepEqual(JSON.parse(now).sources, { acme: URL });
+          assert.deepEqual((JSON.parse(now) as { sources: unknown }).sources, {
+            acme: URL,
+          });
         },
         "AGENTS.md": keepsText,
         "CLAUDE.md": keepsText,
