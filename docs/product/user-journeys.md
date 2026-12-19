@@ -48,9 +48,15 @@ For an engineer.
    set up for, package managers, script entries, workspaces, the tracker host
    from the git remote, existing skills and rules, and an existing
    `skills-lock.json`. See
-   [who fills the project layer](../spec/project-layer.md).
-3. **CLI.** Shows what it found and asks only for what it could not detect, such
-   as which of two scripts is the test command.
+   [who fills the project layer](../spec/project-layer.md) and
+   [ADR 0068](../adr/0068-what-adopt-detects-asks-and-writes.md).
+3. **CLI.** Where the repository has a symlink in a place keelson needs real
+   files, such as a `.claude/skills` symlink, it asks once before replacing them
+   all, and stops if the answer is no
+   ([ADR 0011](../adr/0011-generated-copies-not-symlinks.md)). Then it shows
+   what it found, asks the person to confirm the agents, and asks only for what
+   it could not detect, such as which of two scripts is the test command.
+   Without a terminal it leaves such a fact out and names it.
 4. **CLI.** Suggests bundles and packs from their `detect` hints. Lists every
    name that an existing skill or rule shares with a suggested pack. By default
    the repository keeps what it has, as project-owned content. The person can
@@ -58,10 +64,9 @@ For an engineer.
    ([ADR 0007](../adr/0007-flat-native-layout.md)).
 5. **CLI.** Writes the facts file and keelson's own files, installs the chosen
    packs, adds the keelson block to the existing `AGENTS.md` and pointer blocks
-   to other entry files, and writes the adapter files. Where the repository has
-   a symlink in a place keelson needs real files, such as a `.claude/skills`
-   symlink, it asks before replacing it
-   ([ADR 0011](../adr/0011-generated-copies-not-symlinks.md)).
+   to other entry files, and writes the adapter files. The project's own skills
+   in a second skills folder, such as `.claude/skills/`, move to
+   `.agents/skills/`, and sync copies them back.
 6. **CLI.** Prints the [agent report](../spec/adapters.md), the one CI step for
    verify, and a suggestion to run the discover skill.
 7. **Agent, optional.** Runs the discover skill, which reads the codebase and

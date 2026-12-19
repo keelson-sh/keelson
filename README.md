@@ -58,7 +58,8 @@ keelson does two jobs.
 - **No hidden parts.** The CLI makes no model calls, sends no telemetry, runs no
   background process and writes nothing outside the repository.
 
-The main commands. `init` and `adopt` are planned and not yet available:
+The main commands. `init` is planned and not yet available, and `adopt` does not
+yet suggest or install packs:
 
 ```sh
 npx keelson init      # new project: install the core packs, then start kickoff

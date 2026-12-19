@@ -106,6 +106,7 @@ rejected options, not who proposed what.
 | [0065](0065-project-owned-hooks-checks-and-mcp-entries.md)             | Project-owned hooks, checks and MCP entries                                   | Accepted                   |
 | [0066](0066-the-runners-sync.md)                                       | The runner's `sync`                                                           | Accepted                   |
 | [0067](0067-asking-which-to-keep-on-a-name-collision.md)               | Asking which to keep on a name collision with project-owned content           | Accepted                   |
+| [0068](0068-what-adopt-detects-asks-and-writes.md)                     | What `adopt` detects, asks and writes                                         | Accepted                   |
 | [0069](0069-what-facts-set-accepts.md)                                 | What `facts set` accepts                                                      | Accepted                   |
 | [0070](0070-facts-in-the-lockfile-and-the-install-time-facts-check.md) | Facts in the lockfile and the install-time facts check                        | Accepted                   |
 | [0071](0071-forks-entry-name-and-commands.md)                          | Forks: the lockfile entry, the name, and the fork commands                    | Accepted                   |

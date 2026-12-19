@@ -2,6 +2,7 @@
 // text is generated from this list.
 
 import { addCommand } from "./add.ts";
+import { adoptCommand } from "./adopt.ts";
 import {
   agentsAddCommand,
   agentsCommand,
@@ -28,6 +29,7 @@ import { verifyCommand } from "./verify.ts";
 import { whyCommand } from "./why.ts";
 
 export const COMMANDS: readonly Command[] = [
+  adoptCommand,
   addCommand,
   removeCommand,
   updateCommand,

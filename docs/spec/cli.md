@@ -7,10 +7,10 @@ npx keelson <command> [arguments] [options]
 ```
 
 Terms are defined in [Concepts](concepts.md). Command names are part of the v1
-design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
-[`remove`](#remove), [`update`](#update), [`outdated`](#outdated),
-[`list`](#list), [`why`](#why), [`sync`](#sync), [`verify`](#verify),
-[`repair`](#repair), [`checks`](#checks), [`fork`](#fork),
+design. Only [`adopt`](#adopt), [`validate`](#validate), [`source`](#source),
+[`add`](#add), [`remove`](#remove), [`update`](#update),
+[`outdated`](#outdated), [`list`](#list), [`why`](#why), [`sync`](#sync),
+[`verify`](#verify), [`repair`](#repair), [`checks`](#checks), [`fork`](#fork),
 [`fork diff`](#fork-diff), [`fork upstream`](#fork-upstream),
 [`agents`](#agents), [`facts`](#facts), [`release`](#release) and the runner's
 `verify`, `checks`, `sync` and `hook` ([The runner](#the-runner)) are
@@ -18,7 +18,7 @@ implemented so far. `source add` takes a git URL or a local folder, and `add`
 reads packs from both
 ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). `add`
 installs one pack, with the packs it requires, or subscribes to one bundle.
-`update` and `sync` have the limits their sections list.
+`update`, `sync` and `adopt` have the limits their sections list.
 
 ## Common behavior
 
@@ -35,9 +35,12 @@ These rules apply to every command.
   or in CI, a command never accepts a major version, never installs a newly
   offered bundle pack, never gives script consent and never replaces
   project-owned content. It reports those and exits non-zero if something was
-  left undone ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)). It also
-  never installs a suggested pack; it lists it, and the exit code does not
-  change for it ([`add`](#add)).
+  left undone ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)). One
+  exception: `--yes` lets [`adopt`](#adopt) replace a symlink with real copies
+  of its target, which loses no content
+  ([ADR 0068](../adr/0068-what-adopt-detects-asks-and-writes.md)). It also never
+  installs a suggested pack; it lists it, and the exit code does not change for
+  it ([`add`](#add)).
 - **All or nothing.** A command that fails leaves the repository as it found it.
 - **No telemetry, no model calls, nothing stored outside the repository**
   ([PRD](../product/prd.md)).
@@ -120,13 +123,74 @@ npx keelson init
 keelson adopt
 ```
 
-Brings an existing repository under keelson. It detects what it can (package
-manager, commands, workspaces, tracker host), asks for what it could not detect,
-suggests packs, lists name collisions, installs, and prints the agent report and
-the CI step to add ([User journeys](../product/user-journeys.md),
-[Project layer](project-layer.md#who-fills-the-project-layer)).
+Brings an existing repository under keelson
+([User journeys](../product/user-journeys.md#adopt-an-existing-repository),
+[ADR 0068](../adr/0068-what-adopt-detects-asks-and-writes.md)). This version
+detects, asks and writes keelson's files. It does not yet suggest or install
+packs, or print the agent report and the CI step at the end.
 
-**Exit codes:** non-zero if a non-interactive run left a decision undone.
+1. **Symlinks.** It lists every symlink in a place keelson writes: `AGENTS.md`,
+   `.gitattributes`, the `.agents/` tree, and each agent's pointer file, native
+   rules folder, MCP files, hook file or folder and second skills folder, with
+   their parents. It asks once whether to replace them with real copies. No, or
+   a run without a terminal and without `--yes`, stops adopt with nothing
+   written and names each one; `--yes` replaces them. A pointer file that links
+   to `AGENTS.md` becomes a file holding only the pointer. A link in a second
+   skills folder gives way to sync's copies. Any other link becomes a copy of
+   its target. A broken link, or one that points outside the repository, stops
+   adopt.
+2. **What it found.** It shows what it detected without judgment:
+   - the package manager, from the lockfiles: npm, pnpm, yarn, bun, uv and
+     Cargo;
+   - the manifests, for `stack.manifests`;
+   - the workspaces that package.json `workspaces`, `pnpm-workspace.yaml`,
+     `[tool.uv.workspace]` and Cargo `[workspace]` declare, with their patterns
+     expanded on disk;
+   - the tracker host, from the git remote `origin` or the only remote;
+   - the agents the repository is set up for, each with the path that shows it;
+   - the skills and rules that stay project-owned, and an existing
+     `skills-lock.json`, whose skills stay with the skills CLI.
+3. **Agents.** In a terminal it asks "Use these agents?". On a no, or when it
+   found none, it asks which agents the project uses, as `init` does. Without a
+   terminal it uses the agents it found; with none, the keelson file lists none
+   and a note points to [`agents add`](#agents).
+4. **Facts.** Commands come from package.json scripts named `test`, `lint`,
+   `build`, `dev` or `format`, or `<name>:*`, as `<manager> run <script>`, and
+   the install command from the manager. For Cargo it offers `cargo build`,
+   `cargo test`, `cargo clippy` and `cargo fmt`, and for uv `uv sync`, each
+   asked with yes as the default. In a terminal it asks which value fits where
+   two do, then each offered command, then the tracker type for a host other
+   than GitHub or GitLab. Without a terminal it leaves each of those out and
+   names it, such as "commands.test: test and test:unit both fit", and names
+   each root fact it did not find. A workspace records its own manifests and
+   each value that differs from the root's
+   ([Project layer](project-layer.md#who-fills-the-project-layer)).
+5. **The plan.** In one plan, all or nothing, it writes:
+   - the facts file;
+   - the keelson file, with the source `official` when there was none;
+   - everything [`sync`](#sync) writes, with a lockfile holding no packs.
+
+   The project's own skills in a second skills folder are handled as part of the
+   plan:
+   - a skill that `.agents/skills/` lacks moves there, and sync copies it back;
+   - a skill that `.agents/skills/` holds with the same bytes stays as keelson's
+     copy;
+   - a skill that differs from the one in `.agents/skills/` stops adopt, naming
+     both paths.
+
+An existing keelson file keeps its sources, and its agents unless it lists none.
+An existing facts file keeps every value; adopt writes only the keys it lacks,
+and a note names a key where it found another value. A repository with a
+lockfile is refused: keelson already manages it.
+
+With `--json`, the report also holds `detected`, `undecided` (each fact left
+out, with its `reason` and any `candidates`), `symlinks` and `moved`, and sync's
+`skillFolders`, `duplicateSkills` and agent report.
+
+**Exit codes:** `0` when written, whatever facts were left out. Non-zero when a
+run without a terminal and without `--yes` only showed the plan, when the
+symlink question or a differing skill stops it, when the repository already has
+a lockfile, and in the cases `sync` refuses. `2` when given an argument.
 
 ```
 cd services-monorepo

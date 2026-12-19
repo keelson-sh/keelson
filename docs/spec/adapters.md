@@ -356,7 +356,10 @@ The `.claude/skills/` copy is a generated copy, not a symlink
   lockfile's `adapters` does not list was not written by keelson. keelson never
   replaces or deletes such a file: the command refuses, names each file, and
   writes nothing. That includes a second folder that held the project's own
-  skills before keelson wrote there; [`adopt`](cli.md#adopt) settles those.
+  skills before keelson wrote there; [`adopt`](cli.md#adopt) settles those: it
+  moves a skill `.agents/skills/` lacks there, takes one `.agents/skills/` holds
+  with the same bytes as keelson's copy, and stops on one that differs
+  ([ADR 0068](../adr/0068-what-adopt-detects-asks-and-writes.md)).
 - **Verify checks the copies.** Each copy must match its hash, and each copy of
   a project-owned skill its original
   ([Lockfile and updates](lockfile-and-updates.md#what-verify-checks)).
@@ -519,8 +522,8 @@ keeps such an agent from reading the rule a second time.
   `.github/instructions/` may hold the project's own files. keelson manages only
   the files `adapters` lists and leaves every other file alone. When a path
   keelson needs is held by a file `adapters` does not list, the command refuses,
-  names the file and writes nothing; [`adopt`](cli.md#adopt) settles those in
-  stage 6.
+  names the file and writes nothing. [`adopt`](cli.md#adopt) stops in the same
+  way ([ADR 0068](../adr/0068-what-adopt-detects-asks-and-writes.md)).
 
 ## MCP config
 

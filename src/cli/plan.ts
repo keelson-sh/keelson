@@ -4,6 +4,7 @@
 // and applies it all or nothing.
 
 import { runMode, type CommandIo, type GlobalOptions } from "./command.ts";
+import { withoutLinks } from "./links.ts";
 import { applyChanges, type FileChange } from "./writer.ts";
 
 /**
@@ -27,6 +28,11 @@ export interface Plan {
    * with their old and new versions.
    */
   readonly summary?: readonly string[];
+  /**
+   * Symbolic links removed before the files are written, so real files
+   * take their place (ADR 0068); made again if the writing fails.
+   */
+  readonly unlinks?: readonly string[];
   /** The files to create, change or delete, applied in this order. */
   readonly changes: readonly FileChange[];
   /**
@@ -93,6 +99,7 @@ export function formatPlan(
   options: { readonly nothingToChange?: boolean } = {},
 ): string {
   const steps = [
+    ...(plan.unlinks ?? []).map((path) => `remove-link  ${path}`),
     ...plan.changes.map((change) => `${change.action}  ${change.path}`),
     ...(plan.steps ?? []),
   ];
@@ -120,13 +127,20 @@ export function formatPlan(
 
 /** True when the plan has a file to change or a step to do. */
 export function hasWork(plan: Plan): boolean {
-  return plan.changes.length > 0 || (plan.steps ?? []).length > 0;
+  return (
+    plan.changes.length > 0 ||
+    (plan.steps ?? []).length > 0 ||
+    (plan.unlinks ?? []).length > 0
+  );
 }
 
 function report(plan: Plan, outcome: PlanOutcome): string {
   const data = {
     outcome,
-    changes: plan.changes.map(({ action, path }) => ({ action, path })),
+    changes: [
+      ...(plan.unlinks ?? []).map((path) => ({ action: "remove-link", path })),
+      ...plan.changes.map(({ action, path }) => ({ action, path })),
+    ],
     notes: plan.notes,
     warnings: plan.warnings,
     ...(plan.questions === undefined || plan.questions.length === 0
@@ -176,7 +190,9 @@ async function decide(
         return "declined";
       }
   }
-  applyChanges(io.cwd, plan.changes);
+  withoutLinks(io.cwd, plan.unlinks ?? [], () => {
+    applyChanges(io.cwd, plan.changes);
+  });
   await plan.apply?.();
   return "applied";
 }

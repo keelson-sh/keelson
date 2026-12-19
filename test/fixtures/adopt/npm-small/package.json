@@ -1,0 +1,11 @@
+{
+  "name": "acme-shop",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test",
+    "test:unit": "node --test test/unit",
+    "lint": "eslint .",
+    "format": "prettier --write ."
+  }
+}
