@@ -45,7 +45,7 @@ writes nothing outside the repository.
 
 ```sh
 npx keelson init                               # new project: core bundle, then kickoff
-npx keelson adopt                              # existing repository: detect, ask, install
+npx keelson adopt                              # existing repository: detect, suggest packs
 npx keelson add official/software-engineering  # add a pack, or subscribe to a bundle
 npx keelson update                             # show the update plan and apply it
 npx keelson verify                             # check installed files against the lockfile
@@ -92,10 +92,14 @@ seeded rows come from the agent lists of the skills CLI, rulesync and Ruler;
 
 The official packs live in
 [keelson-sh/keelson-catalog](https://github.com/keelson-sh/keelson-catalog), the
-default source. Packs are grouped into bundles ([catalog](docs/catalog.md)):
+default source. `init`, and `adopt` when the repository has no keelson file, add
+it to the keelson file under the name `official`, so its packs are named
+`official/<pack>`. `adopt` suggests the packs and bundles that match what it
+finds in the repository, and installs the ones you pick. Packs are grouped into
+bundles ([catalog](docs/catalog.md)):
 
 - `core`: kickoff, grilling, first backlog, discover, the read-only guard and
-  working agreements. `init` and `adopt` install it.
+  working agreements. `init` installs it.
 - `software-engineering`: the git guard, fixing bugs, implementing features,
   TDD, code review and a definition of done.
 - `web-frontend`: TypeScript, React, frontend design and web app testing.
