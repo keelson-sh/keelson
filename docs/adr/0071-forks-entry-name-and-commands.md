@@ -77,6 +77,11 @@ without namespace is `project`, so a fork never reads as the project's label.
   server or of the project's is refused, as for two packs
   ([ADR 0065](0065-project-owned-hooks-checks-and-mcp-entries.md)).
 
+**`remove` and a fork's `requires`.** `remove` refuses a pack while a fork's
+recorded `requires` names it, and names the fork, exactly as for an installed
+pack that requires it. `remove <bundle>` refuses the same way for each of the
+bundle's packs.
+
 **Reports.** `update` and `outdated` list each fork's source, the namespace of
 its `from`, and report as a note the newest version that is not a pre-release,
 of any major, when it is newer than the fork's base. They report a fork whose
@@ -87,7 +92,7 @@ changes `outdated`'s exit code. `--json` holds
 fork's base tag for having moved, because a fork is not locked. A fork whose
 source is no longer in the keelson file gets a note, not an error.
 `update <fork name>` and `update <from>` say it is a fork and leave it alone,
-with exit 0.
+with exit 0. `update`'s usage shows it: `update [<source>/<name> | <fork>]`.
 
 **`fork diff` and `fork upstream`.**
 
@@ -107,8 +112,11 @@ with exit 0.
   `product-name`) and `secret` run on the added lines only, with the base
   manifest's `stack` and `facts`. Each flag is printed on standard error as
   `<path>:<line> warning <rule>: <message>`, so `> tdd.patch` stays clean.
-  Exemption comments are honoured. Flags do not change the exit code.
-- `--json` prints `{ patch, flags }`.
+  `<path>` and `<line>` are the fork's installed file and its line, such as
+  `.agents/rules/notes.md:8`, not the path in the patch. Exemption comments are
+  honoured. Flags do not change the exit code.
+- `--json` prints `{ patch, flags }`; `fork upstream --json` has the same shape,
+  with no flags.
 - No change: nothing on standard output, one line on standard error, exit 0.
   `fork upstream` with no newer version: one line saying the fork is at the
   newest version, exit 0.
@@ -157,6 +165,9 @@ not named, and `update` and `outdated` print a note.
   take the patch.
 - **Exit 1 when a line is flagged.** Rejected: the patch is still for a person
   to review.
+- **`remove` going ahead with a note that a fork requires the pack, or ignoring
+  a fork's `requires`.** Rejected: a fork stands in for its pack, so its needs
+  count as a pack's do.
 - **`remove <fork name>`, dropping the entry and its agent config lines and
   leaving the files.** Rejected for stage 6; it stays an open question.
 

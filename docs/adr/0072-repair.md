@@ -31,8 +31,9 @@ how the files on disk are matched.
   source no longer offers is refused; both exit 1 and write nothing.
 - **The plan.** It shows a plan of the files it restores and asks, or takes
   `--yes`, as every writing command does. The generated files are written again
-  as `sync` writes them, in the same plan. The lockfile's pack entries do not
-  change.
+  as `sync` writes them, in the same plan, so a file added to a pack's skill
+  folder is copied to the second skills folders, as sync copies it. The
+  lockfile's pack entries do not change.
 - **Added files.** A file added to a pack's skill folder is not deleted, because
   it may be work that git does not hold. The plan names it with verify's way
   out, and the exit is 1, because verify still fails.

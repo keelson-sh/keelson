@@ -269,9 +269,12 @@ Removes a pack's files and its entries in the lockfile and adapter files.
 Refuses while another installed pack requires it, and names each dependant
 ([ADR 0022](../adr/0022-dependencies-by-name.md)). It reads that from the
 `requires` of each pack's lockfile entry, so it needs no access to the sources
-([ADR 0045](../adr/0045-required-packs-in-the-lockfile-and-packs.md)). Removing
-a pack that came through a bundle records it under `declined` for that bundle in
-the keelson file, so `update` does not offer it again
+([ADR 0045](../adr/0045-required-packs-in-the-lockfile-and-packs.md)). A fork
+whose recorded `requires` names the pack refuses it the same way, named as the
+fork ([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)); so does it for
+a pack of a bundle that `remove <bundle>` would take. Removing a pack that came
+through a bundle records it under `declined` for that bundle in the keelson
+file, so `update` does not offer it again
 ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)).
 
 `remove <bundle>` ends the subscription: it takes the bundle out of `bundles` in
@@ -669,9 +672,10 @@ hash. A fork is refused: its files are project-owned
 ([ADR 0072](../adr/0072-repair.md)).
 
 It shows a plan of the files it restores and asks, and writes the generated
-files as [`sync`](#sync) does in the same plan. The lockfile's pack entries do
-not change. A file added to a pack's skill folder is not deleted: the plan names
-it with verify's way out.
+files as [`sync`](#sync) does in the same plan, so a file added to a pack's
+skill folder is copied to the second skills folders, as sync copies it. The
+lockfile's pack entries do not change. A file added to a pack's skill folder is
+not deleted: the plan names it with verify's way out.
 
 **Exit codes:** `0` when the files are restored, or nothing differs. `1` when a
 file added to a pack's skill folder is left, when the name is a fork or not

@@ -215,6 +215,21 @@ describe("keelson fork", () => {
     });
   });
 
+  it("keeps remove from taking a pack a fork requires, naming the fork", async (t) => {
+    const repo = await installed([]);
+    catalogPack(repo, "needs-example", { requires: ["example-pack"] });
+    assert.equal(
+      (await run(repo, ["add", "--yes", "dev/needs-example"])).code,
+      0,
+    );
+    await fork(repo, "dev/needs-example");
+    const before = tree(repo);
+    const removed = await run(repo, ["remove", "--yes", "dev/example-pack"]);
+    assert.equal(removed.code, 1, removed.out);
+    t.assert.snapshot(removed.err);
+    assert.deepEqual(tree(repo), before);
+  });
+
   it("lists the fork's facts in keelson facts, under its name", async () => {
     const repo = await installed(["dev/example-pack"]);
     await fork(repo, "dev/example-pack");
