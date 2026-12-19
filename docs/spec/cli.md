@@ -237,8 +237,7 @@ plan, then prints the CI step for verify.
    `script:` when `.gitlab-ci.yml` exists, both when both do, and the plain
    commands otherwise. It never edits a CI file. When a source has a pack named
    `discover`, it then suggests adding it, or running its skill when the plan
-   installed it; otherwise it says nothing about it, until the discover pack
-   comes with roadmap stage 8.
+   installed it; otherwise it says nothing about it.
 
 An existing keelson file keeps its sources, and its agents unless it lists none.
 An existing facts file keeps every value; adopt writes only the keys it lacks,

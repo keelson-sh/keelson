@@ -122,15 +122,18 @@ The remaining candidate packs follow after launch, one pack at a time.
 
 The catalog repository is
 [github.com/keelson-sh/keelson-catalog](https://github.com/keelson-sh/keelson-catalog),
-with `master` as its default branch. It holds the launch set's packs except
-`kickoff`, `grilling`, `first-backlog` and `discover`, which come with roadmap
-stage 8, and the five bundles of the table above, each listing those of its
-launch packs that the catalog holds. Its protections are in
+with `master` as its default branch. It holds the launch set's packs and the
+five bundles of the table above; `core` 1.1.0 adds the kickoff packs. Its
+protections are in
 [Sources and trust](spec/sources-and-trust.md#recommended-protections-for-the-catalog-repository).
 The CLI repository's tests use byte-for-byte copies of `git-guard` and
 `read-only-guard` in `test/fixtures/catalog/packs/`
-([ADR 0063](adr/0063-guard-packs-local-catalog-and-lose-work-set.md)). A change
-to either pack is copied to the other place by hand.
+([ADR 0063](adr/0063-guard-packs-local-catalog-and-lose-work-set.md)), and, for
+`init`'s tests, of the `core` bundle and the other packs it lists:
+`working-agreements`, `kickoff`, `grilling`, `first-backlog` and `discover`,
+from the catalog's commit 8e4bc90
+([ADR 0077](adr/0077-what-init-checks-asks-and-writes.md)). A change to any of
+them is copied to the other place by hand.
 
 ### git-guard's lose-work set
 
