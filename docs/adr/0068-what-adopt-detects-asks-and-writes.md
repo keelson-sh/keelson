@@ -43,21 +43,25 @@ detection.
 - **Conventional commands offered for confirmation:** for Cargo, `cargo build`,
   `cargo test`, `cargo clippy` (lint) and `cargo fmt` (format); for uv, only
   `uv sync` (install). In a terminal each is one yes/no question, and yes is the
-  default.
+  default: the question shows `[Y/n]`, and Enter is yes.
 - **Workspaces** from package.json `workspaces`, `pnpm-workspace.yaml`
   (`packages`), `[tool.uv.workspace]` and Cargo `[workspace]` (`members`), and
   no others: adopt does not scan subfolders for manifests. Patterns are expanded
   on disk. `!pattern` and `exclude` leave paths out, and a match counts only
   when it holds that kind's manifest (`package.json`, `pyproject.toml`,
-  `Cargo.toml`). Of `pnpm-workspace.yaml`, only the top-level `packages` list is
-  read. A workspace list adopt cannot read is named in one line, and adopt goes
-  on. A workspace's manager is its own lockfile's, else the manager of the list
-  that declares it; package.json `workspaces` gives the root's.
+  `Cargo.toml`). A `*` or `**` never enters `node_modules` or `.git`.
+  `pnpm-workspace.yaml` is read with keelson's existing `yaml` dependency
+  ([ADR 0032](0032-build-and-test-foundations.md)), and only its top-level
+  `packages` list is used. A workspace list adopt cannot read is named in one
+  line, and adopt goes on. A workspace's manager is its own lockfile's, else the
+  manager of the list that declares it; package.json `workspaces` gives the
+  root's.
 - **Facts per workspace.** The root's `stack.manifests` lists the root's
   manifests only. Each workspace lists its own manifests, and records any other
   fact only where its value differs from the root's.
 - **Two candidates for one fact** are asked about in a terminal. That includes
-  two scripts or two lockfiles.
+  two scripts or two lockfiles. The question lists the values by number; the
+  answer is a number, and Enter leaves the fact out.
 - **Tracker from the git remote:** `origin`, or else the only remote.
   `github.com` gives `tracker.type` `github` and `tracker.cli` `gh`;
   `gitlab.com` gives `gitlab` and `glab`. For any other host, a terminal asks
@@ -67,10 +71,11 @@ detection.
   `AGENTS.md`, which every agent reads, so `CLAUDE.md` counts for Claude Code.
   Names are compared with their exact case. In a terminal adopt shows each agent
   it found with the path that showed it, and asks "Use these agents?". On a no,
-  or when it found none, it asks which agents the project uses, as `init` does.
-  Without a terminal it uses the agents it found. When it found none, the
-  keelson file lists none, and a note points to `keelson agents add`. A keelson
-  file that already lists agents keeps them.
+  or when it found none, it asks which agents the project uses, as `init` does:
+  the answer is agent ids separated by spaces, and an id the agent table does
+  not have asks again. Without a terminal it uses the agents it found. When it
+  found none, the keelson file lists none, and a note points to
+  `keelson agents add`. A keelson file that already lists agents keeps them.
 - **Existing skills and rules** stay project-owned. Skills in `skills-lock.json`
   stay with the skills CLI, and keelson only copies them during sync
   ([ADR 0027](0027-adapt-third-party-skills.md)).
@@ -108,6 +113,10 @@ detection.
   - Any other link becomes a real copy of its target.
   - A broken link, or one whose target is outside the repository, stops adopt
     with exit 1 and is named. A copy from outside could commit private content.
+- Adopt looks for symlinks in the places of the agents it found, and asks before
+  the agents question. When the person then chooses agents whose places hold
+  more symlinks, it asks once more, about those links only, right after the
+  agents question.
 - This is an exception to "`--yes` never replaces project-owned content"
   ([CLI](../spec/cli.md#common-behavior)). A symlink replaced by real copies of
   its target loses no content.
@@ -117,7 +126,9 @@ detection.
 - Adopt writes the facts it is sure of, leaves the others out, and names each
   one: "commands.test: test and test:unit both fit" or "commands.lint: not
   found". That covers two candidates, a conventional command that needs a yes, a
-  tracker host it does not know, and each root fact not found.
+  tracker host it does not know, and each root fact not found. Only the root's
+  facts are named as not found: a workspace's missing fact falls back to the
+  root's value.
 - The exit code is 0. A missing fact never stops anything: the install-time
   facts check
   ([ADR 0070](0070-facts-in-the-lockfile-and-the-install-time-facts-check.md))
@@ -164,7 +175,8 @@ held by a file keelson did not write stops adopt, as it stops sync.
 - **Order:**
   1. the symlink question;
   2. what adopt found;
-  3. the agents question;
+  3. the agents question, then the symlink question again for links in the
+     places of agents chosen there;
   4. the fact questions: managers, then two-candidate commands (the root, then
      each workspace in path order), then conventional commands, then the
      tracker;
@@ -196,7 +208,10 @@ held by a file keelson did not write stops adopt, as it stops sync.
 - Adopt can run in CI, and its exit code tells whether it wrote, not whether
   every fact was found.
 - Suggestions, installing chosen packs, the agent report at the end and the CI
-  step are built on this ADR in roadmap stage 6's next section.
+  step are built on this ADR in roadmap stage 6's next section. So is settling
+  MCP entries and hook lines that keelson did not write under names it writes
+  ([Adapters](../spec/adapters.md#mcp-config)): they arise only when packs are
+  installed, so adopt settles them as it installs packs.
 
 ## Alternatives considered
 
@@ -224,8 +239,8 @@ held by a file keelson did not write stops adopt, as it stops sync.
   in each workspace.** Workspace values fall back to the root, so repeating them
   only adds noise.
 - **Workspace patterns as literal paths only.** Most workspace lists use globs.
-- **A YAML dependency for `pnpm-workspace.yaml`.** Only its `packages` list is
-  read, and any other shape is named as not read.
+- **A hand-written reader for `pnpm-workspace.yaml`.** keelson already depends
+  on `yaml`, so a second reader would only duplicate it.
 - **Agents with no question**, changed later with `keelson agents`; and **one
   question per row** of the agent table. A question about the whole list is
   shorter, and `init`'s question covers a no.

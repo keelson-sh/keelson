@@ -127,7 +127,8 @@ Brings an existing repository under keelson
 ([User journeys](../product/user-journeys.md#adopt-an-existing-repository),
 [ADR 0068](../adr/0068-what-adopt-detects-asks-and-writes.md)). This version
 detects, asks and writes keelson's files. It does not yet suggest or install
-packs, or print the agent report and the CI step at the end.
+packs, or print the agent report and the CI step at the end; settling MCP
+entries and hook lines keelson did not write comes with installing packs.
 
 1. **Symlinks.** It lists every symlink in a place keelson writes: `AGENTS.md`,
    `.gitattributes`, the `.agents/` tree, and each agent's pointer file, native
@@ -138,33 +139,38 @@ packs, or print the agent report and the CI step at the end.
    to `AGENTS.md` becomes a file holding only the pointer. A link in a second
    skills folder gives way to sync's copies. Any other link becomes a copy of
    its target. A broken link, or one that points outside the repository, stops
-   adopt.
+   adopt. It looks in the places of the agents it found; when the person then
+   chooses agents whose places hold more symlinks, it asks once more, about
+   those only, after the agents question.
 2. **What it found.** It shows what it detected without judgment:
    - the package manager, from the lockfiles: npm, pnpm, yarn, bun, uv and
      Cargo;
    - the manifests, for `stack.manifests`;
    - the workspaces that package.json `workspaces`, `pnpm-workspace.yaml`,
      `[tool.uv.workspace]` and Cargo `[workspace]` declare, with their patterns
-     expanded on disk;
+     expanded on disk (`*` and `**` never enter `node_modules` or `.git`), and
+     only the top-level `packages` list read from `pnpm-workspace.yaml`;
    - the tracker host, from the git remote `origin` or the only remote;
    - the agents the repository is set up for, each with the path that shows it;
    - the skills and rules that stay project-owned, and an existing
      `skills-lock.json`, whose skills stay with the skills CLI.
 3. **Agents.** In a terminal it asks "Use these agents?". On a no, or when it
-   found none, it asks which agents the project uses, as `init` does. Without a
+   found none, it asks which agents the project uses, as `init` does: the answer
+   is agent ids separated by spaces, and an unknown id asks again. Without a
    terminal it uses the agents it found; with none, the keelson file lists none
    and a note points to [`agents add`](#agents).
 4. **Facts.** Commands come from package.json scripts named `test`, `lint`,
    `build`, `dev` or `format`, or `<name>:*`, as `<manager> run <script>`, and
    the install command from the manager. For Cargo it offers `cargo build`,
    `cargo test`, `cargo clippy` and `cargo fmt`, and for uv `uv sync`, each
-   asked with yes as the default. In a terminal it asks which value fits where
-   two do, then each offered command, then the tracker type for a host other
-   than GitHub or GitLab. Without a terminal it leaves each of those out and
-   names it, such as "commands.test: test and test:unit both fit", and names
-   each root fact it did not find. A workspace records its own manifests and
-   each value that differs from the root's
-   ([Project layer](project-layer.md#who-fills-the-project-layer)).
+   asked with yes as the default (`[Y/n]`). In a terminal it asks which value
+   fits where two do, answered by number, with Enter leaving the fact out, then
+   each offered command, then the tracker type for a host other than GitHub or
+   GitLab. Without a terminal it leaves each of those out and names it, such as
+   "commands.test: test and test:unit both fit", and names each root fact it did
+   not find; a workspace's missing fact falls back to the root's and is not
+   named. A workspace records its own manifests and each value that differs from
+   the root's ([Project layer](project-layer.md#who-fills-the-project-layer)).
 5. **The plan.** In one plan, all or nothing, it writes:
    - the facts file;
    - the keelson file, with the source `official` when there was none;
