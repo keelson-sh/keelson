@@ -1,7 +1,14 @@
 {
   "schema": 1,
   "name": "core",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "The packs every repository gets; init and adopt install it.",
-  "packs": ["read-only-guard", "working-agreements"]
+  "packs": [
+    "kickoff",
+    "grilling",
+    "first-backlog",
+    "discover",
+    "read-only-guard",
+    "working-agreements"
+  ]
 }

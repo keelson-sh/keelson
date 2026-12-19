@@ -89,6 +89,10 @@ describe("keelson init: an empty folder", () => {
       packs: Record<string, { via?: string }>;
     };
     assert.deepEqual(Object.keys(lockfile.packs).sort(), [
+      "official/discover",
+      "official/first-backlog",
+      "official/grilling",
+      "official/kickoff",
       "official/read-only-guard",
       "official/working-agreements",
     ]);

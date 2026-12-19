@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "name": "grilling",
+  "version": "1.0.0",
+  "description": "A skill for interviewing the user about a plan or an idea until both share one understanding: a recommended answer per question, facts looked up, nothing assumed silently, answers played back.",
+  "license": "MIT",
+  "skills": [{ "name": "grilling", "invocation": "manual" }],
+  "facts": { "reads": ["brief", "decisions", "glossary"] },
+  "origin": {
+    "repository": "https://github.com/mattpocock/skills",
+    "path": "skills/productivity/grilling",
+    "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+    "license": "MIT",
+    "modified": true,
+    "licenseFile": "UPSTREAM-LICENSE"
+  }
+}

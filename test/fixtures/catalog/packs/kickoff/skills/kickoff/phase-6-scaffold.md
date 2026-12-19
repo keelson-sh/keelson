@@ -1,0 +1,68 @@
+# Phase 6: Scaffold
+
+Turn the confirmed decisions into a project that runs. Write no product code:
+the scaffold is the generator's output plus conventions. Run keelson the way the
+user ran it before.
+
+## 1. Run the official generator
+
+keelson ships no starter templates. Look up the stack's official generator and
+its current options, and propose the exact invocation from the decisions: the
+options it is run with and what it will create. Run it after a yes.
+
+The folder already holds keelson's files, the documents and `.kickoff/`.
+
+- When the generator can write into the current folder, use that option.
+- Otherwise run it in a temporary folder beside the project, move its files in,
+  and delete the temporary folder.
+- Never replace a file kickoff or keelson wrote without a yes. Merge
+  `.gitignore` and the README with the generator's versions rather than
+  replacing them.
+
+## 2. Add the bundles that fit
+
+The core bundle is already installed. Propose the official bundles that fit the
+stack and the kind of project, with one sentence each on why:
+
+| Bundle                 | For                                                                     |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `software-engineering` | Any project with code: guarded git, bug fixing, features, tests, review |
+| `web-frontend`         | A web interface: typed code, components, design, browser tests          |
+| `backend`              | A server-side web application, and its tests                            |
+| `websites-marketing`   | A public website: copy, search visibility, page structure               |
+
+Add each after a yes, for example `keelson add official/web-frontend`. Read what
+it reports: packs that need facts not yet set, and anything an agent cannot use.
+
+## 3. Apply the conventions
+
+Follow any setup skill an added bundle provides. When none does, say so, and
+keep the generator's own lint and format setup.
+
+Then write the facts the generator made known, with `keelson facts set`: the
+manifests (`stack.manifests`) and each command the project now has, from the
+manifests' script entries and the generator's output. These are
+`commands.install`, `commands.dev`, `commands.build`, `commands.test`,
+`commands.lint` and `commands.format`. Leave out a command the project does not
+have, and tell the user which ones are missing.
+
+Propose adding keelson's checks to CI, and add them after a yes: a step that
+runs `node .agents/keelson/runner.mjs verify` and one that runs
+`node .agents/keelson/runner.mjs checks`. Add them to the CI workflow the
+project has, or create one for the CI decided in phase 4. With no CI decided,
+give the user the two commands for later.
+
+## 4. See it run
+
+Run the install command (`commands.install`), then the dev command
+(`commands.dev`). Do not report success from the generator's output: watch the
+dev command start, then check it works the way a person would, by opening the
+page or calling the address it serves, or running the tool once. Show the user
+what you saw and how to open it themselves. Then stop the dev command.
+
+When it fails, fix the setup, not by writing product code, and run it again.
+
+## Complete when
+
+The project's dev command runs, and you ran it and saw it work. Write the
+progress file, then go back to [SKILL.md](SKILL.md) for phase 7 and the end.
