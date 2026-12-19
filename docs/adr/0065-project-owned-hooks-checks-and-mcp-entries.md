@@ -67,7 +67,10 @@ the manifest's list does not allow:
 
 **Verify.** `verify`, keelson's and the runner's, reports each of
 `.agents/project/hooks.json`, `checks.json` and `mcp.json` that is not valid as
-an error, `project-file-invalid`, naming the file and the problem.
+an error, `project-file-invalid`, naming the file and the problem. It does so
+with or without a valid lockfile, as for the facts file. A project file that
+exists but cannot be read, such as a folder in its place, is not valid
+everywhere it is read, and gives one verify finding.
 
 **Agent report.** Project MCP entries and hooks count as installed content in
 the agent report and the lockfile's `notInstalled`, as project skills and rules
