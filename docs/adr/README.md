@@ -119,3 +119,4 @@ rejected options, not who proposed what.
 | [0078](0078-backlog-is-a-shared-document-name.md)                      | `backlog` is a shared document name                                           | Accepted                   |
 | [0079](0079-kickoff-scratch-folder-resume-and-scaffold.md)             | Kickoff's scratch folder, resuming, conventions and scaffolding               | Accepted                   |
 | [0080](0080-seeded-rows-where-their-data-comes-from.md)                | Seeded rows: where their data comes from                                      | Accepted                   |
+| [0081](0081-publishing-the-cli.md)                                     | Publishing the CLI                                                            | Accepted                   |

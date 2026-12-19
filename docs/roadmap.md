@@ -33,8 +33,10 @@ kickoff packs in `core`; tests show its done criteria as far as they can
 website and the watched kickoff pass. Stage 9 is started: the seeded rows for
 every other known agent and the notice crediting their lists are in, and tests
 show its first done criterion (`test/stage-9.test.ts`,
-[ADR 0080](adr/0080-seeded-rows-where-their-data-comes-from.md)); the README,
-the npm name and the first publish are not done. The scope of v1 is set in
+[ADR 0080](adr/0080-seeded-rows-where-their-data-comes-from.md)); the README is
+written, and how the CLI is published is decided
+([ADR 0081](adr/0081-publishing-the-cli.md)); reserving the scope, the first
+publish and the clean-machine runs are not done. The scope of v1 is set in
 [ADR 0010](adr/0010-v1-scope.md); what is out of scope is listed in the
 [PRD](product/prd.md).
 
