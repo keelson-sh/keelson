@@ -225,6 +225,25 @@ describe("the runner bundle below the Node floor", () => {
     );
   }
 
+  it(
+    "sync prints one line, writes nothing, and passes in CI too (ADR 0066)",
+    {
+      skip,
+    },
+    () => {
+      const root = repository();
+      write(root, ".agents/skills/notes/SKILL.md", "# Notes\n");
+      for (const ci of ["true", undefined]) {
+        const result = runner(root, ["sync"], ci);
+        assert.equal(result.status, 0, `CI=${String(ci)}`);
+        assert.equal(result.stdout, "");
+        assert.match(result.stderr.slice(0, -1), LINE);
+        assert.ok(result.stderr.endsWith("\n"));
+      }
+      assert.ok(!existsSync(join(root, ".gitattributes")));
+    },
+  );
+
   const rows = table.agents.filter((row) => row.hooks !== undefined);
   for (const row of rows) {
     for (const event of EVENTS) {

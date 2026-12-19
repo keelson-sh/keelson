@@ -12,7 +12,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { configKind, type KeelsonConfig } from "./config.ts";
 import { checkText, type DocumentKind, type LocatedIssue } from "./document.ts";
-import { lockfileKind, type LockedPack, type Lockfile } from "./lockfile.ts";
+import { FACTS_PATH, factsKind, type Facts } from "./facts.ts";
+import {
+  lockfileKind,
+  type LockedFork,
+  type LockedPack,
+  type Lockfile,
+} from "./lockfile.ts";
 
 /** The keelson file, relative to the repository root. */
 export const CONFIG_PATH = ".agents/keelson/config.json";
@@ -77,6 +83,15 @@ export function readConfig(root: string): ReadResult<KeelsonConfig> {
  */
 export function readLockfile(root: string): ReadResult<Lockfile> {
   return readDocument(root, LOCKFILE_PATH, lockfileKind);
+}
+
+/**
+ * Reads and validates the facts file, `.agents/project/facts.json`, under
+ * `root`, with the same states as {@link readConfig}. Unknown keys are
+ * warnings (ADR 0033).
+ */
+export function readFacts(root: string): ReadResult<Facts> {
+  return readDocument(root, FACTS_PATH, factsKind);
 }
 
 // Objects are written from Maps, so the order of keys is exactly the order
@@ -160,11 +175,27 @@ export function renderConfig(config: KeelsonConfig): string {
 }
 
 function lockedPack(pack: LockedPack): Ordered {
-  return fields([
+  return fields(entryFields(pack));
+}
+
+/** A fork entry: `from` first, then the fields it shares with a pack entry. */
+function lockedFork(fork: LockedFork): Ordered {
+  return fields([["from", fork.from], ...entryFields(fork)]);
+}
+
+/**
+ * The fields of a pack or fork entry in the spec's order, `facts` before
+ * `files` and `consent` last; absent ones are undefined.
+ */
+function entryFields(
+  pack: LockedPack | LockedFork,
+): (readonly [string, Ordered | undefined])[] {
+  const { consent, via } = "from" in pack ? {} : pack;
+  return [
     ["version", pack.version],
     ["commit", pack.commit],
     ["hash", pack.hash],
-    ["via", pack.via],
+    ["via", via],
     ["requires", pack.requires],
     [
       "mcp",
@@ -198,23 +229,33 @@ function lockedPack(pack: LockedPack): Ordered {
         ]),
       ),
     ],
+    [
+      "facts",
+      pack.facts === undefined
+        ? undefined
+        : fields([
+            ["requires", pack.facts.requires],
+            ["reads", pack.facts.reads],
+          ]),
+    ],
     ["files", sorted(pack.files, asIs)],
     [
       "consent",
-      pack.consent === undefined
+      consent === undefined
         ? undefined
         : fields([
-            ["date", pack.consent.date],
-            ["scripts", sorted(pack.consent.scripts, asIs)],
+            ["date", consent.date],
+            ["scripts", sorted(consent.scripts, asIs)],
           ]),
     ],
-  ]);
+  ];
 }
 
 /**
  * The lockfile as keelson writes it: fields in the order of the spec's
  * example (schema, writtenBy, agentTable, packs, bundles, forks, adapters,
- * notInstalled), each entry's fields in the spec's order with `consent` last,
+ * notInstalled), each entry's fields in the spec's order, `facts` before `files` and
+ * `consent` last,
  * map keys sorted by bytes, and lists such as `requires` kept in their given
  * order.
  */
@@ -234,17 +275,7 @@ export function renderLockfile(lock: Lockfile): string {
           ]),
         ),
       ],
-      [
-        "forks",
-        sorted(lock.forks, (fork) =>
-          fields([
-            ["from", fork.from],
-            ["version", fork.version],
-            ["commit", fork.commit],
-            ["hash", fork.hash],
-          ]),
-        ),
-      ],
+      ["forks", sorted(lock.forks, lockedFork)],
       ["adapters", sorted(lock.adapters, asIs)],
       ["notInstalled", sorted(lock.notInstalled, list)],
     ]),

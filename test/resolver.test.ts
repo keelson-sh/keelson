@@ -307,6 +307,7 @@ describe("choosing a resolver", () => {
     env: {},
     cwd: root,
     ask: () => Promise.resolve(false),
+    prompt: () => Promise.resolve(""),
   };
 
   it("reads a local folder source with the local-folder resolver", async () => {

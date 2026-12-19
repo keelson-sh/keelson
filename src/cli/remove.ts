@@ -41,23 +41,42 @@ function lockedEntry(name: string, lockfile: Lockfile | undefined): LockedPack {
 }
 
 /**
- * A CommandError naming every other installed pack whose lockfile entry
- * requires the pack `name` (ADR 0045), or undefined when none does.
+ * Every installed pack not in `leaving` whose lockfile entry requires the
+ * pack `name` (ADR 0045), then every fork whose recorded `requires` names
+ * it, as "the fork <name>" (ADR 0071); each sorted.
+ */
+function dependantsOf(
+  name: string,
+  lockfile: Lockfile | undefined,
+  leaving: readonly string[],
+): string[] {
+  const packs = Object.entries(lockfile?.packs ?? {})
+    .filter(
+      ([pack, locked]) =>
+        !leaving.includes(pack) && locked.requires?.includes(name),
+    )
+    .map(([pack]) => pack)
+    .sort();
+  const forks = Object.entries(lockfile?.forks ?? {})
+    .filter(([, fork]) => fork.requires?.includes(name))
+    .map(([fork]) => `the fork ${fork}`)
+    .sort();
+  return [...packs, ...forks];
+}
+
+/**
+ * A CommandError naming every other installed pack, and every fork, that
+ * requires the pack `name`, or undefined when none does.
  */
 function requiredBy(
   name: string,
   lockfile: Lockfile | undefined,
 ): CommandError | undefined {
-  const dependants = Object.entries(lockfile?.packs ?? {})
-    .filter(
-      ([pack, locked]) => pack !== name && locked.requires?.includes(name),
-    )
-    .map(([pack]) => pack)
-    .sort();
+  const dependants = dependantsOf(name, lockfile, [name]);
   if (dependants.length === 0) return undefined;
   return new CommandError(
-    `${name} cannot be removed, because other installed packs require it.`,
-    `Remove each pack that requires it first, then run keelson remove ${name} again.`,
+    `${name} cannot be removed, because other installed packs or forks require it.`,
+    `Remove each pack that requires it first, then run keelson remove ${name} again; a fork keeps each pack it requires installed.`,
     dependants.map((pack) => `required by ${pack}`),
   );
 }
@@ -183,13 +202,7 @@ async function removeBundle(
     `This ends the subscription to the bundle ${name}, and removes the packs that came through it.`,
   ];
   for (const [pack, locked] of packs) {
-    const dependants = Object.entries(lockfile?.packs ?? {})
-      .filter(
-        ([other, entry]) =>
-          !names.includes(other) && entry.requires?.includes(pack),
-      )
-      .map(([other]) => other)
-      .sort();
+    const dependants = dependantsOf(pack, lockfile, names);
     reasons.push(
       ...dependants.map((other) => `${pack} is required by ${other}`),
     );

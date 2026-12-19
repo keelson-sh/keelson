@@ -16,10 +16,11 @@ import {
   nativeRulePath,
   type Rule,
 } from "../formats/rule-file.ts";
-import { copyPath, SECOND_SKILLS_FOLDER } from "../formats/skill-copies.ts";
+import { copyPath } from "../formats/skill-copies.ts";
 import type { HookEventName } from "../formats/hook-lines.ts";
 import { CommandError } from "./command.ts";
 import { planHooks, type HookFile } from "./hook-config.ts";
+import { refuseNotPlain, skillFolders } from "../runner/skill-copy-plan.ts";
 
 /** The content adapter files are made from, as it is once a plan is applied. */
 export interface Canonical {
@@ -139,68 +140,8 @@ const KIND_STATES: Readonly<
 const UNSCOPED_READER = "cursor-terminal-ui";
 const UNSCOPED_COPIES = "claude-code";
 
-/**
- * The rows of the agents `ids`, in that order. Throws a CommandError naming
- * each id the table has no row for.
- */
-export function agentRows(
-  ids: readonly string[],
-  table: AgentTable,
-): AgentRow[] {
-  const unknown = ids.filter(
-    (id) => !table.agents.some((row) => row.id === id),
-  );
-  if (unknown.length > 0) {
-    throw new CommandError(
-      "The keelson file lists agents that keelson's agent table does not know, so keelson cannot write their adapter files.",
-      `Correct the agents in the keelson file; the known agents are ${table.agents.map((row) => row.id).join(", ")}.`,
-      unknown.map((id) => `unknown agent: ${id}`),
-    );
-  }
-  return ids.map((id) => table.agents.find((row) => row.id === id) as AgentRow);
-}
-
 const byBytes = (a: string, b: string): number =>
   Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
-
-/**
- * The skills folders to write for `rows` (docs/spec/adapters.md#skills-folders;
- * ADR 0012): `.agents/skills` always, then, while some agent reads none of
- * the folders chosen so far, one more folder from the folders those agents
- * read: the one most of them read, then the one most rows of `table` read,
- * then the first by the bytes of its path. Every agent then reads at least
- * one folder, and a second folder is written only for an agent that reads
- * nothing else.
- */
-export function skillFolders(
-  rows: readonly AgentRow[],
-  table: AgentTable,
-): string[] {
-  const folders = [SKILLS_FOLDER];
-  for (;;) {
-    const uncovered = rows.filter(
-      (row) => !row.skills.reads.some((folder) => folders.includes(folder)),
-    );
-    if (uncovered.length === 0) return folders;
-    const readers = (folder: string, among: readonly AgentRow[]): number =>
-      among.filter((row) => row.skills.reads.includes(folder)).length;
-    const candidates = [
-      ...new Set(uncovered.flatMap((row) => row.skills.reads)),
-    ].sort(
-      (a, b) =>
-        readers(b, uncovered) - readers(a, uncovered) ||
-        readers(b, table.agents) - readers(a, table.agents) ||
-        byBytes(a, b),
-    );
-    const chosen = candidates[0] as string;
-    if (!SECOND_SKILLS_FOLDER.test(chosen)) {
-      throw new Error(
-        `The agent table's skills folder ${chosen} is not one folder and skills, which verify needs to find its copies.`,
-      );
-    }
-    folders.push(chosen);
-  }
-}
 
 /**
  * The agents of `rows` that may load a skill twice when `folders` are
@@ -240,16 +181,7 @@ function skillCopies(
   const copies = new Map<string, Uint8Array>();
   const second = folders.filter((folder) => folder !== SKILLS_FOLDER);
   if (second.length === 0) return copies;
-  const notPlain = [...canonical.skills.keys()]
-    .filter((path) => !PLAIN_PATH.test(path))
-    .sort(byBytes);
-  if (notPlain.length > 0) {
-    throw new CommandError(
-      `Skills keelson copies to ${second.join(", ")} hold files whose paths are not plain, so their .gitattributes lines would not be exact.`,
-      `Rename each file or folder with ${PLAIN_PATH_HINT}, then run the command again.`,
-      notPlain.map((path) => `not plain: ${path}`),
-    );
-  }
+  refuseNotPlain(second, canonical.skills.keys());
   for (const folder of second) {
     for (const [path, content] of canonical.skills)
       copies.set(copyPath(folder, path), content);

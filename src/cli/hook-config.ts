@@ -43,7 +43,9 @@ import {
   type JsonTree,
 } from "../formats/json-tree.ts";
 import type { LockedPack } from "../formats/lockfile.ts";
+import type { HookEntry } from "../formats/manifest.ts";
 import { CommandError } from "./command.ts";
+import { ForeignEntriesError } from "./foreign-entries.ts";
 import { pluginModule } from "./hook-plugin.ts";
 
 /**
@@ -91,16 +93,19 @@ const byBytes = (a: string, b: string): number =>
   Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
 
 /**
- * The canonical events at least one hook of `packs` is on, from the
- * lockfile's `hooks` (ADR 0056), in canonical order.
+ * The canonical events at least one hook of `packs`, from the lockfile's
+ * `hooks` (ADR 0056), or of the project's own `project` hooks (ADR 0065)
+ * is on, in canonical order.
  */
 export function installedHookEvents(
   packs: Readonly<Record<string, LockedPack>>,
+  project: readonly HookEntry[],
 ): HookEventName[] {
   const on = new Set(
-    Object.values(packs).flatMap((pack) =>
-      (pack.hooks ?? []).map((hook) => hook.event),
-    ),
+    [
+      ...Object.values(packs).flatMap((pack) => pack.hooks ?? []),
+      ...project,
+    ].map((hook) => hook.event),
   );
   return HOOK_EVENTS.filter((event) => on.has(event));
 }
@@ -361,7 +366,8 @@ function editFile(
  * Throws a CommandError when a file keelson must change is not plain JSON,
  * does not hold an object, or holds `hooks` or an event's list of another
  * type; and when a file holds keelson's line for an agent and event that
- * the earlier `adapters` does not list. Nothing is written then.
+ * the earlier `adapters` does not list, as a ForeignEntriesError. Nothing is
+ * written then.
  */
 export function hookConfig(input: HookConfigInput): HookConfig {
   const work = new Map<string, FileWork>();
@@ -408,13 +414,24 @@ export function hookConfig(input: HookConfigInput): HookConfig {
     }
   }
   if (taken.length > 0) {
-    throw new CommandError(
+    throw new ForeignEntriesError(
       "The agents' hook config holds keelson's line in entries keelson did not write, and it never replaces them.",
       "Remove each of these entries from its file, then run the command again.",
       taken.map(
         (place) =>
           `not written by keelson: ${place.path} ${HOOKS_KEY}.${place.name} (${place.agent} ${place.event})`,
       ),
+      taken.map((place) => {
+        const before = readHookEntry(place, input.read(place.path) ?? "");
+        return {
+          kind: "hook",
+          key: hookKey(place),
+          path: place.path,
+          name: place.name,
+          same:
+            before.state === "found" && before.hash === hashes[hookKey(place)],
+        };
+      }),
     );
   }
   return { texts, hashes };

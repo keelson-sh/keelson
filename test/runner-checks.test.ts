@@ -377,7 +377,7 @@ export default async function wait(input) {
     }
   });
 
-  it("passes with one line when no installed pack has checks", async (t) => {
+  it("passes with one line when there are no checks", async (t) => {
     const root = repository({ "acme/one": [] });
     const result = await checks(root);
     assert.deepEqual(result, {

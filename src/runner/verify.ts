@@ -16,10 +16,12 @@
 //      keelson wrote in a project's hook file, found by its line (ADR
 //      0059), and any other entry is one this version cannot check,
 //      which fails; and every copy of a project-owned skill matches its
-//      original;
+//      original, with a copy in every second skills folder the keelson
+//      file's agents need (ADR 0066);
 //   4. no locked pack or bundle comes from a local folder source (ADR 0038);
-//   5. warning only: a line of the facts file looks like a secret;
-//   6. warning only: the runner recorded a hook payload of another shape
+//   5. the project's own hooks, checks and MCP files are valid (ADR 0065);
+//   6. warning only: a line of the facts file looks like a secret;
+//   7. warning only: the runner recorded a hook payload of another shape
 //      than the agent's row describes (ADR 0058).
 
 import type { Buffer } from "node:buffer";
@@ -51,7 +53,15 @@ import { SKILLS_FOLDER } from "../formats/install-paths.ts";
 import { sourceKind } from "../formats/primitives.ts";
 import { skillCopyOf } from "../formats/skill-copies.ts";
 import { hashFile } from "../hash/content-hash.ts";
+import {
+  PROJECT_CHECKS,
+  PROJECT_HOOKS,
+  PROJECT_MCP,
+  readProjectFile,
+  type ProjectFile,
+} from "../formats/project-files.ts";
 import { secretIn } from "../validator/heuristics.ts";
+import { CommandError } from "../cli/command.ts";
 import { readHookWarnings } from "./hook-warnings.ts";
 import {
   filesUnder,
@@ -60,6 +70,7 @@ import {
   skillFolders,
   unlistedInSkillFolders,
 } from "./installed-files.ts";
+import { projectSkillFiles, secondSkillFolders } from "./skill-copy-plan.ts";
 
 /** What a verify finding is about. Stable ids: tests and `--json` readers use them. */
 export type VerifyRule =
@@ -81,6 +92,7 @@ export type VerifyRule =
   | "skill-copy-stale"
   | "source-local-folder"
   | "source-not-named"
+  | "project-file-invalid"
   | "facts-secret"
   | "hook-payload-mismatch"
   | "hook-warnings-unreadable";
@@ -123,7 +135,7 @@ const byKey = <T>(a: readonly [string, T], b: readonly [string, T]): number =>
 /** One error finding per error issue of an invalid file. */
 function invalidFile<T>(
   result: ReadResult<T>,
-  rule: "lockfile-invalid" | "keelson-file-invalid",
+  rule: "lockfile-invalid" | "keelson-file-invalid" | "project-file-invalid",
 ): VerifyFinding[] {
   if (result.state !== "invalid") return [];
   return result.issues
@@ -351,17 +363,44 @@ function adapters(root: string, lockfile: Lockfile): VerifyFinding[] {
 }
 
 /**
+ * The second skills folders the agents `ids` need, as `keelson sync`
+ * chooses them; none when an agent is not in the agent table, which sync
+ * refuses.
+ */
+function neededSecondFolders(ids: readonly string[]): string[] {
+  try {
+    return secondSkillFolders(ids);
+  } catch (error) {
+    if (error instanceof CommandError) return [];
+    throw error;
+  }
+}
+
+/**
  * Check 3 for copies of project-owned skills: each skill folder under a
  * second skills folder that `adapters` lists files of, for a skill no
- * locked pack owns, holds the same files as its original under
- * `.agents/skills/`, with the same file hashes. A file of the original
- * that has no copy is named at the path its copy would have. A copy that
- * was itself edited or deleted is the generated-file check's finding, not
- * this one's.
+ * locked pack owns, and each such skill's folder in every second skills
+ * folder the keelson file's agents need (ADR 0066), holds the same files
+ * as its original under `.agents/skills/`, with the same file hashes. A
+ * file of the original that has no copy is named at the path its copy
+ * would have. A copy that was itself edited or deleted is the
+ * generated-file check's finding, not this one's.
  */
-function projectSkillCopies(root: string, lockfile: Lockfile): VerifyFinding[] {
+function projectSkillCopies(
+  root: string,
+  lockfile: Lockfile,
+  agents: readonly string[],
+): VerifyFinding[] {
   const packOwned = skillFolderOwners(lockfile.packs);
   const copies = new Map<string, Map<string, string>>();
+  const skills = new Set(
+    projectSkillFiles(root, lockfile.packs).map(
+      (path) => path.split("/")[2] as string,
+    ),
+  );
+  for (const folder of neededSecondFolders(agents)) {
+    for (const skill of skills) copies.set(`${folder}/${skill}`, new Map());
+  }
   for (const [key, hash] of Object.entries(lockfile.adapters ?? {})) {
     const copy = skillCopyOf(key);
     if (copy === undefined) continue;
@@ -398,7 +437,7 @@ function projectSkillCopies(root: string, lockfile: Lockfile): VerifyFinding[] {
         severity: "error",
         file: `${folder}/${rest}`,
         message,
-        fix: "Copy the project's skills again with keelson sync.",
+        fix: "Copy the project's skills again with keelson sync, or with node .agents/keelson/runner.mjs sync.",
       });
     }
   }
@@ -450,7 +489,36 @@ function sources(
   return found;
 }
 
-/** Check 5: a warning per line of the facts file that looks like a secret. */
+/**
+ * Check 5: the project's own hooks, checks and MCP files (ADR 0065): one error per
+ * error issue of each that is not valid, or one when it cannot be read.
+ * A missing file is no finding.
+ */
+function projectFiles(root: string): VerifyFinding[] {
+  const files: readonly ProjectFile<unknown>[] = [
+    PROJECT_HOOKS,
+    PROJECT_CHECKS,
+    PROJECT_MCP,
+  ];
+  return files.flatMap((file) => {
+    try {
+      return invalidFile(readProjectFile(root, file), "project-file-invalid");
+    } catch (error) {
+      const { code, message } = error as NodeJS.ErrnoException;
+      return [
+        {
+          rule: "project-file-invalid",
+          severity: "error",
+          file: file.path,
+          message: `The file cannot be read (${code ?? message}).`,
+          fix: `Make ${file.path} readable, or delete it.`,
+        },
+      ];
+    }
+  });
+}
+
+/** Check 6: a warning per line of the facts file that looks like a secret. */
 function factsSecrets(root: string): VerifyFinding[] {
   const bytes = readOrUndefined(join(root, FACTS_PATH));
   if (bytes === undefined) return [];
@@ -474,7 +542,7 @@ function factsSecrets(root: string): VerifyFinding[] {
 }
 
 /**
- * Check 6: a warning per hook payload mismatch the runner recorded in the
+ * Check 7: a warning per hook payload mismatch the runner recorded in the
  * git folder, or one when the record cannot be read. Each says how to
  * clear it: delete the record.
  */
@@ -507,7 +575,8 @@ function hookWarnings(root: string): VerifyFinding[] {
  * Verifies the repository at `root` (absolute) against its lockfile and
  * keelson file, reading files only. A missing lockfile, or a lockfile or
  * keelson file that is not valid, is an error that names the file; without
- * a valid lockfile only the facts and hook warning checks run, and without
+ * a valid lockfile only the project file, facts and hook warning checks
+ * run, and without
  * a valid keelson file the source check is skipped. The hook warnings are
  * read from the git folder (ADR 0058). A missing keelson file names no
  * sources. Findings come in the order of the checks, each check's sorted by
@@ -536,7 +605,11 @@ export function verifyRepository(root: string): VerifyReport {
     findings.push(
       ...packFiles(root, lockfile),
       ...adapters(root, lockfile),
-      ...projectSkillCopies(root, lockfile),
+      ...projectSkillCopies(
+        root,
+        lockfile,
+        configRead.state === "valid" ? configRead.value.agents : [],
+      ),
     );
     if (configRead.state !== "invalid") {
       const named =
@@ -544,7 +617,11 @@ export function verifyRepository(root: string): VerifyReport {
       findings.push(...sources(lockfile, named));
     }
   }
-  findings.push(...factsSecrets(root), ...hookWarnings(root));
+  findings.push(
+    ...projectFiles(root),
+    ...factsSecrets(root),
+    ...hookWarnings(root),
+  );
   const warnings = findings.filter((f) => f.severity === "warning").length;
   return {
     packs: Object.keys(lockfile?.packs ?? {}).length,

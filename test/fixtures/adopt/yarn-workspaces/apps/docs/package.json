@@ -1,0 +1,4 @@
+{
+  "name": "docs",
+  "scripts": { "build": "yarn workspaces run build" }
+}

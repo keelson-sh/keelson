@@ -1,0 +1,31 @@
+exports[`keelson fork > a pack another pack requires > is forked with a note that the fork stands in for it 1`] = `
+"Plan:\\n  change  .agents/keelson/config.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: dev/example-pack becomes the fork example-pack: its files stay as they are and are project-owned from now on, so verify no longer checks them against a hash and update leaves them alone.\\nNote: dev/needs-example requires dev/example-pack and was written against it; the fork example-pack stands in for it.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson fork > keeps remove from taking a pack a fork requires, naming the fork 1`] = `
+"keelson remove: dev/example-pack cannot be removed, because other installed packs or forks require it.\\nrequired by the fork needs-example\\nRemove each pack that requires it first, then run keelson remove dev/example-pack again; a fork keeps each pack it requires installed.\\n"
+`;
+
+exports[`keelson fork > keeps the fork when the pack is added again with --yes, naming it and exiting 1 (ADR 0067) 1`] = `
+"keelson add: dev/helper-pack cannot be installed, and nothing was changed.\\ndev/helper-pack was forked as helper-pack, which is project-owned.\\n  .agents/keelson/lock.json#forks/helper-pack\\n  Fix: Run the command again in a terminal and choose to replace the fork; git keeps its content.\\nResolve each reason above, then add the pack again.\\n"
+`;
+
+exports[`keelson fork > moves the pack to forks, keeps its files, hooks, checks and MCP entries, and verify passes 1`] = `
+"Plan:\\n  change  .agents/keelson/config.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nAgent report:\\n                skills   rules    MCP      hooks\\n  claude-code   ok       ok       ok       ok\\nNote: dev/helper-pack becomes the fork helper-pack: its files stay as they are and are project-owned from now on, so verify no longer checks them against a hash and update leaves them alone.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson fork > refuses, writing nothing > a pack named project 1`] = `
+"keelson fork: dev/project cannot be forked, because its fork would be named project, which names the project's own hooks and checks.\\nKeep dev/project as an installed pack.\\n"
+`;
+
+exports[`keelson fork > refuses, writing nothing > a pack that is already a fork 1`] = `
+"keelson fork: dev/helper-pack is already a fork, named helper-pack, and its files are project-owned.\\nEdit the files of helper-pack in place; keelson fork diff helper-pack prints your changes.\\n"
+`;
+
+exports[`keelson fork > refuses, writing nothing > a pack that is not installed 1`] = `
+"keelson fork: dev/example-pack is not installed in this repository.\\nGive the name of a pack the lockfile lists, as <source>/<name>.\\n"
+`;
+
+exports[`keelson fork > refuses, writing nothing > a pack whose name a fork already has 1`] = `
+"keelson fork: other/helper-pack cannot be forked, because the fork helper-pack, from dev/helper-pack, already has its name.\\nKeep other/helper-pack as an installed pack, or remove it with keelson remove other/helper-pack.\\n"
+`;

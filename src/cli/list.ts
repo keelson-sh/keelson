@@ -14,6 +14,7 @@ import {
   skillPassiveTokens,
 } from "../validator/pack-checks.ts";
 import type { Command, CommandIo } from "./command.ts";
+import { isUnmodified } from "./fork-content.ts";
 import { RULES_FOLDER, SKILLS_FOLDER } from "../formats/install-paths.ts";
 import { ownersByPath, skillFolderOwners } from "../runner/installed-files.ts";
 import { loadKeelsonFiles } from "./repository.ts";
@@ -46,7 +47,13 @@ interface CostItem {
 interface Listing {
   readonly packs: readonly PackRow[];
   readonly bundles: readonly { name: string; version: string }[];
-  readonly forks: readonly { name: string; from: string; version: string }[];
+  readonly forks: readonly {
+    name: string;
+    from: string;
+    version: string;
+    /** True when its files still equal its base (ADR 0071). */
+    unmodified: boolean;
+  }[];
   readonly projectOwned: {
     readonly skills: readonly string[];
     readonly rules: readonly string[];
@@ -179,6 +186,7 @@ function listing(
         name,
         from: fork.from,
         version: fork.version,
+        unmodified: isUnmodified(root, name, fork),
       })),
     projectOwned: { skills: ownSkills, rules: ownRules },
     passiveCost: {
@@ -244,7 +252,7 @@ function formatListing(list: Listing): string {
       ...table(
         list.forks.map((fork) => [
           fork.name,
-          `from ${fork.from} ${fork.version}`,
+          `from ${fork.from} ${fork.version}${fork.unmodified ? ", unmodified" : ""}`,
         ]),
       ),
     );

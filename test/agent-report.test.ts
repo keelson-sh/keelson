@@ -5,6 +5,7 @@ import {
   agentReport,
   formatReport,
   type InstalledContent,
+  type ProjectContent,
 } from "../src/cli/agent-report.ts";
 import { SHIPPED_TABLE } from "../src/cli/generated.ts";
 import { installedHookEvents } from "../src/cli/hook-config.ts";
@@ -99,6 +100,7 @@ function report(
   ids: readonly string[],
   packs: Readonly<Record<string, LockedPack>>,
   rules: readonly Rule[] = [scoped],
+  project: ProjectContent = { hooks: [], mcp: [] },
 ): ReturnType<typeof agentReport> {
   const rows = ids.map(
     (id) => table.agents.find((row) => row.id === id) as AgentRow,
@@ -106,12 +108,13 @@ function report(
   const adapters = planAdapters(rows, table, {
     skills,
     rules,
-    hookEvents: installedHookEvents(packs),
+    hookEvents: installedHookEvents(packs, project.hooks),
   });
   const installed: InstalledContent = {
     skills: true,
     rules: rules.length > 0,
     packs,
+    project,
   };
   return agentReport(rows, adapters, installed);
 }
@@ -208,6 +211,24 @@ describe("the agent report", () => {
       "bare-agent": ["mcp"],
       "seeded-agent": ["mcp"],
     });
+  });
+
+  it("counts the project's own MCP entries and hooks as installed content (ADR 0065)", () => {
+    const result = report(["bare-agent", "claude-code"], {}, [], {
+      hooks: [
+        {
+          id: "lint-on-edit",
+          event: "after-file-edit",
+          module: "hooks/lint-on-edit.mjs",
+        },
+      ],
+      mcp: [{ name: "example-server", command: "node" }],
+    });
+    assert.deepEqual(cells(result), [
+      "bare-agent ok index none none",
+      "claude-code ok ok ok ok",
+    ]);
+    assert.deepEqual(result.notInstalled, { "bare-agent": ["mcp", "hooks"] });
   });
 
   it("names what a seeded row and an agent without the feature lack, in column order", (t) => {

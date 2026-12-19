@@ -15,8 +15,22 @@
 
 import type { KeelsonConfig } from "../formats/config.ts";
 import { CONFIG_PATH, renderConfig } from "../formats/keelson-files.ts";
-import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
-import { withBundle, withPacks, withoutPin } from "./config-edits.ts";
+import { forkOf, type LockedPack, type Lockfile } from "../formats/lockfile.ts";
+import {
+  withBundle,
+  withDeclined,
+  withPacks,
+  withoutPin,
+} from "./config-edits.ts";
+import {
+  choiceNote,
+  choicesData,
+  chooseCollisions,
+  collisionOf,
+  forksAfter,
+  type Collision,
+  type CollisionChoice,
+} from "./collision-choice.ts";
 import { NAMESPACED, OFFICIAL_SOURCE, SEMVER } from "../formats/primitives.ts";
 import {
   CommandError,
@@ -26,6 +40,7 @@ import {
   type GlobalOptions,
 } from "./command.ts";
 import { formatReport, reportData } from "./agent-report.ts";
+import { withFactsCheck } from "./facts-check.ts";
 import { generatedFiles } from "./generated.ts";
 import {
   collect,
@@ -57,21 +72,32 @@ function requireConfig(
   );
 }
 
+/** The planned installs of the members, and the refusals of those refused. */
+export interface Planned {
+  readonly installs: InstallPlan[];
+  readonly refused: { member: Member; refusals: readonly Refusal[] }[];
+}
+
 /**
  * Plans the install of every member, in order, as one plan: each is checked
  * on its own, as if added alone, and its names and paths also against the
- * members planned before it (ADR 0040). Throws every refusal of every member
- * as one error, so nothing is written unless all can be installed.
+ * members planned before it (ADR 0040), with the project-owned content
+ * chosen to be replaced (ADR 0067).
  */
-function planMembers(
-  added: Added,
+export function planMembers(
   members: readonly Member[],
   context: { root: string; lockfile: Lockfile | undefined; date: string },
-): InstallPlan[] {
+  chosen: ReadonlyMap<string, CollisionChoice>,
+): Planned {
   const planned: Record<string, LockedPack> = {};
-  const plans: InstallPlan[] = [];
-  const refusals: { member: Member; refusals: readonly Refusal[] }[] = [];
+  const installs: InstallPlan[] = [];
+  const refused: Planned["refused"] = [];
   for (const member of members) {
+    const replace = new Set(
+      [...chosen.values()]
+        .filter((c) => c.pack === member.name && c.choice === "replace")
+        .map((c) => c.path),
+    );
     const result = planInstall({
       ...context,
       name: member.name,
@@ -79,22 +105,133 @@ function planMembers(
       pack: member.pack,
       requires: member.requires,
       planned,
+      replace,
     });
     if (result.kind === "refused") {
-      refusals.push({ member, refusals: result.refusals });
+      refused.push({ member, refusals: result.refusals });
       continue;
     }
-    plans.push(result.plan);
+    installs.push(result.plan);
     planned[member.name] = result.plan.entry;
   }
-  if (refusals.length > 0) {
-    throw refusalError(
-      `${added.name} cannot be installed, and nothing was changed.`,
-      `Resolve each reason above, then add the ${added.kind} again.`,
-      refusals,
-    );
+  return { installs, refused };
+}
+
+/**
+ * The members left out once the person kept their own content
+ * (ADR 0067): each member with a keep; each member that requires a member
+ * left out, transitively; and each required member that no member staying
+ * requires. Each with the note that says why, and whether the person kept
+ * it out or it requires a pack kept out (`declined`): a bundle's pack left
+ * out so is recorded as declined for the bundle.
+ */
+export function leftOut(
+  members: readonly Member[],
+  chosen: ReadonlyMap<string, CollisionChoice>,
+): Map<string, { note: string; declined: boolean }> {
+  const out = new Map<string, { note: string; declined: boolean }>();
+  const kept = new Set<string>();
+  for (const choice of chosen.values()) {
+    if (
+      choice.choice === "keep" &&
+      !out.has(choice.pack) &&
+      members.some((m) => m.name === choice.pack)
+    ) {
+      out.set(choice.pack, { note: choiceNote(choice), declined: true });
+      kept.add(choice.pack);
+    }
   }
-  return plans;
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const member of members) {
+      const missing = member.requires.find((name) => out.has(name));
+      if (out.has(member.name) || missing === undefined) continue;
+      out.set(member.name, {
+        note: `${member.name} is not installed, because it requires ${missing}, which ${kept.has(missing) ? "you kept out" : "is not installed"}.`,
+        declined: true,
+      });
+      grew = true;
+    }
+  }
+  const staying = new Set<string>();
+  const queue = members.filter(
+    (m) => !out.has(m.name) && m.reason?.kind !== "required",
+  );
+  for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+    if (staying.has(next.name)) continue;
+    staying.add(next.name);
+    for (const name of next.requires) {
+      const required = members.find((m) => m.name === name);
+      if (required !== undefined && !out.has(name)) queue.push(required);
+    }
+  }
+  for (const member of members) {
+    if (!staying.has(member.name) && !out.has(member.name)) {
+      out.set(member.name, {
+        note: `${member.name} is not installed, because no pack that is installed requires it.`,
+        declined: false,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * The members that stay, their installs, the notes about those left out,
+ * and the bundle's packs left out that are recorded as declined.
+ */
+interface Settled {
+  readonly members: Member[];
+  readonly installs: InstallPlan[];
+  readonly notes: string[];
+  readonly declined: string[];
+}
+
+/**
+ * Plans the members until every name collision with project-owned content
+ * has a choice (ADR 0067): a refusal of any other kind refuses the add as a
+ * whole; in a run that is not interactive, a collision does too, naming
+ * it, so nothing is written; otherwise each collision not chosen yet is
+ * asked (chooseCollisions), a member with a keep is left out with the
+ * members that need it (leftOut), and the rest is planned again with the
+ * content chosen to be replaced.
+ */
+async function settle(
+  added: Added,
+  members: readonly Member[],
+  context: { root: string; lockfile: Lockfile | undefined; date: string },
+  chosen: Map<string, CollisionChoice>,
+  asking: { interactive: boolean; json: boolean; io: CommandIo },
+): Promise<Settled> {
+  for (;;) {
+    const out = leftOut(members, chosen);
+    const staying = members.filter((member) => !out.has(member.name));
+    const { installs, refused } = planMembers(staying, context, chosen);
+    const collisions = refused.flatMap(({ member, refusals }) =>
+      refusals.map((refusal) => collisionOf(member.name, refusal)),
+    );
+    if (collisions.length === 0) {
+      return {
+        members: staying,
+        installs,
+        notes: [...out.values()].map(({ note }) => note),
+        declined: members
+          .filter(
+            (m) =>
+              m.reason?.kind === "bundle" && out.get(m.name)?.declined === true,
+          )
+          .map((m) => m.name),
+      };
+    }
+    if (!asking.interactive || collisions.includes(undefined)) {
+      throw refusalError(
+        `${added.name} cannot be installed, and nothing was changed.`,
+        `Resolve each reason above, then add the ${added.kind} again.`,
+        refused,
+      );
+    }
+    await chooseCollisions(collisions as Collision[], asking, chosen);
+  }
 }
 
 /**
@@ -117,12 +254,14 @@ type Added =
  * The keelson file once the members are added: each that is not installed
  * through a bundle appended to `packs` when it is not there (ADR 0045); and
  * the pack named on the command line pinned at the version named, if one
- * was, or the bundle named subscribed to (docs/spec/cli.md#add).
+ * was, or the bundle named subscribed to, with each of its packs in
+ * `declined` recorded as declined (docs/spec/cli.md#add, ADR 0067).
  */
 function addedConfig(
   config: KeelsonConfig,
   members: readonly Member[],
   added: Added,
+  declined: readonly string[],
 ): KeelsonConfig {
   const direct = withPacks(
     config,
@@ -130,7 +269,8 @@ function addedConfig(
       .filter((member) => member.reason?.kind !== "bundle")
       .map((member) => member.name),
   );
-  if (added.kind === "bundle") return withBundle(direct, added.name);
+  if (added.kind === "bundle")
+    return withDeclined(withBundle(direct, added.name), added.name, declined);
   if (added.version === undefined) return direct;
   return {
     ...direct,
@@ -152,7 +292,12 @@ function addPlan(
   members: readonly Member[],
   installs: readonly InstallPlan[],
   added: Added,
-  notes: { first: readonly string[]; suggested: readonly string[] },
+  notes: {
+    first: readonly string[];
+    suggested: readonly string[];
+    choices: readonly CollisionChoice[];
+    declined: readonly string[];
+  },
 ): Plan {
   const { config, lockfile } = files;
   const packs: Record<string, LockedPack> = { ...lockfile?.packs };
@@ -163,7 +308,7 @@ function addPlan(
         ? { ...entry, via: member.reason.by }
         : entry;
   });
-  const nextConfig = addedConfig(config, members, added);
+  const nextConfig = addedConfig(config, members, added, notes.declined);
   const configChange = writeChange(
     io.cwd,
     CONFIG_PATH,
@@ -181,6 +326,9 @@ function addPlan(
     changes: own,
     ...(added.kind === "bundle"
       ? { bundles: { ...lockfile?.bundles, [added.name]: added.entry } }
+      : {}),
+    ...(notes.choices.some((choice) => choice.choice === "replace")
+      ? { forks: forksAfter(lockfile, notes.choices) }
       : {}),
   });
   const changes: FileChange[] = [...own, ...generated.changes];
@@ -205,7 +353,12 @@ function addPlan(
     questions: changed.flatMap(({ member, install }) =>
       install.prompts.map((prompt) => questionOf(member.name, prompt)),
     ),
-    data: reportData(generated.report),
+    data: {
+      ...(notes.choices.length === 0
+        ? {}
+        : { collisions: choicesData(notes.choices) }),
+      ...reportData(generated.report),
+    },
   };
 }
 
@@ -219,20 +372,27 @@ interface Suggestion {
 
 /**
  * The packs that the members the plan installs suggest, each once, in the
- * order found, leaving out the installed ones and those already in the
- * plan (ADR 0022).
+ * order found, leaving out the installed ones and those in `read`, the
+ * packs read for the plan, a pack left out for a kept name included
+ * (ADR 0022, ADR 0067).
  */
 function suggestionsOf(
   members: readonly Member[],
   lockfile: Lockfile | undefined,
+  read: Iterable<string>,
 ): Suggestion[] {
-  const seen = new Set(members.map((member) => member.name));
+  const seen = new Set(read);
   const suggestions: Suggestion[] = [];
   for (const member of members) {
     const namespace = member.name.split("/")[0] as string;
     for (const entry of member.pack.manifest.suggests ?? []) {
       const name = dependencyName(entry, namespace);
-      if (seen.has(name) || lockfile?.packs[name] !== undefined) continue;
+      if (
+        seen.has(name) ||
+        lockfile?.packs[name] !== undefined ||
+        forkOf(lockfile, name) !== undefined
+      )
+        continue;
       seen.add(name);
       suggestions.push({ name, by: member.name });
     }
@@ -328,10 +488,14 @@ interface AddContext {
 }
 
 /**
- * Installs `members` as one plan for `added`: plans each, refusing the
- * add as a whole when any is refused; offers the suggested packs of every
- * member (offerSuggestions) and plans again with those accepted; then shows
- * the plan, with `notes` first, and applies it through runPlan.
+ * Installs `members` as one plan for `added`: plans each, settling every
+ * name collision with project-owned content (settle) and refusing the add
+ * as a whole when any member is refused otherwise; offers the suggested
+ * packs of every member that stays (offerSuggestions) and settles again
+ * with those accepted; then shows the plan, with `notes` first and the
+ * install-time facts check for every member (withFactsCheck), and applies
+ * it through runPlan. When the person kept their own content in place of
+ * the pack named, the plan changes nothing.
  */
 async function installMembers(
   added: Added,
@@ -345,22 +509,59 @@ async function installMembers(
     lockfile: files.lockfile,
     date: dateOf(io.clock?.() ?? new Date()),
   };
+  const chosen = new Map<string, CollisionChoice>();
+  const asking = {
+    interactive: runMode(globals, io) === "interactive",
+    json: globals.json,
+    io,
+  };
   const offered = [...members.values()];
-  const offeredInstalls = planMembers(added, offered, planContext);
+  let settled = await settle(added, offered, planContext, chosen, asking);
   const suggested = await offerSuggestions(
-    suggestionsOf(offered, files.lockfile),
+    suggestionsOf(settled.members, files.lockfile, members.keys()),
     members,
     context,
   );
-  const all = [...members.values()];
-  const installs =
-    all.length === offered.length
-      ? offeredInstalls
-      : planMembers(added, all, planContext);
-  const plan = addPlan(io, files, all, installs, added, {
-    first: notes,
-    suggested,
-  });
+  if (members.size !== offered.length) {
+    settled = await settle(
+      added,
+      [...members.values()],
+      planContext,
+      chosen,
+      asking,
+    );
+  }
+  const choices = [...chosen.values()];
+  const first = [
+    ...notes,
+    ...choices.filter((choice) => choice.choice === "replace").map(choiceNote),
+    ...settled.notes,
+  ];
+  if (
+    added.kind === "pack" &&
+    !settled.members.some((member) => member.name === added.name)
+  ) {
+    const unchanged: Plan = {
+      changes: [],
+      notes: first,
+      warnings: [],
+      data: { collisions: choicesData(choices) },
+    };
+    return (await runPlan(unchanged, globals, io)).exitCode;
+  }
+  const plan = await withFactsCheck(
+    addPlan(io, files, settled.members, settled.installs, added, {
+      first,
+      suggested,
+      choices,
+      declined: settled.declined,
+    }),
+    settled.members.map((member, i) => [
+      member.name,
+      (settled.installs[i] as InstallPlan).entry,
+    ]),
+    { interactive: asking.interactive, io },
+  );
   return (await runPlan(plan, globals, io)).exitCode;
 }
 
@@ -388,8 +589,13 @@ async function addBundle(
   const wanted: Wanted[] = [];
   for (const pack of bundle.packs.map((bare) => `${namespace}/${bare}`)) {
     const installed = lockfile?.packs[pack];
+    const fork = forkOf(lockfile, pack);
     if (declined.includes(pack)) {
       notes.push(`${pack} is declined for ${name}, so it is not installed.`);
+    } else if (fork !== undefined) {
+      notes.push(
+        `${pack} is forked as ${fork}, which stands in for it, so it is not installed.`,
+      );
     } else if (installed?.via !== undefined) {
       notes.push(
         `${pack} is installed already, through the bundle ${installed.via}, and stays so at ${installed.version}.`,

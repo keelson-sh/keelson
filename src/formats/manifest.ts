@@ -75,6 +75,13 @@ export interface Origin {
   readonly noticeFile?: string;
 }
 
+/** A pack's `facts` (docs/spec/pack-format.md#fields). */
+export interface FactNeeds {
+  readonly requires?: readonly ShortFactKey[];
+  /** Facts read when present: long-fact names, and short keys (ADR 0035). */
+  readonly reads?: readonly string[];
+}
+
 export interface Manifest {
   readonly schema: 1;
   readonly name: string;
@@ -86,11 +93,7 @@ export interface Manifest {
   readonly hooks?: readonly HookEntry[];
   readonly mcp?: readonly McpEntry[];
   readonly checks?: readonly CheckEntry[];
-  readonly facts?: {
-    readonly requires?: readonly ShortFactKey[];
-    /** Facts read when present: long-fact names, and short keys (ADR 0035). */
-    readonly reads?: readonly string[];
-  };
+  readonly facts?: FactNeeds;
   readonly requires?: readonly string[];
   readonly suggests?: readonly string[];
   readonly detect?: readonly { readonly anyFile: readonly string[] }[];
@@ -121,6 +124,37 @@ const strings = (hint: string, item: Schema, minItems?: number): Schema =>
     uniqueBy: true,
     ...(minItems === undefined ? {} : { minItems }),
   });
+
+/**
+ * A pack's `facts`: the short facts it requires and the facts it reads when
+ * present. The lockfile records the same object (ADR 0070).
+ */
+export const factNeedsSchema: Schema = object({
+  hint: "an object with requires and reads",
+  unknown: "error",
+  fields: {
+    requires: {
+      schema: strings(
+        "a list of short fact keys",
+        oneOf(SHORT_FACT_KEYS, {
+          hint: `one of the short fact keys (${SHORT_FACT_KEYS.join(", ")})`,
+          fix: "Use a key from the fixed set in the project layer, or name the need as a long fact in facts.reads.",
+        }),
+      ),
+    },
+    reads: {
+      schema: strings(
+        "a list of facts read when present: long-fact names and short fact keys",
+        string({
+          hint: "a long-fact name, or a short fact key such as commands.lint",
+          pattern: READS_ENTRY,
+          maxLength: NAME_MAX_LENGTH,
+          fix: "Write a long-fact name in lowercase letters and digits joined by hyphens, or a short fact key from the fixed set.",
+        }),
+      ),
+    },
+  },
+});
 
 const pattern = (hint: string, value: RegExp): Schema =>
   string({ hint, pattern: value });
@@ -317,34 +351,7 @@ export const manifestSchema: Schema = object({
         uniqueBy: "id",
       }),
     },
-    facts: {
-      schema: object({
-        hint: "an object with requires and reads",
-        unknown: "error",
-        fields: {
-          requires: {
-            schema: strings(
-              "a list of short fact keys",
-              oneOf(SHORT_FACT_KEYS, {
-                hint: `one of the short fact keys (${SHORT_FACT_KEYS.join(", ")})`,
-                fix: "Use a key from the fixed set in the project layer, or name the need as a long fact in facts.reads.",
-              }),
-            ),
-          },
-          reads: {
-            schema: strings(
-              "a list of facts read when present: long-fact names and short fact keys",
-              string({
-                hint: "a long-fact name, or a short fact key such as commands.lint",
-                pattern: READS_ENTRY,
-                maxLength: NAME_MAX_LENGTH,
-                fix: "Write a long-fact name in lowercase letters and digits joined by hyphens, or a short fact key from the fixed set.",
-              }),
-            ),
-          },
-        },
-      }),
-    },
+    facts: { schema: factNeedsSchema },
     requires: { schema: dependencies("cannot work without") },
     suggests: { schema: dependencies("suggests") },
     detect: {

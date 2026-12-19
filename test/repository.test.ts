@@ -102,6 +102,7 @@ describe("loading keelson's files", () => {
           env: {},
           cwd: dir,
           ask: () => Promise.resolve(false),
+          prompt: () => Promise.resolve(""),
         },
         undefined,
         [reader],

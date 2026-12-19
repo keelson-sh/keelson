@@ -55,26 +55,26 @@ Each pack has a `pack.json` at the root of its folder.
 
 ### Fields
 
-| Field            | Type             | Required | Meaning                                                                                                                                                                          | Example                                     |
-| ---------------- | ---------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `schema`         | integer          | yes      | The manifest format number. The CLI refuses a number it does not know and says to upgrade.                                                                                       | `1`                                         |
-| `name`           | string           | yes      | The pack's name: lowercase letters, digits and single hyphens.                                                                                                                   | `"tdd"`                                     |
-| `version`        | string           | yes      | Semantic version. It must equal the version in the tag that publishes it.                                                                                                        | `"1.2.0"`                                   |
-| `description`    | string           | yes      | One sentence for people, shown in listings. Agents do not read it.                                                                                                               | `"Test-first development."`                 |
-| `license`        | string           | yes      | An SPDX license expression.                                                                                                                                                      | `"MIT"`                                     |
-| `skills`         | array of objects | no       | The skill folders under `skills/`, each with its invocation and any acknowledged trigger overlaps. See [Skills](#skills).                                                        | `[{ "name": "tdd", "invocation": "auto" }]` |
-| `rules`          | array of strings | no       | Rule files under `rules/`. See [Rules](#rules).                                                                                                                                  | `["rules/testing.md"]`                      |
-| `hooks`          | array of objects | no       | Hooks, each with an id, an event and a module. See [Hooks](#hooks).                                                                                                              | see below                                   |
-| `mcp`            | array of objects | no       | MCP server entries. See [MCP config](#mcp-config).                                                                                                                               | see below                                   |
-| `checks`         | array of objects | no       | Checks, each with an id, a script and a one-line description. See [Checks](#checks).                                                                                             | see below                                   |
-| `facts.requires` | array of strings | no       | Short facts the pack cannot work without. Install reports missing ones. Only keys from the fixed set in [Project layer](project-layer.md#short-fact-keys).                       | `["commands.test"]`                         |
-| `facts.reads`    | array of strings | no       | Facts the pack reads when present: long facts by name, and short fact keys the pack can work without.                                                                            | `["testing-conventions", "commands.lint"]`  |
-| `requires`       | array of strings | no       | Packs that must be installed alongside this one. See [Requires and suggests](#requires-and-suggests).                                                                            | `["official/git-guard"]`                    |
-| `suggests`       | array of strings | no       | Packs that are offered alongside this one, not forced.                                                                                                                           | `["official/grilling"]`                     |
-| `detect`         | array of objects | no       | Hints that tell adopt when this pack is worth suggesting for a repository.                                                                                                       | `[{ "anyFile": ["package.json"] }]`         |
-| `stack`          | array of strings | no       | The stack or tool names this pack is about. The validator allows these names in the pack's text and flags any other.                                                             | `["react"]`                                 |
-| `origin`         | object           | no       | For adapted third-party content: upstream repository, path and commit, its license, and a statement that the files were modified. See [Origin and license](#origin-and-license). |                                             |
-| `minKeelson`     | string           | no       | The lowest CLI version that can install this pack, for a pack that uses a feature newer than its schema number.                                                                  | `"1.4.0"`                                   |
+| Field            | Type             | Required | Meaning                                                                                                                                                                                                                                                     | Example                                     |
+| ---------------- | ---------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `schema`         | integer          | yes      | The manifest format number. The CLI refuses a number it does not know and says to upgrade.                                                                                                                                                                  | `1`                                         |
+| `name`           | string           | yes      | The pack's name: lowercase letters, digits and single hyphens.                                                                                                                                                                                              | `"tdd"`                                     |
+| `version`        | string           | yes      | Semantic version. It must equal the version in the tag that publishes it.                                                                                                                                                                                   | `"1.2.0"`                                   |
+| `description`    | string           | yes      | One sentence for people, shown in listings. Agents do not read it.                                                                                                                                                                                          | `"Test-first development."`                 |
+| `license`        | string           | yes      | An SPDX license expression.                                                                                                                                                                                                                                 | `"MIT"`                                     |
+| `skills`         | array of objects | no       | The skill folders under `skills/`, each with its invocation and any acknowledged trigger overlaps. See [Skills](#skills).                                                                                                                                   | `[{ "name": "tdd", "invocation": "auto" }]` |
+| `rules`          | array of strings | no       | Rule files under `rules/`. See [Rules](#rules).                                                                                                                                                                                                             | `["rules/testing.md"]`                      |
+| `hooks`          | array of objects | no       | Hooks, each with an id, an event and a module. See [Hooks](#hooks).                                                                                                                                                                                         | see below                                   |
+| `mcp`            | array of objects | no       | MCP server entries. See [MCP config](#mcp-config).                                                                                                                                                                                                          | see below                                   |
+| `checks`         | array of objects | no       | Checks, each with an id, a script and a one-line description. See [Checks](#checks).                                                                                                                                                                        | see below                                   |
+| `facts.requires` | array of strings | no       | Short facts the pack cannot work without. Install reports missing ones. Only keys from the fixed set in [Project layer](project-layer.md#short-fact-keys).                                                                                                  | `["commands.test"]`                         |
+| `facts.reads`    | array of strings | no       | Facts the pack reads when present: long facts by name, and short fact keys the pack can work without.                                                                                                                                                       | `["testing-conventions", "commands.lint"]`  |
+| `requires`       | array of strings | no       | Packs that must be installed alongside this one. See [Requires and suggests](#requires-and-suggests).                                                                                                                                                       | `["official/git-guard"]`                    |
+| `suggests`       | array of strings | no       | Packs that are offered alongside this one, not forced.                                                                                                                                                                                                      | `["official/grilling"]`                     |
+| `detect`         | array of objects | no       | Hints that tell adopt when this pack is worth suggesting for a repository. In v1 each hint is `anyFile`: any of these files exists at the repository root or in a workspace adopt detected ([ADR 0068](../adr/0068-what-adopt-detects-asks-and-writes.md)). | `[{ "anyFile": ["package.json"] }]`         |
+| `stack`          | array of strings | no       | The stack or tool names this pack is about. The validator allows these names in the pack's text and flags any other.                                                                                                                                        | `["react"]`                                 |
+| `origin`         | object           | no       | For adapted third-party content: upstream repository, path and commit, its license, and a statement that the files were modified. See [Origin and license](#origin-and-license).                                                                            |                                             |
+| `minKeelson`     | string           | no       | The lowest CLI version that can install this pack, for a pack that uses a feature newer than its schema number.                                                                                                                                             | `"1.4.0"`                                   |
 
 ### What a manifest does not contain
 
@@ -155,8 +155,10 @@ frontmatter has two required fields and four optional ones:
 **Unique names.** Skill folders are flat
 ([ADR 0007](../adr/0007-flat-native-layout.md)), so two installed packs cannot
 both ship a skill called `review`, and a pack skill cannot share a name with a
-project-owned skill. Install refuses and names both
-([ADR 0040](../adr/0040-name-collisions.md)).
+project-owned skill. Install refuses two packs sharing a name and names both
+([ADR 0040](../adr/0040-name-collisions.md)). For a project-owned skill, it asks
+in a terminal whether to keep yours or replace it with the pack's
+([ADR 0067](../adr/0067-asking-which-to-keep-on-a-name-collision.md)).
 
 **Acknowledged overlap.** A skill entry may list `overlaps`, the names of skills
 whose descriptions it knowingly overlaps, as in
@@ -256,7 +258,11 @@ promise of one:
   repository matches no pattern.
 - All the hooks for an event run at once. Any block blocks, and the agent gets
   every block's reason, one per line, in order of pack name and then of the
-  manifest; feedback messages are joined the same way.
+  manifest, then the forks' hooks by fork name
+  ([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)), then the project's
+  own hooks in their file's order
+  ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md));
+  feedback messages are joined the same way.
 - The module imports nothing outside `node:*`.
 - The runner runs each hook in a worker thread with a time limit of 10 seconds.
   A hook that runs over it, throws, is missing from the repository, or returns
@@ -325,8 +331,12 @@ return: [ { "file", "line", "message" }, … ]      an empty list means pass
   anything other than a list of findings yields one finding about itself, naming
   its script. A check that cannot run never passes.
 - The runner prints each finding with the pack and the check's description, by
-  pack name, then the manifest's order, then the order the check returned them,
-  and exits non-zero if any check returned a finding.
+  pack name, then the manifest's order, then the forks' checks by fork name,
+  named by the fork ([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)),
+  then the project's own checks in their file's order, named `project`
+  ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)), then
+  the order the check returned them, and exits non-zero if any check returned a
+  finding.
 - In v1, checks come only from the official catalog, or are project-owned.
 
 ## Requires and suggests
@@ -447,8 +457,4 @@ a feature newer than its schema number sets `minKeelson`.
 
 ## Open questions
 
-- **Shape of `detect`.** Format 1 accepts only "any of these files exists"
-  (`{ "anyFile": [...] }`). The full shape is settled together with the adopt
-  journey ([User journeys](../product/user-journeys.md)), and a new shape needs
-  `minKeelson`.
 - **Remote MCP servers.** Not in the v1 format.

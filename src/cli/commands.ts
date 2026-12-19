@@ -2,6 +2,7 @@
 // text is generated from this list.
 
 import { addCommand } from "./add.ts";
+import { adoptCommand } from "./adopt.ts";
 import {
   agentsAddCommand,
   agentsCommand,
@@ -9,9 +10,13 @@ import {
 } from "./agents.ts";
 import { checksCommand } from "./checks.ts";
 import type { Command } from "./command.ts";
+import { factsCommand, factsSetCommand } from "./facts.ts";
+import { forkCommand } from "./fork.ts";
+import { forkDiffCommand, forkUpstreamCommand } from "./fork-diff.ts";
 import { listCommand } from "./list.ts";
 import { releaseCommand } from "./release.ts";
 import { removeCommand } from "./remove.ts";
+import { repairCommand } from "./repair.ts";
 import { outdatedCommand, updateCommand } from "./update.ts";
 import {
   sourceAddCommand,
@@ -24,6 +29,7 @@ import { verifyCommand } from "./verify.ts";
 import { whyCommand } from "./why.ts";
 
 export const COMMANDS: readonly Command[] = [
+  adoptCommand,
   addCommand,
   removeCommand,
   updateCommand,
@@ -32,13 +38,19 @@ export const COMMANDS: readonly Command[] = [
   whyCommand,
   syncCommand,
   verifyCommand,
+  repairCommand,
   checksCommand,
+  forkCommand,
+  forkDiffCommand,
+  forkUpstreamCommand,
   sourceAddCommand,
   sourceRemoveCommand,
   sourceListCommand,
   agentsCommand,
   agentsAddCommand,
   agentsRemoveCommand,
+  factsCommand,
+  factsSetCommand,
   validateCommand,
   releaseCommand,
 ];

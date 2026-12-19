@@ -8,7 +8,7 @@
 // place.
 
 import { Buffer } from "node:buffer";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadAgentTable, type AgentTable } from "../formats/agent-table.ts";
 import type { KeelsonConfig } from "../formats/config.ts";
@@ -26,17 +26,36 @@ import {
   renderLockfile,
   RUNNER_PATH,
 } from "../formats/keelson-files.ts";
-import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
+import {
+  contentOwners,
+  type LockedPack,
+  type Lockfile,
+} from "../formats/lockfile.ts";
+import {
+  checkProjectFile,
+  PROJECT_HOOKS,
+  PROJECT_MCP,
+} from "../formats/project-files.ts";
 import { isRulePath, readRule, type Rule } from "../formats/rule-file.ts";
 import { skillCopyOf } from "../formats/skill-copies.ts";
 import { hashFile } from "../hash/content-hash.ts";
 import { filesUnder } from "../runner/installed-files.ts";
-import { agentRows, planAdapters, type Adapters } from "./adapters.ts";
-import { agentReport, type AgentReport } from "./agent-report.ts";
+import {
+  agentRows,
+  emptiedFolders,
+  refuseForeignFiles,
+} from "../runner/skill-copy-plan.ts";
+import { planAdapters, type Adapters } from "./adapters.ts";
+import {
+  agentReport,
+  type AgentReport,
+  type ProjectContent,
+} from "./agent-report.ts";
 import { CommandError } from "./command.ts";
 import { entryFiles } from "./entry-files.ts";
 import { hookConfig, installedHookEvents } from "./hook-config.ts";
 import { mcpConfig } from "./mcp-config.ts";
+import { valueOf } from "./repository.ts";
 import { CLI_WRITTEN_BY } from "./version.ts";
 import { writeChange, type FileChange } from "./writer.ts";
 
@@ -92,6 +111,12 @@ export interface GeneratedInput {
   readonly config: KeelsonConfig | undefined;
   /** Every installed pack once the command's changes are applied. */
   readonly packs: Readonly<Record<string, LockedPack>>;
+  /**
+   * Every fork once the command's changes are applied; the lockfile's
+   * earlier forks when not given. Their hooks and MCP entries are written
+   * as a pack's are (ADR 0071).
+   */
+  readonly forks?: Lockfile["forks"];
   /**
    * The command's own file changes, applied before these. The files they
    * create, change and delete are read as the changes leave them; every
@@ -236,67 +261,54 @@ function unverifiedWithScripts(
 }
 
 /**
- * Throws a CommandError naming every file under `folders` that `previous`
- * (the lockfile's earlier `adapters`) does not list: keelson did not write
- * it, so it never replaces or deletes it.
+ * The project's own hooks and MCP entries under `root`, from
+ * `.agents/project/hooks.json` and `mcp.json` once `written` is written and
+ * `deleted` deleted; none for a missing file. Throws a CommandError naming
+ * a file that is not valid and each of its problems (ADR 0065).
  */
-function refuseForeignFiles(
+function projectContent(
   root: string,
-  folders: readonly string[],
-  previous: Readonly<Record<string, string>>,
-): void {
-  const foreign = folders
-    .flatMap((folder) => filesUnder(root, folder))
-    .filter((path) => !Object.hasOwn(previous, path))
-    .sort(byBytes);
-  if (foreign.length === 0) return;
-  throw new CommandError(
-    `${folders.join(", ")} must hold only the skill copies keelson writes, and holds files keelson did not write, which it never replaces or deletes.`,
-    `Move each skill you want to keep into ${SKILLS_FOLDER}/ and delete these files, then run the command again.`,
-    foreign.map((path) => `not written by keelson: ${path}`),
-  );
+  written: ReadonlyMap<string, Uint8Array>,
+  deleted: ReadonlySet<string>,
+): ProjectContent {
+  const text = (path: string): string | undefined => {
+    if (deleted.has(path)) return undefined;
+    const bytes = written.get(path) ?? readOrUndefined(join(root, path));
+    return bytes === undefined
+      ? undefined
+      : Buffer.from(bytes).toString("utf8");
+  };
+  return {
+    hooks:
+      valueOf(
+        checkProjectFile(PROJECT_HOOKS, text(PROJECT_HOOKS.path)),
+        "project's hooks file",
+      ) ?? [],
+    mcp:
+      valueOf(
+        checkProjectFile(PROJECT_MCP, text(PROJECT_MCP.path)),
+        "project's MCP file",
+      ) ?? [],
+  };
 }
 
 /**
- * The folders that deleting `deleted` leaves empty, deepest first: each
- * folder above a deleted file, below the root, that holds only deleted
- * files and such folders, and that no path of `kept` sits in.
+ * The installed packs, then the forks, as one record of the entries whose
+ * hooks and MCP entries keelson writes (contentOwners, ADR 0071).
  */
-function emptiedFolders(
-  root: string,
-  deleted: ReadonlySet<string>,
-  kept: Iterable<string>,
-): string[] {
-  const keptPaths = [...kept];
-  const candidates = new Set<string>();
-  for (const path of deleted) {
-    const parts = path.split("/");
-    for (let end = parts.length - 1; end > 0; end--)
-      candidates.add(parts.slice(0, end).join("/"));
-  }
-  const depth = (path: string): number => path.split("/").length;
-  const ordered = [...candidates].sort(
-    (a, b) => depth(b) - depth(a) || byBytes(a, b),
+function ownersOf(
+  packs: Readonly<Record<string, LockedPack>>,
+  forks: Lockfile["forks"],
+): Record<string, LockedPack> {
+  return Object.fromEntries(
+    contentOwners({ packs, ...(forks === undefined ? {} : { forks }) }),
   );
-  const removed = new Set<string>();
-  for (const folder of ordered) {
-    const absolute = join(root, folder);
-    if (!existsSync(absolute)) continue;
-    if (keptPaths.some((path) => path.startsWith(`${folder}/`))) continue;
-    const empty = readdirSync(absolute, { withFileTypes: true }).every(
-      (entry) => {
-        const path = `${folder}/${entry.name}`;
-        return entry.isDirectory() ? removed.has(path) : deleted.has(path);
-      },
-    );
-    if (empty) removed.add(folder);
-  }
-  return ordered.filter((folder) => removed.has(folder));
 }
 
 /** What {@link planned} works out before any file is read for writing. */
 interface Planned {
   readonly table: AgentTable;
+  readonly project: ProjectContent;
   readonly rules: readonly Rule[];
   readonly warnings: readonly string[];
   readonly adapters: Adapters;
@@ -309,25 +321,28 @@ interface Planned {
  * files the generic writer plans from them, and the agent report.
  */
 function planned(
-  input: Pick<GeneratedInput, "root" | "config" | "packs" | "table">,
+  input: Pick<GeneratedInput, "root" | "config" | "packs" | "forks" | "table">,
   written: ReadonlyMap<string, Uint8Array>,
   deleted: ReadonlySet<string>,
 ): Planned {
   const table = input.table ?? SHIPPED_TABLE;
+  const owners = ownersOf(input.packs, input.forks);
   const rows = agentRows(input.config?.agents ?? [], table);
   const { rules, warnings } = canonicalRules(input.root, written, deleted);
   const skills = canonicalSkills(input.root, written, deleted);
+  const project = projectContent(input.root, written, deleted);
   const adapters = planAdapters(rows, table, {
     skills,
     rules,
-    hookEvents: installedHookEvents(input.packs),
+    hookEvents: installedHookEvents(owners, project.hooks),
   });
   const report = agentReport(rows, adapters, {
     skills: skills.size > 0,
     rules: rules.length > 0,
-    packs: input.packs,
+    packs: owners,
+    project,
   });
-  return { table, rules, warnings, adapters, report };
+  return { table, project, rules, warnings, adapters, report };
 }
 
 /**
@@ -340,9 +355,18 @@ function planned(
 export function currentReport(
   root: string,
   config: KeelsonConfig | undefined,
-  packs: Readonly<Record<string, LockedPack>>,
+  lockfile: Pick<Lockfile, "packs" | "forks"> | undefined,
 ): AgentReport {
-  return planned({ root, config, packs }, new Map(), new Set()).report;
+  return planned(
+    {
+      root,
+      config,
+      packs: lockfile?.packs ?? {},
+      ...(lockfile?.forks === undefined ? {} : { forks: lockfile.forks }),
+    },
+    new Map(),
+    new Set(),
+  ).report;
 }
 
 /**
@@ -353,10 +377,12 @@ export function currentReport(
  *   command's changes leave them: skill copies and native rule copies;
  * - the keelson block in `AGENTS.md`, and each entry pointer as a file of
  *   its own or a block (entryFiles); a pointer file is an adapter file;
- * - the MCP entries of the packs in each MCP file the agents read
+ * - the MCP entries of the packs and the project's own
+ *   (`.agents/project/mcp.json`) in each MCP file the agents read
  *   (mcpConfig), the entries keelson wrote before that are no longer
  *   written removed, and a file left empty deleted;
- * - the hook entries for the installed packs' hooks in each project hook
+ * - the hook entries for the installed packs' hooks and the project's own
+ *   (`.agents/project/hooks.json`) in each project hook
  *   file the agents read (hookConfig), handled as the MCP entries are; an
  *   agent's own hook file in a glob or folder is an adapter file;
  * - deletes of the adapter files the lockfile's earlier `adapters` lists
@@ -369,8 +395,8 @@ export function currentReport(
  *   added at the end when its markers are missing; the rest of the file is
  *   kept byte for byte;
  * - the lockfile: `writtenBy` this CLI, `agentTable` the table's date, the
- *   given packs, the given bundles or else the earlier ones, the earlier
- *   forks, `notInstalled` from the agent report when an agent lacks
+ *   given packs, the given bundles or else the earlier ones, the given
+ *   forks or else the earlier ones, `notInstalled` from the agent report when an agent lacks
  *   something, and `adapters` rebuilt: the file hash of the
  *   runner and of each adapter file, the block hash of
  *   `.gitattributes#keelson`, `AGENTS.md#keelson` and each pointer block,
@@ -378,8 +404,9 @@ export function currentReport(
  * Throws a CommandError when a folder keelson owns as a whole, one it
  * writes or one it wrote before, holds a file the earlier `adapters` does
  * not list; when a native rule copy's path is held by a file it does not
- * list; when an agent is not in the table; and when the MCP config cannot
- * be written (mcpConfig). A rule whose frontmatter
+ * list; when an agent is not in the table; when the project's hooks or
+ * MCP file is not valid; and when the MCP config cannot be written
+ * (mcpConfig). A rule whose frontmatter
  * cannot be read is left out, with a warning.
  */
 export function generatedFiles(input: GeneratedInput): Generated {
@@ -393,8 +420,9 @@ export function generatedFiles(input: GeneratedInput): Generated {
       .map((change) => change.path),
   );
 
-  const { table, rules, warnings, adapters, report } = planned(
-    input,
+  const forks = input.forks ?? previous?.forks;
+  const { table, project, rules, warnings, adapters, report } = planned(
+    { ...input, ...(forks === undefined ? {} : { forks }) },
     written,
     deleted,
   );
@@ -435,7 +463,8 @@ export function generatedFiles(input: GeneratedInput): Generated {
   });
   const mcp = mcpConfig({
     files: adapters.mcp,
-    packs: input.packs,
+    packs: ownersOf(input.packs, forks),
+    project: project.mcp,
     earlier,
     read,
   });
@@ -491,7 +520,9 @@ export function generatedFiles(input: GeneratedInput): Generated {
     ...(bundles === undefined || Object.keys(bundles).length === 0
       ? {}
       : { bundles }),
-    ...(previous?.forks === undefined ? {} : { forks: previous.forks }),
+    ...(forks === undefined || Object.keys(forks).length === 0
+      ? {}
+      : { forks }),
     adapters: {
       [RUNNER_PATH]: hashFile(RUNNER_PATH, runner),
       [GITATTRIBUTES_KEY]: hashBlock(

@@ -14,9 +14,11 @@ team uses, across every repository the team works in.
 > and MCP config. Its real-session checks passed on Claude Code, Codex CLI and
 > Kimi Code. Stage 5, hooks and checks, is built: the runner's `hook` and
 > `checks`, each agent's hook config, and the `git-guard` and `read-only-guard`
-> packs. Tests show the git guard blocking through each mapped agent's hook
-> line; its real-session checks on Claude Code and Codex CLI wait on a
-> maintainer. Nothing is published to npm.
+> packs. In real sessions the git guard blocked a destructive command on Claude
+> Code and Codex CLI. Stage 6 is built: the facts file, `adopt` for existing
+> repositories with pack suggestions, the project's own hooks, checks and MCP
+> entries, and forks; it waits on the maintainer's real adopt runs. Nothing is
+> published to npm.
 
 ## The problem
 
@@ -59,7 +61,8 @@ keelson does two jobs.
 - **No hidden parts.** The CLI makes no model calls, sends no telemetry, runs no
   background process and writes nothing outside the repository.
 
-The main commands. `init` and `adopt` are planned and not yet available:
+The main commands. `init` is planned and not yet available, and `adopt` does not
+yet suggest or install packs:
 
 ```sh
 npx keelson init      # new project: install the core packs, then start kickoff

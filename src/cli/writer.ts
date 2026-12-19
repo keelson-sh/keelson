@@ -4,13 +4,16 @@
 // run created is removed.
 
 import { Buffer } from "node:buffer";
+// The runner bundles this file and links its named imports before its floor
+// check, so they name only what Node 12.20's fs has (ADR 0062). rmSync is
+// newer: it is read from the namespace when a rollback runs.
+import * as fs from "node:fs";
 import {
   chmodSync,
   existsSync,
   mkdirSync,
   readFileSync,
   rmdirSync,
-  rmSync,
   statSync,
   unlinkSync,
   writeFileSync,
@@ -104,7 +107,7 @@ function rollBack(undo: readonly Undo[], root: string): string[] {
         mkdirSync(step.path);
         chmodSync(step.path, step.mode);
       } else if (step.before === undefined) {
-        rmSync(step.path, { force: true });
+        fs.rmSync(step.path, { force: true });
       } else {
         writeFileSync(step.path, step.before.bytes);
         chmodSync(step.path, step.before.mode);

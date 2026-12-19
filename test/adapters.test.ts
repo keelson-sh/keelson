@@ -1,16 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import {
-  duplicateRisks,
-  mcpFiles,
-  planAdapters,
-  skillFolders,
-} from "../src/cli/adapters.ts";
+import { duplicateRisks, mcpFiles, planAdapters } from "../src/cli/adapters.ts";
 import { SHIPPED_TABLE } from "../src/cli/generated.ts";
 import { CommandError } from "../src/cli/command.ts";
 import type { AgentRow, AgentTable } from "../src/formats/agent-table.ts";
 import type { Rule } from "../src/formats/rule-file.ts";
 import { skillCopyOf } from "../src/formats/skill-copies.ts";
+import { skillFolders } from "../src/runner/skill-copy-plan.ts";
 
 /** A row that reads `reads`, with the other fields an agent needs. */
 function row(

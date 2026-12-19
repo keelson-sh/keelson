@@ -78,19 +78,35 @@ exports[`name and path collisions > refuses a skill or rule name project-owned c
 [
   {
     "code": "name-collision",
-    "message": "The skill example-skill of dev/example-pack is already used by project-owned content, at .agents/skills/example-skill/.",
-    "fix": "Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.",
+    "message": "The skill example-skill of dev/example-pack is already used by your project, at .agents/skills/example-skill/.",
+    "fix": "Run the command again in a terminal and choose to replace yours, or remove or rename yours first.",
     "details": [
       ".agents/skills/example-skill/"
-    ]
+    ],
+    "collision": {
+      "kind": "skill",
+      "name": "example-skill",
+      "path": ".agents/skills/example-skill/",
+      "files": [
+        ".agents/skills/example-skill/SKILL.md"
+      ]
+    }
   },
   {
     "code": "name-collision",
-    "message": "The rule example-rule of dev/example-pack is already used by project-owned content, at .agents/rules/example-rule.md.",
-    "fix": "Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.",
+    "message": "The rule example-rule of dev/example-pack is already used by your project, at .agents/rules/example-rule.md.",
+    "fix": "Run the command again in a terminal and choose to replace yours, or remove or rename yours first.",
     "details": [
       ".agents/rules/example-rule.md"
-    ]
+    ],
+    "collision": {
+      "kind": "rule",
+      "name": "example-rule",
+      "path": ".agents/rules/example-rule.md",
+      "files": [
+        ".agents/rules/example-rule.md"
+      ]
+    }
   }
 ]
 `;

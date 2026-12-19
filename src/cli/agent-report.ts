@@ -8,6 +8,7 @@ import { Buffer } from "node:buffer";
 import type { AgentRow, RowState } from "../formats/agent-table.ts";
 import { HOOKS_FOLDER, LICENSES_FOLDER } from "../formats/install-paths.ts";
 import type { LockedPack } from "../formats/lockfile.ts";
+import type { HookEntry, McpEntry } from "../formats/manifest.ts";
 import type { Adapters } from "./adapters.ts";
 
 /**
@@ -70,6 +71,14 @@ export interface InstalledContent {
   readonly rules: boolean;
   /** Every installed pack. Its MCP entries and hooks count. */
   readonly packs: Readonly<Record<string, LockedPack>>;
+  /** The project's own hooks and MCP entries, which count too (ADR 0065). */
+  readonly project: ProjectContent;
+}
+
+/** The project's own hooks and MCP entries, from `.agents/project/`. */
+export interface ProjectContent {
+  readonly hooks: readonly HookEntry[];
+  readonly mcp: readonly McpEntry[];
 }
 
 /** `a`, `a and b`, `a, b and c`; with `word` "or", `a, b or c`. */
@@ -171,12 +180,17 @@ export function agentReport(
   installed: InstalledContent,
 ): AgentReport {
   const hookEvents = [
-    ...new Set(Object.values(installed.packs).flatMap(eventsOf)),
+    ...new Set([
+      ...Object.values(installed.packs).flatMap(eventsOf),
+      ...installed.project.hooks.map((hook) => hook.event),
+    ]),
   ];
   const has: Readonly<Record<ReportType, boolean>> = {
     skills: installed.skills,
     rules: installed.rules,
-    mcp: Object.values(installed.packs).some((pack) => pack.mcp !== undefined),
+    mcp:
+      Object.values(installed.packs).some((pack) => pack.mcp !== undefined) ||
+      installed.project.mcp.length > 0,
     hooks: hookEvents.length > 0,
   };
   const agents = rows.map((row) => lineOf(row, adapters, hookEvents));

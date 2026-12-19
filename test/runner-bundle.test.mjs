@@ -404,12 +404,51 @@ describe("runner bundle", () => {
     assert.deepEqual(JSON.parse(staged.stdout), { checks: 1, findings: [] });
   });
 
-  it("exits 2 for an unknown command and for sync", () => {
-    for (const command of ["frobnicate", "sync"]) {
-      const result = spawnRunner(bundlePath, [command]);
-      assert.equal(result.stdout, "");
-      assert.equal(result.status, 2, command);
-    }
+  it("exits 2 for an unknown command", () => {
+    const result = spawnRunner(bundlePath, ["frobnicate"]);
+    assert.equal(result.stdout, "");
+    assert.equal(result.status, 2);
+  });
+
+  it("copies a project skill with sync, and verify then passes (ADR 0066)", async () => {
+    const root = await demoRepository();
+    const config = JSON.parse(
+      readFileSync(join(root, ".agents/keelson/config.json"), "utf8"),
+    );
+    write(
+      root,
+      ".agents/keelson/config.json",
+      JSON.stringify({ ...config, agents: ["claude-code"] }),
+    );
+    write(root, ".agents/skills/notes/SKILL.md", "# Notes\n");
+    const before = spawnRunner(join(root, RUNNER), ["verify"]);
+    assert.match(
+      before.stdout,
+      /^\.claude\/skills\/notes\/SKILL\.md {2}error {2}skill-copy-stale$/m,
+    );
+    assert.equal(before.status, 1);
+
+    const synced = spawnRunner(join(root, RUNNER), ["sync"]);
+    assert.equal(synced.stderr, "");
+    assert.match(
+      synced.stdout,
+      /^create {2}\.claude\/skills\/notes\/SKILL\.md$/m,
+    );
+    assert.equal(synced.status, 0);
+    assert.equal(
+      readFileSync(join(root, ".claude/skills/notes/SKILL.md"), "utf8"),
+      "# Notes\n",
+    );
+    const after = spawnRunner(join(root, RUNNER), ["verify"]);
+    assert.equal(
+      after.stdout,
+      "verify: 1 pack checked: 0 errors, 0 warnings.\n",
+    );
+    assert.equal(after.status, 0);
+    assert.equal(
+      spawnRunner(join(root, RUNNER), ["sync"]).stdout,
+      "Nothing to change.\n",
+    );
   });
 
   it("prints one line below the Node floor for verify and checks, and fails only in CI", async () => {

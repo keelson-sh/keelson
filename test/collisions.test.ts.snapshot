@@ -1,0 +1,84 @@
+exports[`a bundle pack that requires a pack kept out > is left out of add and recorded as declined too, saying why 1`] = `
+"Replacing deletes or writes over:\\n  .agents/skills/example-skill/SKILL.md\\n  .agents/skills/example-skill/notes/extra.md\\nPlan:\\n  change  .agents/keelson/config.json\\n  create  AGENTS.md\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNote: This subscribes the repository to the bundle dev/pair 1.0.0.\\nNote: Kept your skill example-skill at .agents/skills/example-skill/; dev/example-pack is not installed.\\nNote: dev/needs-example is not installed, because it requires dev/example-pack, which you kept out.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`a bundle pack that requires a pack kept out > is left out of update and recorded as declined too 1`] = `
+[
+  "Install acme/a, which the bundle acme/basics now lists?",
+  "Install acme/b, which the bundle acme/basics now lists?",
+  "The rule b of acme/b is already used by your project at .agents/rules/b.md. Replace yours with the pack's?",
+  "Apply this plan?"
+]
+`;
+
+exports[`a bundle pack that requires a pack kept out > is left out of update and recorded as declined too 2`] = `
+"Replacing deletes or writes over:\\n  .agents/rules/b.md\\nUpdates:\\n  bundle acme/basics 1.0.0 -> 1.1.0\\nLeft undone:\\n  acme/a: acme/a requires acme/b, which you kept out: you kept your rule b, which acme/b also uses.\\n    .agents/rules/b.md\\n    Fix: Run keelson update acme/basics in a terminal and choose to replace yours to apply it.\\n  acme/b: You kept your rule b, which acme/b also uses.\\n    .agents/rules/b.md\\n    Fix: Run keelson update acme/basics in a terminal and choose to replace yours to apply it.\\nPlan:\\n  change  .agents/keelson/config.json\\n  change  AGENTS.md\\n  change  .agents/keelson/lock.json\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`a pack name the project already uses > is kept by default, and the pack is not installed, exiting 0 1`] = `
+"Replacing deletes or writes over:\\n  .agents/skills/example-skill/SKILL.md\\n  .agents/skills/example-skill/notes/extra.md\\nNothing to change.\\nNote: Kept your skill example-skill at .agents/skills/example-skill/; dev/example-pack is not installed.\\n"
+`;
+
+exports[`a pack name the project already uses > is kept with --yes in a terminal, asking nothing: add names it, exits 1 and writes nothing 1`] = `
+"keelson add: dev/example-pack cannot be installed, and nothing was changed.\\nThe skill example-skill of dev/example-pack is already used by your project, at .agents/skills/example-skill/.\\n  .agents/skills/example-skill/\\n  Fix: Run the command again in a terminal and choose to replace yours, or remove or rename yours first.\\nResolve each reason above, then add the pack again.\\n"
+`;
+
+exports[`a pack name the project already uses > is kept with --yes: add names it, exits 1 and writes nothing 1`] = `
+"keelson add: dev/example-pack cannot be installed, and nothing was changed.\\nThe skill example-skill of dev/example-pack is already used by your project, at .agents/skills/example-skill/.\\n  .agents/skills/example-skill/\\n  Fix: Run the command again in a terminal and choose to replace yours, or remove or rename yours first.\\nResolve each reason above, then add the pack again.\\n"
+`;
+
+exports[`a pack name the project already uses > is kept without a terminal: add names it, exits 1 and writes nothing 1`] = `
+"keelson add: dev/example-pack cannot be installed, and nothing was changed.\\nThe skill example-skill of dev/example-pack is already used by your project, at .agents/skills/example-skill/.\\n  .agents/skills/example-skill/\\n  Fix: Run the command again in a terminal and choose to replace yours, or remove or rename yours first.\\nResolve each reason above, then add the pack again.\\n"
+`;
+
+exports[`a pack name the project already uses > is replaced in a terminal when the person says so, and verify passes 1`] = `
+[
+  "The skill example-skill of dev/example-pack is already used by your project at .agents/skills/example-skill/. Replace yours with the pack's?",
+  "Install dev/helper-pack too, which dev/example-pack suggests?",
+  "Enter the missing facts now?",
+  "Apply this plan?"
+]
+`;
+
+exports[`a pack name the project already uses > is replaced in a terminal when the person says so, and verify passes 2`] = `
+"Replacing deletes or writes over:\\n  .agents/skills/example-skill/SKILL.md\\n  .agents/skills/example-skill/notes/extra.md\\nPlan:\\n  delete  .agents/skills/example-skill/notes/extra.md\\n  remove-folder  .agents/skills/example-skill/notes\\n  create  .agents/rules/example-rule.md\\n  change  .agents/skills/example-skill/SKILL.md\\n  create  .agents/skills/example-skill/reference.md\\n  change  .agents/keelson/config.json\\n  create  AGENTS.md\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNote: Your skill example-skill at .agents/skills/example-skill/ is replaced by dev/example-pack's; git keeps yours.\\nNote: dev/example-pack is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: commands.test is not set in the facts file (needed by dev/example-pack); set it with keelson facts set commands.test <value>.\\nNote: docs.glossary has no entry in the facts file (read by dev/example-pack); set its path with keelson facts set docs.glossary <path>.\\nWarning: dev/example-pack: packs/example-pack/skills/example-skill/SKILL.md:15 warning link-unchecked: The link ../helper-skill/SKILL.md points outside this pack, into skills/helper-skill/SKILL.md; it may belong to helper-pack, which cannot be checked from here.\\nWarning: dev/example-pack comes from a local folder, so do not commit the result: verify fails on another machine until the pack is installed from a released source.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`a pack name the project already uses > is still refused, with no question, when another pack uses it 1`] = `
+"keelson add: other/other-pack cannot be installed, and nothing was changed.\\nThe rule example-rule of other/other-pack is already used by dev/example-pack, at .agents/rules/example-rule.md.\\n  .agents/rules/example-rule.md\\n  Fix: Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.\\nResolve each reason above, then add the pack again.\\n"
+`;
+
+exports[`a pack name the project already uses > kept for a bundle member leaves it out and records it as declined 1`] = `
+[
+  "The rule helper-always of dev/helper-pack is already used by your project at .agents/rules/helper-always.md. Replace yours with the pack's?",
+  "Enter the missing facts now?",
+  "Apply this plan?"
+]
+`;
+
+exports[`a pack name the project already uses > kept for a required pack leaves out the pack that requires it 1`] = `
+"Replacing deletes or writes over:\\n  .agents/skills/example-skill/SKILL.md\\n  .agents/skills/example-skill/notes/extra.md\\nNothing to change.\\nNote: Kept your skill example-skill at .agents/skills/example-skill/; dev/example-pack is not installed.\\nNote: dev/needs-example is not installed, because it requires dev/example-pack, which you kept out.\\n"
+`;
+
+exports[`an update whose new version uses a name the project uses > keeps the pack at its version after a keep, which is a decision and exits 0 1`] = `
+"Replacing deletes or writes over:\\n  .agents/rules/ours.md\\nLeft undone:\\n  acme/drafts 1.0.0 -> 1.1.0: You kept your rule ours, which acme/drafts also uses.\\n    .agents/rules/ours.md\\n    Fix: Run keelson update acme/drafts in a terminal and choose to replace yours to apply it.\\nNothing to change.\\n"
+`;
+
+exports[`an update whose new version uses a name the project uses > replaces the project's content after a yes in a terminal 1`] = `
+[
+  "The rule ours of acme/drafts is already used by your project at .agents/rules/ours.md. Replace yours with the pack's?",
+  "Apply this plan?"
+]
+`;
+
+exports[`installing a forked pack again > asks once, and replacing removes the fork's entry and the files the pack does not install, and verify passes 1`] = `
+[
+  "dev/helper-pack was forked as helper-pack. Replace the fork with the pack?",
+  "Install the content of dev/helper-pack that runs on its own?",
+  "Apply this plan?"
+]
+`;
+
+exports[`installing a forked pack again > asks once, and replacing removes the fork's entry and the files the pack does not install, and verify passes 2`] = `
+"The fork helper-pack has changes of its own; git keeps them.\\n  edited: .agents/rules/helper-always.md\\n  added: .agents/skills/helper-skill/added.md\\nReplacing deletes or writes over:\\n  .agents/keelson/checks/helper-pack/has-readme.mjs\\n  .agents/keelson/hooks/helper-pack/warn-on-edit.mjs\\n  .agents/rules/helper-always.md\\n  .agents/skills/helper-skill/SKILL.md\\n  .agents/skills/helper-skill/added.md\\n  .agents/skills/helper-skill/agents/openai.yaml\\nPlan:\\n  delete  .agents/skills/helper-skill/added.md\\n  change  .agents/rules/helper-always.md\\n  change  .agents/keelson/config.json\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNeeds your yes: the content of dev/helper-pack that runs on its own:\\n  hook warn-on-edit  .agents/keelson/hooks/helper-pack/warn-on-edit.mjs\\n  check has-readme  .agents/keelson/checks/helper-pack/has-readme.mjs\\n  MCP entry example-server\\nNote: The fork helper-pack is replaced by dev/helper-pack; git keeps its content.\\nNote: dev/helper-pack is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nWarning: dev/helper-pack comes from a local folder, so do not commit the result: verify fails on another machine until the pack is installed from a released source.\\nDone. Review the diff, then commit it.\\n"
+`;

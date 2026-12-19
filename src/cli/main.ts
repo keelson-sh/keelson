@@ -31,13 +31,19 @@ export function usage(commands: readonly Command[]): string {
     ),
   ];
   for (const command of commands) {
-    const options = Object.entries(command.options ?? {});
+    const options: [string, string][] = [
+      ...Object.entries(command.options ?? {}).map(
+        ([name, text]): [string, string] => [`--${name}`, text],
+      ),
+      ...Object.entries(command.valueOptions ?? {}).map(
+        ([name, { value, description }]): [string, string] => [
+          `--${name} ${value}`,
+          description,
+        ],
+      ),
+    ];
     if (options.length === 0) continue;
-    lines.push(
-      "",
-      `Options for ${command.name}:`,
-      ...columns(options.map(([name, text]) => [`--${name}`, text])),
-    );
+    lines.push("", `Options for ${command.name}:`, ...columns(options));
   }
   lines.push(
     "",
@@ -56,6 +62,9 @@ function optionConfig(command: Command | undefined): ParseArgsOptionsConfig {
   }
   for (const name of Object.keys(command?.options ?? {})) {
     config[name] = { type: "boolean", default: false };
+  }
+  for (const name of Object.keys(command?.valueOptions ?? {})) {
+    config[name] = { type: "string" };
   }
   return config;
 }
@@ -125,14 +134,17 @@ export async function main(
     return 2;
   }
   const options: Record<string, boolean> = {};
+  const values: Record<string, string> = {};
   for (const [key, value] of Object.entries(own)) {
-    options[key] = value === true;
+    if (typeof value === "string") values[key] = value;
+    else options[key] = value === true;
   }
   try {
     return await command.run(
       {
         args: parsed.positionals.slice(command.name.split(" ").length),
         options,
+        values,
         globals: { yes: yes === true, json: json === true },
         usage: text,
       },

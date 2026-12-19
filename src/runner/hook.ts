@@ -1,6 +1,6 @@
 // The runner's `hook <agent> <event>` (docs/spec/adapters.md#hook-translation):
 // reads the agent's payload, runs every matching hook module of the
-// installed packs at once (ADR 0058), and answers in the agent's shape. It
+// installed packs and of the project at once (ADR 0058, ADR 0065), and answers in the agent's shape. It
 // never blocks by accident: whatever goes wrong, it allows with a warning.
 // Bundled into the runner, so only `node:*` modules and APIs on the
 // runner's Node floor are used (ADR 0031).
@@ -13,7 +13,14 @@ import tableJson from "../formats/agent-table.json" with { type: "json" };
 import { HOOK_EVENTS, type HookEventName } from "../formats/hook-lines.ts";
 import { installedHookModule } from "../formats/install-paths.ts";
 import { readLockfile } from "../formats/keelson-files.ts";
+import { contentOwners, type Lockfile } from "../formats/lockfile.ts";
 import type { HookEntry } from "../formats/manifest.ts";
+import {
+  PROJECT_HOOKS,
+  PROJECT_LABEL,
+  projectScript,
+  readProjectFile,
+} from "../formats/project-files.ts";
 import { matchesGlob, repositoryPath } from "./glob.ts";
 import {
   HOOK_TIME_LIMIT_MS,
@@ -41,16 +48,27 @@ export interface HookIo {
   readonly limitMs?: number;
 }
 
-/** One installed hook to run, with its input. */
+/** One hook to run, with its input. */
 interface Planned {
+  /** The pack, or `project` for the project's own hook. */
   readonly pack: string;
   readonly hook: HookEntry;
+  /** The hook module, relative to the repository root. */
+  readonly module: string;
   readonly input: Readonly<Record<string, unknown>>;
 }
 
+/** A hook's owner and the path of its module from the repository root. */
+interface Owned {
+  readonly pack: string;
+  readonly hook: HookEntry;
+  readonly module: string;
+}
+
 /**
- * The hooks of the installed packs for `event`, in order: packs by name,
- * then each pack's hooks in its manifest's order. On `after-file-edit`, a
+ * The hooks to run for `event`, in order: the installed packs' by pack
+ * name, then each pack's in its manifest's order, then the project's own
+ * in their file's order (ADR 0065). On `after-file-edit`, a
  * hook with `match` gets only the files whose path in the repository
  * matches one of its patterns, and is left out when none does; a file
  * outside the repository matches no pattern. The root and each file are
@@ -59,33 +77,77 @@ interface Planned {
  */
 function planHooks(
   root: string,
-  packs: Readonly<Record<string, { readonly hooks?: readonly HookEntry[] }>>,
+  hooks: readonly Owned[],
   event: HookEventName,
   input: Readonly<Record<string, unknown>>,
   files: readonly string[],
 ): Planned[] {
   const planned: Planned[] = [];
   const realRoot = realPath(root);
-  for (const pack of Object.keys(packs).sort()) {
-    for (const hook of packs[pack]?.hooks ?? []) {
-      if (hook.event !== event) continue;
-      if (event === "after-file-edit" && hook.match !== undefined) {
-        const patterns = hook.match;
-        const matching = files.filter((file) => {
-          const path = repositoryPath(realRoot, realPath(file));
-          return (
-            path !== undefined &&
-            patterns.some((pattern) => matchesGlob(path, pattern))
-          );
-        });
-        if (matching.length === 0) continue;
-        planned.push({ pack, hook, input: { ...input, files: matching } });
-      } else {
-        planned.push({ pack, hook, input });
-      }
+  for (const owned of hooks) {
+    const { hook } = owned;
+    if (hook.event !== event) continue;
+    if (event === "after-file-edit" && hook.match !== undefined) {
+      const patterns = hook.match;
+      const matching = files.filter((file) => {
+        const path = repositoryPath(realRoot, realPath(file));
+        return (
+          path !== undefined &&
+          patterns.some((pattern) => matchesGlob(path, pattern))
+        );
+      });
+      if (matching.length === 0) continue;
+      planned.push({ ...owned, input: { ...input, files: matching } });
+    } else {
+      planned.push({ ...owned, input });
     }
   }
   return planned;
+}
+
+/**
+ * Every hook in `lock`: the installed packs' by pack name, then the forks'
+ * by fork name (ADR 0071), each in its manifest's order; then the
+ * project's own from `.agents/project/hooks.json`
+ * in their file's order. A project file that is not valid, or cannot be
+ * read, adds none and gives one warning, so the packs' hooks still run
+ * (ADR 0065).
+ */
+function allHooks(
+  root: string,
+  lock: Lockfile,
+): { hooks: Owned[]; warnings: string[] } {
+  const hooks: Owned[] = [];
+  for (const [pack, entry] of contentOwners(lock)) {
+    for (const hook of entry.hooks ?? [])
+      hooks.push({
+        pack,
+        hook,
+        module: installedHookModule(pack, hook.module),
+      });
+  }
+  let state: string;
+  try {
+    const read = readProjectFile(root, PROJECT_HOOKS);
+    state = read.state;
+    if (read.state === "valid") {
+      for (const hook of read.value)
+        hooks.push({
+          pack: PROJECT_LABEL,
+          hook,
+          module: projectScript(hook.module),
+        });
+    }
+  } catch {
+    state = "invalid";
+  }
+  const warnings =
+    state === "invalid"
+      ? [
+          `keelson: ${PROJECT_HOOKS.path} is not valid, so the project's own hooks did not run; keelson verify lists what is wrong.`,
+        ]
+      : [];
+  return { hooks, warnings };
 }
 
 /** The warning for a hook run that gives no decision the format allows. */
@@ -125,12 +187,8 @@ async function decide(
   limitMs: number,
 ): Promise<HookAnswer> {
   const runs = await Promise.all(
-    planned.map(({ pack, hook, input }) =>
-      runHookModule(
-        join(root, installedHookModule(pack, hook.module)),
-        input,
-        limitMs,
-      ),
+    planned.map(({ module, input }) =>
+      runHookModule(join(root, module), input, limitMs),
     ),
   );
   const blocks: string[] = [];
@@ -204,7 +262,8 @@ export function allowHook(
  * - A payload about another tool than the row's `tools` allows, silently.
  * - A payload of another shape allows, with one warning, and the mismatch
  *   is recorded in the git folder (ADR 0058).
- * - Otherwise the installed packs' hooks for the event run at once with
+ * - Otherwise the installed packs' hooks for the event, then the
+ *   project's own, run at once with
  *   the normalised input: `command` or `files`, absolute, resolved from the
  *   payload's `cwd` (on Windows, a path from the root of a drive takes the
  *   drive of `cwd`), and `cwd`, the payload's or else `io.cwd`.
@@ -273,16 +332,19 @@ export async function runHook(
       reading.kind === "command"
         ? { event: mapping, command: reading.command, cwd }
         : { event: mapping, files, cwd };
-    const planned = planHooks(io.root, lock.value.packs, mapping, input, files);
-    return answer(
-      await decide(
-        io.root,
-        agent,
-        mapping,
-        planned,
-        io.limitMs ?? HOOK_TIME_LIMIT_MS,
-      ),
+    const { hooks: all, warnings } = allHooks(io.root, lock.value);
+    const planned = planHooks(io.root, all, mapping, input, files);
+    const decided = await decide(
+      io.root,
+      agent,
+      mapping,
+      planned,
+      io.limitMs ?? HOOK_TIME_LIMIT_MS,
     );
+    return answer({
+      ...decided,
+      warnings: [...warnings, ...decided.warnings],
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return answer(

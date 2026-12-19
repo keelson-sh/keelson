@@ -82,8 +82,8 @@ exports[`the runner's checks > no check runs > without a lockfile: one line, exi
 "keelson checks: The repository has no lockfile (.agents/keelson/lock.json), so no check ran.\\n"
 `;
 
-exports[`the runner's checks > passes with one line when no installed pack has checks 1`] = `
-"checks: no installed pack has checks.\\n"
+exports[`the runner's checks > passes with one line when there are no checks 1`] = `
+"checks: there are no checks.\\n"
 `;
 
 exports[`the runner's checks > reports findings by pack name, manifest order, then returned order 1`] = `

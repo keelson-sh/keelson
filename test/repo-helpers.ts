@@ -87,20 +87,26 @@ export interface Run {
 
 /**
  * Runs keelson in `repo`. `answers` are given in order to the questions
- * asked; a run with answers has a terminal, one without has none.
+ * asked, and `typed` to the text prompts; a run with either has a
+ * terminal, one without has none.
  */
 export async function run(
   repo: string,
   args: readonly string[],
-  options: { answers?: boolean[]; io?: Partial<CommandIo> } = {},
+  options: {
+    answers?: boolean[];
+    typed?: string[];
+    io?: Partial<CommandIo>;
+  } = {},
 ): Promise<Run> {
   const printed = { out: "", err: "" };
   const questions: string[] = [];
   const answers = [...(options.answers ?? [])];
+  const typed = [...(options.typed ?? [])];
   const code = await main(args, {
     out: (text) => (printed.out += text),
     err: (text) => (printed.err += text),
-    terminal: options.answers !== undefined,
+    terminal: options.answers !== undefined || options.typed !== undefined,
     env: {},
     cwd: repo,
     ask: (question) => {
@@ -108,6 +114,13 @@ export async function run(
       const answer = answers.shift();
       if (answer === undefined)
         return Promise.reject(new Error(`unexpected question: ${question}`));
+      return Promise.resolve(answer);
+    },
+    prompt: (question) => {
+      questions.push(question);
+      const answer = typed.shift();
+      if (answer === undefined)
+        return Promise.reject(new Error(`unexpected prompt: ${question}`));
       return Promise.resolve(answer);
     },
     clock: () => new Date(2027, 0, 4, 12),

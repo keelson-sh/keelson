@@ -7,15 +7,18 @@ npx keelson <command> [arguments] [options]
 ```
 
 Terms are defined in [Concepts](concepts.md). Command names are part of the v1
-design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
-[`remove`](#remove), [`update`](#update), [`outdated`](#outdated),
-[`list`](#list), [`why`](#why), [`sync`](#sync), [`verify`](#verify),
-[`checks`](#checks), [`agents`](#agents), [`release`](#release) and the runner's
-`verify`, `checks` and `hook` ([The runner](#the-runner)) are implemented so
-far. `source add` takes a git URL or a local folder, and `add` reads packs from
-both ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). `add`
+design. Only [`adopt`](#adopt), [`validate`](#validate), [`source`](#source),
+[`add`](#add), [`remove`](#remove), [`update`](#update),
+[`outdated`](#outdated), [`list`](#list), [`why`](#why), [`sync`](#sync),
+[`verify`](#verify), [`repair`](#repair), [`checks`](#checks), [`fork`](#fork),
+[`fork diff`](#fork-diff), [`fork upstream`](#fork-upstream),
+[`agents`](#agents), [`facts`](#facts), [`release`](#release) and the runner's
+`verify`, `checks`, `sync` and `hook` ([The runner](#the-runner)) are
+implemented so far. `source add` takes a git URL or a local folder, and `add`
+reads packs from both
+([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). `add`
 installs one pack, with the packs it requires, or subscribes to one bundle.
-`update` and `sync` have the limits their sections list.
+`update`, `sync` and `adopt` have the limits their sections list.
 
 ## Common behavior
 
@@ -32,9 +35,12 @@ These rules apply to every command.
   or in CI, a command never accepts a major version, never installs a newly
   offered bundle pack, never gives script consent and never replaces
   project-owned content. It reports those and exits non-zero if something was
-  left undone ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)). It also
-  never installs a suggested pack; it lists it, and the exit code does not
-  change for it ([`add`](#add)).
+  left undone ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)). One
+  exception: `--yes` lets [`adopt`](#adopt) replace a symlink with real copies
+  of its target, which loses no content
+  ([ADR 0068](../adr/0068-what-adopt-detects-asks-and-writes.md)). It also never
+  installs a suggested pack; it lists it, and the exit code does not change for
+  it ([`add`](#add)).
 - **All or nothing.** A command that fails leaves the repository as it found it.
 - **No telemetry, no model calls, nothing stored outside the repository**
   ([PRD](../product/prd.md)).
@@ -117,13 +123,123 @@ npx keelson init
 keelson adopt
 ```
 
-Brings an existing repository under keelson. It detects what it can (package
-manager, commands, workspaces, tracker host), asks for what it could not detect,
-suggests packs, lists name collisions, installs, and prints the agent report and
-the CI step to add ([User journeys](../product/user-journeys.md),
-[Project layer](project-layer.md#who-fills-the-project-layer)).
+Brings an existing repository under keelson
+([User journeys](../product/user-journeys.md#adopt-an-existing-repository),
+[ADR 0068](../adr/0068-what-adopt-detects-asks-and-writes.md)). It detects,
+asks, suggests packs, and writes keelson's files and the packs chosen in one
+plan, then prints the CI step for verify.
 
-**Exit codes:** non-zero if a non-interactive run left a decision undone.
+1. **Symlinks.** It lists every symlink in a place keelson writes: `AGENTS.md`,
+   `.gitattributes`, the `.agents/` tree, and each agent's pointer file, native
+   rules folder, MCP files, hook file or folder and second skills folder, with
+   their parents. It asks once whether to replace them with real copies. No, or
+   a run without a terminal and without `--yes`, stops adopt with nothing
+   written and names each one; `--yes` replaces them. A pointer file that links
+   to `AGENTS.md` becomes a file holding only the pointer. A link in a second
+   skills folder gives way to sync's copies. Any other link becomes a copy of
+   its target. A broken link, or one that points outside the repository, stops
+   adopt. It looks in the places of the agents it found; when the person then
+   chooses agents whose places hold more symlinks, it asks once more, about
+   those only, after the agents question.
+2. **What it found.** It shows what it detected without judgment:
+   - the package manager, from the lockfiles: npm, pnpm, yarn, bun, uv and
+     Cargo;
+   - the manifests, for `stack.manifests`;
+   - the workspaces that package.json `workspaces`, `pnpm-workspace.yaml`,
+     `[tool.uv.workspace]` and Cargo `[workspace]` declare, with their patterns
+     expanded on disk (`*` and `**` never enter `node_modules` or `.git`), and
+     only the top-level `packages` list read from `pnpm-workspace.yaml`;
+   - the tracker host, from the git remote `origin` or the only remote;
+   - the agents the repository is set up for, each with the path that shows it;
+   - the skills and rules that stay project-owned, and an existing
+     `skills-lock.json`, whose skills stay with the skills CLI.
+3. **Agents.** In a terminal it asks "Use these agents?". On a no, or when it
+   found none, it asks which agents the project uses, as `init` does: the answer
+   is agent ids separated by spaces, and an unknown id asks again. Without a
+   terminal it uses the agents it found; with none, the keelson file lists none
+   and a note points to [`agents add`](#agents).
+4. **Facts.** Commands come from package.json scripts named `test`, `lint`,
+   `build`, `dev` or `format`, or `<name>:*`, as `<manager> run <script>`, and
+   the install command from the manager. For Cargo it offers `cargo build`,
+   `cargo test`, `cargo clippy` and `cargo fmt`, and for uv `uv sync`, each
+   asked with yes as the default (`[Y/n]`). In a terminal it asks which value
+   fits where two do, answered by number, with Enter leaving the fact out, then
+   each offered command, then the tracker type for a host other than GitHub or
+   GitLab. Without a terminal it leaves each of those out and names it, such as
+   "commands.test: test and test:unit both fit", and names each root fact it did
+   not find; a workspace's missing fact falls back to the root's and is not
+   named. A workspace records its own manifests and each value that differs from
+   the root's ([Project layer](project-layer.md#who-fills-the-project-layer)).
+5. **Suggestions.** It reads every source in the keelson file. A source it
+   cannot reach gets one line, and adopt goes on without it; the exit code does
+   not change. It suggests each pack, at its newest version that is not a
+   pre-release, whose `detect` finds a file at the root or in a workspace, and
+   each bundle that lists such a pack; not one the keelson file lists already. A
+   pack or bundle that cannot be read is left out without a word. In a terminal
+   it shows one numbered list, bundles first, each line naming what matched and
+   the skill and rule names it shares with the project's own, and reads the
+   numbers to install, separated by spaces; Enter installs none. Without a
+   terminal, or with `--yes`, it lists each with its `add` command and installs
+   none.
+6. **Packs.** The packs and bundles the keelson file lists, and those picked,
+   are installed in the same plan as [`add`](#add) installs them: a bundle is
+   subscribed to and its packs come through it, with required packs, validation
+   and consent for a source that is not official, and the install-time facts
+   check, which checks the facts adopt writes. A name a pack shares with the
+   project's skill or rule, a skill moved from a second skills folder or one
+   `skills-lock.json` lists included, is asked about per name as `add` asks;
+   keep, the default and the only choice without a terminal, leaves the pack out
+   and names it. For a skill `skills-lock.json` lists, a note says the skills
+   CLI could write over the pack's copy; adopt never edits `skills-lock.json`.
+   An MCP server or keelson's hook line already in an agent's file under a name
+   keelson writes, which keelson did not write, is taken as keelson's when it
+   holds what keelson writes. A server that differs is asked about the same way;
+   a hook line that differs stops adopt. The repository's own servers under
+   other names stay where they are.
+7. **The plan.** In one plan, all or nothing, it writes:
+   - the facts file;
+   - the keelson file, with the source `official` when there was none, and the
+     packs and bundles installed;
+   - the packs' files;
+   - everything [`sync`](#sync) writes.
+
+   The project's own skills in a second skills folder are handled as part of the
+   plan:
+   - a skill that `.agents/skills/` lacks moves there, and sync copies it back;
+   - a skill that `.agents/skills/` holds with the same bytes stays as keelson's
+     copy;
+   - a skill that differs from the one in `.agents/skills/` stops adopt, naming
+     both paths.
+
+8. **The CI step.** Once written, it prints the step that runs
+   `node .agents/keelson/runner.mjs verify` and `checks` in CI: two GitHub
+   Actions steps when `.github/workflows/` exists, the lines for the job's
+   `script:` when `.gitlab-ci.yml` exists, both when both do, and the plain
+   commands otherwise. It never edits a CI file. When a source has a pack named
+   `discover`, it then suggests adding it, or running its skill when the plan
+   installed it; otherwise it says nothing about it, until the discover pack
+   comes with roadmap stage 8.
+
+An existing keelson file keeps its sources, and its agents unless it lists none.
+An existing facts file keeps every value; adopt writes only the keys it lacks,
+and a note names a key where it found another value. A repository with a
+lockfile is refused: keelson already manages it.
+
+With `--json`, the report also holds `detected`, `undecided` (each fact left
+out, with its `reason` and any `candidates`), `symlinks` and `moved`;
+`suggested` (each with `name`, `kind`, `source`, `matched` and `shared`),
+`unreachable` (each with `source` and `reason`), `installed`, `collisions` as
+`add` gives them, and `ci` (each snippet with its `kind` and `lines`); sync's
+`skillFolders`, `duplicateSkills` and agent report; and `missingFacts` when
+packs are installed.
+
+**Exit codes:** `0` when written, whatever facts were left out. Non-zero when a
+run without a terminal and without `--yes` only showed the plan, when the
+symlink question or a differing skill stops it, when the repository already has
+a lockfile, when a pack to install is refused for a reason other than a name,
+when a hook line keelson did not write differs from its own, and in the cases
+`sync` refuses. A source it cannot reach, a suggestion left uninstalled and a
+pack left out for a kept name do not change it. `2` when given an argument.
 
 ```
 cd services-monorepo
@@ -147,7 +263,34 @@ scripts, needs script consent
 
 `<pack>@<version>` installs that version and pins it.
 
-Adding a pack that was forked asks, then replaces the fork.
+A skill or rule name of a pack in the plan that project-owned content already
+uses, a fork's included, is asked about in a terminal, per name: "The skill
+review of dev/example-pack is already used by your project at
+.agents/skills/review/. Replace yours with the pack's?". The files replacing
+deletes or writes over are listed first. No, the default, keeps yours, and the
+pack is not installed; its other names are not asked, and a pack in the plan
+that requires it is not installed either. A bundle's pack left out this way,
+kept out or requiring a pack kept out, is recorded under `declined` for the
+bundle, with a note saying why. Yes deletes your content at those paths, the
+whole skill folder or the rule file, and installs the pack in the same plan.
+With `--yes`, without a terminal or in CI, nothing is asked: `add` names each
+collision and exits non-zero, writing nothing. A name another installed pack, or
+another pack in the plan, uses is refused with no question
+([ADR 0067](../adr/0067-asking-which-to-keep-on-a-name-collision.md)).
+
+Adding a pack that was forked asks once, "dev/tdd was forked as tdd. Replace the
+fork with the pack?", after saying whether the fork is unmodified or has changes
+of its own. Yes removes the fork's `forks` entry, deletes its files that the
+pack does not install again, writes the pack's files over the rest and adds the
+pack to `packs`. Git still has the fork's content. No, the default, keeps the
+fork and installs nothing; a run without questions keeps it and exits non-zero.
+A fork of another pack that uses one of the pack's names is asked about per
+name, like other project-owned content; replacing deletes only that name's files
+and drops them from the fork's `files`.
+
+With `--json`, the report holds each choice as
+`collisions: [{ pack, kind, name, path, choice }]`, where `kind` is `skill`,
+`rule` or `fork` and `choice` is `keep` or `replace`.
 
 Besides the pack's files, `add` writes the pack into `packs` in the keelson
 file, its entry into the lockfile, the runner, the keelson block in
@@ -225,6 +368,17 @@ agents' hook config calls the runner for their events, as [`sync`](#sync) writes
 it ([ADR 0059](../adr/0059-hook-config-writer.md)). The pack's checks are
 recorded in its lockfile entry, and [`checks`](#checks) runs them.
 
+The pack's `facts` are recorded in its lockfile entry. For every pack the plan
+installs, the plan names each fact it needs that the root of the facts file does
+not set: a short fact in `facts.requires`, and a long fact named in
+`facts.reads` with no entry in `docs`. An interactive run asks once whether to
+enter the missing short facts, then asks for each with a plain prompt, and the
+plan writes the answers into the facts file. A missing fact never stops the add
+and never changes the exit code. With `--json`, the plan holds them as
+`missingFacts`, each with its `key`, the `packs` that need it and `long`
+([Project layer](project-layer.md#install-time-facts-check),
+[ADR 0070](../adr/0070-facts-in-the-lockfile-and-the-install-time-facts-check.md)).
+
 Without a version, `add` installs the newest version of the pack that is not a
 pre-release, of any major. When the source has only pre-release versions of it,
 `add` refuses and says to name a version. `<pack>@<version>` installs that exact
@@ -235,9 +389,10 @@ version can be named. Like `update`, `add` stops, writing nothing, when the tag
 of a version the lockfile records from a git source it lists has moved
 ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)).
 
-**Exit codes:** non-zero on a validation error, a name collision that was not
-resolved, missing consent, a refused install, a moved tag, or a version named
-for a bundle. On an installed pack, the exit codes of [`update`](#update) apply.
+**Exit codes:** non-zero on a validation error, a name collision with another
+pack, a name collision with project-owned content in a run without questions,
+missing consent, a refused install, a moved tag, or a version named for a
+bundle. On an installed pack, the exit codes of [`update`](#update) apply.
 
 ```
 npx keelson add official/software-engineering
@@ -255,9 +410,12 @@ Removes a pack's files and its entries in the lockfile and adapter files.
 Refuses while another installed pack requires it, and names each dependant
 ([ADR 0022](../adr/0022-dependencies-by-name.md)). It reads that from the
 `requires` of each pack's lockfile entry, so it needs no access to the sources
-([ADR 0045](../adr/0045-required-packs-in-the-lockfile-and-packs.md)). Removing
-a pack that came through a bundle records it under `declined` for that bundle in
-the keelson file, so `update` does not offer it again
+([ADR 0045](../adr/0045-required-packs-in-the-lockfile-and-packs.md)). A fork
+whose recorded `requires` names the pack refuses it the same way, named as the
+fork ([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)); so does it for
+a pack of a bundle that `remove <bundle>` would take. Removing a pack that came
+through a bundle records it under `declined` for that bundle in the keelson
+file, so `update` does not offer it again
 ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)).
 
 `remove <bundle>` ends the subscription: it takes the bundle out of `bundles` in
@@ -295,7 +453,7 @@ npx keelson remove official/software-engineering
 ### update
 
 ```
-keelson update [pack | bundle]
+keelson update [pack | bundle | fork]
 ```
 
 Updates all installed packs and subscribed bundles, or the one pack or bundle
@@ -312,6 +470,16 @@ When a newer major version exists, an interactive run asks about the newest
 version of the newest major. On a no, or in a run with `--yes`, without a
 terminal or in CI, the newest newer version of the same major is applied when
 there is one, and the major version is reported as left undone.
+
+A fork is left alone. Update lists the source of the pack each fork came from,
+and notes the newest version that is not a pre-release, of any major, when it is
+newer than the fork's base, and a fork whose content still equals its recorded
+hash as unmodified, with the suggestion to install the pack again with
+`keelson add <from>`. A fork's base tag is never checked for having moved, and a
+fork whose source the keelson file no longer names gets a note. `update <fork>`,
+by the fork's name or the pack it came from, says it is a fork and leaves it
+alone. None of this changes the exit code
+([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)).
 
 A pinned pack is left alone, also when it is named; `update <pack>` on a pinned
 pack says that it is pinned and that `keelson add <pack>` unpins it
@@ -361,8 +529,9 @@ updated pack's lockfile entry gets its new version, commit, hash, files,
 `requires` and consent. A plan that changes something shows the agent report
 ([Reporting what an agent cannot use](adapters.md#reporting-what-an-agent-cannot-use)),
 and with `--json` holds it as `agents` and `notInstalled`, as for
-[`sync`](#sync). The plan does not yet name a fact a new version requires, which
-arrives with the facts check in roadmap stage 6 ([Roadmap](../roadmap.md)).
+[`sync`](#sync). The plan names each fact that a pack whose version or content
+it changes needs and the facts file does not set, as [`add`](#add) does
+([Project layer](project-layer.md#install-time-facts-check)).
 
 A new version from a non-official source is validated, and its scripts need
 script consent when a script is new or its hash changed; scripts already
@@ -388,8 +557,14 @@ each, with the reason and the way out:
   ways out are `keelson repair` and `keelson fork`
   ([Lockfile and updates](lockfile-and-updates.md#conflicts));
 - a pack whose new version, or a pack it newly requires, uses a name or path
-  that another pack or project-owned content uses
-  ([ADR 0040](../adr/0040-name-collisions.md));
+  that another pack uses ([ADR 0040](../adr/0040-name-collisions.md)), or a name
+  that project-owned content uses, in a run with `--yes`, without a terminal or
+  in CI. In an interactive run, such a name is asked about as for [`add`](#add):
+  replacing applies the pack, and keeping leaves the pack and the packs it newly
+  requires at their installed versions, named as declined; a pack a bundle newly
+  lists that is kept out, or that requires a pack kept out, is recorded under
+  `declined`
+  ([ADR 0067](../adr/0067-asking-which-to-keep-on-a-name-collision.md));
 - a pack a bundle no longer lists that the person said yes to removing, while a
   pack that stays requires it or one of its files was edited; it stays as it is,
   with its `via`;
@@ -398,8 +573,8 @@ each, with the reason and the way out:
   local folder's hooks, checks or MCP entries, a pack a bundle newly lists, and
   a pack a bundle no longer lists;
 - in an interactive run: a pack whose new version needs a yes that the person
-  says no to. It stays at its installed version, and the plan names it as
-  declined.
+  says no to, or uses a name whose project-owned content the person keeps. It
+  stays at its installed version, and the plan names it as declined.
 
 A validation error, or any other step that fails, stops the whole update, and
 nothing is written.
@@ -410,8 +585,8 @@ pack a bundle no longer lists could not be removed, if a non-interactive run
 left a major version, consent, an offered pack or a pack a bundle no longer
 lists undone, or when a non-interactive run without `--yes` only showed the
 plan. An interactive no to a major version, to a yes, to an offered pack or to
-removing a pack is a decision and exits 0, and so do a pinned pack and a version
-gone from its source.
+removing a pack, and a keep of project-owned content, is a decision and exits 0,
+and so do a pinned pack and a version gone from its source.
 
 ```
 npx keelson update
@@ -432,16 +607,18 @@ information. With `--json` it prints the plan as data: whether the repository is
 behind, the files, notes and warnings; per pack the installed version, the
 version update would install, a newer major version, the pin and a pinned pack's
 newer version, a version gone from its source, the files, the executable changes
-and what is left undone; and per bundle the locked version, the version update
-would move it to, a newer major version, a version gone from its source, the
-packs it offers and what is left undone.
+and what is left undone; per bundle the locked version, the version update would
+move it to, a newer major version, a version gone from its source, the packs it
+offers and what is left undone; and per fork its name, `from`, base version, a
+newer version of the pack it came from, and whether it is unmodified
+([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)).
 
 **Exit codes:** non-zero when the repository is behind: `update` would apply or
 ask about something. That is a newer version of a pack that is not pinned or of
 a bundle, a pack a bundle lists that is not installed and not declined, also
 when the bundle is already at its newest version, and a pack a bundle no longer
-lists. A pinned pack's newer version and a version gone from its source do not
-count. Also non-zero when a step fails, as for `update`.
+lists. A pinned pack's newer version, a version gone from its source and a
+fork's notes do not count. Also non-zero when a step fails, as for `update`.
 
 ```
 npx keelson outdated --json
@@ -454,9 +631,11 @@ keelson list
 ```
 
 Shows what is installed: packs with versions, sources and the bundle each came
-through, bundles, forks, project-owned content, and the repository's passive
-context cost ([Validator](validator.md#size-and-context-cost)). Packs from
-non-official sources are labelled unverified.
+through, bundles, forks, each marked unmodified while its content still equals
+its recorded hash ([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)),
+project-owned content, and the repository's passive context cost
+([Validator](validator.md#size-and-context-cost)). Packs from non-official
+sources are labelled unverified.
 
 Project-owned content is each folder under `.agents/skills/` and each `.md` file
 under `.agents/rules/` that no installed pack owns. The passive cost adds up the
@@ -528,17 +707,21 @@ What this version writes:
   ([ADR 0050](../adr/0050-rule-copies-beside-terminal-ui.md)); copies of a rule
   or an agent that is gone are deleted;
 - the MCP entries of the installed packs, from their lockfile entries
-  ([ADR 0051](../adr/0051-mcp-entries-in-the-lockfile.md)), in each MCP file the
-  agents read, with every other setting in those files kept; entries of a pack
-  or an agent that is gone are taken out, and a file left empty is deleted
-  ([MCP config](adapters.md#mcp-config));
+  ([ADR 0051](../adr/0051-mcp-entries-in-the-lockfile.md)), and the project's
+  own, from `.agents/project/mcp.json`
+  ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)), in
+  each MCP file the agents read, with every other setting in those files kept;
+  entries of a pack, a project entry or an agent that is gone are taken out, and
+  a file left empty is deleted ([MCP config](adapters.md#mcp-config));
 - the hook config: for each agent whose row maps hooks, a line that calls the
-  runner for each event an installed hook is on, in the project's own hook file
-  beside its own hooks, or in a hook file of keelson's own, such as
+  runner for each event an installed hook or a hook in
+  `.agents/project/hooks.json` is on, in the project's own hook file beside its
+  own hooks, or in a hook file of keelson's own, such as
   `.github/hooks/keelson.json`; no hook config when no hook is installed. Lines
   of an event, a pack or an agent that is gone are taken out, and a file left
   empty is deleted ([Hook config](adapters.md#hook-config),
-  [ADR 0059](../adr/0059-hook-config-writer.md));
+  [ADR 0059](../adr/0059-hook-config-writer.md)); lines of an event only a
+  project hook was on go when that hook goes;
 - the runner and the keelson block in `.gitattributes`;
 - the lockfile, created with no packs when the repository has none. Its pack
   entries stay as they are: rebuilding them needs the packs' sources.
@@ -572,13 +755,16 @@ copies has a path that is not plain, when an agent's MCP file holds a server
 keelson did not write under the name of one it writes, when such a file is not
 plain JSON (for `opencode.jsonc`, it has comments or trailing commas), is not
 TOML as keelson reads it, or writes the servers' key as a value, when two
-installed packs have MCP servers of the same name
-([MCP config](adapters.md#mcp-config)), when an agent's hook file holds
-keelson's line in an entry keelson did not write, or is not plain JSON, when a
-file keelson did not write holds the path of keelson's own hook file, and when
-such a file's `hooks` or an event's list there is not an object or a list
-([Hook config](adapters.md#hook-config)). `add`, `update` and `remove` refuse in
-the same cases, writing nothing.
+installed packs, or a pack and `.agents/project/mcp.json`, have MCP servers of
+the same name ([MCP config](adapters.md#mcp-config)), when
+`.agents/project/hooks.json` or `.agents/project/mcp.json` is not valid, naming
+the file and each problem
+([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)), when an
+agent's hook file holds keelson's line in an entry keelson did not write, or is
+not plain JSON, when a file keelson did not write holds the path of keelson's
+own hook file, and when such a file's `hooks` or an event's list there is not an
+object or a list ([Hook config](adapters.md#hook-config)). `add`, `update` and
+`remove` refuse in the same cases, writing nothing.
 
 **Exit codes:** non-zero when it refuses, and when a non-interactive run without
 `--yes` only showed the plan. `2` when given an argument.
@@ -602,9 +788,11 @@ what differs and the way out, then a summary line
 prints the findings as data. It never writes.
 
 **Exit codes:** `1` on any mismatch, when the lockfile is missing or not valid,
-or when the lockfile points at a local folder. A secret-looking value in the
-facts file is a warning only, and so is a hook payload mismatch the runner
-recorded in the git folder
+when the lockfile points at a local folder, or when
+`.agents/project/hooks.json`, `checks.json` or `mcp.json` is not valid
+([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)). A
+secret-looking value in the facts file is a warning only, and so is a hook
+payload mismatch the runner recorded in the git folder
 ([ADR 0058](../adr/0058-hook-limit-and-mismatch-record.md)). `2` when given an
 argument.
 
@@ -621,6 +809,27 @@ keelson repair [pack]
 Restores pack-owned files to their locked content by fetching the locked version
 again. Needs access to the source.
 
+With no argument it covers every installed pack with an edited or missing file;
+packs whose files all match are not fetched. `repair <pack>` covers that pack
+only. When nothing differs it says there is nothing to repair. A tag that moved
+stops it, as for every command that fetches a locked version, and a locked
+version its source no longer offers is refused. A pack from a local folder is
+repaired only when the folder still holds the locked version with the locked
+hash. A fork is refused: its files are project-owned
+([ADR 0072](../adr/0072-repair.md)).
+
+It shows a plan of the files it restores and asks, and writes the generated
+files as [`sync`](#sync) does in the same plan, so a file added to a pack's
+skill folder is copied to the second skills folders, as sync copies it. The
+lockfile's pack entries do not change. A file added to a pack's skill folder is
+not deleted: the plan names it with verify's way out.
+
+**Exit codes:** `0` when the files are restored, or nothing differs. `1` when a
+file added to a pack's skill folder is left, when the name is a fork or not
+installed, when the locked version cannot be read as the lockfile records it,
+and when a non-interactive run without `--yes` only showed the plan. `2` when
+given more than one name.
+
 ```
 npx keelson repair official/grilling
 ```
@@ -631,27 +840,34 @@ npx keelson repair official/grilling
 keelson checks [--staged]
 ```
 
-Runs the checks of the installed packs, all at once, and prints their findings
+Runs the checks of the installed packs and the project's own checks in
+`.agents/project/checks.json`, all at once, and prints their findings
 ([Pack format](pack-format.md#checks),
-[ADR 0060](../adr/0060-how-the-runner-runs-checks.md)). Without an option it
-checks the whole repository. With `--staged` it asks git for the staged files,
-leaving out deleted files and submodules, and passes them to each check. It is
-the same code as the runner's `checks` and prints the same text: per finding,
-the file and line, the pack and the check, the message and the check's
-description, then a summary line. With `--json` it prints the report as data. A
-check that cannot run is a finding. What a check prints is not shown. It never
-writes. Project-owned checks are run from roadmap stage 6
-([Roadmap](../roadmap.md)).
+[ADR 0060](../adr/0060-how-the-runner-runs-checks.md),
+[ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)). Without
+an option it checks the whole repository. With `--staged` it asks git for the
+staged files, leaving out deleted files and submodules, and passes them to each
+check. It is the same code as the runner's `checks` and prints the same text:
+per finding, the file and line, the pack and the check, the message and the
+check's description, then a summary line. A project check comes after the
+packs', named `project` where a pack's name would be: `project/<id>` in the text
+and `"pack": "project"` in the data. A fork's checks come after the packs' and
+before the project's, named by the fork: `tdd/<id>` and `"pack": "tdd"`
+([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)). With `--json` it
+prints the report as data. A check that cannot run is a finding. What a check
+prints is not shown. It never writes.
 
 | Option     | Effect                                                                                 |
 | ---------- | -------------------------------------------------------------------------------------- |
 | `--staged` | Check only the files staged for commit, for a pre-commit hook. Needs a git repository. |
 
-**Exit codes:** `0` when no check returned a finding, and when no installed pack
-has checks, which it says in one line. `1` on any finding; and, with one line
-and no check run, when the lockfile is missing or not valid, when the facts file
-cannot be read or is not valid JSON, or with `--staged` when git is missing, the
-folder is not in a git repository or git fails. `2` when given an argument.
+**Exit codes:** `0` when no check returned a finding, and when there are no
+checks, which it says in one line. `1` on any finding; and, with one line and no
+check run, when the lockfile is missing or not valid, when
+`.agents/project/checks.json` is not valid or cannot be read, when the facts
+file cannot be read or is not valid JSON, or with `--staged` when git is
+missing, the folder is not in a git repository or git fails. `2` when given an
+argument.
 
 ```
 npx keelson checks
@@ -670,6 +886,27 @@ Turns a pack into project-owned content, in place, and records what it came from
 ([ADR 0019](../adr/0019-fork-makes-a-pack-project-owned.md)). The files are not
 changed. See [Lockfile and updates](lockfile-and-updates.md#forks).
 
+The pack moves from the lockfile's `packs` to `forks`, under its name without
+the namespace, and leaves the keelson file's `packs` and `pinned`. Its lockfile
+entry keeps the pack entry's lists and files, so its hooks, checks, MCP entries
+and facts keep working
+([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)). A forked member of a
+subscribed bundle counts as installed for the bundle, and nothing is recorded as
+declined. A pack another installed pack requires can be forked; the plan notes
+that the fork stands in for it, and `add` and `update` never install the
+original beside it. A pack with edited files can be forked, and its edits become
+the fork's changes. It shows the plan and asks, as every writing command does,
+and writes the adapter files, the runner, the `.gitattributes` block and the
+lockfile as [`sync`](#sync) does.
+
+`add` on a forked pack asks whether to replace the fork, as [`add`](#add) says
+([ADR 0067](../adr/0067-asking-which-to-keep-on-a-name-collision.md)).
+
+**Exit codes:** `1` when the pack is not installed, is already a fork, its name
+without namespace is already a fork's or is `project`, and when a
+non-interactive run without `--yes` only showed the plan. `2` without exactly
+one `<source>/<name>`.
+
 ```
 npx keelson fork official/tdd
 ```
@@ -686,6 +923,35 @@ that look project-specific
 maintain the catalog can attach the patch to a GitHub issue on
 `keelson-sh/keelson-catalog`.
 
+`<name>` is the fork's name, or the pack it came from. The base is read from the
+fork's source at its recorded version; its tag must still point at the recorded
+commit. A local folder is read only when it still holds the base, with the
+recorded hash. The fork's files are the paths its lockfile entry records and any
+file now in one of its skill folders
+([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)).
+
+Standard output is a unified patch that `git apply` takes in the source
+repository, with three lines of context: each file is headed
+`--- a/<folder>/<path>` and `+++ b/<folder>/<path>`, where `<folder>` is the
+pack's folder in the source, such as `packs/tdd`, and `<path>` the file's path
+inside the pack. A new file has `--- /dev/null`, a deleted one `+++ /dev/null`,
+and a binary file is one line saying that it changed. Lines are compared after
+the content hash's line-ending rule.
+
+The validator's generic-content rules (`stated-command`, `stack-name`,
+`fact-unknown`, `fact-unlisted`, `product-name`) and `secret` run on the fork's
+files with the base manifest's `stack` and `facts`, honouring exemption comments
+([Validator](validator.md#generic-content)). Each finding on an added line is a
+flag, printed on standard error as `<file>:<line> warning <rule>: <message>`,
+with the fork's installed file, so redirecting standard output keeps the patch
+clean. With `--json` it prints `{ "patch": …, "flags": [ … ] }`. A fork with no
+changes prints nothing on standard output and one line on standard error.
+
+**Exit codes:** `0` when the patch is printed, flags or not, and when there is
+no change. `1` when the name is not a fork, the source is not in the keelson
+file or cannot be read, the base version is gone or its tag moved, or a local
+folder no longer holds the base. `2` without exactly one name.
+
 ```
 npx keelson fork diff tdd > tdd.patch
 ```
@@ -698,6 +964,15 @@ keelson fork upstream <name>
 
 Prints the upstream diff from the fork's base version to the newest version of
 the pack it came from.
+
+The newest version is the newest that is not a pre-release, of any major. The
+patch has the shape of [`fork diff`](#fork-diff)'s, from the base's files to the
+newest version's, for porting a fix to the fork by hand. The base is read and
+checked as for `fork diff`. When the base is the newest version, it prints one
+line on standard error. With `--json` it prints `{ "patch": …, "flags": [] }`
+([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)).
+
+**Exit codes:** as for [`fork diff`](#fork-diff).
 
 ```
 npx keelson fork upstream tdd
@@ -731,7 +1006,10 @@ unreleased packs; a lockfile that points at one fails verify
 - `source remove` refuses while a bundle, pack or pinned entry in the keelson
   file, or a pack or bundle in the lockfile, uses the source, and names each
   one. The keelson file may not name a source it does not have
-  ([Lockfile and updates](lockfile-and-updates.md#the-keelson-file)).
+  ([Lockfile and updates](lockfile-and-updates.md#the-keelson-file)). A fork
+  does not keep its source: it is project-owned, and `fork diff` and
+  `fork upstream` then say the source is not named
+  ([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)).
 - `source list` shows each source's name, URL or path, and kind: official, git
   or local folder.
 
@@ -760,7 +1038,11 @@ changes the list. Changing the list runs sync.
 
 - `agents` shows the report for the repository as it is, as `sync` would write
   it, and writes nothing. With `--json`, it prints `agents`, one entry per agent
-  with its id, state and one value per column, `notInstalled` and `notes`.
+  with its id, state and one value per column, `notInstalled` and `notes`. The
+  project's own hooks and MCP entries count, as in `sync`, and a
+  `.agents/project/hooks.json` or `mcp.json` that is not valid stops it, naming
+  the file and each problem
+  ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)).
 - `agents add <id>` adds the agent at the end of the keelson file's `agents`,
   and `agents remove <id>` takes it out. Either writes the keelson file and
   everything [`sync`](#sync) writes for the new list in one plan, all or
@@ -786,15 +1068,45 @@ npx keelson agents add aider
 
 ```
 keelson facts
-keelson facts set <key> <value>
+keelson facts set <key> <value...> [--workspace <path>]
 ```
 
-Shows the facts file against what installed packs need, and sets a short fact
+Shows the facts file against what installed packs need, and sets a fact
 ([Project layer](project-layer.md)).
+
+`facts` lists each fact the installed packs need, from their lockfile entries:
+each short fact in `facts.requires` and each long fact, as `docs.<name>`, named
+in `facts.reads`. For each, it shows the root value or `missing`, the packs that
+need it, and the value of each workspace that sets it. A fact counts as set only
+at the root
+([ADR 0070](../adr/0070-facts-in-the-lockfile-and-the-install-time-facts-check.md)).
+It writes nothing. With `--json`, it prints `facts`, one entry per fact with its
+`key`, `long`, `packs`, `set`, `value` when set, and `workspaces`.
+
+`facts set` takes any short fact key from the fixed set
+([Project layer](project-layer.md#short-fact-keys)), or `docs.<name>` for the
+path of a long fact. `stack.manifests`, a list, takes every argument after the
+key as one item, and the list replaces the one in the file; every other key
+takes exactly one value. `--workspace <path>` sets the value under
+`workspaces.<path>`; the path is from the repository root, with `/` separators,
+and must be a folder in the repository. `schema`, `workspaces` and keys outside
+the fixed set are refused, and so is a value the facts file does not allow
+([ADR 0069](../adr/0069-what-facts-set-accepts.md)). It writes the facts file in
+one plan, creating it with `schema: 1` when it is missing and keeping every
+other key. A value that is already set changes nothing.
+
+**Exit codes:** `facts` exits 0 whatever is missing. Non-zero when the keelson
+file, the lockfile or the facts file is not valid, when `facts set` refuses, and
+when a non-interactive run without `--yes` only showed the plan. `2` when
+`facts` is given an argument, or `facts set` is not given a key and one value,
+or a list key and at least one item.
 
 ```
 npx keelson facts
 npx keelson facts set commands.test "npm test"
+npx keelson facts set stack.manifests package.json services/api/package.json
+npx keelson facts set docs.glossary docs/glossary.md
+npx keelson facts set commands.test "uv run pytest" --workspace services/api
 ```
 
 ## For pack authors
@@ -871,22 +1183,46 @@ node .agents/keelson/runner.mjs sync
 node .agents/keelson/runner.mjs hook <agent> <event>
 ```
 
-| Subcommand             | What it does                                                                                                                             |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `verify`               | Same as `keelson verify`. The CI enforcement point.                                                                                      |
-| `checks [--staged]`    | Same as `keelson checks`. CI runs it without an option, a pre-commit hook with `--staged`.                                               |
-| `sync`                 | Only copies project-owned skills to the second skills folder, so a teammate without keelson can add a skill.                             |
-| `hook <agent> <event>` | Called by an agent's hook config. Runs the matching hooks and answers in that agent's format ([Adapters](adapters.md#hook-translation)). |
+| Subcommand             | What it does                                                                                                                                                   |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `verify`               | Same as `keelson verify`. The CI enforcement point.                                                                                                            |
+| `checks [--staged]`    | Same as `keelson checks`. CI runs it without an option, a pre-commit hook with `--staged`.                                                                     |
+| `sync`                 | Copies project-owned skills to the second skills folders and records them in the lockfile and `.gitattributes`, so a teammate without keelson can add a skill. |
+| `hook <agent> <event>` | Called by an agent's hook config. Runs the matching hooks and answers in that agent's format ([Adapters](adapters.md#hook-translation)).                       |
 
-This version of the runner has `verify`, `checks` and `hook`. `sync` says it is
-not in this version and exits `2`, as do an unknown subcommand and a missing
-one.
+An unknown subcommand and a missing one exit `2`.
 
-`hook` reads the agent's payload from standard input and prints the agent's
-reply ([Adapters](adapters.md#the-runners-hook)). It always exits `0`, because
-some agents read another exit code as a block: a missing or extra argument, an
-agent or event it does not know, and anything that goes wrong allow the action,
-with one warning.
+`sync` writes exactly what verify needs for the project's own skills, and
+nothing else ([ADR 0066](../adr/0066-the-runners-sync.md)): a copy of every
+project-owned skill in each second skills folder the keelson file's agents need,
+chosen from the agent table as [`sync`](#sync) chooses them, deleting copies of
+project-owned skills that are gone, with the folders that leaves empty; their
+hashes in the lockfile's `adapters`; and the keelson block in `.gitattributes`,
+with its hash. The result equals what `keelson sync` writes for those files. It
+writes no rule index, rule copies, MCP or hook config, never touches a copy of a
+pack-owned skill, and leaves the rest of the lockfile as it is, `writtenBy`,
+`agentTable` and `notInstalled` included. Pack-owned files that fail verify are
+left to verify. It does not show a plan or ask: it writes all or nothing, then
+prints one line per file created, changed or deleted, one `remove-folder <path>`
+line per folder it removes, and a summary such as
+`sync: 1 file created, 2 changed, 2 deleted.`, or "Nothing to change.". It
+refuses, writing nothing, when the lockfile or the keelson file is missing or
+not valid, naming the file and saying to run `keelson sync`; it never creates
+either file. It also refuses where `keelson sync` does for these files: when the
+keelson file names an agent the agent table does not have, when a second skills
+folder holds a file keelson did not write, and when a project skill it copies
+has a path that is not plain. With such an unknown agent, verify skips only its
+check for project skills that have no copy. It exits `0` when it wrote or had
+nothing to change, `1` when it refuses, printing the message, any detail lines
+and the fix, and `2` when given any argument, `--json` included.
+
+`hook` reads the agent's payload from standard input, runs the installed packs'
+hooks and then the project's own in `.agents/project/hooks.json`, and prints the
+agent's reply ([Adapters](adapters.md#the-runners-hook),
+[ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)). It
+always exits `0`, because some agents read another exit code as a block: a
+missing or extra argument, an agent or event it does not know, and anything that
+goes wrong allow the action, with one warning.
 
 The runner checks the repository that holds it, the folder that holds its
 `.agents/` folder, from whatever folder it is started in. Its `verify` and
@@ -898,8 +1234,10 @@ Below the runner's Node floor, `verify` and `checks` print one line saying they
 need Node 22 or later, and run nothing. When the `CI` environment variable is
 set, with any value, they then exit non-zero; elsewhere they exit `0`, so a
 commit is never blocked ([ADR 0044](../adr/0044-verify-below-the-node-floor.md),
-[ADR 0061](../adr/0061-checks-below-the-node-floor.md)). `hook` runs no hook
-there and allows, with one warning saying hooks need Node 22 or later, where the
-agent shows warnings, and exits `0` ([Adapters](adapters.md#the-runners-hook)).
+[ADR 0061](../adr/0061-checks-below-the-node-floor.md)). `sync` prints one line
+saying it needs Node 22 or later, writes nothing and exits `0`, in CI too
+([ADR 0066](../adr/0066-the-runners-sync.md)). `hook` runs no hook there and
+allows, with one warning saying hooks need Node 22 or later, where the agent
+shows warnings, and exits `0` ([Adapters](adapters.md#the-runners-hook)).
 Without Node, the hook line does not start, and the agent allows
 ([ADR 0057](../adr/0057-hook-lines-and-replies-in-agent-rows.md)).

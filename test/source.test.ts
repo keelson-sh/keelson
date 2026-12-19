@@ -62,6 +62,8 @@ async function run(
     env: {},
     cwd: repo,
     ask: () => Promise.reject(new Error("a test asked without an answer")),
+    prompt: () =>
+      Promise.reject(new Error("a test prompted without an answer")),
     ...overrides,
   });
   return { code, ...printed };

@@ -356,7 +356,10 @@ The `.claude/skills/` copy is a generated copy, not a symlink
   lockfile's `adapters` does not list was not written by keelson. keelson never
   replaces or deletes such a file: the command refuses, names each file, and
   writes nothing. That includes a second folder that held the project's own
-  skills before keelson wrote there; [`adopt`](cli.md#adopt) settles those.
+  skills before keelson wrote there; [`adopt`](cli.md#adopt) settles those: it
+  moves a skill `.agents/skills/` lacks there, takes one `.agents/skills/` holds
+  with the same bytes as keelson's copy, and stops on one that differs
+  ([ADR 0068](../adr/0068-what-adopt-detects-asks-and-writes.md)).
 - **Verify checks the copies.** Each copy must match its hash, and each copy of
   a project-owned skill its original
   ([Lockfile and updates](lockfile-and-updates.md#what-verify-checks)).
@@ -519,18 +522,16 @@ keeps such an agent from reading the rule a second time.
   `.github/instructions/` may hold the project's own files. keelson manages only
   the files `adapters` lists and leaves every other file alone. When a path
   keelson needs is held by a file `adapters` does not list, the command refuses,
-  names the file and writes nothing; [`adopt`](cli.md#adopt) settles those in
-  stage 6.
+  names the file and writes nothing. [`adopt`](cli.md#adopt) stops in the same
+  way ([ADR 0068](../adr/0068-what-adopt-detects-asks-and-writes.md)).
 
 ## MCP config
 
 keelson composes the pack-owned MCP entries (official packs only,
 [ADR 0017](../adr/0017-executable-content-official-only.md)) with the
 project-owned ones in `.agents/project/mcp.json`, and writes the result in each
-agent's file and format. This version writes the pack-owned entries only; the
-project-owned ones follow with the project layer in roadmap stage 6
-([ADR 0049](../adr/0049-project-owned-skills-and-rules-in-stage-4.md),
-[Roadmap](../roadmap.md)).
+agent's file and format
+([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)).
 
 - **Where the entries come from.** Each installed pack's lockfile entry records
   its MCP entries as `mcp`, so `sync` writes the config offline
@@ -538,9 +539,13 @@ project-owned ones follow with the project layer in roadmap stage 6
   official catalog, or from a local folder after its yes, has them: install
   refuses MCP entries from any other source
   ([Sources and trust](sources-and-trust.md#what-each-kind-of-source-may-supply)).
-  Two installed packs may not use one server name: the command refuses, naming
-  the name and both packs, and writes nothing
-  ([Open questions](#open-questions)).
+  The project's own entries come from `.agents/project/mcp.json`, a list in the
+  same shape; a file that is not valid stops the command, naming the file and
+  each problem, and nothing is written
+  ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)). Two
+  installed packs, or a pack and the project's file, may not use one server
+  name: the command refuses, naming the name, the packs and the file, and writes
+  nothing ([Open questions](#open-questions)).
 - **Which agents.** Only `verified` and `checked` rows with `mcp`
   ([Row states](#row-states)).
 - **Which files.** MCP files are chosen like skills folders. Each agent needs
@@ -603,12 +608,15 @@ project-owned ones follow with the project layer in roadmap stage 6
   - **An entry keelson did not write.** When the file already holds a server
     under a name keelson writes, and the lockfile's `adapters` does not list it,
     the command refuses, names the file and the entry, and writes nothing.
-    [`adopt`](cli.md#adopt) settles those in stage 6.
-- **Removing entries.** An entry keelson wrote whose pack or agent is gone is
-  removed, with a JSON object that its removal leaves empty, and a TOML table
-  with the blank line before it. A file in which nothing is left, an empty JSON
-  object or only white space in TOML, is deleted, with the folders that leaves
-  empty. A file that holds anything else keeps it
+    [`adopt`](cli.md#adopt) settles those as it installs packs: it takes an
+    entry that holds what keelson would write as keelson's, and asks keep or
+    replace about one that differs, keep being the default
+    ([ADR 0068](../adr/0068-what-adopt-detects-asks-and-writes.md)).
+- **Removing entries.** An entry keelson wrote whose pack, project entry or
+  agent is gone is removed, with a JSON object that its removal leaves empty,
+  and a TOML table with the blank line before it. A file in which nothing is
+  left, an empty JSON object or only white space in TOML, is deleted, with the
+  folders that leaves empty. A file that holds anything else keeps it
   ([Open questions](#open-questions)).
 - **Hashes.** Each entry keelson wrote is recorded in the lockfile's `adapters`
   under a key that names the file, the keys the servers sit under and the
@@ -746,19 +754,22 @@ Notes:
 
 ### Hook config
 
-What keelson writes for the hooks of the installed packs
-([ADR 0059](../adr/0059-hook-config-writer.md)):
+What keelson writes for the hooks of the installed packs and the project's own
+hooks ([ADR 0059](../adr/0059-hook-config-writer.md),
+[ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)):
 
 - **Which agents.** Only `verified` and `checked` rows with `hooks`
   ([Row states](#row-states)).
 - **Which events.** An agent gets a line for an event only when at least one
   installed hook is on it, from the lockfile packs' `hooks`
-  ([ADR 0056](../adr/0056-hooks-and-checks-in-the-lockfile.md)), and its row
-  maps it ([The runner's hook](#the-runners-hook)). With no hooks installed,
-  keelson writes no hook config. A hook on an event no installed hook was on
-  before changes every agent's hook config, which is already a major version of
-  its pack. Today Cursor's terminal UI and OpenCode map neither event, and
-  GitHub Copilot maps only `before-shell-command`.
+  ([ADR 0056](../adr/0056-hooks-and-checks-in-the-lockfile.md)) and the
+  project's `.agents/project/hooks.json`, and its row maps it
+  ([The runner's hook](#the-runners-hook)). With no hooks installed, keelson
+  writes no hook config. A `hooks.json` that is not valid stops the command,
+  naming the file and each problem, and nothing is written. A hook on an event
+  no installed hook was on before changes every agent's hook config, which is
+  already a major version of its pack. Today Cursor's terminal UI and OpenCode
+  map neither event, and GitHub Copilot maps only `before-shell-command`.
 - **Which files.** A row whose `hooks.path` names one file shares it with the
   project: `.claude/settings.json` (Claude Code), `.codex/hooks.json` (Codex)
   and `.cursor/hooks.json` (Cursor's Agents window) get keelson's entries beside
@@ -816,7 +827,9 @@ What keelson writes for the hooks of the installed packs
   - **An entry keelson did not write.** When the file already holds keelson's
     line for an agent and event, and `adapters` does not list that entry, the
     command refuses, names the file and the entry, and writes nothing.
-    [`adopt`](cli.md#adopt) settles those in stage 6.
+    [`adopt`](cli.md#adopt) takes such an entry as keelson's when it holds what
+    keelson would write, and stops, naming it, when it differs
+    ([ADR 0068](../adr/0068-what-adopt-detects-asks-and-writes.md)).
   - **Removing entries.** An entry whose last hook, event or agent is gone is
     removed, with the event's list when that leaves it empty, and `hooks` when
     that leaves it empty. A file left with nothing, or with only `version`, is
@@ -856,15 +869,23 @@ payload, as JSON, from standard input, and works from the agent's row
    the action runs in, at the row's `cwd`, or the runner's working folder when
    the row names no place or the payload gives none.
 5. **The hooks.** Every hook of the installed packs for the event, from the
-   lockfile's `hooks`. A hook with `match` gets only the files whose path
-   relative to the repository root matches one of its patterns, and is skipped
-   when none does ([Pack format](pack-format.md#hooks)). All of them run at
-   once, each in its own worker, with a time limit of 10 seconds.
-6. **The decision.** In order of pack name, then of the pack's manifest: any
-   block blocks, with every block's reason, one per line. Otherwise feedback
-   messages are joined the same way. A hook that runs over its limit, throws, is
-   missing or returns anything the pack format does not allow counts as allow,
-   with one warning naming the pack, the hook and the agent.
+   lockfile's `hooks`, then every hook of the forks for the event, from their
+   lockfile entries ([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)),
+   then every hook of the project's own for the event, from
+   `.agents/project/hooks.json`, each module read from `.agents/project/`
+   ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)). A
+   `hooks.json` that is not valid adds none and gives one warning, so the packs'
+   hooks still run. A hook with `match` gets only the files whose path relative
+   to the repository root matches one of its patterns, and is skipped when none
+   does ([Pack format](pack-format.md#hooks)). All of them run at once, each in
+   its own worker, with a time limit of 10 seconds.
+6. **The decision.** In order of pack name, then of the pack's manifest, then
+   the forks' hooks by fork name, then the project's hooks in their file's
+   order: any block blocks, with every block's reason, one per line. Otherwise
+   feedback messages are joined the same way. A hook that runs over its limit,
+   throws, is missing or returns anything the pack format does not allow counts
+   as allow, with one warning naming the pack, the hook and the agent; a fork's
+   hook is named `<fork>/<id>`, and a project hook `project/<id>`.
 7. **The reply.** A block or feedback goes in the event's `reply` shape. Where
    the event takes no reply, as on Cursor after an edit, the text goes to
    standard error. Warnings go in the row's `warningKey` field, one per line, or
@@ -939,7 +960,9 @@ MCP servers from two files ([MCP config](#mcp-config)).
 - **Only what is installed counts.** A content type counts as not installed for
   an agent only when installed content has it: skills under `.agents/skills/`,
   rules in `.agents/rules/`, and the MCP entries and hooks of the installed
-  packs. Checks run through the runner for every agent and have no column.
+  packs and of the project
+  ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)).
+  Checks run through the runner for every agent and have no column.
 - When a pack exists mainly for a part an agent cannot use, such as a hook that
   guards against destructive git commands, keelson says in words that users of
   that agent are not protected. Such a pack is one whose only content is hooks:
@@ -1212,10 +1235,13 @@ in real sessions
   `opencode.jsonc` that is the only one and parses as plain JSON, and refuses
   one with comments or trailing commas. Whether keelson should edit JSON with
   comments, keeping them, is not settled.
-- **Two packs with one MCP server name.** An agent's config holds one server per
-  name. Until this is settled, a command that would install the second pack, or
-  sync with both installed, refuses and names both packs. The other option is to
-  let one pack's entry win.
+- **Two packs, or a pack and the project, with one MCP server name.** An agent's
+  config holds one server per name. Until this is settled, a command that would
+  install the second pack, or sync with both installed, refuses and names both
+  packs; a project server with a pack's server's name is refused the same way,
+  naming the pack and `.agents/project/mcp.json`
+  ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)). The
+  other option is to let one entry win.
 - **An MCP file that keelson did not create and that becomes empty.** keelson
   does not record which MCP files it created, nor which hook files. It deletes a
   file in which nothing is left once its entries go, nothing but `version` in a

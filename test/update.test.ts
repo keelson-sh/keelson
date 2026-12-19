@@ -790,7 +790,7 @@ describe("keelson update", () => {
   });
 
   for (const args of [
-    ["update", "notes"],
+    ["update", "Not a name"],
     ["update", "a/b", "c/d"],
     ["outdated", "acme/notes"],
   ]) {

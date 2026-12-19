@@ -5,7 +5,7 @@
 // installs, removes and records what is decided here.
 
 import type { KeelsonConfig } from "../formats/config.ts";
-import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
+import { forkOf, type LockedPack, type Lockfile } from "../formats/lockfile.ts";
 import type { CommandIo } from "./command.ts";
 import { packRemoval, type PackRemoval } from "./pack-folders.ts";
 import type { PackReader } from "./pack-reader.ts";
@@ -163,6 +163,7 @@ export async function decideBundle(
   const offered = listed.filter(
     (pack) =>
       input.lockfile.packs[pack] === undefined &&
+      forkOf(input.lockfile, pack) === undefined &&
       !declinedBefore.includes(pack) &&
       !seen.has(pack),
   );

@@ -1,5 +1,6 @@
 // The runner's `checks` and `keelson checks` (docs/spec/pack-format.md#checks,
-// ADR 0060): runs every check of the installed packs at once, each in its
+// ADR 0060): runs every check of the installed packs and of the project
+// (ADR 0065) at once, each in its
 // own worker with a 60-second limit, on the whole repository or on the
 // staged files, and reports their findings. A check that cannot run is a
 // finding, never a pass. Bundled into the runner, so only `node:*` modules
@@ -10,8 +11,19 @@ import { readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { FACTS_PATH } from "../formats/facts.ts";
 import { installedCheckScript } from "../formats/install-paths.ts";
-import { LOCKFILE_PATH, readLockfile } from "../formats/keelson-files.ts";
+import {
+  LOCKFILE_PATH,
+  readLockfile,
+  type ReadResult,
+} from "../formats/keelson-files.ts";
+import { contentOwners } from "../formats/lockfile.ts";
 import type { CheckEntry } from "../formats/manifest.ts";
+import {
+  PROJECT_CHECKS,
+  PROJECT_LABEL,
+  projectScript,
+  readProjectFile,
+} from "../formats/project-files.ts";
 import { repositoryPath } from "./glob.ts";
 import { runHookModule, type ModuleRun } from "./hook-module.ts";
 
@@ -36,7 +48,10 @@ export type CheckFailure =
 
 /** One finding of one check. Stable fields: `--json` readers use them. */
 export interface CheckFinding {
-  /** The locked pack, such as `official/tdd`. */
+  /**
+   * The locked pack, such as `official/tdd`, or `project` for a check in
+   * `.agents/project/checks.json` (ADR 0065).
+   */
   readonly pack: string;
   /** The check's id in its pack. */
   readonly check: string;
@@ -66,10 +81,13 @@ export type ChecksRun =
   | { readonly kind: "report"; readonly report: ChecksReport }
   | { readonly kind: "error"; readonly message: string };
 
-/** One installed check to run. */
+/** One check to run. */
 interface Planned {
+  /** The pack, or `project` for the project's own check. */
   readonly pack: string;
   readonly check: CheckEntry;
+  /** The check's script, relative to the repository root. */
+  readonly script: string;
 }
 
 /** The finding a check returned, as the pack format gives it. */
@@ -198,18 +216,21 @@ function failureOf(run: ModuleRun): CheckFailure {
 /**
  * Runs the checks of the installed packs of the repository at `io.root`
  * and reports their findings (ADR 0060):
- * - a missing or invalid lockfile, a facts file that cannot be read or is
- *   not valid JSON, and with `staged` a git that cannot list the staged files, are one
- *   error line each, and no check runs;
- * - without checks installed, the report has none;
+ * - a missing or invalid lockfile, a project checks file
+ *   (`.agents/project/checks.json`) that is not valid or cannot be read, a
+ *   facts file that cannot be read or is not valid JSON, and with `staged`
+ *   a git that cannot list the staged files, are one error line each, and
+ *   no check runs;
+ * - without checks, the report has none;
  * - every check runs at once in its own worker with `{ root, files,
  *   facts }`: `files` is null for the whole repository, or with `staged`
  *   the staged files relative to the root with `/`, possibly none; `facts`
  *   is the facts file's content, `{}` when it is missing;
  * - a check that is missing, runs over its limit, throws, or returns
  *   anything but a list of findings yields one finding about itself;
- * - findings come by pack name, then the pack's manifest order, then the
- *   order the check returned them.
+ * - findings come by pack name, then by fork name under the fork's name
+ *   (ADR 0071), each in its manifest's order, then the project's own checks in their file's order under the name `project`
+ *   (ADR 0065), then the order the check returned them.
  */
 export async function runChecks(io: ChecksIo): Promise<ChecksRun> {
   const lock = readLockfile(io.root);
@@ -223,12 +244,32 @@ export async function runChecks(io: ChecksIo): Promise<ChecksRun> {
       kind: "error",
       message: `The lockfile (${LOCKFILE_PATH}) is not valid, so no check ran; keelson verify lists what is wrong.`,
     };
-  const planned: Planned[] = [];
-  const packs = lock.value.packs;
-  for (const pack of Object.keys(packs).sort()) {
-    for (const check of packs[pack]?.checks ?? [])
-      planned.push({ pack, check });
+  let project: ReadResult<readonly CheckEntry[]>;
+  try {
+    project = readProjectFile(io.root, PROJECT_CHECKS);
+  } catch {
+    project = { state: "invalid", path: PROJECT_CHECKS.path, issues: [] };
   }
+  if (project.state === "invalid")
+    return {
+      kind: "error",
+      message: `The project's checks file (${PROJECT_CHECKS.path}) is not valid, so no check ran; keelson verify lists what is wrong.`,
+    };
+  const planned: Planned[] = [];
+  for (const [pack, entry] of contentOwners(lock.value)) {
+    for (const check of entry.checks ?? [])
+      planned.push({
+        pack,
+        check,
+        script: installedCheckScript(pack, check.script),
+      });
+  }
+  for (const check of project.state === "valid" ? project.value : [])
+    planned.push({
+      pack: PROJECT_LABEL,
+      check,
+      script: projectScript(check.script),
+    });
   if (planned.length === 0)
     return { kind: "report", report: { checks: 0, findings: [] } };
   const facts = readFacts(io.root);
@@ -256,24 +297,20 @@ export async function runChecks(io: ChecksIo): Promise<ChecksRun> {
   const limitMs = io.limitMs ?? CHECK_TIME_LIMIT_MS;
   const input = { root: io.root, files, facts: facts.value };
   const runs = await Promise.all(
-    planned.map(({ pack, check }) =>
-      runHookModule(
-        join(io.root, installedCheckScript(pack, check.script)),
-        input,
-        limitMs,
-      ),
+    planned.map(({ script }) =>
+      runHookModule(join(io.root, script), input, limitMs),
     ),
   );
   const findings: CheckFinding[] = [];
   runs.forEach((run, index) => {
-    const { pack, check } = planned[index] as Planned;
+    const { pack, check, script } = planned[index] as Planned;
     const about = { pack, check: check.id, description: check.description };
     const returned =
       run.kind === "returned" ? checkFindings(run.value) : undefined;
     if (returned === undefined) {
       findings.push({
         ...about,
-        file: installedCheckScript(pack, check.script),
+        file: script,
         message: failureMessage(run, limitMs),
         failure: failureOf(run),
       });
@@ -299,7 +336,7 @@ function plural(count: number, word: string): string {
  * line. `keelson checks` and the runner print exactly this.
  */
 export function formatChecksReport(report: ChecksReport): string {
-  if (report.checks === 0) return "checks: no installed pack has checks.\n";
+  if (report.checks === 0) return "checks: there are no checks.\n";
   const lines: string[] = [];
   for (const finding of report.findings) {
     const where =

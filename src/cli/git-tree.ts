@@ -48,16 +48,14 @@ function parseBatch(output: Buffer): Map<string, Buffer> {
 }
 
 /**
- * A file tree over `entries`, with the bytes in `contents` by object id. A
- * regular file (mode 100644 or 100755) is a file; a symbolic link or a
- * submodule is `other`. Folders are the parents of the entries.
+ * A file tree in memory: each path in `kinds`, a file or `other`, read
+ * with `read`. Folders are the parents of the paths.
  */
-function memoryTree(
-  entries: readonly GitEntry[],
-  contents: ReadonlyMap<string, Buffer>,
+export function memoryTree(
+  kinds: ReadonlyMap<string, TreeEntry["kind"]>,
+  read: (path: string) => Buffer,
 ): FileTree {
   const children = new Map<string, Map<string, TreeEntry["kind"]>>();
-  const ids = new Map<string, string>();
   const add = (path: string, kind: TreeEntry["kind"]): void => {
     const slash = path.lastIndexOf("/");
     const parent = slash === -1 ? "" : path.slice(0, slash);
@@ -66,19 +64,37 @@ function memoryTree(
     children.set(parent, folder);
     if (parent !== "") add(parent, "folder");
   };
-  for (const entry of entries) {
-    ids.set(entry.path, entry.id);
-    const regular = entry.mode === "100644" || entry.mode === "100755";
-    add(entry.path, regular ? "file" : "other");
-  }
+  for (const [path, kind] of kinds) add(path, kind);
   return {
-    exists: (path) => path === "" || ids.has(path) || children.has(path),
+    exists: (path) => path === "" || kinds.has(path) || children.has(path),
     entries: (path) =>
       [...(children.get(path) ?? [])]
         .map(([name, kind]) => ({ name, kind }))
         .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)),
-    read: (path) => contents.get(ids.get(path) ?? "") ?? Buffer.alloc(0),
+    read,
   };
+}
+
+/**
+ * A file tree over git's `entries`, with the bytes in `contents` by object
+ * id. A regular file (mode 100644 or 100755) is a file; a symbolic link or
+ * a submodule is `other`.
+ */
+function gitTree(
+  entries: readonly GitEntry[],
+  contents: ReadonlyMap<string, Buffer>,
+): FileTree {
+  const ids = new Map(entries.map((entry) => [entry.path, entry.id]));
+  const kinds = new Map(
+    entries.map((entry): [string, TreeEntry["kind"]] => [
+      entry.path,
+      entry.mode === "100644" || entry.mode === "100755" ? "file" : "other",
+    ]),
+  );
+  return memoryTree(
+    kinds,
+    (path) => contents.get(ids.get(path) ?? "") ?? Buffer.alloc(0),
+  );
 }
 
 /**
@@ -123,5 +139,5 @@ export async function readCommit(
             failure,
           }),
         );
-  return memoryTree(entries, contents);
+  return gitTree(entries, contents);
 }

@@ -3,8 +3,10 @@
 // lockfile from a newer keelson (docs/spec/lockfile-and-updates.md#conflicts).
 
 import type { KeelsonConfig } from "../formats/config.ts";
+import type { Facts } from "../formats/facts.ts";
 import {
   readConfig,
+  readFacts,
   readLockfile,
   type ReadResult,
 } from "../formats/keelson-files.ts";
@@ -20,7 +22,15 @@ export interface KeelsonFiles {
   readonly lockfile: Lockfile | undefined;
 }
 
-function valueOf<T>(result: ReadResult<T>, label: string): T | undefined {
+/**
+ * The value of a file read as `result`: undefined when it is missing; a
+ * file that is not valid throws a CommandError naming it as `label` and
+ * its path, with one detail block per issue.
+ */
+export function valueOf<T>(
+  result: ReadResult<T>,
+  label: string,
+): T | undefined {
   if (result.state === "missing") return undefined;
   if (result.state === "valid") return result.value;
   const details = result.issues.flatMap((issue) => [
@@ -69,4 +79,13 @@ export function loadForWriting(
     }
   }
   return files;
+}
+
+/**
+ * Reads the facts file under `root`: undefined when it is missing; a file
+ * that is not valid JSON or fails its schema throws a CommandError naming
+ * the file, as {@link loadKeelsonFiles} does.
+ */
+export function loadFacts(root: string): Facts | undefined {
+  return valueOf(readFacts(root), "facts file");
 }

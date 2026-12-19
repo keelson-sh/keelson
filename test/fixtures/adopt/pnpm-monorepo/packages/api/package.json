@@ -1,0 +1,4 @@
+{
+  "name": "api",
+  "scripts": { "test": "vitest", "test:e2e": "playwright test" }
+}

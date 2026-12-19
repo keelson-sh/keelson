@@ -14,8 +14,10 @@ defined in [Concepts](concepts.md).
   rules/             the same, for rules
   project/
     facts.json       short facts
-    hooks/           project-owned hooks
-    checks/          project-owned checks
+    hooks.json       project-owned hooks
+    hooks/           their modules
+    checks.json      project-owned checks
+    checks/          their scripts
     mcp.json         project-owned MCP entries
 ```
 
@@ -27,7 +29,9 @@ facts file records where each one is, so an existing file such as
 
 `.agents/project/facts.json` holds the short facts and the paths of the long
 facts. It is plain JSON, committed, and edited by hand, by an agent or by
-`keelson facts set`.
+`keelson facts set`, which sets any short fact, a long fact's path and a
+workspace's values ([CLI](cli.md#facts),
+[ADR 0069](../adr/0069-what-facts-set-accepts.md)).
 
 ### Short fact keys
 
@@ -190,17 +194,34 @@ read, inlining can be added later without a format change.
 
 ## Install-time facts check
 
-When a pack is added or updated, keelson compares its `facts.requires` with the
-facts file:
+When a pack is added or updated, keelson compares its `facts.requires` and the
+long facts in its `facts.reads` with the facts file. `add` checks every pack it
+installs; `update` checks each pack whose version or content the plan changes,
+and no other
+([ADR 0070](../adr/0070-facts-in-the-lockfile-and-the-install-time-facts-check.md)).
 
-- Each missing short fact is reported by name, with the pack that needs it.
-- In a terminal, keelson offers to ask for the value there and then, with a
-  plain prompt.
-- A missing fact does not stop the install. The skill asks for it at run time
-  anyway.
-- A missing long fact is only reported.
+- Each missing short fact is reported by name, with the pack that needs it. A
+  fact counts as set only when the root of the facts file has it: a value set
+  only under a workspace leaves it missing at the root, which files outside
+  every workspace fall back to.
+- In a terminal, keelson offers to ask for the values there and then: one yes/no
+  question, "Enter the missing facts now?", then a plain prompt per missing
+  short fact. An empty answer leaves the fact unset. The answer for
+  `stack.manifests` is split on spaces into items. The answers are written to
+  the root of the facts file in the same plan, which creates the file when it is
+  missing. An answer the facts file does not allow leaves the fact unset, with a
+  warning.
+- A missing fact does not stop the install, and in a run without questions it
+  does not change the exit code. The skill asks for it at run time anyway.
+- A missing long fact, a name with no entry in the root `docs` map, is only
+  reported. The file an entry points at is not checked.
 - A short fact listed in `facts.reads` is optional: the pack works without it,
   so a missing one is not reported.
+- A facts file that is not valid is not checked, with a warning.
+
+The lockfile records each pack's `facts`, so the check and `keelson facts` work
+offline. A pack locked before the lockfile recorded them shows no needs until
+its next update.
 
 `keelson facts` shows the facts file against what installed packs need at any
 time ([CLI](cli.md#facts)).
@@ -213,28 +234,41 @@ A repository's own skills, rules, hooks, checks and MCP entries are first-class
 skills, such as skills for a team's tracker CLI or its house writing style, are
 content of this kind.
 
-| Content     | Where it lives             |
-| ----------- | -------------------------- |
-| Skills      | `.agents/skills/<name>/`   |
-| Rules       | `.agents/rules/<name>.md`  |
-| Hooks       | `.agents/project/hooks/`   |
-| Checks      | `.agents/project/checks/`  |
-| MCP entries | `.agents/project/mcp.json` |
+| Content     | Where it lives                                                      |
+| ----------- | ------------------------------------------------------------------- |
+| Skills      | `.agents/skills/<name>/`                                            |
+| Rules       | `.agents/rules/<name>.md`                                           |
+| Hooks       | `.agents/project/hooks.json`, modules in `.agents/project/hooks/`   |
+| Checks      | `.agents/project/checks.json`, scripts in `.agents/project/checks/` |
+| MCP entries | `.agents/project/mcp.json`                                          |
 
 - **Same formats as pack content**
   ([Pack format](pack-format.md#content-types)). A fork therefore needs no
   conversion, and promoting a project-owned skill to a pack later is a move plus
   a manifest.
+- **Hooks, checks and MCP entries are JSON lists.** `hooks.json`, `checks.json`
+  and `mcp.json` each hold a list in the shape of the manifest's `hooks`,
+  `checks` and `mcp` ([Pack format](pack-format.md#fields)). A hook's `module`
+  and a check's `script` are read from `.agents/project/`, as a pack's are from
+  its folder: `hooks/x.mjs` is `.agents/project/hooks/x.mjs`. Ids and server
+  names are unique within one file; a project id may equal a pack's
+  ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)). A
+  fork needs neither file, because its lockfile entry keeps its lists.
 - **Ownership.** The lockfile lists every pack-owned path. Anything else in
   `.agents/skills/` or `.agents/rules/` is project-owned. That covers skills the
   team wrote and skills another tool installed, such as the skills CLI.
 - **Every agent gets them.** Sync copies project-owned skills to the second
   skills folder, lists project-owned rules in the entry file's rule index, and
   writes project-owned hooks and MCP entries into each agent's config next to
-  the pack-owned ones ([Adapters](adapters.md)).
+  the pack-owned ones ([Adapters](adapters.md)). The runner runs the project's
+  hooks and checks after the packs' and the forks', named `project` where a
+  pack's name would be ([CLI](cli.md#the-runner)). A fork's hooks and checks are
+  named by the fork ([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)).
 - **Never overwritten, never pinned.** keelson does not overwrite them or pin
-  them to a hash. Verify only confirms that their generated copies match the
-  originals.
+  them to a hash, and project-owned hooks and checks need no script consent.
+  Verify only confirms that their generated copies match the originals, and that
+  `hooks.json`, `checks.json` and `mcp.json` are valid
+  ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)).
 - **Lighter validation.** Structural problems are errors; quality findings are
   warnings; the rule against naming a stack or command does not apply
   ([Validator](validator.md#project-owned-content)).
@@ -245,9 +279,9 @@ content of this kind.
 
 ## Who fills the project layer
 
-| Who     | When                | What                                                                                                                                                                                                                                                                                                                                       |
-| ------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kickoff | New project         | The interview's answers become the facts file and the long facts ([Kickoff](../product/kickoff.md)).                                                                                                                                                                                                                                       |
-| Adopt   | Existing repository | The CLI fills what it can read without judgment: the package manager from lockfiles, commands from script entries, workspaces from workspace manifests, the tracker host from the git remote. It shows what it found for confirmation. What needs judgment, such as the conventions a codebase follows, is left to a skill the agent runs. |
-| Anyone  | Any time            | Edits the plain JSON by hand or through an agent.                                                                                                                                                                                                                                                                                          |
-| A skill | At run time         | Writes a missing fact after asking the user.                                                                                                                                                                                                                                                                                               |
+| Who     | When                | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kickoff | New project         | The interview's answers become the facts file and the long facts ([Kickoff](../product/kickoff.md)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Adopt   | Existing repository | The CLI fills what it can read without judgment: the package manager from lockfiles, commands from script entries, workspaces from workspace manifests, the tracker host from the git remote. It shows what it found for confirmation, asks where two candidates fit one fact, and without a terminal leaves such a fact out and names it. A workspace records its own manifests and each value that differs from the root's ([ADR 0068](../adr/0068-what-adopt-detects-asks-and-writes.md)). What needs judgment, such as the conventions a codebase follows, is left to a skill the agent runs. |
+| Anyone  | Any time            | Edits the plain JSON by hand or through an agent.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| A skill | At run time         | Writes a missing fact after asking the user.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |

@@ -7,6 +7,7 @@ import {
   installedCheckScript,
   installedHookModule,
   installedPath,
+  packPath,
 } from "../src/formats/install-paths.ts";
 import { resolveLocal } from "../src/cli/local-source.ts";
 import type { ResolvedPack } from "../src/cli/resolver.ts";
@@ -120,5 +121,17 @@ describe("install paths", () => {
         Error,
       );
     }
+  });
+
+  it("maps every installed path back to its path inside the pack, for a fork (ADR 0071)", async () => {
+    for (const name of ["example-pack", "helper-pack", "adapted-pack"]) {
+      for (const [inPack, installed] of Object.entries(await paths(name)))
+        assert.equal(packPath(name, installed), inPack);
+    }
+    assert.equal(packPath("helper-pack", "src/a.ts"), undefined);
+    assert.equal(
+      packPath("helper-pack", ".agents/keelson/hooks/other/a.mjs"),
+      undefined,
+    );
   });
 });

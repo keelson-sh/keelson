@@ -101,7 +101,13 @@ describe("keelson list", () => {
         },
         bundles: { "official/starter": { version: "1.3.0", commit } },
         forks: {
-          tdd: { from: "official/tdd", version: "1.1.0", commit, hash },
+          tdd: {
+            from: "official/tdd",
+            version: "1.1.0",
+            commit,
+            hash,
+            files: {},
+          },
         },
       }),
     });

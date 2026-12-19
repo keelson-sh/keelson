@@ -1,0 +1,39 @@
+exports[`the runner's sync > below the Node floor prints one line and writes nothing, in CI too 1`] = `
+"keelson runner: sync needs Node 22 or later; this is Node 20.18.1, so it wrote nothing.\\n"
+`;
+
+exports[`the runner's sync > below the Node floor prints one line and writes nothing, in CI too 2`] = `
+"keelson runner: sync needs Node 22 or later; this is Node 20.18.1, so it wrote nothing.\\n"
+`;
+
+exports[`the runner's sync > prints a line per change and a summary, then nothing to change 1`] = `
+"create  .claude/skills/fresh/SKILL.md\\ndelete  .claude/skills/team-notes/SKILL.md\\ndelete  .claude/skills/team-notes/notes/reference.md\\nremove-folder  .claude/skills/team-notes/notes\\nremove-folder  .claude/skills/team-notes\\nchange  .gitattributes\\nchange  .agents/keelson/lock.json\\nsync: 1 file created, 2 changed, 2 deleted.\\n"
+`;
+
+exports[`the runner's sync > refuses, writing nothing, when a project skill has a path that is not plain 1`] = `
+"keelson runner: sync: Skills keelson copies to .claude/skills hold files whose paths are not plain, so their .gitattributes lines would not be exact.\\nnot plain: .agents/skills/team-notes/my notes.md\\nRename each file or folder with ASCII letters, digits, \\".\\", \\"_\\", \\"-\\" and \\"/\\" only, then run the command again.\\n"
+`;
+
+exports[`the runner's sync > refuses, writing nothing, when a second skills folder holds a file keelson did not write 1`] = `
+"keelson runner: sync: .claude/skills must hold only the skill copies keelson writes, and holds files keelson did not write, which it never replaces or deletes.\\nnot written by keelson: .claude/skills/own-skill/SKILL.md\\nMove each skill you want to keep into .agents/skills/ and delete these files, then run the command again.\\n"
+`;
+
+exports[`the runner's sync > refuses, writing nothing, when the keelson file is missing 1`] = `
+"keelson runner: sync: The repository has no .agents/keelson/config.json, so the runner cannot tell which agents need skill copies.\\nRestore .agents/keelson/config.json from git, or run keelson sync.\\n"
+`;
+
+exports[`the runner's sync > refuses, writing nothing, when the keelson file is not valid 1`] = `
+"keelson runner: sync: .agents/keelson/config.json is not valid, so the runner cannot tell which agents need skill copies.\\n.agents/keelson/config.json:1  error  config-field\\n  agents is missing; it is required.\\n  Fix: Add the \`agents\` field.\\n.agents/keelson/config.json:1  error  config-field\\n  sources is missing; it is required.\\n  Fix: Add the \`sources\` field.\\nCorrect .agents/keelson/config.json as each finding says, or run keelson sync.\\n"
+`;
+
+exports[`the runner's sync > refuses, writing nothing, when the keelson file names an agent the agent table does not have 1`] = `
+"keelson runner: sync: The keelson file lists agents that keelson's agent table does not know, so keelson cannot write their adapter files.\\nunknown agent: no-such-agent\\nCorrect the agents in the keelson file; the known agents are claude-code, codex, cursor, cursor-terminal-ui, copilot, opencode, kimi-code.\\n"
+`;
+
+exports[`the runner's sync > refuses, writing nothing, when the lockfile is missing 1`] = `
+"keelson runner: sync: The repository has no .agents/keelson/lock.json, so the runner cannot tell the project's skills from the packs'.\\nRestore .agents/keelson/lock.json from git, or run keelson sync.\\n"
+`;
+
+exports[`the runner's sync > refuses, writing nothing, when the lockfile is not valid 1`] = `
+"keelson runner: sync: .agents/keelson/lock.json is not valid, so the runner cannot tell the project's skills from the packs'.\\n.agents/keelson/lock.json:1  error  json-syntax\\n  The lockfile is not valid JSON: Expected a key in quotes, found 'n' at line 1, column 3.\\n  Fix: Fix the JSON syntax; keelson's files allow no comments or trailing commas.\\nCorrect .agents/keelson/lock.json as each finding says, or run keelson sync.\\n"
+`;

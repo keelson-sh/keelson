@@ -32,6 +32,8 @@ function testIo(
     env: {},
     cwd: root,
     ask: () => Promise.reject(new Error("a test asked without an answer")),
+    prompt: () =>
+      Promise.reject(new Error("a test prompted without an answer")),
     ...overrides,
     printed,
   };

@@ -238,7 +238,7 @@ describe("keelson remove", () => {
         JSON.stringify({ ...data, requires: ["helper-pack"] }),
       );
       const added = await run(repo, ["add", "dev/example-pack"], {
-        answers: [true, true],
+        answers: [false, true, true],
       });
       assert.equal(added.code, 0, added.err);
       return repo;
