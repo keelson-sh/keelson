@@ -27,7 +27,9 @@ facts file records where each one is, so an existing file such as
 
 `.agents/project/facts.json` holds the short facts and the paths of the long
 facts. It is plain JSON, committed, and edited by hand, by an agent or by
-`keelson facts set`.
+`keelson facts set`, which sets any short fact, a long fact's path and a
+workspace's values ([CLI](cli.md#facts),
+[ADR 0069](../adr/0069-what-facts-set-accepts.md)).
 
 ### Short fact keys
 

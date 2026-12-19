@@ -10,10 +10,11 @@ Terms are defined in [Concepts](concepts.md). Command names are part of the v1
 design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
 [`remove`](#remove), [`update`](#update), [`outdated`](#outdated),
 [`list`](#list), [`why`](#why), [`sync`](#sync), [`verify`](#verify),
-[`checks`](#checks), [`agents`](#agents), [`release`](#release) and the runner's
-`verify`, `checks` and `hook` ([The runner](#the-runner)) are implemented so
-far. `source add` takes a git URL or a local folder, and `add` reads packs from
-both ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). `add`
+[`checks`](#checks), [`agents`](#agents), [`facts set`](#facts),
+[`release`](#release) and the runner's `verify`, `checks` and `hook`
+([The runner](#the-runner)) are implemented so far. `source add` takes a git URL
+or a local folder, and `add` reads packs from both
+([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). `add`
 installs one pack, with the packs it requires, or subscribes to one bundle.
 `update` and `sync` have the limits their sections list.
 
@@ -786,15 +787,35 @@ npx keelson agents add aider
 
 ```
 keelson facts
-keelson facts set <key> <value>
+keelson facts set <key> <value...> [--workspace <path>]
 ```
 
-Shows the facts file against what installed packs need, and sets a short fact
+Shows the facts file against what installed packs need, and sets a fact
 ([Project layer](project-layer.md)).
+
+`facts set` takes any short fact key from the fixed set
+([Project layer](project-layer.md#short-fact-keys)), or `docs.<name>` for the
+path of a long fact. `stack.manifests`, a list, takes every argument after the
+key as one item, and the list replaces the one in the file; every other key
+takes exactly one value. `--workspace <path>` sets the value under
+`workspaces.<path>`; the path is from the repository root, with `/` separators,
+and must be a folder in the repository. `schema`, `workspaces` and keys outside
+the fixed set are refused, and so is a value the facts file does not allow
+([ADR 0069](../adr/0069-what-facts-set-accepts.md)). It writes the facts file in
+one plan, creating it with `schema: 1` when it is missing and keeping every
+other key. A value that is already set changes nothing.
+
+**Exit codes:** non-zero when `facts set` refuses, when the facts file is not
+valid, and when a non-interactive run without `--yes` only showed the plan. `2`
+when `facts set` is not given a key and one value, or a list key and at least
+one item.
 
 ```
 npx keelson facts
 npx keelson facts set commands.test "npm test"
+npx keelson facts set stack.manifests package.json services/api/package.json
+npx keelson facts set docs.glossary docs/glossary.md
+npx keelson facts set commands.test "uv run pytest" --workspace services/api
 ```
 
 ## For pack authors

@@ -1,0 +1,43 @@
+exports[`keelson facts set > creates the facts file with its format number when it is missing 1`] = `
+"Set commands.test to \\"npm test\\".\\nPlan:\\n  create  .agents/project/facts.json\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson facts set > refuses a value the facts file does not allow 1`] = `
+"keelson facts set: The facts file cannot hold this value for docs.glossary.\\n  docs.glossary is \\"../glossary.md\\"; it must be a relative path with \\"/\\" separators and no \\".\\" or \\"..\\" parts.\\n  Fix: Change docs.glossary to a relative path with \\"/\\" separators and no \\".\\" or \\"..\\" parts.\\nGive a value the facts file allows, as each finding says.\\n"
+`;
+
+exports[`keelson facts set > refuses a workspace that is not a folder in the repository 1`] = `
+"keelson facts set: services/api.txt is not a folder in this repository, so it cannot be a workspace.\\nGive the path of a folder from the repository root, with \\"/\\" separators, such as services/api.\\n"
+`;
+
+exports[`keelson facts set > refuses a workspace that is not a folder in the repository 2`] = `
+"keelson facts set: services/web is not a folder in this repository, so it cannot be a workspace.\\nGive the path of a folder from the repository root, with \\"/\\" separators, such as services/api.\\n"
+`;
+
+exports[`keelson facts set > refuses a workspace that is not a folder in the repository 3`] = `
+"keelson facts set: ../x is not a folder in this repository, so it cannot be a workspace.\\nGive the path of a folder from the repository root, with \\"/\\" separators, such as services/api.\\n"
+`;
+
+exports[`keelson facts set > refuses schema, workspaces and keys outside the fixed set 1`] = `
+"keelson facts set: schema cannot be set with facts set.\\nLeave the format number to keelson; it writes it when it creates the facts file.\\n"
+`;
+
+exports[`keelson facts set > refuses schema, workspaces and keys outside the fixed set 2`] = `
+"keelson facts set: workspaces cannot be set with facts set.\\nSet a fact for a workspace with --workspace <path>.\\n"
+`;
+
+exports[`keelson facts set > refuses schema, workspaces and keys outside the fixed set 3`] = `
+"keelson facts set: docs is not one of keelson's fact keys.\\nGive one of project.name, project.kind, language.prose, language.ui, stack.packageManager, stack.manifests, commands.install, commands.dev, commands.build, commands.test, commands.lint, commands.format, tracker.type, tracker.cli, or docs.<name> for a long fact.\\n"
+`;
+
+exports[`keelson facts set > refuses schema, workspaces and keys outside the fixed set 4`] = `
+"keelson facts set: commands is not one of keelson's fact keys.\\nGive one of project.name, project.kind, language.prose, language.ui, stack.packageManager, stack.manifests, commands.install, commands.dev, commands.build, commands.test, commands.lint, commands.format, tracker.type, tracker.cli, or docs.<name> for a long fact.\\n"
+`;
+
+exports[`keelson facts set > refuses schema, workspaces and keys outside the fixed set 5`] = `
+"keelson facts set: commands.deploy is not one of keelson's fact keys.\\nGive one of project.name, project.kind, language.prose, language.ui, stack.packageManager, stack.manifests, commands.install, commands.dev, commands.build, commands.test, commands.lint, commands.format, tracker.type, tracker.cli, or docs.<name> for a long fact.\\n"
+`;
+
+exports[`keelson facts set > refuses schema, workspaces and keys outside the fixed set 6`] = `
+"keelson facts set: docs.Bad_Name is not a long fact's key, because its name is not lowercase letters and digits joined by single hyphens, at most 64 characters.\\nGive the long fact's name in lowercase letters and digits joined by hyphens, such as docs.glossary.\\n"
+`;

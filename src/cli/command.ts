@@ -44,6 +44,8 @@ export interface CommandInput {
   readonly args: readonly string[];
   /** The command's own boolean options, by name. */
   readonly options: Readonly<Record<string, boolean>>;
+  /** The command's own options that take a value, by name, when given. */
+  readonly values?: Readonly<Record<string, string>>;
   readonly globals: GlobalOptions;
   /** The usage text, for a command that rejects its arguments. */
   readonly usage: string;
@@ -65,6 +67,14 @@ export interface Command {
    * must not reuse a global option's name.
    */
   readonly options?: Readonly<Record<string, string>>;
+  /**
+   * The command's own options that take a value, such as `--workspace
+   * <path>`: name to the value's placeholder and a one-line description.
+   * They must not reuse another option's name.
+   */
+  readonly valueOptions?: Readonly<
+    Record<string, { readonly value: string; readonly description: string }>
+  >;
   /** Runs the command and returns its exit code. */
   run(input: CommandInput, io: CommandIo): number | Promise<number>;
 }

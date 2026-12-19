@@ -12,6 +12,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { configKind, type KeelsonConfig } from "./config.ts";
 import { checkText, type DocumentKind, type LocatedIssue } from "./document.ts";
+import { FACTS_PATH, factsKind, type Facts } from "./facts.ts";
 import { lockfileKind, type LockedPack, type Lockfile } from "./lockfile.ts";
 
 /** The keelson file, relative to the repository root. */
@@ -77,6 +78,15 @@ export function readConfig(root: string): ReadResult<KeelsonConfig> {
  */
 export function readLockfile(root: string): ReadResult<Lockfile> {
   return readDocument(root, LOCKFILE_PATH, lockfileKind);
+}
+
+/**
+ * Reads and validates the facts file, `.agents/project/facts.json`, under
+ * `root`, with the same states as {@link readConfig}. Unknown keys are
+ * warnings (ADR 0033).
+ */
+export function readFacts(root: string): ReadResult<Facts> {
+  return readDocument(root, FACTS_PATH, factsKind);
 }
 
 // Objects are written from Maps, so the order of keys is exactly the order
