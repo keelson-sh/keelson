@@ -1,0 +1,55 @@
+exports[`fork diff and fork upstream fail, exit 1 > fork diff for a name that is not a fork 1`] = `
+"keelson fork diff: other is not a fork in this repository.\\nGive the name of a fork the lockfile lists, or the pack it came from; keelson list shows them.\\n"
+`;
+
+exports[`fork diff and fork upstream fail, exit 1 > fork diff when the base's tag moved 1`] = `
+"keelson fork diff: The tag of acme/notes 1.0.0 moved: it points at another commit than the fork notes recorded.\\nrecorded: <commit>\\ntag now:  <commit>\\nAsk the source's maintainer why the tag moved; keelson reads a fork's base only at the commit it recorded.\\n"
+`;
+
+exports[`fork diff and fork upstream fail, exit 1 > fork diff when the source is not in the keelson file 1`] = `
+"keelson fork diff: The source acme of the fork notes is not in the keelson file, so keelson cannot read acme/notes.\\nAdd the source with keelson source add acme <url>, then run the command again.\\n"
+`;
+
+exports[`fork diff and fork upstream fail, exit 1 > fork diff when the source no longer offers the base 1`] = `
+"keelson fork diff: acme/notes 1.0.0, the base of the fork notes, is no longer offered by its source.\\nAsk the source's maintainer whether the version was withdrawn; the fork's files stay as they are.\\n"
+`;
+
+exports[`fork diff and fork upstream fail, exit 1 > fork upstream for a name that is not a fork 1`] = `
+"keelson fork upstream: other is not a fork in this repository.\\nGive the name of a fork the lockfile lists, or the pack it came from; keelson list shows them.\\n"
+`;
+
+exports[`fork diff and fork upstream fail, exit 1 > fork upstream when the base's tag moved 1`] = `
+"keelson fork upstream: The tag of acme/notes 1.0.0 moved: it points at another commit than the fork notes recorded.\\nrecorded: <commit>\\ntag now:  <commit>\\nAsk the source's maintainer why the tag moved; keelson reads a fork's base only at the commit it recorded.\\n"
+`;
+
+exports[`fork diff and fork upstream fail, exit 1 > fork upstream when the source is not in the keelson file 1`] = `
+"keelson fork upstream: The source acme of the fork notes is not in the keelson file, so keelson cannot read acme/notes.\\nAdd the source with keelson source add acme <url>, then run the command again.\\n"
+`;
+
+exports[`fork diff and fork upstream fail, exit 1 > fork upstream when the source no longer offers the base 1`] = `
+"keelson fork upstream: acme/notes 1.0.0, the base of the fork notes, is no longer offered by its source.\\nAsk the source's maintainer whether the version was withdrawn; the fork's files stay as they are.\\n"
+`;
+
+exports[`keelson fork diff > prints nothing and one line when the fork has no changes 1`] = `
+"keelson fork diff: the fork notes has no changes against acme/notes 1.0.0.\\n"
+`;
+
+exports[`keelson fork diff > prints the fork's changes as a patch the source takes, and flags a project-specific line 1`] = `
+"--- a/packs/notes/rules/notes.md\\n+++ b/packs/notes/rules/notes.md\\n@@ -3,4 +3,6 @@\\n applies-to: [\\"**/notes/**\\"]\\n ---\\n \\n-Keep notes short.\\n+Keep notes short and kind.\\n+\\n+Run npm test before you share them.\\n--- a/packs/notes/skills/notes-skill/SKILL.md\\n+++ b/packs/notes/skills/notes-skill/SKILL.md\\n@@ -6,3 +6,5 @@\\n # Notes skill\\n \\n Write each decision on its own line. The format is in [the reference](reference.md).\\n+\\n+End with the next meeting's date.\\n--- /dev/null\\n+++ b/packs/notes/skills/notes-skill/example.md\\n@@ -0,0 +1 @@\\n+- Decided: ship.\\n--- a/packs/notes/skills/notes-skill/reference.md\\n+++ b/packs/notes/skills/notes-skill/reference.md\\n@@ -1 +0,0 @@\\n-One decision per line.\\n"
+`;
+
+exports[`keelson fork diff > prints the fork's changes as a patch the source takes, and flags a project-specific line 2`] = `
+".agents/rules/notes.md:8 warning stated-command: The text states the command \\"npm test\\", which belongs in the project's facts.\\n"
+`;
+
+exports[`keelson fork diff > reads the base from a local folder that still holds it, and refuses one that does not 1`] = `
+"keelson fork diff: The local folder of dev/example-pack holds other content than 1.0.0, the base of the fork example-pack.\\nPoint the source at a folder that holds the fork's base version, then run the command again.\\n"
+`;
+
+exports[`keelson fork upstream > prints the patch from the fork's base to the newest release, which the source takes 1`] = `
+"--- a/packs/notes/rules/notes.md\\n+++ b/packs/notes/rules/notes.md\\n@@ -3,4 +3,4 @@\\n applies-to: [\\"**/notes/**\\"]\\n ---\\n \\n-Keep notes short.\\n+Keep notes short and clear.\\n"
+`;
+
+exports[`keelson fork upstream > says in one line that the fork is at the newest version 1`] = `
+"keelson fork upstream: the fork notes is based on acme/notes 1.0.0, the newest version.\\n"
+`;

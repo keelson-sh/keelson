@@ -169,6 +169,7 @@ export function resolveTarget(
       kind: "pack",
       pack: {
         manifest,
+        folder: pack.rel,
         version: manifest.version,
         commit,
         files,

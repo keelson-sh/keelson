@@ -40,6 +40,13 @@ export interface SourceListing {
 /** A pack read from a source, ready to install. */
 export interface ResolvedPack {
   readonly manifest: Manifest;
+  /**
+   * The pack's folder in its source, relative to the source's root, with
+   * `/`, such as `packs/tdd`, or `agents/packs/tdd` under the content root
+   * `keelson-source.json` names. A patch for the source names its files
+   * under it (ADR 0071).
+   */
+  readonly folder: string;
   /** The manifest's version. */
   readonly version: string;
   /** The commit the files were read at; 40 zeros for a local folder. */

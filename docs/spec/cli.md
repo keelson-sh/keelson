@@ -10,7 +10,8 @@ Terms are defined in [Concepts](concepts.md). Command names are part of the v1
 design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
 [`remove`](#remove), [`update`](#update), [`outdated`](#outdated),
 [`list`](#list), [`why`](#why), [`sync`](#sync), [`verify`](#verify),
-[`checks`](#checks), [`fork`](#fork), [`agents`](#agents), [`facts`](#facts),
+[`checks`](#checks), [`fork`](#fork), [`fork diff`](#fork-diff),
+[`fork upstream`](#fork-upstream), [`agents`](#agents), [`facts`](#facts),
 [`release`](#release) and the runner's `verify`, `checks`, `sync` and `hook`
 ([The runner](#the-runner)) are implemented so far. `source add` takes a git URL
 or a local folder, and `add` reads packs from both
@@ -752,6 +753,35 @@ that look project-specific
 maintain the catalog can attach the patch to a GitHub issue on
 `keelson-sh/keelson-catalog`.
 
+`<name>` is the fork's name, or the pack it came from. The base is read from the
+fork's source at its recorded version; its tag must still point at the recorded
+commit. A local folder is read only when it still holds the base, with the
+recorded hash. The fork's files are the paths its lockfile entry records and any
+file now in one of its skill folders
+([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)).
+
+Standard output is a unified patch that `git apply` takes in the source
+repository, with three lines of context: each file is headed
+`--- a/<folder>/<path>` and `+++ b/<folder>/<path>`, where `<folder>` is the
+pack's folder in the source, such as `packs/tdd`, and `<path>` the file's path
+inside the pack. A new file has `--- /dev/null`, a deleted one `+++ /dev/null`,
+and a binary file is one line saying that it changed. Lines are compared after
+the content hash's line-ending rule.
+
+The validator's generic-content rules (`stated-command`, `stack-name`,
+`fact-unknown`, `fact-unlisted`, `product-name`) and `secret` run on the fork's
+files with the base manifest's `stack` and `facts`, honouring exemption comments
+([Validator](validator.md#generic-content)). Each finding on an added line is a
+flag, printed on standard error as `<file>:<line> warning <rule>: <message>`,
+with the fork's installed file, so redirecting standard output keeps the patch
+clean. With `--json` it prints `{ "patch": …, "flags": [ … ] }`. A fork with no
+changes prints nothing on standard output and one line on standard error.
+
+**Exit codes:** `0` when the patch is printed, flags or not, and when there is
+no change. `1` when the name is not a fork, the source is not in the keelson
+file or cannot be read, the base version is gone or its tag moved, or a local
+folder no longer holds the base. `2` without exactly one name.
+
 ```
 npx keelson fork diff tdd > tdd.patch
 ```
@@ -764,6 +794,15 @@ keelson fork upstream <name>
 
 Prints the upstream diff from the fork's base version to the newest version of
 the pack it came from.
+
+The newest version is the newest that is not a pre-release, of any major. The
+patch has the shape of [`fork diff`](#fork-diff)'s, from the base's files to the
+newest version's, for porting a fix to the fork by hand. The base is read and
+checked as for `fork diff`. When the base is the newest version, it prints one
+line on standard error. With `--json` it prints `{ "patch": …, "flags": [] }`
+([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)).
+
+**Exit codes:** as for [`fork diff`](#fork-diff).
 
 ```
 npx keelson fork upstream tdd
