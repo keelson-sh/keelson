@@ -141,6 +141,23 @@ describe("update and outdated with a fork", () => {
     t.assert.snapshot(result.out);
   });
 
+  it("let source remove take the source a fork came from", async () => {
+    const repo = await forked();
+    const removed = await run(
+      repo.repo,
+      ["source", "remove", "--yes", "acme"],
+      {
+        io: { env: repo.env },
+      },
+    );
+    assert.equal(removed.code, 0, removed.err);
+    const outdatedRun = await run(repo.repo, ["outdated"], {
+      io: { env: repo.env },
+    });
+    assert.equal(outdatedRun.code, 0, outdatedRun.err);
+    assert.match(outdatedRun.out, /The source acme of the fork notes/);
+  });
+
   it("never check a fork's base tag for having moved", async () => {
     const repo = await forked();
     repo.source.write({ "README.md": "moved\n" });

@@ -857,7 +857,10 @@ unreleased packs; a lockfile that points at one fails verify
 - `source remove` refuses while a bundle, pack or pinned entry in the keelson
   file, or a pack or bundle in the lockfile, uses the source, and names each
   one. The keelson file may not name a source it does not have
-  ([Lockfile and updates](lockfile-and-updates.md#the-keelson-file)).
+  ([Lockfile and updates](lockfile-and-updates.md#the-keelson-file)). A fork
+  does not keep its source: it is project-owned, and `fork diff` and
+  `fork upstream` then say the source is not named
+  ([ADR 0071](../adr/0071-forks-entry-name-and-commands.md)).
 - `source list` shows each source's name, URL or path, and kind: official, git
   or local folder.
 
