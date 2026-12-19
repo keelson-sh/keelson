@@ -209,8 +209,10 @@ public catalog.
 Per license:
 
 - **MIT:** the copyright and permission notice stay with the pack.
-- **Apache 2.0:** the pack also carries the upstream NOTICE file and a prominent
-  statement that the files were changed.
+- **Apache 2.0:** the pack also carries the upstream NOTICE file when the
+  upstream has one, and each file changed from the upstream starts with one line
+  stating that it was changed
+  ([ADR 0076](adr/0076-notice-file-optional-for-apache-origins.md)).
 - **Unknown terms, or terms that do not allow redistributing a changed copy:**
   the skill is not adapted. The pack is written fresh from the idea, or left
   out.

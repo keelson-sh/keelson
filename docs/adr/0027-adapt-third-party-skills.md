@@ -1,6 +1,8 @@
 # ADR 0027: Third-party skills are adapted to the bar, never mirrored
 
-- **Status:** Accepted
+- **Status:** Superseded in part by
+  [ADR 0076](0076-notice-file-optional-for-apache-origins.md): the upstream
+  NOTICE file is carried only when the upstream has one
 - **Date:** 2026-12-15
 
 ## Context

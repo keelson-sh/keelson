@@ -162,7 +162,7 @@ export function checkPackContent(
       report(missing(`/checks/${i}/script`, check.script, "the check script"));
   });
 
-  // Origin: the upstream license, and NOTICE for Apache 2.0.
+  // Origin: the upstream license, and the upstream NOTICE file if named.
   const origin = manifest.origin;
   if (origin !== undefined) {
     if (!exists(origin.licenseFile)) {
@@ -187,27 +187,16 @@ export function checkPackContent(
         fix: `Rename the file to a name such as UPSTREAM-${key === "licenseFile" ? "LICENSE" : "NOTICE"} and name that in origin.${key}.`,
       });
     }
-    const apache = /(?:^|[\s(])Apache-2\.0(?:$|[\s)])/.test(origin.license);
-    if (origin.noticeFile !== undefined) {
-      if (!exists(origin.noticeFile)) {
-        report({
-          rule: "origin-license-file",
-          severity: "error",
-          file: doc.file,
-          line: doc.lineOf("/origin/noticeFile"),
-          message: `origin.noticeFile names ${origin.noticeFile}, which does not exist.`,
-          fix: "Add the upstream NOTICE file at that path.",
-        });
-      }
-    } else if (apache) {
+    // A NOTICE file is needed only when the upstream has one, which the
+    // validator cannot know, so only a named one is checked (ADR 0076).
+    if (origin.noticeFile !== undefined && !exists(origin.noticeFile)) {
       report({
         rule: "origin-license-file",
         severity: "error",
         file: doc.file,
-        line: doc.lineOf("/origin"),
-        message:
-          "The upstream license is Apache-2.0, but origin names no NOTICE file.",
-        fix: "Add the upstream NOTICE file to the pack and name it in origin.noticeFile.",
+        line: doc.lineOf("/origin/noticeFile"),
+        message: `origin.noticeFile names ${origin.noticeFile}, which does not exist.`,
+        fix: "Add the upstream NOTICE file at that path.",
       });
     }
   }

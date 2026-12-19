@@ -174,7 +174,7 @@ const cases: Case[] = [
   },
   // Origin
   {
-    name: "Apache-2.0 origin without a NOTICE file",
+    name: "Apache-2.0 origin with a license file and no NOTICE file",
     dir: () =>
       pack(
         { "UPSTREAM-LICENSE": "License.\n" },
@@ -189,7 +189,7 @@ const cases: Case[] = [
           },
         },
       ),
-    expect: ["origin-license-file:error"],
+    expect: [],
   },
   {
     name: "origin naming a NOTICE file that is missing",

@@ -65,13 +65,13 @@ rejected options, not who proposed what.
 | [0024](0024-canonical-hook-events.md)                                  | Canonical hook events, translated per agent by the runner                     | Accepted                   |
 | [0025](0025-sending-improvements-upstream.md)                          | Sending improvements back: fork, patch, release                               | Accepted                   |
 | [0026](0026-first-backlog-is-optional.md)                              | The first backlog is a separate, optional pack                                | Accepted                   |
-| [0027](0027-adapt-third-party-skills.md)                               | Third-party skills are adapted to the bar, never mirrored                     | Accepted                   |
+| [0027](0027-adapt-third-party-skills.md)                               | Third-party skills are adapted to the bar, never mirrored                     | Superseded in part by 0076 |
 | [0028](0028-write-rules-and-skills-fresh.md)                           | keelson's own rules and skills are written fresh                              | Accepted                   |
 | [0029](0029-mcp-packages-as-dev-dependencies.md)                       | MCP servers that need a package are installed as project dev dependencies     | Accepted                   |
 | [0030](0030-static-checks-now-evals-later.md)                          | Static checks now, behavior evals later                                       | Accepted                   |
 | [0031](0031-node-version-policy.md)                                    | Node version floors follow Node's support schedule                            | Accepted                   |
 | [0032](0032-build-and-test-foundations.md)                             | Build and test foundations for the CLI                                        | Accepted                   |
-| [0033](0033-file-format-details.md)                                    | File format details for format 1                                              | Accepted                   |
+| [0033](0033-file-format-details.md)                                    | File format details for format 1                                              | Superseded in part by 0076 |
 | [0034](0034-validator-rules.md)                                        | Validator rule ids and the details of its checks                              | Accepted                   |
 | [0035](0035-hash-inputs-consent-optional-facts.md)                     | Hash inputs, script consent in the lockfile, and optional short facts         | Accepted                   |
 | [0036](0036-keelson-uses-its-own-layout.md)                            | keelson's own repository uses keelson's layout                                | Accepted                   |
@@ -114,3 +114,4 @@ rejected options, not who proposed what.
 | [0073](0073-licenses-of-the-anthropic-and-vercel-skills.md)            | Licenses of the Anthropic and Vercel skills in the launch set                 | Accepted                   |
 | [0074](0074-catalog-ci-runs-the-cli-from-a-pinned-commit.md)           | The catalog's CI runs the CLI from a pinned commit                            | Accepted                   |
 | [0075](0075-catalog-install-test-in-two-steps.md)                      | The catalog's install test runs in two steps                                  | Accepted                   |
+| [0076](0076-notice-file-optional-for-apache-origins.md)                | The NOTICE file is optional for Apache origins                                | Accepted                   |
