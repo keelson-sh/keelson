@@ -108,3 +108,4 @@ rejected options, not who proposed what.
 | [0069](0069-what-facts-set-accepts.md)                                 | What `facts set` accepts                                                      | Accepted |
 | [0070](0070-facts-in-the-lockfile-and-the-install-time-facts-check.md) | Facts in the lockfile and the install-time facts check                        | Accepted |
 | [0071](0071-forks-entry-name-and-commands.md)                          | Forks: the lockfile entry, the name, and the fork commands                    | Accepted |
+| [0072](0072-repair.md)                                                 | What `repair` restores, and what it leaves                                    | Accepted |

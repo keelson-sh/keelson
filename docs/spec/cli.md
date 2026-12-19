@@ -10,11 +10,12 @@ Terms are defined in [Concepts](concepts.md). Command names are part of the v1
 design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
 [`remove`](#remove), [`update`](#update), [`outdated`](#outdated),
 [`list`](#list), [`why`](#why), [`sync`](#sync), [`verify`](#verify),
-[`checks`](#checks), [`fork`](#fork), [`fork diff`](#fork-diff),
-[`fork upstream`](#fork-upstream), [`agents`](#agents), [`facts`](#facts),
-[`release`](#release) and the runner's `verify`, `checks`, `sync` and `hook`
-([The runner](#the-runner)) are implemented so far. `source add` takes a git URL
-or a local folder, and `add` reads packs from both
+[`repair`](#repair), [`checks`](#checks), [`fork`](#fork),
+[`fork diff`](#fork-diff), [`fork upstream`](#fork-upstream),
+[`agents`](#agents), [`facts`](#facts), [`release`](#release) and the runner's
+`verify`, `checks`, `sync` and `hook` ([The runner](#the-runner)) are
+implemented so far. `source add` takes a git URL or a local folder, and `add`
+reads packs from both
 ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). `add`
 installs one pack, with the packs it requires, or subscribes to one bundle.
 `update` and `sync` have the limits their sections list.
@@ -657,6 +658,26 @@ keelson repair [pack]
 
 Restores pack-owned files to their locked content by fetching the locked version
 again. Needs access to the source.
+
+With no argument it covers every installed pack with an edited or missing file;
+packs whose files all match are not fetched. `repair <pack>` covers that pack
+only. When nothing differs it says there is nothing to repair. A tag that moved
+stops it, as for every command that fetches a locked version, and a locked
+version its source no longer offers is refused. A pack from a local folder is
+repaired only when the folder still holds the locked version with the locked
+hash. A fork is refused: its files are project-owned
+([ADR 0072](../adr/0072-repair.md)).
+
+It shows a plan of the files it restores and asks, and writes the generated
+files as [`sync`](#sync) does in the same plan. The lockfile's pack entries do
+not change. A file added to a pack's skill folder is not deleted: the plan names
+it with verify's way out.
+
+**Exit codes:** `0` when the files are restored, or nothing differs. `1` when a
+file added to a pack's skill folder is left, when the name is a fork or not
+installed, when the locked version cannot be read as the lockfile records it,
+and when a non-interactive run without `--yes` only showed the plan. `2` when
+given more than one name.
 
 ```
 npx keelson repair official/grilling

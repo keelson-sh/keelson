@@ -1,0 +1,31 @@
+exports[`keelson repair > names a file added to a pack's skill folder, leaves it, and exits 1 1`] = `
+"Plan:\\n  change  .agents/rules/notes.md\\n  create  .agents/skills/notes-skill/reference.md\\n  create  .claude/skills/notes-skill/ours.md\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: acme/notes 1.0.0 is read again from its source, to restore 2 files.\\nWarning: .agents/skills/notes-skill/ours.md sits in a skill folder of acme/notes and is not one of its files; repair leaves it, and verify fails until it is moved out of the folder or the pack is forked with keelson fork acme/notes.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson repair > refuses, exit 1, writing nothing > a fork 1`] = `
+"keelson repair: other is a fork, and its files are project-owned, so repair does not restore them.\\nRestore a fork's file from git, as for any file of the project's own.\\n"
+`;
+
+exports[`keelson repair > refuses, exit 1, writing nothing > a locked version gone from its source 1`] = `
+"keelson repair: acme/notes 1.0.0, the locked version, is no longer offered by its source, so repair cannot read it.\\nRestore the files from git, or fork the pack with keelson fork acme/notes to keep them as they are.\\n"
+`;
+
+exports[`keelson repair > refuses, exit 1, writing nothing > a locked version whose tag moved 1`] = `
+"keelson repair: A tag in the source acme points at another commit than the lockfile records, so its content may have changed.\\nacme/notes 1.0.0: the tag keelson/notes/v1.0.0\\n  lockfile records: <commit>\\n  tag points at:    <commit>\\nAsk the source's maintainers why the tag moved; keelson stops while the tag and the lockfile disagree.\\n"
+`;
+
+exports[`keelson repair > refuses, exit 1, writing nothing > a pack that is not installed 1`] = `
+"keelson repair: acme/missing is not installed in this repository.\\nGive the name of a pack the lockfile lists, as <source>/<name>.\\n"
+`;
+
+exports[`keelson repair > repairs a pack from a local folder that still holds the locked version, and refuses one that does not 1`] = `
+"keelson repair: The source of dev/example-pack holds other content at 1.0.0 than the lockfile records, so repair cannot restore it.\\nPoint the source at what was installed, or restore the files from git.\\n"
+`;
+
+exports[`keelson repair > restores every edited and deleted pack-owned file, and verify passes 1`] = `
+"Plan:\\n  change  .agents/rules/notes.md\\n  create  .agents/skills/notes-skill/reference.md\\nNote: acme/notes 1.0.0 is read again from its source, to restore 2 files.\\nDone. Review the diff, then commit it.\\n"
+`;
+
+exports[`keelson repair > says there is nothing to repair and exits 0 1`] = `
+"Nothing to change.\\nNote: Every pack-owned file matches the lockfile, so there is nothing to repair.\\n"
+`;
