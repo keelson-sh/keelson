@@ -1,0 +1,11 @@
+# keelson:begin — generated, edit outside this block
+.agents/keelson/runner.mjs text eol=lf
+.agents/rules/answer-marker.md text eol=lf
+.agents/rules/source-marker.md text eol=lf
+.agents/skills/haiku-writer/SKILL.md text eol=lf
+.agents/skills/limerick-writer/SKILL.md text eol=lf
+.agents/skills/limerick-writer/agents/openai.yaml text eol=lf
+.codewhale/skills/haiku-writer/SKILL.md text eol=lf linguist-generated=true gitlab-generated=true
+.codewhale/skills/limerick-writer/SKILL.md text eol=lf linguist-generated=true gitlab-generated=true
+.codewhale/skills/limerick-writer/agents/openai.yaml text eol=lf linguist-generated=true gitlab-generated=true
+# keelson:end

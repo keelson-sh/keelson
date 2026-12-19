@@ -80,9 +80,12 @@ function errors(value: unknown): string[] {
 describe("the agent table", () => {
   const shipped: AgentTable = loadAgentTable();
 
-  it("holds its rows, each read from dated documentation, some verified", () => {
+  const read = shipped.agents.filter((agent) => agent.state !== "seeded");
+  const seeded = shipped.agents.filter((agent) => agent.state === "seeded");
+
+  it("holds its rows read from dated documentation, some verified", () => {
     assert.deepEqual(
-      shipped.agents.map((agent) => agent.id),
+      read.map((agent) => agent.id),
       [
         "claude-code",
         "codex",
@@ -95,7 +98,7 @@ describe("the agent table", () => {
     );
     // ADRs 0054 and 0055: these passed the real-session checklist.
     const verified = new Set(["claude-code", "codex", "kimi-code"]);
-    for (const agent of shipped.agents) {
+    for (const agent of read) {
       assert.equal(
         agent.state,
         verified.has(agent.id) ? "verified" : "checked",
@@ -103,6 +106,26 @@ describe("the agent table", () => {
       );
       assert.ok(agent.checked !== undefined, agent.id);
       assert.ok(agent.checked.sources.length > 0, agent.id);
+    }
+  });
+
+  it("holds seeded rows with skills and entry files only, each dated with the table's last comparison (ADR 0080)", () => {
+    assert.ok(seeded.length > 0);
+    for (const agent of seeded) {
+      assert.equal(agent.seeded?.date, shipped.date, agent.id);
+      assert.equal(agent.checked, undefined, agent.id);
+      assert.equal(agent.rules, undefined, agent.id);
+      assert.equal(agent.mcp, undefined, agent.id);
+      assert.equal(agent.hooks, undefined, agent.id);
+      assert.equal(agent.skills.manualMarker, undefined, agent.id);
+      // ADR 0080: a pointer is a sentence, never into AGENTS.md itself.
+      const entry = agent.entry;
+      if (entry === undefined) continue;
+      assert.equal(
+        entry.pointer,
+        entry.reads[0] === "AGENTS.md" ? undefined : "sentence",
+        agent.id,
+      );
     }
   });
 
@@ -153,6 +176,29 @@ describe("the agent table", () => {
     delete row(value).checked;
     assert.deepEqual(errors(value), ["agent-table-checked /agents/0"]);
     row(value).state = "seeded";
+    row(value).seeded = { date: "2026-12-19", lists: ["skills-cli"] };
+    assert.deepEqual(errors(value), []);
+  });
+
+  it("requires a seeded row to say which lists it came from, and takes only known lists", () => {
+    const value = table();
+    row(value).state = "seeded";
+    assert.deepEqual(errors(value), ["agent-table-seeded /agents/0"]);
+    row(value).seeded = { date: "2026-12-19", lists: ["awesome-list"] };
+    assert.deepEqual(errors(value), [
+      "agent-table-field /agents/0/seeded/lists/0",
+    ]);
+  });
+
+  it("lets only a seeded row leave out its entry files", () => {
+    const value = table();
+    delete row(value).entry;
+    assert.deepEqual(errors(value), ["agent-table-entry /agents/0"]);
+    row(value).state = "seeded";
+    row(value).seeded = {
+      date: "2026-12-19",
+      lists: ["skills-cli", "rulesync-source"],
+    };
     assert.deepEqual(errors(value), []);
   });
 

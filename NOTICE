@@ -2,13 +2,15 @@ keelson
 keelson is licensed under the MIT License in LICENSE.
 
 The seeded rows of keelson's agent table (src/formats/agent-table.json) are
-taken from the agent lists of three MIT-licensed projects. keelson thanks
-their authors. Each row records the list it came from and the date it was
+taken from the agent lists of three MIT-licensed projects, and from
+rulesync's own source where the lists give no path. keelson thanks their
+authors. Each row records the lists it came from and the date they were
 read. The license of each project follows.
 
 ----------------------------------------------------------------------
 
 skills CLI (https://github.com/vercel-labs/skills)
+read at commit 97dc068369c333513f644050f39315cb745d73d4 on 2026-12-19
 
 MIT License
 
@@ -35,6 +37,7 @@ SOFTWARE.
 ----------------------------------------------------------------------
 
 rulesync (https://github.com/dyoshikawa/rulesync)
+read at commit c93437eb9db9c31d7b37af5e7600b2351239f512 on 2026-12-19
 
 MIT License
 
@@ -61,6 +64,7 @@ SOFTWARE.
 ----------------------------------------------------------------------
 
 Ruler (https://github.com/intellectronica/ruler)
+read at commit 1897a4c0081174e830f0a17d56ca6e1a2e8e3020 on 2026-12-19
 
 MIT License
 

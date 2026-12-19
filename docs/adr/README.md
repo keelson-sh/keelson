@@ -118,3 +118,4 @@ rejected options, not who proposed what.
 | [0077](0077-what-init-checks-asks-and-writes.md)                       | What `init` checks, asks and writes                                           | Accepted                   |
 | [0078](0078-backlog-is-a-shared-document-name.md)                      | `backlog` is a shared document name                                           | Accepted                   |
 | [0079](0079-kickoff-scratch-folder-resume-and-scaffold.md)             | Kickoff's scratch folder, resuming, conventions and scaffolding               | Accepted                   |
+| [0080](0080-seeded-rows-where-their-data-comes-from.md)                | Seeded rows: where their data comes from                                      | Accepted                   |

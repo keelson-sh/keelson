@@ -127,6 +127,17 @@ export function entryBlock(
 export const IMPORT_POINTER = `@${ENTRY_PATH}`;
 
 /**
+ * The pointer line of a `sentence` pointer, for an agent whose entry file
+ * cannot import `AGENTS.md` (ADR 0080).
+ */
+export const SENTENCE_POINTER = `Read ${ENTRY_PATH} at the repository root first: it holds this project's instructions for agents.`;
+
+/** The pointer line of the pointer `kind` (docs/spec/adapters.md#entry-files-and-rules). */
+export function pointerLine(kind: "import" | "sentence"): string {
+  return kind === "import" ? IMPORT_POINTER : SENTENCE_POINTER;
+}
+
+/**
  * True when `text` is exactly `line`, ignoring one trailing line break (LF
  * or CRLF): the file holds only the pointer.
  */

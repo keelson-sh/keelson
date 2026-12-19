@@ -10,8 +10,9 @@ are defined in [Concepts](concepts.md).
 Facts about agents on this page come from each agent's own documentation as of
 2026-12-15, unless marked otherwise. The hook mappings were read again on
 2026-12-16. The [agent table](#the-agent-table) records the URL of every page
-read for each row. Items that documentation does not settle are listed in
-[To be verified](#to-be-verified).
+read for each row. The seeded rows come from three agent lists read on
+2026-12-19 ([Which agents are listed](#which-agents-are-listed)). Items that
+documentation does not settle are listed in [To be verified](#to-be-verified).
 
 Two vendors moved their documentation. `cursor.com/docs` redirects to
 `docs.grok.com`, where the product is called Grok Build and its two surfaces the
@@ -144,8 +145,9 @@ repository in v1 ([ADR 0015](../adr/0015-separate-cli-and-catalog-repos.md)), in
 [`src/formats/agent-table.json`](../../src/formats/agent-table.json), which
 ships in the CLI's build. keelson validates it when it loads it
 (`src/formats/agent-table.ts`): an unknown field, an id outside the naming rule,
-a state other than the three in [Row states](#row-states), or a `verified` or
-`checked` row without `checked` is an error.
+a state other than the three in [Row states](#row-states), a `verified` or
+`checked` row without `checked` or `entry`, or a `seeded` row without `seeded`
+is an error.
 
 The table holds its own `date`, the date it was last compared with the agents'
 documentation, and one row per agent. The lockfile records the date as
@@ -163,6 +165,24 @@ that surface, Terminal UI. A seventh row, `kimi-code`, is `verified`
 ([ADR 0055](../adr/0055-kimi-code-row-and-inherited-environment.md)), and with
 Claude Code and Codex CLI makes up the verified tier
 ([ADR 0064](../adr/0064-three-agents-tested-in-real-sessions.md)).
+
+Every other known agent has a `seeded` row
+([Which agents are listed](#which-agents-are-listed),
+[ADR 0080](../adr/0080-seeded-rows-where-their-data-comes-from.md)): `adal`,
+`aider-desk`, `amp`, `antigravity-cli`, `antigravity-ide`, `augment-code`,
+`autohand-code`, `bb`, `bob`, `cline`, `code-studio`, `codearts-agent`,
+`codebuddy`, `codemaker`, `codewhale`, `command-code`, `cortex-code`, `crush`,
+`deep-agents`, `deepcode`, `deepseek-harness`, `devin`, `dexto`,
+`factory-droid`, `forgecode`, `fx`, `gajae-code`, `gemini-android-studio`,
+`gemini-cli`, `gitlab-duo`, `goose`, `hermes-agent`, `inference-sh`, `jazz`,
+`jcode`, `jetbrains-ai-assistant`, `junie`, `kilo-code`, `kimchi`, `kiro-cli`,
+`kiro-ide`, `kode`, `letta-code`, `lingma`, `loaf`, `maki`, `mcpjam`,
+`mimo-code`, `minimax-code`, `mistral-vibe`, `moxby`, `muse-code`, `mux`,
+`neovate`, `oh-my-pi`, `ona`, `openbitfun`, `openclaw`, `openhands`, `pi`,
+`pochi`, `poolside`, `posit-assistant`, `qoder`, `qwen-code`, `reasonix`,
+`replit`, `rovo-dev`, `sarvam-code`, `tabnine-cli`, `terramind`, `theia-ai`,
+`tinycloud`, `trae`, `warp`, `windsurf`, `xum`, `zcode`, `zed`, `zencoder`,
+`zenflow` and `zoo-code`.
 
 ### Row format
 
@@ -242,6 +262,8 @@ agent ([ADR 0053](../adr/0053-cursor-name-and-agent-table-rows.md)):
 | `id`                            | The agent's id, as used in the keelson file and in commands. It follows the naming rule.                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `state`                         | `verified`, `checked` or `seeded`. See [Row states](#row-states).                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `checked`                       | The date the row was read and the URL of each page read (`sources`). Required unless the row is `seeded`.                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `seeded`                        | On a `seeded` row, where it was copied from: the `date` the lists were read and the `lists`, from `skills-cli`, `rulesync`, `ruler`, and `rulesync-source` when a path came from rulesync's own source ([ADR 0080](../adr/0080-seeded-rows-where-their-data-comes-from.md)). Required on a `seeded` row.                                                                                                                                                                                                   |
+| `entry`                         | The entry files and pointer. Required unless the row is `seeded`; a seeded row for which no source gives a root entry file has none, and gets no pointer.                                                                                                                                                                                                                                                                                                                                                  |
 | `entry.reads`                   | The root entry files the agent reads, as its documentation lists them.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `entry.pointer`                 | How keelson points the agent at `AGENTS.md`, in the first file of `entry.reads`: `import` or `sentence`. Absent when the agent reads `AGENTS.md` whatever else exists.                                                                                                                                                                                                                                                                                                                                     |
 | `skills.reads`                  | Every project folder the agent reads skills from, not only the one other tools write to. The no-skill-loaded-twice rule needs the full list. Where precedence matters, the folders are in the order the agent registers them.                                                                                                                                                                                                                                                                              |
@@ -320,10 +342,48 @@ list of skill folders is known.
 
 "All known agents" means, on a stated date, every agent listed by the skills
 CLI's supported-agents page, rulesync's supported-tools reference or Ruler's
-README, less the ones those projects record as ended. On 2026-12-15 those lists
-held 72, 84 and 32 entries. Each seeded row records which list it came from and
-when. The three projects are MIT-licensed, and the CLI repository carries a
-notice crediting them for the seed data.
+README, less the ones those projects record as ended. On 2026-12-19 those lists
+held 78, 84 and 32 entries, read at these commits:
+
+| List              | Repository and commit                                                                                        | File                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| `skills-cli`      | [vercel-labs/skills](https://github.com/vercel-labs/skills) `97dc068369c333513f644050f39315cb745d73d4`       | `docs/agents.md`                                           |
+| `rulesync`        | [dyoshikawa/rulesync](https://github.com/dyoshikawa/rulesync) `c93437eb9db9c31d7b37af5e7600b2351239f512`     | `docs/reference/supported-tools.md`                        |
+| `rulesync-source` | the same rulesync commit                                                                                     | `src/constants/*-paths.ts`, `src/features/{rules,skills}/` |
+| `ruler`           | [intellectronica/ruler](https://github.com/intellectronica/ruler) `1897a4c0081174e830f0a17d56ca6e1a2e8e3020` | `README.md`                                                |
+
+Each seeded row records which lists it came from and when (`seeded`). Its skill
+folders and entry files are what the lists state; where no list states them,
+they come from rulesync's per-target path constants at the same commit. Where
+the lists disagree, every folder they state is in `skills.reads`, the skills
+CLI's first. Only root Markdown entry files are used, not a file in a rules
+folder or a config file; a pointer goes to every one that is not `AGENTS.md`, as
+a sentence ([ADR 0080](../adr/0080-seeded-rows-where-their-data-comes-from.md)).
+The three projects are MIT-licensed, and the CLI repository's `NOTICE`, which
+the package ships, credits them for the seed data with their copyright and
+permission notices.
+
+On 2026-12-19 that gives 82 seeded rows: 62 from the skills CLI's list, 54 from
+rulesync's, 22 from Ruler's, and 35 with a path from rulesync's source; a row
+can come from several. Not every entry is a row of its own:
+
+- **Ended.** Firebender, Continue and Roo Code, whose products have ended. Zoo
+  Code, Roo Code's continuation, has a row.
+- **Not agents.** rulesync's `agentsmd`, `agentsskills`, `opencodev1`, its
+  `kiro` alias and every `*-plugin` target; the skills CLI's `universal` and
+  `promptscript`; Ruler's `agentsmd`.
+- **Existing rows.** Claude Code, Codex CLI, Cursor, GitHub Copilot and GitHub
+  Copilot CLI, OpenCode and Kimi Code CLI. Grok Build is covered by the `cursor`
+  rows ([ADR 0053](../adr/0053-cursor-name-and-agent-table-rows.md)). Qoder CN
+  and Trae CN are the `qoder` and `trae` rows.
+- **No skill folder.** Neither the lists nor rulesync's source give a project
+  skills folder for Jules, Amazon Q CLI, Aider, Firebase Studio, Zero (whose
+  skills are global only), Codebuff and Warp Agent CLI. Takt's skills are flat
+  files in `.takt/facets/knowledge/`, not skill folders. They have no row.
+- **A skills folder keelson cannot write.** AstrBot (`data/skills/`) and Eve
+  (`agent/skills/`) are listed with a skills folder outside a dot folder, which
+  verify cannot find copies in ([Open questions](#open-questions)). They have no
+  row yet.
 
 ## Skills folders
 
@@ -466,7 +526,10 @@ agent's row says whether it needs a pointer (`entry.pointer`). Of the stage 4
 rows only Claude Code does, because it skips `AGENTS.md` when a `CLAUDE.md`
 exists ([Support matrix](#support-matrix)); its pointer is the line `@AGENTS.md`
 in `CLAUDE.md`. Pointers go to every row, seeded ones included
-([Row states](#row-states)).
+([Row states](#row-states)). A seeded row's pointer is a sentence, the line
+`Read AGENTS.md at the repository root first: it holds this project's instructions for agents.`,
+generated, hashed and verified as the import line is
+([ADR 0080](../adr/0080-seeded-rows-where-their-data-comes-from.md)).
 
 - **Missing file.** keelson creates it holding only the pointer, as a generated
   file hashed in `adapters` by its path.
@@ -1248,6 +1311,12 @@ in real sessions
   hook file, so a file the project made that held only an empty object is
   deleted too. The other option is to record in the lockfile which files keelson
   created and keep every other file.
+- **A seeded skills folder outside a dot folder.** The skills CLI lists AstrBot
+  with `data/skills/` and Eve with `agent/skills/`. keelson's second skills
+  folders have the form `.<folder>/skills`, which is how verify finds their
+  copies. Not settled: whether keelson writes such a folder, or leaves these
+  agents without a row
+  ([ADR 0080](../adr/0080-seeded-rows-where-their-data-comes-from.md)).
 - **An edited pointer file when its agent goes.** A pointer file keelson created
   that now holds more than the pointer is left as it is, with a note. The other
   options are to delete it, as a file keelson created, or to refuse until the

@@ -1,0 +1,6 @@
+# keelson:begin — generated, edit outside this block
+.agents/keelson/hooks/sample-hooks/block-force-push.mjs text eol=lf
+.agents/keelson/hooks/sample-hooks/note-edit.mjs text eol=lf
+.agents/keelson/runner.mjs text eol=lf
+replit.md text eol=lf linguist-generated=true gitlab-generated=true
+# keelson:end

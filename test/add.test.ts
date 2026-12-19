@@ -15,7 +15,7 @@ import { dirname, join } from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { CommandError, type CommandIo } from "../src/cli/command.ts";
-import { builtRunner } from "../src/cli/generated.ts";
+import { AGENT_TABLE, builtRunner } from "../src/cli/generated.ts";
 import { main } from "../src/cli/main.ts";
 import { CLI_WRITTEN_BY } from "../src/cli/version.ts";
 import { CONFIG_PATH, LOCKFILE_PATH } from "../src/formats/keelson-files.ts";
@@ -221,7 +221,7 @@ describe("keelson add", () => {
     const expected = {
       schema: 1,
       writtenBy: CLI_WRITTEN_BY,
-      agentTable: "2026-12-15",
+      agentTable: AGENT_TABLE,
       packs: {
         "dev/example-pack": {
           version: "1.0.0",

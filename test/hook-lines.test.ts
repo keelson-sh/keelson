@@ -18,12 +18,12 @@ function hooksOf(agent: string): HookRow {
 }
 
 describe("mapped hook events", () => {
+  // A seeded row maps no hooks (ADR 0013); its rows are left out here.
   it("are the events whose payload place the row names", () => {
     const mapped = Object.fromEntries(
-      loadAgentTable().agents.map((row) => [
-        row.id,
-        mappedHookEvents(row.hooks),
-      ]),
+      loadAgentTable()
+        .agents.filter((row) => row.state !== "seeded")
+        .map((row) => [row.id, mappedHookEvents(row.hooks)]),
     );
     assert.deepEqual(mapped, {
       "claude-code": ["before-shell-command", "after-file-edit"],

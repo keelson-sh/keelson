@@ -22,6 +22,20 @@ import {
 export type RowState = "verified" | "checked" | "seeded";
 
 /**
+ * The lists a seeded row is copied from (docs/spec/adapters.md#which-agents-are-listed):
+ * the skills CLI's supported-agents page, rulesync's supported-tools
+ * reference, rulesync's own per-target path constants, and Ruler's README.
+ */
+export type SeedList = "skills-cli" | "rulesync" | "rulesync-source" | "ruler";
+
+const SEED_LISTS: readonly SeedList[] = [
+  "skills-cli",
+  "rulesync",
+  "rulesync-source",
+  "ruler",
+];
+
+/**
  * How a hook answers the agent, by the shape of its output:
  * - `hook-specific-permission-decision`: `hookSpecificOutput` with
  *   `hookEventName`, `permissionDecision: "deny"` and
@@ -108,7 +122,20 @@ export interface AgentRow {
     readonly date: string;
     readonly sources: readonly string[];
   };
-  readonly entry: {
+  /**
+   * Where a seeded row came from: the date its lists were read and the
+   * lists, `rulesync-source` when a path came from rulesync's own source
+   * (ADR 0080). Required on a seeded row.
+   */
+  readonly seeded?: {
+    readonly date: string;
+    readonly lists: readonly SeedList[];
+  };
+  /**
+   * The agent's entry files and pointer. Absent only on a seeded row for
+   * which no list gives a root entry file: it gets no pointer (ADR 0080).
+   */
+  readonly entry?: {
     /** The root entry files the agent reads, as its documentation lists them. */
     readonly reads: readonly string[];
     /**
@@ -324,8 +351,23 @@ const rowSchema: Schema = object({
         },
       }),
     },
+    seeded: {
+      schema: object({
+        hint: "the date and lists the row was copied from",
+        unknown: "error",
+        fields: {
+          date: { required: true, schema: date },
+          lists: {
+            required: true,
+            schema: array(
+              oneOf(SEED_LISTS, { hint: `one of ${SEED_LISTS.join(", ")}` }),
+              { hint: "a list of seed lists", minItems: 1, uniqueBy: true },
+            ),
+          },
+        },
+      }),
+    },
     entry: {
-      required: true,
       schema: object({
         hint: "the entry files and pointer",
         unknown: "error",
@@ -534,7 +576,8 @@ export const agentTableSchema: Schema = object({
 });
 
 /**
- * Checks across fields: a `checked` or `verified` row says where it was read;
+ * Checks across fields: a `checked` or `verified` row says where it was read
+ * and names its entry files; a `seeded` row says which lists it came from;
  * an environment `map` has a key and a reference with `NAME` in it, a
  * `names` list a key and no reference, and `inherited` neither; and a row
  * has fail-open fields, or a fail-open suffix, only where a failed hook
@@ -551,6 +594,24 @@ function semantic(value: Record<string, unknown>): Issue[] {
         pointer: `/agents/${index}`,
         message: `The ${row.state} row ${row.id} does not say where it was read.`,
         fix: "Add `checked` with the date and the URL of each page read.",
+      });
+    }
+    if (row.state === "seeded" && row.seeded === undefined) {
+      issues.push({
+        rule: "agent-table-seeded",
+        severity: "error",
+        pointer: `/agents/${index}`,
+        message: `The seeded row ${row.id} does not say which lists it came from.`,
+        fix: "Add `seeded` with the date and the lists the row was copied from.",
+      });
+    }
+    if (row.state !== "seeded" && row.entry === undefined) {
+      issues.push({
+        rule: "agent-table-entry",
+        severity: "error",
+        pointer: `/agents/${index}`,
+        message: `The ${row.state} row ${row.id} does not name its entry files.`,
+        fix: "Add `entry` with the root entry files the agent reads.",
       });
     }
     const events = Object.entries(row.hooks?.events ?? {});

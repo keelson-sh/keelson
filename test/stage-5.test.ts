@@ -350,11 +350,16 @@ describe("stage 5 done criteria", () => {
     ) as {
       notInstalled: Record<string, string[]>;
     };
+    // Every seeded row lacks hooks too: keelson writes none for it.
+    const seeded = SHIPPED_TABLE.agents
+      .filter((entry) => entry.state === "seeded")
+      .map((entry): [string, string[]] => [entry.id, ["hooks"]]);
     assert.deepEqual(lock.notInstalled, {
       copilot: ["hooks"],
       "cursor-terminal-ui": ["hooks"],
       "kimi-code": ["hooks"],
       opencode: ["hooks"],
+      ...Object.fromEntries(seeded),
     });
   });
 
