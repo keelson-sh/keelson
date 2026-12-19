@@ -224,7 +224,7 @@ function sameTree(
   if (a.size !== b.size) return false;
   for (const [path, bytes] of a) {
     const other = b.get(path);
-    if (other === undefined || !other.equals(bytes)) return false;
+    if (!other?.equals(bytes)) return false;
   }
   return true;
 }

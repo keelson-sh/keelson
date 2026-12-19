@@ -283,7 +283,7 @@ export function ciSteps(root: string): CiStep[] {
     (command) => `node ${RUNNER_PATH} ${command}`,
   );
   const steps: CiStep[] = [];
-  let workflows = false;
+  let workflows: boolean;
   try {
     workflows = statSync(join(root, ".github/workflows")).isDirectory();
   } catch {

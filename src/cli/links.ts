@@ -63,7 +63,7 @@ export function withoutLinks(
         `${path} is no longer a symbolic link.`,
         "Run the command again.",
       );
-    let folder = false;
+    let folder: boolean;
     try {
       folder = statSync(absolute).isDirectory();
     } catch {

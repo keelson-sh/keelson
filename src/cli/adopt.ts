@@ -178,7 +178,7 @@ function detectedData(
   detection: Detection,
   settled: SettledFacts,
 ): Record<string, unknown> {
-  const root = settled.written.get("") ?? new Map();
+  const root = settled.written.get("") ?? new Map<string, unknown>();
   const commands: Record<string, unknown> = {};
   for (const [key, value] of root)
     if (key.startsWith("commands.")) commands[key.slice(9)] = value;
