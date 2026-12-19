@@ -25,6 +25,12 @@ export interface CommandIo extends Output {
    */
   ask(question: string): Promise<boolean>;
   /**
+   * Asks for a line of text with a plain prompt and resolves to the answer,
+   * or an empty string when none is given. Commands call it only in an
+   * interactive run ({@link runMode}).
+   */
+  prompt(question: string): Promise<string>;
+  /**
    * The current time, for the dates keelson records, such as script
    * consent. The system clock when absent; tests inject a fixed one.
    */

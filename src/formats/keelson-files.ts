@@ -208,6 +208,15 @@ function lockedPack(pack: LockedPack): Ordered {
         ]),
       ),
     ],
+    [
+      "facts",
+      pack.facts === undefined
+        ? undefined
+        : fields([
+            ["requires", pack.facts.requires],
+            ["reads", pack.facts.reads],
+          ]),
+    ],
     ["files", sorted(pack.files, asIs)],
     [
       "consent",
@@ -224,7 +233,8 @@ function lockedPack(pack: LockedPack): Ordered {
 /**
  * The lockfile as keelson writes it: fields in the order of the spec's
  * example (schema, writtenBy, agentTable, packs, bundles, forks, adapters,
- * notInstalled), each entry's fields in the spec's order with `consent` last,
+ * notInstalled), each entry's fields in the spec's order, `facts` before `files` and
+ * `consent` last,
  * map keys sorted by bytes, and lists such as `requires` kept in their given
  * order.
  */

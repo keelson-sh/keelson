@@ -192,17 +192,34 @@ read, inlining can be added later without a format change.
 
 ## Install-time facts check
 
-When a pack is added or updated, keelson compares its `facts.requires` with the
-facts file:
+When a pack is added or updated, keelson compares its `facts.requires` and the
+long facts in its `facts.reads` with the facts file. `add` checks every pack it
+installs; `update` checks each pack whose version or content the plan changes,
+and no other
+([ADR 0070](../adr/0070-facts-in-the-lockfile-and-the-install-time-facts-check.md)).
 
-- Each missing short fact is reported by name, with the pack that needs it.
-- In a terminal, keelson offers to ask for the value there and then, with a
-  plain prompt.
-- A missing fact does not stop the install. The skill asks for it at run time
-  anyway.
-- A missing long fact is only reported.
+- Each missing short fact is reported by name, with the pack that needs it. A
+  fact counts as set only when the root of the facts file has it: a value set
+  only under a workspace leaves it missing at the root, which files outside
+  every workspace fall back to.
+- In a terminal, keelson offers to ask for the values there and then: one yes/no
+  question, "Enter the missing facts now?", then a plain prompt per missing
+  short fact. An empty answer leaves the fact unset. The answer for
+  `stack.manifests` is split on spaces into items. The answers are written to
+  the root of the facts file in the same plan, which creates the file when it is
+  missing. An answer the facts file does not allow leaves the fact unset, with a
+  warning.
+- A missing fact does not stop the install, and in a run without questions it
+  does not change the exit code. The skill asks for it at run time anyway.
+- A missing long fact, a name with no entry in the root `docs` map, is only
+  reported. The file an entry points at is not checked.
 - A short fact listed in `facts.reads` is optional: the pack works without it,
   so a missing one is not reported.
+- A facts file that is not valid is not checked, with a warning.
+
+The lockfile records each pack's `facts`, so the check and `keelson facts` work
+offline. A pack locked before the lockfile recorded them shows no needs until
+its next update.
 
 `keelson facts` shows the facts file against what installed packs need at any
 time ([CLI](cli.md#facts)).

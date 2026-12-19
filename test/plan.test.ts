@@ -49,6 +49,7 @@ function setup(io: {
       if (answer === undefined) throw new Error("unexpected question");
       return Promise.resolve(answer);
     },
+    prompt: () => Promise.reject(new Error("unexpected prompt")),
     printed,
     questions,
   };

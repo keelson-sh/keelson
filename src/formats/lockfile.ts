@@ -4,9 +4,11 @@
 import type { DocumentKind } from "./document.ts";
 import {
   checkEntrySchema,
+  factNeedsSchema,
   hookEntrySchema,
   mcpEntrySchema,
   type CheckEntry,
+  type FactNeeds,
   type HookEntry,
   type McpEntry,
 } from "./manifest.ts";
@@ -64,6 +66,12 @@ export interface LockedPack {
    * (ADR 0056).
    */
   readonly checks?: readonly CheckEntry[];
+  /**
+   * The pack's `facts`, its required facts and the facts it reads, as its
+   * manifest gives them; absent when it names none (ADR 0070). `keelson
+   * facts` and the install-time facts check read them offline.
+   */
+  readonly facts?: FactNeeds;
   readonly files: Readonly<Record<string, string>>;
   /** Script consent for a pack from a non-official source (ADR 0035). */
   readonly consent?: {
@@ -162,6 +170,7 @@ export const lockfileSchema: Schema = object({
                 uniqueBy: "id",
               }),
             },
+            facts: { schema: factNeedsSchema },
             consent: {
               schema: object({
                 hint: "a consent object with the date and the agreed scripts",

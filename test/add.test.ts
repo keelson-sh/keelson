@@ -72,20 +72,26 @@ interface Run {
 
 /**
  * Runs keelson in `repo` with the fixed clock. `answers` are given in order
- * to the questions asked; a run with answers has a terminal.
+ * to the questions asked, and `typed` to the text prompts; a run with
+ * either has a terminal.
  */
 async function run(
   repo: string,
   args: string[],
-  options: { answers?: boolean[]; io?: Partial<CommandIo> } = {},
+  options: {
+    answers?: boolean[];
+    typed?: string[];
+    io?: Partial<CommandIo>;
+  } = {},
 ): Promise<Run> {
   const printed = { out: "", err: "" };
   const questions: string[] = [];
   const answers = [...(options.answers ?? [])];
+  const typed = [...(options.typed ?? [])];
   const code = await main(args, {
     out: (text) => (printed.out += text),
     err: (text) => (printed.err += text),
-    terminal: options.answers !== undefined,
+    terminal: options.answers !== undefined || options.typed !== undefined,
     env: {},
     cwd: repo,
     ask: (question) => {
@@ -93,6 +99,13 @@ async function run(
       const answer = answers.shift();
       if (answer === undefined)
         return Promise.reject(new Error(`unexpected question: ${question}`));
+      return Promise.resolve(answer);
+    },
+    prompt: (question) => {
+      questions.push(question);
+      const answer = typed.shift();
+      if (answer === undefined)
+        return Promise.reject(new Error(`unexpected prompt: ${question}`));
       return Promise.resolve(answer);
     },
     clock,
@@ -214,6 +227,11 @@ describe("keelson add", () => {
           version: "1.0.0",
           commit: "0".repeat(40),
           hash: hashFiles(packFiles),
+          // The manifest's facts, as it gives them (ADR 0070).
+          facts: {
+            requires: ["commands.test"],
+            reads: ["glossary", "commands.lint"],
+          },
           files: Object.fromEntries(
             Object.entries(examplePaths).map(([installed, inPack]) => [
               installed,
@@ -414,10 +432,11 @@ describe("keelson add", () => {
       JSON.stringify({ ...data, requires: ["helper-pack"] }, null, 2),
     );
     const result = await run(repo, ["add", "dev/example-pack"], {
-      answers: [true, true],
+      answers: [false, true, true],
     });
     assert.equal(result.code, 0, result.err);
     assert.deepEqual(result.questions, [
+      "Enter the missing facts now?",
       "Install the content of dev/helper-pack that runs on its own?",
       "Apply this plan?",
     ]);
@@ -431,11 +450,12 @@ describe("keelson add", () => {
     it("is asked about in an interactive run, and a yes installs it into packs", async (t) => {
       const repo = withSource();
       const result = await run(repo, ["add", "dev/example-pack"], {
-        answers: [true, true, true],
+        answers: [true, false, true, true],
       });
       assert.equal(result.code, 0, result.err);
       assert.deepEqual(result.questions, [
         "Install dev/helper-pack too, which dev/example-pack suggests?",
+        "Enter the missing facts now?",
         "Install the content of dev/helper-pack that runs on its own?",
         "Apply this plan?",
       ]);
@@ -451,7 +471,7 @@ describe("keelson add", () => {
     it("is not installed after a no, which is not recorded", async () => {
       const repo = withSource();
       const result = await run(repo, ["add", "dev/example-pack"], {
-        answers: [false, true],
+        answers: [false, false, true],
       });
       assert.equal(result.code, 0, result.err);
       assert.deepEqual(Object.keys(lockOf(repo).packs), ["dev/example-pack"]);
@@ -476,10 +496,13 @@ describe("keelson add", () => {
       });
       assert.equal(helper.code, 0, helper.err);
       const result = await run(repo, ["add", "dev/example-pack"], {
-        answers: [true],
+        answers: [false, true],
       });
       assert.equal(result.code, 0, result.err);
-      assert.deepEqual(result.questions, ["Apply this plan?"]);
+      assert.deepEqual(result.questions, [
+        "Enter the missing facts now?",
+        "Apply this plan?",
+      ]);
       assert.doesNotMatch(result.out, /suggests/);
     });
   });

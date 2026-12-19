@@ -675,6 +675,32 @@ var strings = (hint, item, minItems) => array(item, {
   uniqueBy: true,
   ...minItems === void 0 ? {} : { minItems }
 });
+var factNeedsSchema = object({
+  hint: "an object with requires and reads",
+  unknown: "error",
+  fields: {
+    requires: {
+      schema: strings(
+        "a list of short fact keys",
+        oneOf(SHORT_FACT_KEYS, {
+          hint: `one of the short fact keys (${SHORT_FACT_KEYS.join(", ")})`,
+          fix: "Use a key from the fixed set in the project layer, or name the need as a long fact in facts.reads."
+        })
+      )
+    },
+    reads: {
+      schema: strings(
+        "a list of facts read when present: long-fact names and short fact keys",
+        string({
+          hint: "a long-fact name, or a short fact key such as commands.lint",
+          pattern: READS_ENTRY,
+          maxLength: NAME_MAX_LENGTH,
+          fix: "Write a long-fact name in lowercase letters and digits joined by hyphens, or a short fact key from the fixed set."
+        })
+      )
+    }
+  }
+});
 var pattern = (hint, value2) => string({ hint, pattern: value2 });
 var dependencies = (what) => strings(
   `a list of packs this pack ${what}`,
@@ -858,34 +884,7 @@ var manifestSchema = object({
         uniqueBy: "id"
       })
     },
-    facts: {
-      schema: object({
-        hint: "an object with requires and reads",
-        unknown: "error",
-        fields: {
-          requires: {
-            schema: strings(
-              "a list of short fact keys",
-              oneOf(SHORT_FACT_KEYS, {
-                hint: `one of the short fact keys (${SHORT_FACT_KEYS.join(", ")})`,
-                fix: "Use a key from the fixed set in the project layer, or name the need as a long fact in facts.reads."
-              })
-            )
-          },
-          reads: {
-            schema: strings(
-              "a list of facts read when present: long-fact names and short fact keys",
-              string({
-                hint: "a long-fact name, or a short fact key such as commands.lint",
-                pattern: READS_ENTRY,
-                maxLength: NAME_MAX_LENGTH,
-                fix: "Write a long-fact name in lowercase letters and digits joined by hyphens, or a short fact key from the fixed set."
-              })
-            )
-          }
-        }
-      })
-    },
+    facts: { schema: factNeedsSchema },
     requires: { schema: dependencies("cannot work without") },
     suggests: { schema: dependencies("suggests") },
     detect: {
@@ -1160,6 +1159,7 @@ var lockfileSchema = object({
                 uniqueBy: "id"
               })
             },
+            facts: { schema: factNeedsSchema },
             consent: {
               schema: object({
                 hint: "a consent object with the date and the agreed scripts",

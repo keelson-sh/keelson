@@ -1,14 +1,14 @@
-// The facts commands (docs/spec/cli.md#facts). `keelson facts set <key>
-// <value...>` sets one fact in the facts file, at the root or under a
-// workspace, through a plan applied all or nothing (ADR 0069).
+// The facts commands (docs/spec/cli.md#facts). `keelson facts` shows the
+// facts file against what installed packs need, read from the lockfile
+// (ADR 0070), and writes nothing. `keelson facts set <key> <value...>` sets
+// one fact in the facts file, at the root or under a workspace, through a
+// plan applied all or nothing (ADR 0069).
 
 import { realpathSync, statSync } from "node:fs";
-import { join, relative, sep, isAbsolute } from "node:path";
-import { isDeepStrictEqual } from "node:util";
-import { checkValue } from "../formats/document.ts";
-import { FACTS_PATH, factsKind, type Facts } from "../formats/facts.ts";
+import { isAbsolute, join, relative, sep } from "node:path";
+import { FACTS_PATH, type Facts } from "../formats/facts.ts";
+import type { LockedPack } from "../formats/lockfile.ts";
 import {
-  NAME,
   NAME_HINT,
   RELATIVE_PATH,
   SHORT_FACT_KEYS,
@@ -19,25 +19,108 @@ import {
   type CommandIo,
   type GlobalOptions,
 } from "./command.ts";
+import {
+  factKeyOf,
+  factValue,
+  factsErrors,
+  factsText,
+  LIST_KEYS,
+  withFact,
+  type FactKey,
+} from "./fact-values.ts";
+import { neededFacts } from "./facts-check.ts";
 import { runPlan, type Plan } from "./plan.ts";
-import { loadFacts } from "./repository.ts";
+import { loadFacts, loadKeelsonFiles } from "./repository.ts";
 import { writeChange } from "./writer.ts";
 
-/** The short fact keys whose value is a list (docs/spec/project-layer.md). */
-const LIST_KEYS: ReadonlySet<string> = new Set(["stack.manifests"]);
-
-/** Where a key's value goes: its group, such as `commands`, and its field. */
-interface FactKey {
+/** One fact installed packs need, with its values in the facts file. */
+interface FactRow {
   readonly key: string;
-  readonly group: string;
-  readonly field: string;
-  readonly list: boolean;
+  readonly long: boolean;
+  readonly packs: readonly string[];
+  /** True when the root of the facts file sets it (ADR 0070). */
+  readonly set: boolean;
+  /** The root value, when set. */
+  readonly value?: unknown;
+  /** Each workspace that sets it, path to value. */
+  readonly workspaces: Readonly<Record<string, unknown>>;
+}
+
+/** The row for each fact the installed packs need, in the order found. */
+function factRows(
+  facts: Facts | undefined,
+  packs: Readonly<Record<string, LockedPack>>,
+): FactRow[] {
+  const sorted = Object.entries(packs).sort(([a], [b]) =>
+    a < b ? -1 : a > b ? 1 : 0,
+  );
+  return neededFacts(sorted).map((need) => {
+    const key = factKeyOf(need.key) as FactKey;
+    const value = factValue(facts, key);
+    const workspaces: Record<string, unknown> = {};
+    for (const [path, groups] of Object.entries(facts?.workspaces ?? {})) {
+      const own = factValue(groups, key);
+      if (own !== undefined) workspaces[path] = own;
+    }
+    return {
+      key: need.key,
+      long: need.long,
+      packs: need.packs,
+      set: value !== undefined,
+      ...(value === undefined ? {} : { value }),
+      workspaces,
+    };
+  });
+}
+
+/** The text lines for the rows: one per fact, then one per workspace value. */
+function rowLines(rows: readonly FactRow[]): string[] {
+  const width = Math.max(...rows.map((row) => row.key.length)) + 2;
+  const lines: string[] = [];
+  for (const row of rows) {
+    const verb = row.long ? "read by" : "needed by";
+    const state = row.set ? JSON.stringify(row.value) : "missing";
+    lines.push(
+      `  ${row.key.padEnd(width)}${state}  (${verb} ${row.packs.join(", ")})`,
+    );
+    for (const [path, value] of Object.entries(row.workspaces))
+      lines.push(`    in ${path}: ${JSON.stringify(value)}`);
+  }
+  return lines;
 }
 
 /**
- * The fact `key` names: a short fact key from the fixed set, or
- * `docs.<name>` for a long fact's path. Throws a CommandError for `schema`,
- * `workspaces` and every other key (ADR 0069).
+ * Prints each fact the installed packs need, from their lockfile entries'
+ * `facts`, with whether the root of the facts file sets it, its value, the
+ * packs that need it and each workspace's value; with `--json`, the same as
+ * data. Writes nothing and exits 0; an invalid keelson file, lockfile or
+ * facts file throws a CommandError.
+ */
+function showFacts(json: boolean, io: CommandIo): number {
+  const { lockfile } = loadKeelsonFiles(io.cwd);
+  const facts = loadFacts(io.cwd);
+  const rows = factRows(facts, lockfile?.packs ?? {});
+  if (json) {
+    io.out(`${JSON.stringify({ facts: rows }, null, 2)}\n`);
+    return 0;
+  }
+  if (rows.length === 0) {
+    io.out("No installed pack needs a fact.\n");
+    return 0;
+  }
+  const lines = [`Facts the installed packs need, from ${FACTS_PATH}:`];
+  lines.push(...rowLines(rows));
+  if (rows.some((row) => !row.set))
+    lines.push(
+      "Set a missing fact with keelson facts set <key> <value>; a skill that needs it asks for it otherwise.",
+    );
+  io.out(`${lines.join("\n")}\n`);
+  return 0;
+}
+
+/**
+ * The fact `key` names for `facts set` (ADR 0069), or a CommandError for
+ * `schema`, `workspaces` and every key outside the fixed set.
  */
 function factKey(key: string): FactKey {
   if (key === "schema" || key === "workspaces") {
@@ -48,18 +131,8 @@ function factKey(key: string): FactKey {
         : "Set a fact for a workspace with --workspace <path>.",
     );
   }
-  if ((SHORT_FACT_KEYS as readonly string[]).includes(key)) {
-    const [group, field] = key.split(".") as [string, string];
-    return { key, group, field, list: LIST_KEYS.has(key) };
-  }
-  if (key.startsWith("docs.") && NAME.test(key.slice("docs.".length))) {
-    return {
-      key,
-      group: "docs",
-      field: key.slice("docs.".length),
-      list: false,
-    };
-  }
+  const found = factKeyOf(key);
+  if (found !== undefined) return found;
   if (key.startsWith("docs.")) {
     throw new CommandError(
       `${key} is not a long fact's key, because its name is not ${NAME_HINT}.`,
@@ -98,42 +171,13 @@ function checkWorkspace(root: string, path: string): void {
     refuse();
 }
 
-/** A plain object's copy of `value`, or an empty one when it is not an object. */
-function objectOf(value: unknown): Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-    ? { ...(value as Record<string, unknown>) }
-    : {};
-}
-
 /**
- * The facts file with `key` set to `value`, at the root or under the
- * workspace `workspace`; every other key is kept as it is.
- */
-function withFact(
-  facts: Facts | undefined,
-  key: FactKey,
-  value: string | readonly string[],
-  workspace: string | undefined,
-): Record<string, unknown> {
-  const next: Record<string, unknown> =
-    facts === undefined ? { schema: 1 } : objectOf(facts);
-  const set = (target: Record<string, unknown>): Record<string, unknown> => ({
-    ...target,
-    [key.group]: { ...objectOf(target[key.group]), [key.field]: value },
-  });
-  if (workspace === undefined) return set(next);
-  const workspaces = objectOf(next.workspaces);
-  workspaces[workspace] = set(objectOf(workspaces[workspace]));
-  return { ...next, workspaces };
-}
-
-/**
- * Sets the fact `key` to `values` (ADR 0069): refuses a key outside the
- * fixed set, `schema` and `workspaces`, a workspace that is not a folder in
- * the repository, an invalid facts file and a value the facts file's schema
- * does not allow, writing nothing; otherwise writes the facts file, created
- * with `schema: 1` when missing, through runPlan. A value that is already
- * set changes nothing.
+ * Sets the fact `key` to `values` (ADR 0069): refuses a workspace that is
+ * not a folder in the repository, an invalid facts file and a value the
+ * facts file's schema does not allow, writing nothing; otherwise writes
+ * the facts file, created with `schema: 1` when missing, through runPlan.
+ * The file is written with a 2-space indent, so a hand-formatted file
+ * loses its own layout; a value that is already set changes nothing.
  */
 async function setFact(
   key: FactKey,
@@ -146,9 +190,7 @@ async function setFact(
   const facts = loadFacts(io.cwd);
   const value = key.list ? values : (values[0] as string);
   const next = withFact(facts, key, value, workspace);
-  const errors = checkValue(factsKind, next).filter(
-    (issue) => issue.severity === "error",
-  );
+  const errors = factsErrors(next);
   if (errors.length > 0) {
     throw new CommandError(
       `The facts file cannot hold this value for ${key.key}.`,
@@ -158,10 +200,9 @@ async function setFact(
   }
   const where =
     workspace === undefined ? "" : ` for the workspace ${workspace}`;
+  const text = factsText(facts, next);
   const change =
-    facts !== undefined && isDeepStrictEqual(objectOf(facts), next)
-      ? undefined
-      : writeChange(io.cwd, FACTS_PATH, `${JSON.stringify(next, null, 2)}\n`);
+    text === undefined ? undefined : writeChange(io.cwd, FACTS_PATH, text);
   const plan: Plan = {
     summary: [`Set ${key.key}${where} to ${JSON.stringify(value)}.`],
     changes: change === undefined ? [] : [change],
@@ -173,6 +214,21 @@ async function setFact(
   };
   return (await runPlan(plan, globals, io)).exitCode;
 }
+
+export const factsCommand: Command = {
+  name: "facts",
+  args: "",
+  summary: "Show the facts the installed packs need, and whether each is set.",
+  run({ args, globals, usage }, io) {
+    if (args.length !== 0) {
+      io.err(
+        `keelson facts: takes no arguments, or set with a key and its value.\n\n${usage}`,
+      );
+      return 2;
+    }
+    return showFacts(globals.json, io);
+  },
+};
 
 export const factsSetCommand: Command = {
   name: "facts set",

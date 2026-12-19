@@ -11,6 +11,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
+import type { FactNeeds } from "../formats/manifest.ts";
 import {
   PLAIN_PATH,
   PLAIN_PATH_HINT,
@@ -152,7 +153,8 @@ export interface InstallPlan extends Plan {
    * recorded or given on the plan's date, `requires` when the input names
    * any, `mcp`, the manifest's MCP entries as they are, when it has any
    * (ADR 0051), and `hooks` and `checks`, the manifest's hooks and checks as
-   * they are, when it has any (ADR 0056). It has no `via`.
+   * they are, when it has any (ADR 0056), and `facts`, the manifest's
+   * required and read facts, when it names any (ADR 0070). It has no `via`.
    */
   readonly entry: LockedPack;
   /** The pack's lockfile entry before this install, when it is installed. */
@@ -496,6 +498,20 @@ function hooksAndChecksText(entry: LockedPack): string {
   ]);
 }
 
+/**
+ * The manifest's `facts` as the lockfile records them (ADR 0070): each list
+ * that is not empty, or undefined when neither is.
+ */
+function factNeedsOf(facts: FactNeeds | undefined): FactNeeds | undefined {
+  const requires = facts?.requires ?? [];
+  const reads = facts?.reads ?? [];
+  if (requires.length === 0 && reads.length === 0) return undefined;
+  return {
+    ...(requires.length === 0 ? {} : { requires }),
+    ...(reads.length === 0 ? {} : { reads }),
+  };
+}
+
 function sameEntry(a: LockedPack, b: LockedPack): boolean {
   const record = (value: Readonly<Record<string, string>> | undefined) =>
     JSON.stringify(Object.entries(value ?? {}).sort());
@@ -506,6 +522,8 @@ function sameEntry(a: LockedPack, b: LockedPack): boolean {
     JSON.stringify(a.requires ?? []) === JSON.stringify(b.requires ?? []) &&
     mcpText(a) === mcpText(b) &&
     hooksAndChecksText(a) === hooksAndChecksText(b) &&
+    JSON.stringify([a.facts?.requires, a.facts?.reads]) ===
+      JSON.stringify([b.facts?.requires, b.facts?.reads]) &&
     record(a.files) === record(b.files) &&
     a.consent?.date === b.consent?.date &&
     record(a.consent?.scripts) === record(b.consent?.scripts)
@@ -597,6 +615,7 @@ export function planInstall(input: InstallInput): InstallResult {
   }
 
   const { mcp, hooks, checks } = input.pack.manifest;
+  const facts = factNeedsOf(input.pack.manifest.facts);
   const entry: LockedPack = {
     version: input.pack.version,
     commit: input.pack.commit,
@@ -607,6 +626,7 @@ export function planInstall(input: InstallInput): InstallResult {
     ...(mcp === undefined || mcp.length === 0 ? {} : { mcp }),
     ...(hooks === undefined || hooks.length === 0 ? {} : { hooks }),
     ...(checks === undefined || checks.length === 0 ? {} : { checks }),
+    ...(facts === undefined ? {} : { facts }),
     files: Object.fromEntries(
       [...targets].map(([path, { hash }]) => [path, hash]),
     ),

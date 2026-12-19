@@ -26,6 +26,7 @@ import {
   type GlobalOptions,
 } from "./command.ts";
 import { formatReport, reportData } from "./agent-report.ts";
+import { withFactsCheck } from "./facts-check.ts";
 import { generatedFiles } from "./generated.ts";
 import {
   collect,
@@ -331,7 +332,8 @@ interface AddContext {
  * Installs `members` as one plan for `added`: plans each, refusing the
  * add as a whole when any is refused; offers the suggested packs of every
  * member (offerSuggestions) and plans again with those accepted; then shows
- * the plan, with `notes` first, and applies it through runPlan.
+ * the plan, with `notes` first and the install-time facts check for every
+ * member (withFactsCheck), and applies it through runPlan.
  */
 async function installMembers(
   added: Added,
@@ -357,10 +359,11 @@ async function installMembers(
     all.length === offered.length
       ? offeredInstalls
       : planMembers(added, all, planContext);
-  const plan = addPlan(io, files, all, installs, added, {
-    first: notes,
-    suggested,
-  });
+  const plan = await withFactsCheck(
+    addPlan(io, files, all, installs, added, { first: notes, suggested }),
+    all.map((member, i) => [member.name, (installs[i] as InstallPlan).entry]),
+    { interactive: runMode(globals, io) === "interactive", io },
+  );
   return (await runPlan(plan, globals, io)).exitCode;
 }
 

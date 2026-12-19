@@ -144,6 +144,10 @@ async function keelson(
       printed += `${question} yes\n`;
       return Promise.resolve(true);
     },
+    prompt: (question) => {
+      printed += `${question}\n`;
+      return Promise.resolve("");
+    },
     clock,
   });
   if (code !== 0) {

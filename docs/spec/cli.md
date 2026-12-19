@@ -10,7 +10,7 @@ Terms are defined in [Concepts](concepts.md). Command names are part of the v1
 design. Only [`validate`](#validate), [`source`](#source), [`add`](#add),
 [`remove`](#remove), [`update`](#update), [`outdated`](#outdated),
 [`list`](#list), [`why`](#why), [`sync`](#sync), [`verify`](#verify),
-[`checks`](#checks), [`agents`](#agents), [`facts set`](#facts),
+[`checks`](#checks), [`agents`](#agents), [`facts`](#facts),
 [`release`](#release) and the runner's `verify`, `checks` and `hook`
 ([The runner](#the-runner)) are implemented so far. `source add` takes a git URL
 or a local folder, and `add` reads packs from both
@@ -226,6 +226,17 @@ agents' hook config calls the runner for their events, as [`sync`](#sync) writes
 it ([ADR 0059](../adr/0059-hook-config-writer.md)). The pack's checks are
 recorded in its lockfile entry, and [`checks`](#checks) runs them.
 
+The pack's `facts` are recorded in its lockfile entry. For every pack the plan
+installs, the plan names each fact it needs that the root of the facts file does
+not set: a short fact in `facts.requires`, and a long fact named in
+`facts.reads` with no entry in `docs`. An interactive run asks once whether to
+enter the missing short facts, then asks for each with a plain prompt, and the
+plan writes the answers into the facts file. A missing fact never stops the add
+and never changes the exit code. With `--json`, the plan holds them as
+`missingFacts`, each with its `key`, the `packs` that need it and `long`
+([Project layer](project-layer.md#install-time-facts-check),
+[ADR 0070](../adr/0070-facts-in-the-lockfile-and-the-install-time-facts-check.md)).
+
 Without a version, `add` installs the newest version of the pack that is not a
 pre-release, of any major. When the source has only pre-release versions of it,
 `add` refuses and says to name a version. `<pack>@<version>` installs that exact
@@ -362,8 +373,9 @@ updated pack's lockfile entry gets its new version, commit, hash, files,
 `requires` and consent. A plan that changes something shows the agent report
 ([Reporting what an agent cannot use](adapters.md#reporting-what-an-agent-cannot-use)),
 and with `--json` holds it as `agents` and `notInstalled`, as for
-[`sync`](#sync). The plan does not yet name a fact a new version requires, which
-arrives with the facts check in roadmap stage 6 ([Roadmap](../roadmap.md)).
+[`sync`](#sync). The plan names each fact that a pack whose version or content
+it changes needs and the facts file does not set, as [`add`](#add) does
+([Project layer](project-layer.md#install-time-facts-check)).
 
 A new version from a non-official source is validated, and its scripts need
 script consent when a script is new or its hash changed; scripts already
@@ -793,6 +805,15 @@ keelson facts set <key> <value...> [--workspace <path>]
 Shows the facts file against what installed packs need, and sets a fact
 ([Project layer](project-layer.md)).
 
+`facts` lists each fact the installed packs need, from their lockfile entries:
+each short fact in `facts.requires` and each long fact, as `docs.<name>`, named
+in `facts.reads`. For each, it shows the root value or `missing`, the packs that
+need it, and the value of each workspace that sets it. A fact counts as set only
+at the root
+([ADR 0070](../adr/0070-facts-in-the-lockfile-and-the-install-time-facts-check.md)).
+It writes nothing. With `--json`, it prints `facts`, one entry per fact with its
+`key`, `long`, `packs`, `set`, `value` when set, and `workspaces`.
+
 `facts set` takes any short fact key from the fixed set
 ([Project layer](project-layer.md#short-fact-keys)), or `docs.<name>` for the
 path of a long fact. `stack.manifests`, a list, takes every argument after the
@@ -805,10 +826,11 @@ the fixed set are refused, and so is a value the facts file does not allow
 one plan, creating it with `schema: 1` when it is missing and keeping every
 other key. A value that is already set changes nothing.
 
-**Exit codes:** non-zero when `facts set` refuses, when the facts file is not
-valid, and when a non-interactive run without `--yes` only showed the plan. `2`
-when `facts set` is not given a key and one value, or a list key and at least
-one item.
+**Exit codes:** `facts` exits 0 whatever is missing. Non-zero when the keelson
+file, the lockfile or the facts file is not valid, when `facts set` refuses, and
+when a non-interactive run without `--yes` only showed the plan. `2` when
+`facts` is given an argument, or `facts set` is not given a key and one value,
+or a list key and at least one item.
 
 ```
 npx keelson facts

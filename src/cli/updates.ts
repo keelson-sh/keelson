@@ -56,6 +56,7 @@ import {
   type RefusalCode,
 } from "./install-plan.ts";
 import { packReader, type PackReader } from "./pack-reader.ts";
+import { withFactsCheck } from "./facts-check.ts";
 import { runPlan, type Plan } from "./plan.ts";
 import type { ResolvedPack } from "./resolver.ts";
 import { unifiedDiff } from "./unified-diff.ts";
@@ -819,7 +820,10 @@ async function planBundles(
  * bundle's new version and commit, each newly offered pack with its bundle
  * as `via`, each kept pack without one, and every other pack keeping its
  * `via`; and the runner and the `.gitattributes` block. A plan that changes
- * nothing changes no file. Throws a CommandError when a step fails;
+ * something gets the install-time facts check for each pack whose version
+ * or content it changes, which asks only when `input.interactive`
+ * (withFactsCheck, ADR 0070). A plan that changes nothing changes no file.
+ * Throws a CommandError when a step fails;
  * nothing is written then.
  */
 export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
@@ -862,6 +866,7 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
       mcp,
       hooks,
       checks,
+      facts,
       files,
       consent,
     } = locked[name] as LockedPack;
@@ -873,6 +878,7 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
       ...(mcp === undefined ? {} : { mcp }),
       ...(hooks === undefined ? {} : { hooks }),
       ...(checks === undefined ? {} : { checks }),
+      ...(facts === undefined ? {} : { facts }),
       files,
       ...(consent === undefined ? {} : { consent }),
     };
@@ -945,7 +951,7 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
   const changes: FileChange[] =
     generated === undefined ? [] : [...own, ...generated.changes];
 
-  const plan: Plan = {
+  const unchecked: Plan = {
     summary: summaryOf(bundles, packs),
     changes,
     ...(generated === undefined
@@ -968,6 +974,16 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
       ...(generated === undefined ? {} : reportData(generated.report)),
     },
   };
+  const plan =
+    generated === undefined
+      ? unchecked
+      : await withFactsCheck(
+          unchecked,
+          planned
+            .filter(({ install }) => !install.upToDate)
+            .map(({ install }) => [install.name, install.entry]),
+          { interactive: input.interactive, io },
+        );
   return {
     plan,
     packs,
