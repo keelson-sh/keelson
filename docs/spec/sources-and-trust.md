@@ -127,6 +127,18 @@ These cost nothing and belong to the catalog repository, not the CLI:
 3. A tag ruleset so that only the release job can create or move `keelson/*`
    tags.
 
+The official catalog applies the second and third as follows:
+
+- A branch ruleset on the default branch, `master`, blocks deleting it and force
+  pushes, requires a pull request, and requires the check `Check (pinned CLI)`
+  ([ADR 0074](../adr/0074-catalog-ci-runs-the-cli-from-a-pinned-commit.md)).
+- A tag ruleset on `refs/tags/keelson/*` blocks creating, updating and deleting
+  a tag, except through a deploy key.
+- The release job pushes the tags with a deploy key that has write access. The
+  key is a secret of a `release` environment that only the default branch can
+  use. A deploy key is used because the GitHub Actions app cannot be a bypass
+  actor in a repository ruleset.
+
 ## Private sources
 
 A private source works like any other
@@ -175,6 +187,14 @@ How a version comes to exist in the official catalog:
 4. For each manifest whose version changed, CI creates the tag
    `keelson/<pack>/v<version>`. Nobody tags by hand, and the tag ruleset
    enforces that.
+5. CI installs every bundle from the official URL at the new tags into a fixture
+   repository and runs verify. On each pull request it already installed each
+   bundle from the checkout as a local folder and printed its context cost
+   ([ADR 0075](../adr/0075-catalog-install-test-in-two-steps.md)). `add` with
+   `--yes` installs a plan all or nothing, so when a pack of the bundle needs
+   consent, the pull request's test adds the bundle's packs one at a time and
+   reports that pack as needing consent. The bundle subscription itself is then
+   tested only in this step, from the official URL.
 
 A team's own source needs the same three things on a smaller scale: the
 validator, the no-change-without-a-bump check, and the tag. For a source with no

@@ -38,9 +38,7 @@ exports[`secondary cases > report these messages 1`] = `
   "a skill folder the manifest does not list": [
     "unlisted-file skills/stray/SKILL.md:1: skills/stray/SKILL.md is in skills/stray/, which the manifest's skills do not list."
   ],
-  "Apache-2.0 origin without a NOTICE file": [
-    "origin-license-file pack.json:13: The upstream license is Apache-2.0, but origin names no NOTICE file."
-  ],
+  "Apache-2.0 origin with a license file and no NOTICE file": [],
   "origin naming a NOTICE file that is missing": [
     "origin-license-file pack.json:20: origin.noticeFile names UPSTREAM-NOTICE, which does not exist."
   ],

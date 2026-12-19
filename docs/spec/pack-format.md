@@ -379,20 +379,27 @@ modified ([ADR 0027](../adr/0027-adapt-third-party-skills.md)).
 }
 ```
 
-| Key           | Required                         | Meaning                                               |
-| ------------- | -------------------------------- | ----------------------------------------------------- |
-| `repository`  | yes                              | The upstream repository's git URL.                    |
-| `path`        | yes                              | The adapted folder or file inside that repository.    |
-| `commit`      | yes                              | The full upstream commit the adaptation started from. |
-| `license`     | yes                              | The upstream license, as an SPDX expression.          |
-| `modified`    | yes                              | Always `true`: adapted files are modified.            |
-| `licenseFile` | yes                              | Path in the pack of the upstream license text.        |
-| `noticeFile`  | when the license is `Apache-2.0` | Path in the pack of the upstream NOTICE file.         |
+| Key           | Required                            | Meaning                                               |
+| ------------- | ----------------------------------- | ----------------------------------------------------- |
+| `repository`  | yes                                 | The upstream repository's git URL.                    |
+| `path`        | yes                                 | The adapted folder or file inside that repository.    |
+| `commit`      | yes                                 | The full upstream commit the adaptation started from. |
+| `license`     | yes                                 | The upstream license, as an SPDX expression.          |
+| `modified`    | yes                                 | Always `true`: adapted files are modified.            |
+| `licenseFile` | yes                                 | Path in the pack of the upstream license text.        |
+| `noticeFile`  | when the upstream has a NOTICE file | Path in the pack of the upstream NOTICE file.         |
 
 The upstream texts keep their own files, apart from the pack's own `license`,
 because the two licenses can differ
 ([ADR 0033](../adr/0033-file-format-details.md)). The validator fails a pack
 whose origin files are missing.
+
+`noticeFile` is set when the upstream has a NOTICE file, for any license. The
+validator cannot know whether the upstream has one, so it checks only that a
+named file exists. For an Apache-2.0 upstream, each file changed from the
+upstream starts with one line stating that it was changed, the prominent
+statement Apache 2.0 §4(b) asks for
+([ADR 0076](../adr/0076-notice-file-optional-for-apache-origins.md)).
 
 The files `licenseFile` and `noticeFile` name install to
 `.agents/keelson/licenses/<pack>/<path in pack>`, where `<pack>` is the pack's

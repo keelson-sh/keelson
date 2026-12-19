@@ -58,7 +58,7 @@ Installed by `init` and `adopt`.
 | `fix-bug`               | Reproduce, find the root cause, fix, prove it                                                                                                                                      | Superpowers' systematic-debugging (MIT) or mattpocock's diagnosing-bugs (MIT)                                  |
 | `implement-feature`     | Build a change from a named data shape                                                                                                                                             | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                           |
 | `tdd`                   | Test-first development                                                                                                                                                             | Superpowers (MIT)                                                                                              |
-| `code-review`           | Asking for and responding to review                                                                                                                                                | Superpowers (MIT)                                                                                              |
+| `code-review`           | Asking for and responding to review. Its skill is named `review-loop`, because Claude Code ships a built-in `/code-review` command.                                                | Superpowers (MIT)                                                                                              |
 | `prove-it-works`        | Verify against the real artifact before calling a task done                                                                                                                        | Superpowers' verification-before-completion (MIT); the same idea appears in pstack                             |
 | `to-spec`, `to-tickets` | Turn a conversation into a spec, and a spec into tracker tickets. Manual.                                                                                                          | mattpocock/skills (MIT)                                                                                        |
 | `correct`               | Turn a repeated agent mistake into a check, at the highest level that works                                                                                                        | pstack (MIT)                                                                                                   |
@@ -68,14 +68,14 @@ Installed by `init` and `adopt`.
 
 ### `web-frontend`
 
-| Pack                                         | What it is                                                          | Source / license                                                                                                                                  |
-| -------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `typescript`                                 | Rule                                                                | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                                                              |
-| `react`                                      | Rule, plus best-practice and composition skills                     | Rule written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)); skills adapted from vercel-labs/agent-skills (license to be confirmed) |
-| `frontend-design`                            | Design guidance that rejects generated-looking defaults             | Anthropic's skill (Apache 2.0 for most of that repository; to be confirmed for this skill)                                                        |
-| `webapp-testing`                             | Drive a real browser to test a web app, with a Playwright MCP entry | Anthropic's skill (license to be confirmed)                                                                                                       |
-| `semantic-html`, `break-ui`, `mobile-native` | Markup, worst-case data, mobile browser quirks                      | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)); Emil Kowalski's skills (MIT) for `break-ui` and `mobile-native`             |
-| `storybook`                                  | Rule and a stories skill                                            | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                                                              |
+| Pack                                         | What it is                                                                                                                       | Source / license                                                                                                                                                                                |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `typescript`                                 | Rule                                                                                                                             | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                                                                                                            |
+| `react`                                      | Rule, plus one skill, `react-components`, for writing and reviewing components ([ADR 0006](adr/0006-small-packs-and-bundles.md)) | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md), [ADR 0073](adr/0073-licenses-of-the-anthropic-and-vercel-skills.md)); the skill's idea comes from vercel-labs/agent-skills |
+| `frontend-design`                            | Design guidance that rejects generated-looking defaults                                                                          | Anthropic's skill (Apache 2.0, [ADR 0073](adr/0073-licenses-of-the-anthropic-and-vercel-skills.md))                                                                                             |
+| `webapp-testing`                             | Drive a real browser to test a web app, with a Playwright MCP entry                                                              | Anthropic's skill (Apache 2.0, [ADR 0073](adr/0073-licenses-of-the-anthropic-and-vercel-skills.md))                                                                                             |
+| `semantic-html`, `break-ui`, `mobile-native` | Markup, worst-case data, mobile browser quirks                                                                                   | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)); Emil Kowalski's skills (MIT) for `break-ui` and `mobile-native`                                                           |
+| `storybook`                                  | Rule and a stories skill                                                                                                         | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                                                                                                            |
 
 ### `backend`
 
@@ -120,11 +120,17 @@ exercises.
 
 The remaining candidate packs follow after launch, one pack at a time.
 
-Until stage 7 builds the catalog repository, `git-guard` and `read-only-guard`
-are in a local git folder next to the CLI repository, `keelson-catalog`, with
-`packs/git-guard` and `packs/read-only-guard`. The CLI repository's tests use
-byte-for-byte copies of them in `test/fixtures/catalog/packs/`
-([ADR 0063](adr/0063-guard-packs-local-catalog-and-lose-work-set.md)).
+The catalog repository is
+[github.com/keelson-sh/keelson-catalog](https://github.com/keelson-sh/keelson-catalog),
+with `master` as its default branch. It holds the launch set's packs except
+`kickoff`, `grilling`, `first-backlog` and `discover`, which come with roadmap
+stage 8, and the five bundles of the table above, each listing those of its
+launch packs that the catalog holds. Its protections are in
+[Sources and trust](spec/sources-and-trust.md#recommended-protections-for-the-catalog-repository).
+The CLI repository's tests use byte-for-byte copies of `git-guard` and
+`read-only-guard` in `test/fixtures/catalog/packs/`
+([ADR 0063](adr/0063-guard-packs-local-catalog-and-lose-work-set.md)). A change
+to either pack is copied to the other place by hand.
 
 ### git-guard's lose-work set
 
@@ -209,8 +215,10 @@ public catalog.
 Per license:
 
 - **MIT:** the copyright and permission notice stay with the pack.
-- **Apache 2.0:** the pack also carries the upstream NOTICE file and a prominent
-  statement that the files were changed.
+- **Apache 2.0:** the pack also carries the upstream NOTICE file when the
+  upstream has one, and each file changed from the upstream starts with one line
+  stating that it was changed
+  ([ADR 0076](adr/0076-notice-file-optional-for-apache-origins.md)).
 - **Unknown terms, or terms that do not allow redistributing a changed copy:**
   the skill is not adapted. The pack is written fresh from the idea, or left
   out.
@@ -220,16 +228,18 @@ for each topic ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)).
 
 ## Upstream licenses
 
-As checked on 2026-12-15.
+As checked on 2026-12-15, and on 2026-12-19 for anthropics/skills and
+vercel-labs/agent-skills
+([ADR 0073](adr/0073-licenses-of-the-anthropic-and-vercel-skills.md)).
 
-| Upstream                      | License                                                                         | Basis                                                                                                               |
-| ----------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| obra/superpowers              | MIT                                                                             | License file                                                                                                        |
-| mattpocock/skills             | MIT                                                                             | License file                                                                                                        |
-| coreyhaines31/marketingskills | MIT                                                                             | License file                                                                                                        |
-| emilkowalski/skills           | MIT                                                                             | License file                                                                                                        |
-| cursor/plugins (pstack)       | MIT                                                                             | README                                                                                                              |
-| garrytan/gstack               | MIT                                                                             | README. Ideas only; no content taken.                                                                               |
-| pbakaus/impeccable            | Apache 2.0                                                                      | Its repository. Not adapted in v1.                                                                                  |
-| anthropics/skills             | Mixed: its README says many skills are Apache 2.0 and some are source-available | No repository-level license file. Each skill's own license is checked before anything derived from it is published. |
-| vercel-labs/agent-skills      | Unknown                                                                         | No repository-level license file. Nothing derived from it is published until its terms are confirmed.               |
+| Upstream                      | License                                                                  | Basis                                                                                                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| obra/superpowers              | MIT                                                                      | License file                                                                                                                                            |
+| mattpocock/skills             | MIT                                                                      | License file                                                                                                                                            |
+| coreyhaines31/marketingskills | MIT                                                                      | License file                                                                                                                                            |
+| emilkowalski/skills           | MIT                                                                      | License file                                                                                                                                            |
+| cursor/plugins (pstack)       | MIT                                                                      | README                                                                                                                                                  |
+| garrytan/gstack               | MIT                                                                      | README. Ideas only; no content taken.                                                                                                                   |
+| pbakaus/impeccable            | Apache 2.0                                                               | Its repository. Not adapted in v1.                                                                                                                      |
+| anthropics/skills             | Apache 2.0 for `frontend-design` and `webapp-testing`; other skills vary | Each skill folder's own `LICENSE.txt`; no license file at the root and no NOTICE file in those folders. Other skills are checked one by one before use. |
+| vercel-labs/agent-skills      | MIT stated, with no license file or copyright notice                     | README and `SKILL.md` front matter. Not adapted: the `react` skills are written fresh.                                                                  |

@@ -72,11 +72,6 @@ of these are in the [roadmap](roadmap.md#test-plan).
 - **Can Kimi Code's local plugins carry hooks** that keelson could write in a
   project? Kimi Code has no project hook file, so `git-guard` does not protect
   its users ([ADR 0064](adr/0064-three-agents-tested-in-real-sessions.md)).
-- **Are the licenses of anthropics/skills and vercel-labs/agent-skills
-  compatible** with adapting the `react`, `frontend-design` and `webapp-testing`
-  packs in the launch set? Until confirmed, nothing derived from them is
-  published, and those packs are written fresh from the idea or left out
-  ([catalog](catalog.md#upstream-licenses)).
 - **Which agent and model** the watched kickoff runs on is chosen at test time.
 
 ## Validation experiments

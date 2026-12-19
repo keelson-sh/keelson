@@ -1,6 +1,8 @@
 # ADR 0033: File format details for format 1
 
-- **Status:** Accepted
+- **Status:** Superseded in part by
+  [ADR 0076](0076-notice-file-optional-for-apache-origins.md): `noticeFile` is
+  required only when the upstream has a NOTICE file
 - **Date:** 2026-12-15
 
 ## Context
