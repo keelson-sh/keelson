@@ -15,7 +15,10 @@ team uses, across every repository the team works in.
 > Kimi Code. Stage 5, hooks and checks, is built: the runner's `hook` and
 > `checks`, each agent's hook config, and the `git-guard` and `read-only-guard`
 > packs. In real sessions the git guard blocked a destructive command on Claude
-> Code and Codex CLI. Nothing is published to npm.
+> Code and Codex CLI. Stage 6 is built: the facts file, `adopt` for existing
+> repositories with pack suggestions, the project's own hooks, checks and MCP
+> entries, and forks; it waits on the maintainer's real adopt runs. Nothing is
+> published to npm.
 
 ## The problem
 
