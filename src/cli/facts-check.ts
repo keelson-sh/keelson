@@ -19,7 +19,7 @@ import {
   type FactKey,
 } from "./fact-values.ts";
 import type { Plan } from "./plan.ts";
-import { writeChange } from "./writer.ts";
+import { writeChange, type FileChange } from "./writer.ts";
 
 /** A fact that installed packs need. */
 export interface NeededFact {
@@ -172,5 +172,24 @@ export async function withFactsCheck(
     notes: [...plan.notes, ...missingNotes(asked.remaining)],
     warnings: [...plan.warnings, ...asked.warnings],
     data: { ...plan.data, missingFacts: asked.remaining },
+  };
+}
+
+/**
+ * `plan` with one change of the facts file: when the facts check added its
+ * answers as a second change of the facts file a command writes, the
+ * answers take the first one's place.
+ */
+export function withOneFactsChange(plan: Plan): Plan {
+  const first = plan.changes.findIndex((c) => c.path === FACTS_PATH);
+  const last = plan.changes.findLastIndex((c) => c.path === FACTS_PATH);
+  if (first === last) return plan;
+  return {
+    ...plan,
+    changes: plan.changes
+      .map((change, i) =>
+        i === first ? (plan.changes[last] as FileChange) : change,
+      )
+      .filter((_, i) => i !== last),
   };
 }
