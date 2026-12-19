@@ -2280,13 +2280,13 @@ var CommandError = class extends Error {
 
 // src/cli/writer.ts
 import { Buffer as Buffer2 } from "node:buffer";
+import * as fs from "node:fs";
 import {
   chmodSync,
   existsSync as existsSync2,
   mkdirSync as mkdirSync2,
   readFileSync as readFileSync5,
   rmdirSync,
-  rmSync,
   statSync as statSync2,
   unlinkSync,
   writeFileSync as writeFileSync2
@@ -2340,7 +2340,7 @@ function rollBack(undo, root) {
         mkdirSync2(step.path);
         chmodSync(step.path, step.mode);
       } else if (step.before === void 0) {
-        rmSync(step.path, { force: true });
+        fs.rmSync(step.path, { force: true });
       } else {
         writeFileSync2(step.path, step.before.bytes);
         chmodSync(step.path, step.before.mode);
