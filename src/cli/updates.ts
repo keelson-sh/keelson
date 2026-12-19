@@ -38,6 +38,15 @@ import type { CommandIo, GlobalOptions } from "./command.ts";
 import { withDeclined, withPacks, withoutPacks } from "./config-edits.ts";
 import { formatReport, reportData } from "./agent-report.ts";
 import { forkUpdates, type ForkUpdate } from "./fork-updates.ts";
+import {
+  choiceNote,
+  choicesData,
+  chooseCollisions,
+  collisionOf,
+  forksAfter,
+  type Collision,
+  type CollisionChoice,
+} from "./collision-choice.ts";
 import { generatedFiles } from "./generated.ts";
 import {
   collect,
@@ -386,7 +395,10 @@ async function askYes(
  * undone when any of its members is refused for a local edit or a
  * collision, or needs a yes: while `interactive` is false always,
  * otherwise when the person says no (C26). Each yes is asked once, with
- * what it covers and the diff shown first. Units left undone are dropped
+ * what it covers and the diff shown first. A member refused only for names
+ * that project-owned content uses is asked about in an interactive run
+ * (chooseCollisions, ADR 0067): a keep leaves its unit undone as declined,
+ * and is returned in `kept`; replacing plans it again over that content. Units left undone are dropped
  * and the rest planned again, until none is dropped, so no plan counts a
  * dropped pack as taken. Any other refusal throws, with every such
  * refusal, and nothing is written.
@@ -399,6 +411,8 @@ async function planUnits(
   planned: Planned[];
   undone: Map<string, LeftUndone[]>;
   diffs: Map<string, string>;
+  choices: CollisionChoice[];
+  kept: Set<string>;
 }> {
   const context = {
     root: input.io.cwd,
@@ -409,8 +423,17 @@ async function planUnits(
   const undone = new Map<string, LeftUndone[]>();
   const answers = new Map<string, boolean>();
   const diffs = new Map<string, string>();
+  const chosen = new Map<string, CollisionChoice>();
+  const kept = new Set<string>();
+  const replaceOf = (pack: string): Set<string> =>
+    new Set(
+      [...chosen.values()]
+        .filter((c) => c.pack === pack && c.choice === "replace")
+        .map((c) => c.path),
+    );
   let active = [...units];
   for (;;) {
+    let replanned = false;
     const members = new Map<string, Member>();
     const unitOf = new Map<string, string>();
     for (const { name: start, version, reason } of active) {
@@ -445,10 +468,38 @@ async function planUnits(
         pack: member.pack,
         requires: member.requires,
         planned: taken,
+        replace: replaceOf(member.name),
       });
       if (result.kind === "refused") {
         const stops = result.refusals.filter((r) => !UNDONE_CODES.has(r.code));
         if (stops.length > 0) fatal.push({ member, refusals: stops });
+        const collisions = result.refusals.map((r) =>
+          collisionOf(member.name, r),
+        );
+        if (input.interactive && !collisions.includes(undefined)) {
+          const choices = await chooseCollisions(
+            collisions as Collision[],
+            { interactive: true, json: input.json, io: input.io },
+            chosen,
+          );
+          const keep = choices.find((choice) => choice.choice === "keep");
+          if (keep === undefined) {
+            replanned = true;
+            continue;
+          }
+          const again = (active.find(({ name }) => name === unit) as Unit)
+            .again;
+          kept.add(unit);
+          drop(unit, [
+            {
+              code: "declined",
+              message: `You kept your ${keep.kind} ${keep.name}, which ${member.name} also uses.`,
+              details: [keep.path],
+              fix: `Run ${again} in a terminal and choose to replace yours to apply it.`,
+            },
+          ]);
+          continue;
+        }
         drop(
           unit,
           result.refusals
@@ -514,7 +565,8 @@ async function planUnits(
         fatal,
       );
     }
-    if (dropped.size === 0) return { planned, undone, diffs };
+    if (dropped.size === 0 && !replanned)
+      return { planned, undone, diffs, choices: [...chosen.values()], kept };
     for (const [unit, items] of dropped) undone.set(unit, items);
     active = active.filter(({ name }) => !dropped.has(name));
   }
@@ -860,7 +912,13 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
       })),
     ...bundled.units,
   ];
-  const { planned, undone, diffs } = await planUnits(units, input, reader);
+  const {
+    planned,
+    undone,
+    diffs,
+    choices: collided,
+    kept,
+  } = await planUnits(units, input, reader);
   const packs = reportOf(choices, bundled.units, { planned, undone, diffs });
 
   const locked: Record<string, LockedPack> = { ...lockfile.packs };
@@ -926,12 +984,15 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
     withPacks(config, [...added, ...bundled.keeping]),
     [...settled.removed.keys()],
   );
+  const keptOffered = (bundle: string): string[] =>
+    bundled.units
+      .filter((unit) => kept.has(unit.name) && unit.reason?.by === bundle)
+      .map((unit) => unit.name);
   bundled.choices.forEach(({ name }, i) => {
-    written = withDeclined(
-      written,
-      name,
-      (bundled.decisions[i] as BundleDecisions).declined,
-    );
+    written = withDeclined(written, name, [
+      ...(bundled.decisions[i] as BundleDecisions).declined,
+      ...keptOffered(name),
+    ]);
   });
   if (pins.length > 0) {
     written = {
@@ -961,6 +1022,9 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
         packs: remaining,
         bundles: lockedBundles,
         changes: own,
+        ...(collided.some((choice) => choice.choice === "replace")
+          ? { forks: forksAfter(lockfile, collided) }
+          : {}),
       })
     : undefined;
   const changes: FileChange[] =
@@ -974,6 +1038,7 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
       : { report: formatReport(generated.report) }),
     notes: [
       ...infoNotes(choices, bundled.choices, input.named),
+      ...collided.filter((c) => c.choice === "replace").map(choiceNote),
       ...forked.notes,
       ...planned.flatMap(({ member, install }) => memberNotes(member, install)),
       ...removals.flatMap((removal) => removal.notes),
@@ -988,6 +1053,7 @@ export async function planUpdates(input: UpdateInput): Promise<UpdatePlan> {
       packs,
       bundles,
       forks: forked.forks,
+      ...(collided.length === 0 ? {} : { collisions: choicesData(collided) }),
       ...(generated === undefined ? {} : reportData(generated.report)),
     },
   };

@@ -155,8 +155,10 @@ frontmatter has two required fields and four optional ones:
 **Unique names.** Skill folders are flat
 ([ADR 0007](../adr/0007-flat-native-layout.md)), so two installed packs cannot
 both ship a skill called `review`, and a pack skill cannot share a name with a
-project-owned skill. Install refuses and names both
-([ADR 0040](../adr/0040-name-collisions.md)).
+project-owned skill. Install refuses two packs sharing a name and names both
+([ADR 0040](../adr/0040-name-collisions.md)). For a project-owned skill, it asks
+in a terminal whether to keep yours or replace it with the pack's
+([ADR 0067](../adr/0067-asking-which-to-keep-on-a-name-collision.md)).
 
 **Acknowledged overlap.** A skill entry may list `overlaps`, the names of skills
 whose descriptions it knowingly overlaps, as in

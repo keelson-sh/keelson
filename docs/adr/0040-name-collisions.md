@@ -1,6 +1,9 @@
 # ADR 0040: Name collisions refuse the install until adopt settles the choice
 
-- **Status:** Accepted
+- **Status:** Superseded in part by
+  [ADR 0067](0067-asking-which-to-keep-on-a-name-collision.md): a collision with
+  project-owned content is asked about; two packs sharing a name are still
+  refused
 - **Date:** 2026-12-15
 
 ## Context

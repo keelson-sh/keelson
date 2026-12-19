@@ -8,9 +8,15 @@
 // update or a second add does, follows docs/spec/lockfile-and-updates.md
 // ("Read-only enforcement", "Conflicts").
 
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
+import {
+  forkOf,
+  type LockedFork,
+  type LockedPack,
+  type Lockfile,
+} from "../formats/lockfile.ts";
+import { LOCKFILE_PATH } from "../formats/keelson-files.ts";
 import type { FactNeeds } from "../formats/manifest.ts";
 import {
   PLAIN_PATH,
@@ -31,6 +37,7 @@ import {
   lockedFileDifferences,
   unlistedInSkillFolders,
 } from "../runner/installed-files.ts";
+import { isUnmodified } from "./fork-content.ts";
 import { emptiedFolders, keptFolderNotes } from "./pack-folders.ts";
 import type { Plan } from "./plan.ts";
 import type { ResolvedPack } from "./resolver.ts";
@@ -60,6 +67,12 @@ export interface InstallInput {
    * names and paths count as taken, as an installed pack's do (ADR 0040).
    */
   readonly planned?: Readonly<Record<string, LockedPack>>;
+  /**
+   * The `path` of each collision with project-owned content that the
+   * person chose to replace (ADR 0067). Its files are deleted, or written
+   * over by the pack's, and it no longer refuses the install.
+   */
+  readonly replace?: ReadonlySet<string>;
 }
 
 /**
@@ -68,8 +81,10 @@ export interface InstallInput {
  * - `executable-content`: a pack from a non-official git source has hooks,
  *   MCP entries or checks (ADR 0017);
  * - `name-collision`: a skill or rule name of the pack is used by another
- *   installed pack, another pack the same plan installs, or project-owned
- *   content (ADR 0040);
+ *   installed pack or another pack the same plan installs (ADR 0040), or by
+ *   project-owned content, a fork's included, that the person has not
+ *   chosen to replace; or the pack was forked and the fork is not replaced
+ *   (ADR 0067). Such a refusal carries its `collision`;
  * - `path-collision`: another path the pack installs to is used by another
  *   installed or planned pack, or exists without belonging to the pack
  *   (ADR 0040);
@@ -98,6 +113,40 @@ export interface Refusal {
   readonly fix: string;
   /** One line per file, finding or entry the message is about. */
   readonly details: readonly string[];
+  /**
+   * For a `name-collision` with project-owned content or with the pack's
+   * own fork: what the person may keep or replace (ADR 0067).
+   */
+  readonly collision?: OwnedCollision;
+}
+
+/**
+ * Project-owned content a pack's install would take the place of
+ * (ADR 0067): a skill folder or a rule file the project wrote, another
+ * tool installed, or a fork of another pack holds; or the fork of this
+ * very pack, which the install replaces as a whole.
+ */
+export interface OwnedCollision {
+  readonly kind: "skill" | "rule" | "fork";
+  /** The skill's or rule's name, or the fork's. */
+  readonly name: string;
+  /**
+   * Where it is: the skill folder with a final `/`, the rule file, or for
+   * a fork its lockfile entry, as `.agents/keelson/lock.json#forks/<name>`.
+   * It is the key of {@link InstallInput.replace}.
+   */
+  readonly path: string;
+  /** The files that replacing it deletes or writes over, sorted. */
+  readonly files: readonly string[];
+  /**
+   * For a fork: whether its files still have the content hash it recorded,
+   * and each file that differs from the files recorded when it was forked,
+   * as `edited: <path>`, `missing: <path>` or `added: <path>`.
+   */
+  readonly fork?: {
+    readonly unmodified: boolean;
+    readonly changed: readonly string[];
+  };
 }
 
 /** A script inside one of the pack's skill folders. */
@@ -322,26 +371,84 @@ function ownersOf(
 }
 
 /**
+ * The fork of the pack being installed, when the lockfile has one: its
+ * name, its entry, and every file of it under `root`, the paths its
+ * `files` records that exist and every file now in one of its skill
+ * folders (ADR 0019, ADR 0071).
+ */
+function ownFork(
+  input: InstallInput,
+): { name: string; files: Set<string>; collision: OwnedCollision } | undefined {
+  const name = forkOf(input.lockfile, input.name);
+  if (name === undefined) return undefined;
+  const fork = input.lockfile?.forks?.[name] as LockedFork;
+  const files = new Set(
+    Object.keys(fork.files).filter((path) =>
+      existsSync(join(input.root, path)),
+    ),
+  );
+  const added = unlistedInSkillFolders(input.root, fork.files);
+  for (const path of added) files.add(path);
+  const changed = [
+    ...lockedFileDifferences(input.root, fork.files).map(
+      ({ path, state }) => `${state}: ${path}`,
+    ),
+    ...added.map((path) => `added: ${path}`),
+  ];
+  return {
+    name,
+    files,
+    collision: {
+      kind: "fork",
+      name,
+      path: `${LOCKFILE_PATH}#forks/${name}`,
+      files: [...files].sort(),
+      fork: { unmodified: isUnmodified(input.root, name, fork), changed },
+    },
+  };
+}
+
+/**
  * The refusals for names and paths the pack would take from someone else
- * (ADR 0040): a skill folder or rule file that another installed pack owns,
- * or that exists as project-owned content; and the pack's own folders under
- * `.agents/keelson/` when another installed pack owns a file in them, or any
- * other path it installs to that exists without belonging to this pack.
+ * (ADR 0040, ADR 0067), and the files of the project-owned content the
+ * person chose to replace (`input.replace`), which the install deletes or
+ * writes over. A skill folder or rule file another installed or planned
+ * pack owns is refused. One that exists as project-owned content, a fork's
+ * included, is refused with its `collision` unless it is replaced. The
+ * pack's own fork is one collision as a whole, whose files never collide on
+ * their own. The pack's folders under `.agents/keelson/` are refused when
+ * another installed pack owns a file in them, and any other path it
+ * installs to when it exists without belonging to the pack or its fork.
  */
 function collisions(
   input: InstallInput,
   targets: ReadonlyMap<string, Target>,
   previous: LockedPack | undefined,
-): Refusal[] {
+): { refusals: Refusal[]; replaced: string[] } {
   const ours = (path: string): boolean =>
     Object.hasOwn(previous?.files ?? {}, path);
+  const replace = input.replace ?? new Set<string>();
   const refusals: Refusal[] = [];
+  const replaced: string[] = [];
   const nameTaken = (what: string, shown: string, by: string): void => {
     refusals.push({
       code: "name-collision",
       message: `The ${what} of ${input.name} is already used by ${by}, at ${shown}.`,
       fix: "Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.",
       details: [shown],
+    });
+  };
+  const owned = (collision: OwnedCollision, what: string): void => {
+    if (replace.has(collision.path)) {
+      replaced.push(...collision.files);
+      return;
+    }
+    refusals.push({
+      code: "name-collision",
+      message: `The ${what} of ${input.name} is already used by your project, at ${collision.path}.`,
+      fix: "Run the command again in a terminal and choose to replace yours, or remove or rename yours first.",
+      details: [collision.path],
+      collision,
     });
   };
   const pathTaken = (shown: string, by: string): void => {
@@ -353,19 +460,43 @@ function collisions(
     });
   };
 
+  const fork = ownFork(input);
+  const forks = (path: string): boolean => fork?.files.has(path) ?? false;
+  if (fork !== undefined) {
+    if (replace.has(fork.collision.path))
+      replaced.push(...fork.collision.files);
+    else {
+      refusals.push({
+        code: "name-collision",
+        message: `${input.name} was forked as ${fork.name}, which is project-owned.`,
+        fix: "Run the command again in a terminal and choose to replace the fork; git keeps its content.",
+        details: [fork.collision.path],
+        collision: fork.collision,
+      });
+    }
+  }
+
   const named = new Set<string>();
   for (const skill of input.pack.manifest.skills ?? []) {
     const folder = `${SKILLS_FOLDER}/${skill.name}`;
     const inside = (path: string): boolean => path.startsWith(`${folder}/`);
     for (const path of targets.keys()) if (inside(path)) named.add(path);
     const owners = ownersOf(input, inside);
+    const theirs = Object.keys(previous?.files ?? {}).some(inside)
+      ? []
+      : filesUnder(input.root, folder).filter((path) => !forks(path));
     if (owners.length > 0) {
       nameTaken(`skill ${skill.name}`, `${folder}/`, owners.join(", "));
-    } else if (
-      !Object.keys(previous?.files ?? {}).some(inside) &&
-      filesUnder(input.root, folder).length > 0
-    ) {
-      nameTaken(`skill ${skill.name}`, `${folder}/`, "project-owned content");
+    } else if (theirs.length > 0) {
+      owned(
+        {
+          kind: "skill",
+          name: skill.name,
+          path: `${folder}/`,
+          files: theirs.sort(),
+        },
+        `skill ${skill.name}`,
+      );
     }
   }
   for (const rule of input.pack.manifest.rules ?? []) {
@@ -375,8 +506,12 @@ function collisions(
     const owners = ownersOf(input, (owned) => owned === path);
     if (owners.length > 0) {
       nameTaken(`rule ${name}`, path, owners.join(", "));
-    } else if (!ours(path) && existsSync(join(input.root, path))) {
-      nameTaken(`rule ${name}`, path, "project-owned content");
+    } else if (
+      !ours(path) &&
+      !forks(path) &&
+      existsSync(join(input.root, path))
+    ) {
+      owned({ kind: "rule", name, path, files: [path] }, `rule ${name}`);
     }
   }
 
@@ -393,11 +528,11 @@ function collisions(
       continue;
     }
     for (const path of others.filter(inside)) {
-      if (!ours(path) && existsSync(join(input.root, path)))
+      if (!ours(path) && !forks(path) && existsSync(join(input.root, path)))
         pathTaken(path, "a file that is not the pack's");
     }
   }
-  return refusals;
+  return { refusals, replaced };
 }
 
 /** Every script in the pack's skill folders, marked when recorded consent covers it. */
@@ -424,37 +559,41 @@ function scriptsOf(
 
 /**
  * The changes that install `targets` over the pack as `previous` locked it,
- * and the notes about its folders: first the deletes of locked files the
- * pack no longer has, leaving out those already missing; then the removal
- * of the pack's folders that leaves empty, as remove does, unless the
- * install writes into them; then the writes of files that are new or whose
- * hash changed, each group sorted by path. A note names each of the pack's
- * folders that would be emptied but still holds files the pack did not
- * install.
+ * and over the project-owned files the person chose to replace
+ * (`replaced`, ADR 0067), and the notes about its folders: first the
+ * deletes of locked and replaced files the pack does not install, leaving
+ * out those already missing; then the removal of the folders that leaves
+ * empty, as remove does, unless the install writes into them; then the
+ * writes of files that are new or whose hash changed, each group sorted by
+ * path. A note names each of the pack's folders that would be emptied but
+ * still holds files the pack did not install.
  */
 function changesOf(
   input: InstallInput,
   targets: ReadonlyMap<string, Target>,
   previous: LockedPack | undefined,
+  replaced: readonly string[],
 ): { changes: FileChange[]; notes: string[] } {
   const locked = previous?.files ?? {};
-  const deleted = Object.keys(locked)
+  const owned: Record<string, string> = { ...locked };
+  for (const path of replaced)
+    owned[path] ??= hashFile(path, readFileSync(join(input.root, path)));
+  const deleted = Object.keys(owned)
     .filter((path) => !targets.has(path) && existsSync(join(input.root, path)))
     .sort();
   const writes: FileChange[] = [...targets]
-    .filter(([path, { hash }]) => locked[path] !== hash)
+    .filter(([path, { hash }]) => owned[path] !== hash)
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([path, { bytes }]) => ({
-      action: Object.hasOwn(locked, path) ? "change" : "create",
+      action: Object.hasOwn(owned, path) ? "change" : "create",
       path,
       content: bytes,
     }));
-  if (previous === undefined || deleted.length === 0)
-    return { changes: writes, notes: [] };
+  if (deleted.length === 0) return { changes: writes, notes: [] };
   const folders = emptiedFolders(
     input.root,
     input.name,
-    previous,
+    { files: owned },
     new Set(deleted),
   );
   const filled = (folder: string): boolean =>
@@ -467,10 +606,13 @@ function changesOf(
         .map((path): FileChange => ({ action: "remove-folder", path })),
       ...writes,
     ],
-    notes: keptFolderNotes(
-      input.name,
-      folders.kept.filter(({ folder }) => !filled(folder)),
-    ),
+    notes:
+      previous === undefined
+        ? []
+        : keptFolderNotes(
+            input.name,
+            folders.kept.filter(({ folder }) => !filled(folder)),
+          ),
   };
 }
 
@@ -564,12 +706,15 @@ function warningsOf(input: InstallInput): string[] {
  * whatever the source; when a pack from a non-official git source has
  * hooks, checks or MCP entries; when one of its skill or rule names, or
  * another path it installs to, is used by another installed or planned pack
- * or by content that is not the pack's (ADR 0040); or when the pack is
+ * or by content that is not the pack's (ADR 0040), unless it is
+ * project-owned content in `input.replace` (ADR 0067); when the pack was
+ * forked and the fork is not in `input.replace`; or when the pack is
  * installed and the install would overwrite a local edit (localEdits).
  * Every refusal found is returned, and nothing is replaced.
  *
  * Otherwise the plan creates and changes the pack's files, deletes those it
- * no longer has with the folders that leaves empty (nothing when it is up
+ * no longer has and the replaced project-owned files it does not install,
+ * with the folders that leaves empty (nothing when it is up
  * to date), carries the lockfile entry, and lists the prompts that need a
  * yes: hooks, checks and MCP entries from a local folder, and scripts from
  * a non-official source that recorded consent does not cover. Validator
@@ -579,10 +724,8 @@ function warningsOf(input: InstallInput): string[] {
 export function planInstall(input: InstallInput): InstallResult {
   const previous = input.lockfile?.packs[input.name];
   const targets = targetsOf(input);
-  const refusals = [
-    ...packRefusals(input),
-    ...collisions(input, targets, previous),
-  ];
+  const taken = collisions(input, targets, previous);
+  const refusals = [...packRefusals(input), ...taken.refusals];
   const paths = pathRefusal(input, targets);
   if (paths !== undefined) refusals.push(paths);
   const edits =
@@ -632,7 +775,12 @@ export function planInstall(input: InstallInput): InstallResult {
     ),
     ...(consent === undefined ? {} : { consent }),
   };
-  const { changes, notes } = changesOf(input, targets, previous);
+  const { changes, notes } = changesOf(
+    input,
+    targets,
+    previous,
+    taken.replaced,
+  );
   return {
     kind: "plan",
     plan: {

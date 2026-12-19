@@ -35,7 +35,7 @@ exports[`keelson add > refuses, exits 1 and writes nothing for > a repository wi
 `;
 
 exports[`keelson add > refuses, exits 1 and writes nothing for > a skill name project-owned content already uses 1`] = `
-"keelson add: dev/example-pack cannot be installed, and nothing was changed.\\nThe skill example-skill of dev/example-pack is already used by project-owned content, at .agents/skills/example-skill/.\\n  .agents/skills/example-skill/\\n  Fix: Remove or rename the other side if the pack should have the name, then add the pack again; keelson replaces neither.\\nResolve each reason above, then add the pack again.\\n"
+"keelson add: dev/example-pack cannot be installed, and nothing was changed.\\nThe skill example-skill of dev/example-pack is already used by your project, at .agents/skills/example-skill/.\\n  .agents/skills/example-skill/\\n  Fix: Run the command again in a terminal and choose to replace yours, or remove or rename yours first.\\nResolve each reason above, then add the pack again.\\n"
 `;
 
 exports[`keelson add > refuses, exits 1 and writes nothing for > a source the keelson file does not name 1`] = `

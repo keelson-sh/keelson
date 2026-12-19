@@ -52,7 +52,7 @@ export interface FolderPlan {
 export function emptiedFolders(
   root: string,
   name: string,
-  locked: LockedPack,
+  locked: Pick<LockedPack, "files">,
   deleted: ReadonlySet<string>,
 ): FolderPlan {
   const pack = bareName(name);

@@ -150,7 +150,33 @@ scripts, needs script consent
 
 `<pack>@<version>` installs that version and pins it.
 
-Adding a pack that was forked asks, then replaces the fork.
+A skill or rule name of a pack in the plan that project-owned content already
+uses, a fork's included, is asked about in a terminal, per name: "The skill
+review of dev/example-pack is already used by your project at
+.agents/skills/review/. Replace yours with the pack's?". The files replacing
+deletes or writes over are listed first. No, the default, keeps yours, and the
+pack is not installed; its other names are not asked, and a pack in the plan
+that requires it is not installed either. A bundle's pack left out this way is
+recorded under `declined` for the bundle. Yes deletes your content at those
+paths, the whole skill folder or the rule file, and installs the pack in the
+same plan. With `--yes`, without a terminal or in CI, nothing is asked: `add`
+names each collision and exits non-zero, writing nothing. A name another
+installed pack, or another pack in the plan, uses is refused with no question
+([ADR 0067](../adr/0067-asking-which-to-keep-on-a-name-collision.md)).
+
+Adding a pack that was forked asks once, "dev/tdd was forked as tdd. Replace the
+fork with the pack?", after saying whether the fork is unmodified or has changes
+of its own. Yes removes the fork's `forks` entry, deletes its files that the
+pack does not install again, writes the pack's files over the rest and adds the
+pack to `packs`. Git still has the fork's content. No, the default, keeps the
+fork and installs nothing; a run without questions keeps it and exits non-zero.
+A fork of another pack that uses one of the pack's names is asked about per
+name, like other project-owned content; replacing deletes only that name's files
+and drops them from the fork's `files`.
+
+With `--json`, the report holds each choice as
+`collisions: [{ pack, kind, name, path, choice }]`, where `kind` is `skill`,
+`rule` or `fork` and `choice` is `keep` or `replace`.
 
 Besides the pack's files, `add` writes the pack into `packs` in the keelson
 file, its entry into the lockfile, the runner, the keelson block in
@@ -249,9 +275,10 @@ version can be named. Like `update`, `add` stops, writing nothing, when the tag
 of a version the lockfile records from a git source it lists has moved
 ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)).
 
-**Exit codes:** non-zero on a validation error, a name collision that was not
-resolved, missing consent, a refused install, a moved tag, or a version named
-for a bundle. On an installed pack, the exit codes of [`update`](#update) apply.
+**Exit codes:** non-zero on a validation error, a name collision with another
+pack, a name collision with project-owned content in a run without questions,
+missing consent, a refused install, a moved tag, or a version named for a
+bundle. On an installed pack, the exit codes of [`update`](#update) apply.
 
 ```
 npx keelson add official/software-engineering
@@ -416,8 +443,13 @@ each, with the reason and the way out:
   ways out are `keelson repair` and `keelson fork`
   ([Lockfile and updates](lockfile-and-updates.md#conflicts));
 - a pack whose new version, or a pack it newly requires, uses a name or path
-  that another pack or project-owned content uses
-  ([ADR 0040](../adr/0040-name-collisions.md));
+  that another pack uses ([ADR 0040](../adr/0040-name-collisions.md)), or a name
+  that project-owned content uses, in a run with `--yes`, without a terminal or
+  in CI. In an interactive run, such a name is asked about as for [`add`](#add):
+  replacing applies the pack, and keeping leaves the pack and the packs it newly
+  requires at their installed versions, named as declined; a pack a bundle newly
+  lists that is kept out is recorded under `declined`
+  ([ADR 0067](../adr/0067-asking-which-to-keep-on-a-name-collision.md));
 - a pack a bundle no longer lists that the person said yes to removing, while a
   pack that stays requires it or one of its files was edited; it stays as it is,
   with its `via`;
@@ -426,8 +458,8 @@ each, with the reason and the way out:
   local folder's hooks, checks or MCP entries, a pack a bundle newly lists, and
   a pack a bundle no longer lists;
 - in an interactive run: a pack whose new version needs a yes that the person
-  says no to. It stays at its installed version, and the plan names it as
-  declined.
+  says no to, or uses a name whose project-owned content the person keeps. It
+  stays at its installed version, and the plan names it as declined.
 
 A validation error, or any other step that fails, stops the whole update, and
 nothing is written.
@@ -438,8 +470,8 @@ pack a bundle no longer lists could not be removed, if a non-interactive run
 left a major version, consent, an offered pack or a pack a bundle no longer
 lists undone, or when a non-interactive run without `--yes` only showed the
 plan. An interactive no to a major version, to a yes, to an offered pack or to
-removing a pack is a decision and exits 0, and so do a pinned pack and a version
-gone from its source.
+removing a pack, and a keep of project-owned content, is a decision and exits 0,
+and so do a pinned pack and a version gone from its source.
 
 ```
 npx keelson update
@@ -752,10 +784,8 @@ the fork's changes. It shows the plan and asks, as every writing command does,
 and writes the adapter files, the runner, the `.gitattributes` block and the
 lockfile as [`sync`](#sync) does.
 
-Until keelson asks which to keep on a name collision
-([Open questions](lockfile-and-updates.md#open-questions)), `add` on a forked
-pack refuses, naming the fork's files
-([ADR 0040](../adr/0040-name-collisions.md)).
+`add` on a forked pack asks whether to replace the fork, as [`add`](#add) says
+([ADR 0067](../adr/0067-asking-which-to-keep-on-a-name-collision.md)).
 
 **Exit codes:** `1` when the pack is not installed, is already a fork, its name
 without namespace is already a fork's or is `project`, and when a

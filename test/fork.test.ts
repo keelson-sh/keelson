@@ -245,7 +245,7 @@ describe("keelson fork", () => {
     );
   });
 
-  it("leaves add refusing the forked pack's name until it can ask (ADR 0040)", async (t) => {
+  it("keeps the fork when the pack is added again with --yes, naming it and exiting 1 (ADR 0067)", async (t) => {
     const repo = await installed(["dev/helper-pack"]);
     await fork(repo, "dev/helper-pack");
     const before = tree(repo);
