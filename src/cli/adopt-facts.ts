@@ -264,7 +264,8 @@ export async function settleFacts(
           reason: fitReason(proposal.names),
           candidates: proposal.values,
         });
-    } else if (at === root) leaveOut(at, { key, reason: proposal.reason });
+    } else if (proposal.kind === "missing" && at === root)
+      leaveOut(at, { key, reason: proposal.reason });
     if (
       at.manager !== undefined &&
       (at === root || at.manager !== root.manager)
