@@ -37,7 +37,7 @@ show its first done criterion (`test/stage-9.test.ts`,
 written, how the CLI is published and under which name is decided
 ([ADR 0081](adr/0081-publishing-the-cli.md),
 [ADR 0087](adr/0087-the-scoped-package-name.md)), and the scope `@keelson-sh` is
-reserved; the first publish and the clean-machine runs are not done. The scope
+reserved; 0.1.0 is published, and the clean-machine runs are not done. The scope
 of v1 is set in [ADR 0010](adr/0010-v1-scope.md); what is out of scope is listed
 in the [PRD](product/prd.md).
 

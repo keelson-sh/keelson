@@ -8,10 +8,9 @@ them, as one reviewable diff.
 
 ## Status
 
-keelson is not yet published to npm. Until it is, the `npx @keelson-sh/keelson`
-commands below do not work; run keelson from a checkout instead
-([Running from a checkout](#running-from-a-checkout)). The
-[roadmap](docs/roadmap.md) shows what is built.
+keelson 0.1.0 is published to npm as `@keelson-sh/keelson`. It is not yet 1.0.0:
+commands and file formats may change before then. The [roadmap](docs/roadmap.md)
+shows what is built.
 
 ## Who it is for
 
