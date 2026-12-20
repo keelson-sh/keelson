@@ -1,6 +1,9 @@
 # ADR 0077: What `init` checks, asks and writes
 
-- **Status:** Accepted
+- **Status:** Superseded in part by
+  [ADR 0091](0091-init-installs-the-recommended-set.md): `init` asks for the
+  recommended set (core + software-engineering) or core only, and `--yes` takes
+  the recommended set
 - **Date:** 2026-12-19
 
 ## Context
