@@ -168,15 +168,15 @@ The catalog repository is
 [github.com/keelson-sh/keelson-catalog](https://github.com/keelson-sh/keelson-catalog),
 with `master` as its default branch. It holds the launch set's packs and the
 five bundles of the table above; `core` 1.1.0 adds the kickoff packs. The two
-setup packs, `web-frontend-setup` and `backend-setup`, are still to be written
-there. Its protections are in
+setup packs are there too: `web-frontend-setup` 1.0.0 in `web-frontend` 1.1.0,
+and `backend-setup` 1.0.0 in `backend` 1.1.0. Its protections are in
 [Sources and trust](spec/sources-and-trust.md#recommended-protections-for-the-catalog-repository).
 The CLI repository's tests use byte-for-byte copies of `git-guard` and
 `read-only-guard` in `test/fixtures/catalog/packs/`
 ([ADR 0063](adr/0063-guard-packs-local-catalog-and-lose-work-set.md)), and, for
 `init`'s tests, of the `core` bundle and the other packs it lists:
 `working-agreements`, `kickoff`, `grilling`, `first-backlog` and `discover`,
-from the catalog's commit 8e4bc90
+from the catalog's commit 413260c
 ([ADR 0077](adr/0077-what-init-checks-asks-and-writes.md)). A change to any of
 them is copied to the other place by hand.
 
