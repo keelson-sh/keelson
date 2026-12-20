@@ -122,3 +122,4 @@ rejected options, not who proposed what.
 | [0081](0081-publishing-the-cli.md)                                     | Publishing the CLI                                                            | Accepted                   |
 | [0082](0082-quiet-install-for-packs-that-fill-each-other.md)           | A quiet install for packs that fill each other in                             | Accepted                   |
 | [0083](0083-shorter-agent-lists-and-agents-known.md)                   | Shorter agent lists and `agents known`                                        | Accepted                   |
+| [0084](0084-agent-row-names.md)                                        | Agent row names                                                               | Accepted                   |

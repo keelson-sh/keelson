@@ -170,7 +170,7 @@ describe("keelson agents", () => {
     assert.deepEqual(agentsOf(repo), ["claude-code"]);
   });
 
-  it("known lists every id in the agent table with its state, without a keelson file", async (t) => {
+  it("known lists every id in the agent table with its state and name, without a keelson file", async (t) => {
     const empty = tempDir("keelson-known-");
     const result = await run(empty, ["agents", "known"]);
     assert.equal(result.code, 0, result.err);
@@ -181,7 +181,7 @@ describe("keelson agents", () => {
     assert.equal(json.code, 0, json.err);
     assert.deepEqual(
       (JSON.parse(json.out) as { agents: unknown }).agents,
-      SHIPPED_TABLE.agents.map(({ id, state }) => ({ id, state })),
+      SHIPPED_TABLE.agents.map(({ id, state, name }) => ({ id, state, name })),
     );
   });
 

@@ -118,19 +118,26 @@ async function changeAgents(
 
 /**
  * Prints every row of the shipped agent table, in table order, with its
- * id and state; with `--json`, as `agents`, one entry per row. Reads and
- * writes no file, so it needs no keelson file and works offline.
+ * id, state and name; with `--json`, as `agents`, one entry per row. Reads
+ * and writes no file, so it needs no keelson file and works offline.
  */
 function knownAgents(json: boolean, io: CommandIo): number {
-  const rows = SHIPPED_TABLE.agents.map(({ id, state }) => ({ id, state }));
+  const rows = SHIPPED_TABLE.agents.map(({ id, state, name }) => ({
+    id,
+    state,
+    name,
+  }));
   if (json) {
     io.out(`${JSON.stringify({ agents: rows }, null, 2)}\n`);
     return 0;
   }
-  const width = Math.max(...rows.map((row) => row.id.length)) + 3;
+  const idWidth = Math.max(...rows.map((row) => row.id.length)) + 3;
+  const stateWidth = Math.max(...rows.map((row) => row.state.length)) + 3;
+  const line = (id: string, state: string, name: string): string =>
+    `${id.padEnd(idWidth)}${state.padEnd(stateWidth)}${name}`.trimEnd();
   const lines = [
-    `${"".padEnd(width)}state`,
-    ...rows.map((row) => `${row.id.padEnd(width)}${row.state}`),
+    line("", "state", "name"),
+    ...rows.map((row) => line(row.id, row.state, row.name ?? "")),
   ];
   io.out(`${lines.join("\n")}\n`);
   return 0;
@@ -175,7 +182,7 @@ export const agentsCommand: Command = {
 export const agentsKnownCommand: Command = {
   name: "agents known",
   args: "",
-  summary: "List every agent id keelson knows, with its row's state.",
+  summary: "List every agent id keelson knows, with its row's state and name.",
   run({ args, globals, usage }, io) {
     if (args.length !== 0) {
       io.err(`keelson agents known: takes no arguments.\n\n${usage}`);

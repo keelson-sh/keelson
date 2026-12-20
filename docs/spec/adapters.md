@@ -192,6 +192,7 @@ agent ([ADR 0053](../adr/0053-cursor-name-and-agent-table-rows.md)):
 ```json
 {
   "id": "claude-code",
+  "name": "Claude Code",
   "state": "checked",
   "checked": {
     "date": "2026-12-15",
@@ -260,6 +261,7 @@ agent ([ADR 0053](../adr/0053-cursor-name-and-agent-table-rows.md)):
 | Field                           | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`                            | The agent's id, as used in the keelson file and in commands. It follows the naming rule.                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `name`                          | The agent's display name, one line, such as `Claude Code` or `Cursor (Terminal UI)`. Optional; every shipped row has one. A `checked` or `verified` row takes the name its documentation uses; a `seeded` row takes the name of the first list in its `seeded.lists` that names it, in the order skills CLI, rulesync, Ruler ([ADR 0084](../adr/0084-agent-row-names.md)). `keelson agents known` prints it.                                                                                               |
 | `state`                         | `verified`, `checked` or `seeded`. See [Row states](#row-states).                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `checked`                       | The date the row was read and the URL of each page read (`sources`). Required unless the row is `seeded`.                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `seeded`                        | On a `seeded` row, where it was copied from: the `date` the lists were read and the `lists`, from `skills-cli`, `rulesync`, `ruler`, and `rulesync-source` when a path came from rulesync's own source ([ADR 0080](../adr/0080-seeded-rows-where-their-data-comes-from.md)). Required on a `seeded` row.                                                                                                                                                                                                   |
@@ -1317,11 +1319,11 @@ in real sessions
   copies. Not settled: whether keelson writes such a folder, or leaves these
   agents without a row
   ([ADR 0080](../adr/0080-seeded-rows-where-their-data-comes-from.md)).
-- **Agent names.** The agent table holds no product name for a row, so
-  `keelson agents known` prints each id with its state only
-  ([ADR 0083](../adr/0083-shorter-agent-lists-and-agents-known.md)). Not
-  settled: whether a row gets a `name`, and where a seeded row's name comes
-  from.
+- **Agent names in the agent report.** Each row has a name, which
+  `keelson agents known` prints ([ADR 0084](../adr/0084-agent-row-names.md)).
+  The agent report does not show it yet. Not settled: whether `keelson agents`
+  shows it as a column after the state, with `name` in its `--json` entries, or
+  the report shows it everywhere it is printed.
 - **An edited pointer file when its agent goes.** A pointer file keelson created
   that now holds more than the pointer is left as it is, with a note. The other
   options are to delete it, as a file keelson created, or to refuse until the

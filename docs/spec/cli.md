@@ -1085,10 +1085,11 @@ every agent keelson knows, and changes the list. Changing the list runs sync.
   the file and each problem
   ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)).
 - `agents known` prints every row of the agent table, in the table's order, with
-  its id and state ([Adapters](adapters.md#row-states)). With `--json`, it
-  prints `agents`, one entry per row with its `id` and `state`. It reads no
-  file, writes nothing and needs no keelson file or network
-  ([ADR 0083](../adr/0083-shorter-agent-lists-and-agents-known.md)).
+  its id, state and name ([Adapters](adapters.md#row-states)). With `--json`, it
+  prints `agents`, one entry per row with its `id`, `state` and `name`. It reads
+  no file, writes nothing and needs no keelson file or network
+  ([ADR 0083](../adr/0083-shorter-agent-lists-and-agents-known.md),
+  [ADR 0084](../adr/0084-agent-row-names.md)).
 - `agents add <id>` adds the agent at the end of the keelson file's `agents`,
   and `agents remove <id>` takes it out. Either writes the keelson file and
   everything [`sync`](#sync) writes for the new list in one plan, all or

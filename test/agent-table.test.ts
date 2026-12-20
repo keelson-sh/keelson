@@ -129,6 +129,26 @@ describe("the agent table", () => {
     }
   });
 
+  it("names every shipped row, each name once (ADR 0084)", () => {
+    const names = shipped.agents.map((agent) => agent.name);
+    for (const [i, name] of names.entries()) {
+      assert.ok(name !== undefined, shipped.agents[i]?.id);
+    }
+    assert.equal(new Set(names).size, names.length);
+  });
+
+  it("takes a name only as one line of text", () => {
+    const named = table();
+    row(named).name = "Example Agent";
+    assert.deepEqual(errors(named), []);
+    const multiline = table();
+    row(multiline).name = "Example\nAgent";
+    const number = table();
+    row(number).name = 1;
+    assert.deepEqual(errors(multiline), ["agent-table-field /agents/0/name"]);
+    assert.deepEqual(errors(number), ["agent-table-field /agents/0/name"]);
+  });
+
   it("gives the lockfile's agentTable its date", () => {
     assert.equal(AGENT_TABLE, shipped.date);
   });

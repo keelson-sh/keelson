@@ -116,6 +116,12 @@ export interface HookEvent {
 
 export interface AgentRow {
   readonly id: string;
+  /**
+   * The agent's display name, such as `Claude Code`: from its documentation
+   * on a checked or verified row, from the first list that names it on a
+   * seeded row (ADR 0084).
+   */
+  readonly name?: string;
   readonly state: RowState;
   /** The date and pages the row was read from; required unless seeded. */
   readonly checked?: {
@@ -329,6 +335,7 @@ const rowSchema: Schema = object({
   unknown: "error",
   fields: {
     id: { required: true, schema: nameSchema("agent") },
+    name: { schema: text },
     state: {
       required: true,
       schema: oneOf(["verified", "checked", "seeded"], {
