@@ -47,10 +47,11 @@ These rules apply to every command.
 
 ### Global options
 
-| Option   | Effect                                                                      |
-| -------- | --------------------------------------------------------------------------- |
-| `--yes`  | Accept the plan without asking. Decisions listed above are still not taken. |
-| `--json` | Print the command's report as data.                                         |
+| Option      | Effect                                                                      |
+| ----------- | --------------------------------------------------------------------------- |
+| `--yes`     | Accept the plan without asking. Decisions listed above are still not taken. |
+| `--json`    | Print the command's report as data.                                         |
+| `--version` | Print keelson's version, from its package, and exit 0. Runs no command.     |
 
 ### Exit codes
 
