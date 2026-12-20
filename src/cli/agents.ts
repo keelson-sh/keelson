@@ -19,17 +19,31 @@ import { runPlan, type Plan } from "./plan.ts";
 import { loadForWriting, loadKeelsonFiles } from "./repository.ts";
 import { writeChange, type FileChange } from "./writer.ts";
 
+/** Each agent table row's name, by id (ADR 0084). */
+const AGENT_NAMES: Readonly<Record<string, string>> = Object.fromEntries(
+  SHIPPED_TABLE.agents.flatMap(({ id, name }) =>
+    name === undefined ? [] : [[id, name]],
+  ),
+);
+
 /**
- * Prints the agents of the keelson file with each row's state and the
- * agent report for the repository as it is, or says that it lists none.
- * With `--json`, prints the report as data. Writes nothing.
+ * Prints the agents of the keelson file with each row's state and name
+ * and the agent report for the repository as it is, or says that it lists
+ * none. With `--json`, prints the report as data, each agent with its
+ * name. Writes nothing.
  */
 function listAgents(json: boolean, io: CommandIo): number {
   const { config, lockfile } = loadKeelsonFiles(io.cwd);
   const report = currentReport(io.cwd, config, lockfile);
   if (json) {
+    const agents = report.agents.map(({ id, state, ...cells }) => ({
+      id,
+      state,
+      name: AGENT_NAMES[id],
+      ...cells,
+    }));
     io.out(
-      `${JSON.stringify({ ...reportData(report), notes: report.notes }, null, 2)}\n`,
+      `${JSON.stringify({ ...reportData(report), agents, notes: report.notes }, null, 2)}\n`,
     );
     return 0;
   }
@@ -40,7 +54,7 @@ function listAgents(json: boolean, io: CommandIo): number {
     return 0;
   }
   const lines = [
-    ...formatReport(report, { state: true }),
+    ...formatReport(report, { state: true, names: AGENT_NAMES }),
     ...report.notes.map((note) => `Note: ${note}`),
   ];
   io.out(`${lines.join("\n")}\n`);

@@ -54,7 +54,7 @@ describe("keelson agents", () => {
     assert.equal(result.code, 0, result.err);
   });
 
-  it("lists the agents with each row's state and the agent report", async (t) => {
+  it("lists the agents with each row's state and name and the agent report", async (t) => {
     const result = await run(prepared, ["agents"]);
     assert.equal(result.code, 0);
     t.assert.snapshot(result.out);
@@ -66,6 +66,7 @@ describe("keelson agents", () => {
       {
         id: "claude-code",
         state: "verified",
+        name: "Claude Code",
         skills: "ok",
         rules: "ok",
         mcp: "ok",

@@ -32,12 +32,10 @@ Droid and Augment, rulesync Factory Droid and AugmentCode.
   [Adapters](../spec/adapters.md#which-agents-are-listed) and `NOTICE` state;
   `seeded` records which ones a row came from, so no new source field is needed.
 - **Where it shows.** `agents known` prints each row's id, state and name; with
-  `--json`, each entry has `id`, `state` and `name`. The agent report of
-  `keelson agents`, `add`, `update` and `sync` is unchanged for now: the
-  decision asks for the name there too, but neither the CLI spec nor the
-  adapters page gives the report a place for it, and its lines already carry
-  four columns, a state and words at the end. Where it goes is an
-  [open question](../spec/adapters.md#open-questions).
+  `--json`, each entry has `id`, `state` and `name`. `keelson agents` prints a
+  column of each agent's name after its state, and its `--json` gives each agent
+  `name` after `state`. The reports of `sync`, `add` and `update` stay as they
+  are: their lines already carry four columns and words at the end.
 - **Not in the runner.** The runner's bundle keeps only each row's id, hooks and
   skill folders ([ADR 0066](0066-the-runners-sync.md)), so the name does not
   reach it.
@@ -57,6 +55,9 @@ Droid and Augment, rulesync Factory Droid and AugmentCode.
   and 89 ids are many to guess from.
 - **A required name.** Rejected: a row added by hand, or in a test, works
   without one; the shipped table's test asks for a name on every row.
+- **A name in every agent report.** Rejected: the reports of `sync`, `add` and
+  `update` say what each agent gets after a change, and a wider line there helps
+  no one; `keelson agents` is where a person looks an agent up.
 - **The longest or most official name among the lists.** Rejected: it needs a
   judgment per row. The first list in a fixed order gives the same name every
   time and follows ADR 0080's order.

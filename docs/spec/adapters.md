@@ -1041,8 +1041,9 @@ MCP servers from two files ([MCP config](#mcp-config)).
   or `—`, in column order, for the agents that lack one
   ([Lockfile and updates](lockfile-and-updates.md#the-lockfile)). Every writing
   command writes it. `keelson agents` lists the report at any time, with each
-  row's state ([CLI](cli.md#agents)). With `--json`, the report is part of the
-  command's data.
+  row's state and name ([CLI](cli.md#agents),
+  [ADR 0084](../adr/0084-agent-row-names.md)). With `--json`, the report is part
+  of the command's data.
 
 ## Keeping adapters current
 
@@ -1315,11 +1316,6 @@ in real sessions
   hook file, so a file the project made that held only an empty object is
   deleted too. The other option is to record in the lockfile which files keelson
   created and keep every other file.
-- **Agent names in the agent report.** Each row has a name, which
-  `keelson agents known` prints ([ADR 0084](../adr/0084-agent-row-names.md)).
-  The agent report does not show it yet. Not settled: whether `keelson agents`
-  shows it as a column after the state, with `name` in its `--json` entries, or
-  the report shows it everywhere it is printed.
 - **An edited pointer file when its agent goes.** A pointer file keelson created
   that now holds more than the pointer is left as it is, with a note. The other
   options are to delete it, as a file keelson created, or to refuse until the

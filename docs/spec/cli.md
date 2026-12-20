@@ -1078,11 +1078,12 @@ agent report ([Adapters](adapters.md#reporting-what-an-agent-cannot-use)), lists
 every agent keelson knows, and changes the list. Changing the list runs sync.
 
 - `agents` shows the report for the repository as it is, as `sync` would write
-  it, and writes nothing. With `--json`, it prints `agents`, one entry per agent
-  with its id, state and one value per column, `notInstalled` and `notes`. The
-  project's own hooks and MCP entries count, as in `sync`, and a
-  `.agents/project/hooks.json` or `mcp.json` that is not valid stops it, naming
-  the file and each problem
+  it, with a column of each agent's name after its state
+  ([ADR 0084](../adr/0084-agent-row-names.md)), and writes nothing. With
+  `--json`, it prints `agents`, one entry per agent with its id, state, name and
+  one value per column, `notInstalled` and `notes`. The project's own hooks and
+  MCP entries count, as in `sync`, and a `.agents/project/hooks.json` or
+  `mcp.json` that is not valid stops it, naming the file and each problem
   ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)).
 - `agents known` prints every row of the agent table, in the table's order, with
   its id, state and name ([Adapters](adapters.md#row-states)). With `--json`, it

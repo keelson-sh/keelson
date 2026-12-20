@@ -265,23 +265,38 @@ function annotation(
  * agent with its cells, and `← ` with what it lacks when it has no such
  * feature, its row is seeded, or its row does not map an installed hook's
  * event (ADR 0024). With `options.state`, a column with each
- * row's state follows the agent's id. No lines when there is no agent.
+ * row's state follows the agent's id; with `options.names`, a column with
+ * each agent's name from it follows (ADR 0084). No lines when there is no
+ * agent.
  */
 export function formatReport(
   report: AgentReport,
-  options: { readonly state?: boolean } = {},
+  options: {
+    readonly state?: boolean;
+    readonly names?: Readonly<Record<string, string>>;
+  } = {},
 ): string[] {
   if (report.agents.length === 0) return [];
+  const { names } = options;
+  const nameOf = (id: string): string => names?.[id] ?? "";
   const idWidth = Math.max(...report.agents.map((line) => line.id.length)) + 3;
   const stateWidth =
     Math.max(...report.agents.map((line) => line.state.length)) + 3;
+  const nameWidth =
+    Math.max(4, ...report.agents.map((line) => nameOf(line.id).length)) + 3;
   const width = 9;
-  const row = (id: string, state: string, cells: readonly string[]): string =>
-    `${id.padEnd(idWidth)}${options.state === true ? state.padEnd(stateWidth) : ""}${cells.map((cell) => cell.padEnd(width)).join("")}`;
+  const row = (
+    id: string,
+    state: string,
+    name: string,
+    cells: readonly string[],
+  ): string =>
+    `${id.padEnd(idWidth)}${options.state === true ? state.padEnd(stateWidth) : ""}${names === undefined ? "" : name.padEnd(nameWidth)}${cells.map((cell) => cell.padEnd(width)).join("")}`;
   const lines = [
     row(
       "",
       "state",
+      "name",
       REPORT_TYPES.map((type) => HEADINGS[type]),
     ).trimEnd(),
   ];
@@ -294,6 +309,7 @@ export function formatReport(
     const text = row(
       line.id,
       line.state,
+      nameOf(line.id),
       REPORT_TYPES.map((type) => line[type]),
     );
     lines.push(
