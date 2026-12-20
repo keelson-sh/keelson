@@ -115,4 +115,10 @@ describe("word comparison", () => {
     assert.ok(namePattern("github issues").test("File it in GitHub  Issues."));
     assert.ok(!namePattern("npm").test("see example.com/npm"));
   });
+
+  it("matches a name in its own casing only when asked to", () => {
+    assert.ok(namePattern("Slack", { caseSensitive: true }).test("In Slack."));
+    assert.ok(!namePattern("Slack", { caseSensitive: true }).test("No slack."));
+    assert.ok(namePattern("Slack").test("No slack."));
+  });
 });

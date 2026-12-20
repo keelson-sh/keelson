@@ -236,6 +236,7 @@ function entryFields(
         : fields([
             ["requires", pack.facts.requires],
             ["reads", pack.facts.reads],
+            ["writes", pack.facts.writes],
           ]),
     ],
     ["files", sorted(pack.files, asIs)],

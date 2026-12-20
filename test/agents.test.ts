@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { before, describe, it } from "node:test";
+import { SHIPPED_TABLE } from "../src/cli/generated.ts";
 import { CONFIG_PATH, LOCKFILE_PATH } from "../src/formats/keelson-files.ts";
 import type { VerifyReport } from "../src/runner/verify.ts";
 import {
@@ -10,6 +11,7 @@ import {
   installed,
   run,
   spawnRunner,
+  tempDir,
   text,
   tree,
 } from "./repo-helpers.ts";
@@ -52,7 +54,7 @@ describe("keelson agents", () => {
     assert.equal(result.code, 0, result.err);
   });
 
-  it("lists the agents with each row's state and the agent report", async (t) => {
+  it("lists the agents with each row's state and name and the agent report", async (t) => {
     const result = await run(prepared, ["agents"]);
     assert.equal(result.code, 0);
     t.assert.snapshot(result.out);
@@ -64,6 +66,7 @@ describe("keelson agents", () => {
       {
         id: "claude-code",
         state: "verified",
+        name: "Claude Code",
         skills: "ok",
         rules: "ok",
         mcp: "ok",
@@ -168,6 +171,21 @@ describe("keelson agents", () => {
     assert.deepEqual(agentsOf(repo), ["claude-code"]);
   });
 
+  it("known lists every id in the agent table with its state and name, without a keelson file", async (t) => {
+    const empty = tempDir("keelson-known-");
+    const result = await run(empty, ["agents", "known"]);
+    assert.equal(result.code, 0, result.err);
+    assert.deepEqual([...tree(empty)], []);
+    t.assert.snapshot(result.out);
+
+    const json = await run(empty, ["agents", "known", "--json"]);
+    assert.equal(json.code, 0, json.err);
+    assert.deepEqual(
+      (JSON.parse(json.out) as { agents: unknown }).agents,
+      SHIPPED_TABLE.agents.map(({ id, state, name }) => ({ id, state, name })),
+    );
+  });
+
   const refusals: [
     label: string,
     args: string[],
@@ -176,6 +194,10 @@ describe("keelson agents", () => {
     [
       "adding an id the agent table does not have",
       ["agents", "add", "--yes", "example-agent"],
+    ],
+    [
+      "adding an id close to a known one, naming the closest",
+      ["agents", "add", "--yes", "claude-cod"],
     ],
     [
       "removing an id the agent table does not have",
@@ -204,6 +226,7 @@ describe("keelson agents", () => {
   const usage: [args: string[], command: string][] = [
     [["agents", "extra"], "agents"],
     [["agents", "add"], "agents add"],
+    [["agents", "known", "codex"], "agents known"],
     [["agents", "remove", "codex", "cursor"], "agents remove"],
   ];
   for (const [args, command] of usage) {

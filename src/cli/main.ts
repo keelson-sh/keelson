@@ -4,6 +4,7 @@
 import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 import { CommandError, type Command, type CommandIo } from "./command.ts";
 import { COMMANDS } from "./commands.ts";
+import { CLI_VERSION } from "./version.ts";
 
 const MIN_NODE_MAJOR = 24;
 
@@ -48,7 +49,13 @@ export function usage(commands: readonly Command[]): string {
   lines.push(
     "",
     "Global options:",
-    ...columns(GLOBAL_OPTIONS.map(([name, text]) => [`--${name}`, text])),
+    ...columns([
+      ...GLOBAL_OPTIONS.map(([name, text]): [string, string] => [
+        `--${name}`,
+        text,
+      ]),
+      ["--version", "Print keelson's version."],
+    ]),
   );
   return `${lines.join("\n")}\n`;
 }
@@ -56,6 +63,7 @@ export function usage(commands: readonly Command[]): string {
 function optionConfig(command: Command | undefined): ParseArgsOptionsConfig {
   const config: ParseArgsOptionsConfig = {
     help: { type: "boolean", short: "h", default: false },
+    version: { type: "boolean", default: false },
   };
   for (const [name] of GLOBAL_OPTIONS) {
     config[name] = { type: "boolean", default: false };
@@ -117,9 +125,13 @@ export async function main(
     io.err(`keelson: ${(error as Error).message}\n\n${text}`);
     return 2;
   }
-  const { help, yes, json, ...own } = parsed.values;
+  const { help, version, yes, json, ...own } = parsed.values;
   if (help === true) {
     io.out(text);
+    return 0;
+  }
+  if (version === true) {
+    io.out(`${CLI_VERSION}\n`);
     return 0;
   }
   const [first] = words;

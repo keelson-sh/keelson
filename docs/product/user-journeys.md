@@ -4,22 +4,22 @@ These are the main flows through keelson. Each step names who acts: the person,
 the keelson CLI, or the person's agent. Commands are specified in the
 [CLI reference](../spec/cli.md), and terms in [concepts](../spec/concepts.md).
 
-| Journey                                                                           | For                                 | Starts with          |
-| --------------------------------------------------------------------------------- | ----------------------------------- | -------------------- |
-| [Start a new project](#start-a-new-project)                                       | Anyone, often not an engineer       | `npx keelson init`   |
-| [Adopt an existing repository](#adopt-an-existing-repository)                     | An engineer                         | `npx keelson adopt`  |
-| [Update packs](#update-packs)                                                     | Anyone maintaining the repository   | `npx keelson update` |
-| [Add a git source](#add-a-git-source)                                             | An engineer                         | `keelson source add` |
-| [Share a private pack across a team](#share-a-private-pack-across-a-team)         | A pack maintainer                   | `keelson release`    |
-| [Work in the repository without keelson](#work-in-the-repository-without-keelson) | Any teammate                        | `git pull`           |
-| [Write a skill for one repository](#write-a-skill-for-one-repository)             | A person or their agent             | a new skill folder   |
-| [Send an improvement back to its pack](#send-an-improvement-back-to-its-pack)     | A person, then a catalog maintainer | `keelson fork`       |
+| Journey                                                                           | For                                 | Starts with                      |
+| --------------------------------------------------------------------------------- | ----------------------------------- | -------------------------------- |
+| [Start a new project](#start-a-new-project)                                       | Anyone, often not an engineer       | `npx @keelson-sh/keelson init`   |
+| [Adopt an existing repository](#adopt-an-existing-repository)                     | An engineer                         | `npx @keelson-sh/keelson adopt`  |
+| [Update packs](#update-packs)                                                     | Anyone maintaining the repository   | `npx @keelson-sh/keelson update` |
+| [Add a git source](#add-a-git-source)                                             | An engineer                         | `keelson source add`             |
+| [Share a private pack across a team](#share-a-private-pack-across-a-team)         | A pack maintainer                   | `keelson release`                |
+| [Work in the repository without keelson](#work-in-the-repository-without-keelson) | Any teammate                        | `git pull`                       |
+| [Write a skill for one repository](#write-a-skill-for-one-repository)             | A person or their agent             | a new skill folder               |
+| [Send an improvement back to its pack](#send-an-improvement-back-to-its-pack)     | A person, then a catalog maintainer | `keelson fork`                   |
 
 ## Start a new project
 
 For someone who may not be an engineer.
 
-1. **Person.** In an empty folder, runs `npx keelson init`.
+1. **Person.** In an empty folder, runs `npx @keelson-sh/keelson init`.
 2. **CLI.** Asks which agents the person uses. Offers to create a git repository
    if there is none. Installs the core bundle from the official catalog, which
    contains the kickoff skill. Creates `AGENTS.md` with the keelson block, a
@@ -45,7 +45,7 @@ packs installed and pinned.
 
 For an engineer.
 
-1. **Person.** In the repository root, runs `npx keelson adopt`.
+1. **Person.** In the repository root, runs `npx @keelson-sh/keelson adopt`.
 2. **CLI.** Reads what needs no judgment: which agents the repository is already
    set up for, package managers, script entries, workspaces, the tracker host
    from the git remote, existing skills and rules, and an existing
@@ -89,7 +89,7 @@ For an engineer.
 
 ## Update packs
 
-1. **Person.** Runs `npx keelson update`.
+1. **Person.** Runs `npx @keelson-sh/keelson update`.
 2. **CLI.** Shows the [update plan](../spec/lockfile-and-updates.md): versions,
    changed files, executable changes, newly required facts, newly offered bundle
    packs, and any major version that needs a yes.

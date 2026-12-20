@@ -82,7 +82,8 @@ export interface Planned {
  * Plans the install of every member, in order, as one plan: each is checked
  * on its own, as if added alone, and its names and paths also against the
  * members planned before it (ADR 0040), with the project-owned content
- * chosen to be replaced (ADR 0067).
+ * chosen to be replaced (ADR 0067). A link into another member is not
+ * reported as unchecked (ADR 0082).
  */
 export function planMembers(
   members: readonly Member[],
@@ -105,6 +106,7 @@ export function planMembers(
       pack: member.pack,
       requires: member.requires,
       planned,
+      alongside: members,
       replace,
     });
     if (result.kind === "refused") {

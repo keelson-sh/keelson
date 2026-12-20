@@ -1,5 +1,5 @@
 {
-  "name": "keelson",
+  "name": "@keelson-sh/keelson",
   "version": "0.0.0",
   "private": true,
   "description": "Installs and updates versioned packs of agent skills, rules, hooks, MCP config and checks in a repository.",
@@ -15,6 +15,9 @@
     "schemas",
     "NOTICE"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=24"
   },

@@ -385,11 +385,11 @@ describe("keelson adopt: writing", () => {
     t.assert.snapshot(result.out);
   });
 
-  it("asks which agents the project uses when the person does not take the detected ones", async () => {
+  it("asks which agents the project uses when the person does not take the detected ones", async (t) => {
     const repo = fixture("npm-small");
     const result = await run(repo, ["adopt"], {
       answers: [false, true],
-      typed: ["codex nobody", "codex", "1"],
+      typed: ["codex nobody codx", "codex", "1"],
     });
     assert.equal(result.code, 0, result.err);
     assert.deepEqual((json(repo, CONFIG_PATH) as { agents: unknown }).agents, [
@@ -397,6 +397,8 @@ describe("keelson adopt: writing", () => {
     ]);
     // Codex reads .agents/skills, so .claude/skills is left alone.
     assert.ok(!existsSync(join(repo, ".agents/skills/review")));
+    // An unknown id is named with its closest known ids, if any.
+    t.assert.snapshot(result.err);
   });
 
   it("writes no agents, with a note, when none is detected and there is no terminal", async () => {

@@ -192,6 +192,7 @@ agent ([ADR 0053](../adr/0053-cursor-name-and-agent-table-rows.md)):
 ```json
 {
   "id": "claude-code",
+  "name": "Claude Code",
   "state": "checked",
   "checked": {
     "date": "2026-12-15",
@@ -260,6 +261,7 @@ agent ([ADR 0053](../adr/0053-cursor-name-and-agent-table-rows.md)):
 | Field                           | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`                            | The agent's id, as used in the keelson file and in commands. It follows the naming rule.                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `name`                          | The agent's display name, one line, such as `Claude Code` or `Cursor (Terminal UI)`. Optional; every shipped row has one. A `checked` or `verified` row takes the name its documentation uses; a `seeded` row takes the name of the first list in its `seeded.lists` that names it, in the order skills CLI, rulesync, Ruler ([ADR 0084](../adr/0084-agent-row-names.md)). `keelson agents known` prints it.                                                                                               |
 | `state`                         | `verified`, `checked` or `seeded`. See [Row states](#row-states).                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `checked`                       | The date the row was read and the URL of each page read (`sources`). Required unless the row is `seeded`.                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `seeded`                        | On a `seeded` row, where it was copied from: the `date` the lists were read and the `lists`, from `skills-cli`, `rulesync`, `ruler`, and `rulesync-source` when a path came from rulesync's own source ([ADR 0080](../adr/0080-seeded-rows-where-their-data-comes-from.md)). Required on a `seeded` row.                                                                                                                                                                                                   |
@@ -380,10 +382,12 @@ can come from several. Not every entry is a row of its own:
   skills folder for Jules, Amazon Q CLI, Aider, Firebase Studio, Zero (whose
   skills are global only), Codebuff and Warp Agent CLI. Takt's skills are flat
   files in `.takt/facets/knowledge/`, not skill folders. They have no row.
-- **A skills folder keelson cannot write.** AstrBot (`data/skills/`) and Eve
-  (`agent/skills/`) are listed with a skills folder outside a dot folder, which
-  verify cannot find copies in ([Open questions](#open-questions)). They have no
-  row yet.
+- **A skills folder outside a dot folder.** AstrBot (`data/skills/`) and Eve
+  (`agent/skills/`) are listed with a skills folder that is neither
+  `.agents/skills` nor of the form `.<folder>/skills`. Seeded rows use only
+  those forms, so they have no row in v1; another form is reopened only when
+  someone asks for these agents
+  ([ADR 0085](../adr/0085-seeded-skills-folders-in-dot-folders-only.md)).
 
 ## Skills folders
 
@@ -1037,8 +1041,9 @@ MCP servers from two files ([MCP config](#mcp-config)).
   or `—`, in column order, for the agents that lack one
   ([Lockfile and updates](lockfile-and-updates.md#the-lockfile)). Every writing
   command writes it. `keelson agents` lists the report at any time, with each
-  row's state ([CLI](cli.md#agents)). With `--json`, the report is part of the
-  command's data.
+  row's state and name ([CLI](cli.md#agents),
+  [ADR 0084](../adr/0084-agent-row-names.md)). With `--json`, the report is part
+  of the command's data.
 
 ## Keeping adapters current
 
@@ -1311,12 +1316,6 @@ in real sessions
   hook file, so a file the project made that held only an empty object is
   deleted too. The other option is to record in the lockfile which files keelson
   created and keep every other file.
-- **A seeded skills folder outside a dot folder.** The skills CLI lists AstrBot
-  with `data/skills/` and Eve with `agent/skills/`. keelson's second skills
-  folders have the form `.<folder>/skills`, which is how verify finds their
-  copies. Not settled: whether keelson writes such a folder, or leaves these
-  agents without a row
-  ([ADR 0080](../adr/0080-seeded-rows-where-their-data-comes-from.md)).
 - **An edited pointer file when its agent goes.** A pointer file keelson created
   that now holds more than the pointer is left as it is, with a note. The other
   options are to delete it, as a file keelson created, or to refuse until the

@@ -42,7 +42,11 @@ Each finding has:
 - one sentence on how to fix it.
 
 An error fails the run. A warning does not. `--json` gives the same findings as
-data, with the count of exemptions and each pack's passive context cost. The
+data, with the count of exemptions and each pack's passive context cost. A
+`link-unchecked` finding also has `link`: the link's `target` inside the
+installed layout, such as `skills/grilling/SKILL.md`, and the `packs` it may
+belong to, as the manifest names them
+([ADR 0082](../adr/0082-quiet-install-for-packs-that-fill-each-other.md)). The
 tables below list every rule id ([ADR 0034](../adr/0034-validator-rules.md)).
 
 ## Checks
@@ -143,9 +147,14 @@ files of each skill and each rule.
   in both lists. A hook or check script that contains a key also counts as
   naming it ([Project layer](project-layer.md#how-a-skill-uses-a-fact)).
 - **Pattern lists.** Commands, stack and tool names and company and product
-  names are matched against curated lists, whole words, ignoring case. The lists
-  and every threshold on this page live in one place in the CLI, to be tuned
-  against the first catalog.
+  names are matched against curated lists, as whole words. Commands and stack
+  and tool names are matched ignoring case. A company or product name is matched
+  only in the product's own casing, so "Contentful" is a hit and "contentful" is
+  not, and a short list of phrases that hold a product name without naming the
+  product, starting with "Largest Contentful Paint", is skipped
+  ([ADR 0086](../adr/0086-product-names-in-their-own-casing.md)). The lists and
+  every threshold on this page live in one place in the CLI, to be tuned against
+  the first catalog.
 
 These are pattern matches over a list of known commands and names, so they will
 sometimes be wrong. A line can be exempted with a comment that gives a reason:
@@ -195,8 +204,13 @@ link into another pack: when the whole source is validated, its pack is found,
 must be required or suggested, and must have the file. When that pack cannot be
 seen, because one pack is validated on its own or the link points into the
 official catalog from another source, the link is reported as `link-unchecked`.
-A link that leaves `skills/` and `rules/`, or is absolute, is `link-unresolved`.
-A sentence is conditional when it contains "if", "when" or "unless".
+Install does not show that finding when the linked file belongs to a dependency
+the finding names, and that pack is in the same plan or in the lockfile, a fork
+standing in for its pack, with the file. A link to a pack in neither, or to a
+file the pack does not have, is still shown
+([ADR 0082](../adr/0082-quiet-install-for-packs-that-fill-each-other.md)). A
+link that leaves `skills/` and `rules/`, or is absolute, is `link-unresolved`. A
+sentence is conditional when it contains "if", "when" or "unless".
 
 ### Across a source
 

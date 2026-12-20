@@ -461,7 +461,8 @@ async function planUnits(
     const drop = (unit: string, items: LeftUndone[]): void => {
       dropped.set(unit, [...(dropped.get(unit) ?? []), ...items]);
     };
-    for (const member of members.values()) {
+    const alongside = [...members.values()];
+    for (const member of alongside) {
       const unit = unitOf.get(member.name) as string;
       const result = planInstall({
         ...context,
@@ -470,6 +471,7 @@ async function planUnits(
         pack: member.pack,
         requires: member.requires,
         planned: taken,
+        alongside,
         replace: replaceOf(member.name),
       });
       if (result.kind === "refused") {

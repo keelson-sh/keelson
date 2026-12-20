@@ -3,11 +3,16 @@
 // needs come from its lockfile entry's `facts`: each short fact in
 // `requires`, and each long fact named in `reads`. A short fact in `reads`
 // is optional and not a need. A fact counts as set only at the root of the
-// facts file.
+// facts file. A long fact that a pack in the plan or the lockfile writes
+// (`facts.writes`, ADR 0082) is not reported missing: its skill fills it.
 
 import { FACTS_PATH, type Facts } from "../formats/facts.ts";
-import { readFacts } from "../formats/keelson-files.ts";
-import type { LockedFork, LockedPack } from "../formats/lockfile.ts";
+import { readFacts, readLockfile } from "../formats/keelson-files.ts";
+import {
+  contentOwners,
+  type LockedFork,
+  type LockedPack,
+} from "../formats/lockfile.ts";
 import { SHORT_FACT_KEYS } from "../formats/primitives.ts";
 import type { CommandIo } from "./command.ts";
 import {
@@ -55,14 +60,40 @@ export function neededFacts(
   return [...needs].map(([key, need]) => ({ key, ...need }));
 }
 
-/** The facts `packs` need that the root of `facts` does not set (ADR 0070). */
+/**
+ * The facts `packs` need that the root of `facts` does not set (ADR 0070),
+ * leaving out each long fact a pack in `writers` writes (ADR 0082).
+ */
 export function missingFacts(
   facts: Facts | undefined,
   packs: readonly (readonly [string, LockedPack])[],
+  writers: readonly (readonly [string, LockedPack | LockedFork])[],
 ): NeededFact[] {
-  return neededFacts(packs).filter(
-    (need) => factValue(facts, factKeyOf(need.key) as FactKey) === undefined,
+  const written = new Set(
+    writers.flatMap(([, entry]) =>
+      (entry.facts?.writes ?? []).map((name) => `docs.${name}`),
+    ),
   );
+  return neededFacts(packs).filter(
+    (need) =>
+      !(need.long && written.has(need.key)) &&
+      factValue(facts, factKeyOf(need.key) as FactKey) === undefined,
+  );
+}
+
+/**
+ * The packs whose `facts.writes` count for the facts check (ADR 0082):
+ * `packs`, the plan's, then each pack and fork of the lockfile at `root`
+ * that `packs` does not name. A lockfile that cannot be read adds none.
+ */
+function writersOf(
+  root: string,
+  packs: readonly (readonly [string, LockedPack])[],
+): (readonly [string, LockedPack | LockedFork])[] {
+  const read = readLockfile(root);
+  const locked = read.state === "valid" ? contentOwners(read.value) : [];
+  const planned = new Set(packs.map(([name]) => name));
+  return [...packs, ...locked.filter(([name]) => !planned.has(name))];
 }
 
 /** One note per missing fact, naming the packs that need it and the way to set it. */
@@ -158,7 +189,7 @@ export async function withFactsCheck(
     };
   }
   const facts = read.state === "valid" ? read.value : undefined;
-  const missing = missingFacts(facts, packs);
+  const missing = missingFacts(facts, packs, writersOf(io.cwd, packs));
   const asked = context.interactive
     ? await askFacts(facts, missing, io)
     : { next: undefined, remaining: missing, warnings: [] };

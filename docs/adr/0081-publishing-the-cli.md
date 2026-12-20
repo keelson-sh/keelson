@@ -1,6 +1,8 @@
 # ADR 0081: Publishing the CLI
 
-- **Status:** Accepted
+- **Status:** Superseded in part by [ADR 0087](0087-the-scoped-package-name.md):
+  the CLI is published as `@keelson-sh/keelson`, with public access set in
+  `publishConfig`
 - **Date:** 2026-12-19
 
 ## Context

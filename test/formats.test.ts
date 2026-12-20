@@ -170,6 +170,11 @@ describe("pack manifest", () => {
         { name: "tdd", invocation: "auto", overlaps: ["fix-bug"] },
         { name: "tdd-setup", invocation: "manual" },
       ],
+      facts: {
+        requires: ["commands.test"],
+        reads: ["testing-conventions"],
+        writes: ["testing-conventions"],
+      },
       hooks: [
         {
           id: "block-destructive-git",
@@ -246,6 +251,20 @@ describe("pack manifest", () => {
     );
   });
 
+  it("accepts only long-fact names in facts.writes", () => {
+    const issues = checkValue(kind, {
+      ...valid,
+      facts: { writes: ["testing-conventions", "commands.test", "Brief"] },
+    });
+    assert.deepEqual(
+      issues.map((i) => [i.rule, i.pointer]),
+      [
+        ["manifest-field", "/facts/writes/1"],
+        ["manifest-field", "/facts/writes/2"],
+      ],
+    );
+  });
+
   it("names the wrong type it found", () => {
     const issues = checkValue(kind, {
       ...valid,
@@ -263,7 +282,7 @@ describe("pack manifest", () => {
         "skills is an object; it must be a list of skill entries.",
         'rules is a string; it must be a list of rule files such as "rules/testing.md".',
         "hooks[0] is a boolean; it must be a hook entry with an id, an event and a module.",
-        "facts is null; it must be an object with requires and reads.",
+        "facts is null; it must be an object with requires, reads and writes.",
         "stack[0] is a number; it must be a stack or tool name.",
       ],
     );

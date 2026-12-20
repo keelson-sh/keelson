@@ -17,6 +17,7 @@ import { SKILLS_FOLDER } from "../formats/install-paths.ts";
 import type { LockedPack } from "../formats/lockfile.ts";
 import { PLAIN_PATH, PLAIN_PATH_HINT } from "../formats/primitives.ts";
 import { SECOND_SKILLS_FOLDER } from "../formats/skill-copies.ts";
+import { closestIds, KNOWN_AGENTS_COMMAND } from "./agent-ids.ts";
 import { filesUnder, skillFolderOwners } from "./installed-files.ts";
 
 /** The part of an agent row the skills folders are chosen from. */
@@ -36,22 +37,30 @@ export const SKILL_ROWS = tableJson as unknown as Rows<SkillRow>;
 const byBytes = (a: string, b: string): number =>
   Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
 
+/** The detail line for the unknown agent `id`, with its closest known ids. */
+function unknownLine(id: string, known: readonly string[]): string {
+  const close = closestIds(id, known);
+  return close.length === 0
+    ? `unknown agent: ${id}`
+    : `unknown agent: ${id}, closest known: ${close.join(", ")}`;
+}
+
 /**
  * The rows of the agents `ids`, in that order. Throws a CommandError naming
- * each id the table has no row for.
+ * each id the table has no row for, with its closest known ids, and
+ * pointing to `keelson agents known` (ADR 0083).
  */
 export function agentRows<Row extends Pick<AgentRow, "id">>(
   ids: readonly string[],
   table: Rows<Row>,
 ): Row[] {
-  const unknown = ids.filter(
-    (id) => !table.agents.some((row) => row.id === id),
-  );
+  const known = table.agents.map((row) => row.id);
+  const unknown = ids.filter((id) => !known.includes(id));
   if (unknown.length > 0) {
     throw new CommandError(
       "The keelson file lists agents that keelson's agent table does not know, so keelson cannot write their adapter files.",
-      `Correct the agents in the keelson file; the known agents are ${table.agents.map((row) => row.id).join(", ")}.`,
-      unknown.map((id) => `unknown agent: ${id}`),
+      `Correct the agents in the keelson file; ${KNOWN_AGENTS_COMMAND} lists every known id.`,
+      unknown.map((id) => unknownLine(id, known)),
     );
   }
   return ids.map((id) => table.agents.find((row) => row.id === id) as Row);

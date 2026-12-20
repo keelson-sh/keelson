@@ -72,7 +72,7 @@ rejected options, not who proposed what.
 | [0031](0031-node-version-policy.md)                                    | Node version floors follow Node's support schedule                            | Accepted                   |
 | [0032](0032-build-and-test-foundations.md)                             | Build and test foundations for the CLI                                        | Accepted                   |
 | [0033](0033-file-format-details.md)                                    | File format details for format 1                                              | Superseded in part by 0076 |
-| [0034](0034-validator-rules.md)                                        | Validator rule ids and the details of its checks                              | Accepted                   |
+| [0034](0034-validator-rules.md)                                        | Validator rule ids and the details of its checks                              | Superseded in part by 0086 |
 | [0035](0035-hash-inputs-consent-optional-facts.md)                     | Hash inputs, script consent in the lockfile, and optional short facts         | Accepted                   |
 | [0036](0036-keelson-uses-its-own-layout.md)                            | keelson's own repository uses keelson's layout                                | Accepted                   |
 | [0037](0037-no-terminal-runs-and-command-rule.md)                      | Writing commands without a terminal, and a rule for commands                  | Accepted                   |
@@ -117,6 +117,15 @@ rejected options, not who proposed what.
 | [0076](0076-notice-file-optional-for-apache-origins.md)                | The NOTICE file is optional for Apache origins                                | Accepted                   |
 | [0077](0077-what-init-checks-asks-and-writes.md)                       | What `init` checks, asks and writes                                           | Accepted                   |
 | [0078](0078-backlog-is-a-shared-document-name.md)                      | `backlog` is a shared document name                                           | Accepted                   |
-| [0079](0079-kickoff-scratch-folder-resume-and-scaffold.md)             | Kickoff's scratch folder, resuming, conventions and scaffolding               | Accepted                   |
+| [0079](0079-kickoff-scratch-folder-resume-and-scaffold.md)             | Kickoff's scratch folder, resuming, conventions and scaffolding               | Superseded in part by 0089 |
 | [0080](0080-seeded-rows-where-their-data-comes-from.md)                | Seeded rows: where their data comes from                                      | Accepted                   |
-| [0081](0081-publishing-the-cli.md)                                     | Publishing the CLI                                                            | Accepted                   |
+| [0081](0081-publishing-the-cli.md)                                     | Publishing the CLI                                                            | Superseded in part by 0087 |
+| [0082](0082-quiet-install-for-packs-that-fill-each-other.md)           | A quiet install for packs that fill each other in                             | Accepted                   |
+| [0083](0083-shorter-agent-lists-and-agents-known.md)                   | Shorter agent lists and `agents known`                                        | Accepted                   |
+| [0084](0084-agent-row-names.md)                                        | Agent row names                                                               | Accepted                   |
+| [0085](0085-seeded-skills-folders-in-dot-folders-only.md)              | Seeded skills folders in dot folders only                                     | Accepted                   |
+| [0086](0086-product-names-in-their-own-casing.md)                      | Product names in their own casing                                             | Accepted                   |
+| [0087](0087-the-scoped-package-name.md)                                | The scoped package name                                                       | Accepted                   |
+| [0088](0088-core-is-installed-by-init-only.md)                         | The core bundle is installed by `init` only                                   | Accepted                   |
+| [0089](0089-bundle-setup-packs.md)                                     | Bundle setup packs                                                            | Accepted                   |
+| [0090](0090-testing-conventions-is-a-shared-long-fact.md)              | `testing-conventions` is a shared long fact                                   | Accepted                   |

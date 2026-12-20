@@ -679,7 +679,7 @@ var strings = (hint, item, minItems) => array(item, {
   ...minItems === void 0 ? {} : { minItems }
 });
 var factNeedsSchema = object({
-  hint: "an object with requires and reads",
+  hint: "an object with requires, reads and writes",
   unknown: "error",
   fields: {
     requires: {
@@ -699,6 +699,17 @@ var factNeedsSchema = object({
           pattern: READS_ENTRY,
           maxLength: NAME_MAX_LENGTH,
           fix: "Write a long-fact name in lowercase letters and digits joined by hyphens, or a short fact key from the fixed set."
+        })
+      )
+    },
+    writes: {
+      schema: strings(
+        "a list of long-fact names the pack's skills write and register",
+        string({
+          hint: "a long-fact name such as testing-conventions",
+          pattern: NAME,
+          maxLength: NAME_MAX_LENGTH,
+          fix: "Write a long-fact name in lowercase letters and digits joined by hyphens; short facts cannot be listed here."
         })
       )
     }
@@ -1393,7 +1404,8 @@ function entryFields(pack) {
       "facts",
       pack.facts === void 0 ? void 0 : fields([
         ["requires", pack.facts.requires],
-        ["reads", pack.facts.reads]
+        ["reads", pack.facts.reads],
+        ["writes", pack.facts.writes]
       ])
     ],
     ["files", sorted(pack.files, asIs)],
@@ -2590,17 +2602,51 @@ function skillFolderOwners(packs) {
 import { Buffer as Buffer5 } from "node:buffer";
 import { existsSync as existsSync4, readdirSync as readdirSync2 } from "node:fs";
 import { join as join8 } from "node:path";
+
+// src/runner/agent-ids.ts
+var KNOWN_AGENTS_COMMAND = "keelson agents known";
+var MOST_CLOSE = 3;
+function editDistance(a, b) {
+  let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const current2 = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const replace = previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1);
+      current2.push(
+        Math.min(
+          replace,
+          previous[j] + 1,
+          current2[j - 1] + 1
+        )
+      );
+    }
+    previous = current2;
+  }
+  return previous[b.length];
+}
+function closestIds(given, ids) {
+  const wanted = given.toLowerCase();
+  const most = wanted.length > 4 ? 2 : 1;
+  return ids.map((id, index) => ({ id, index, distance: editDistance(wanted, id) })).filter(
+    ({ id, distance }) => distance <= most || wanted.length >= 3 && id.startsWith(wanted) || wanted.startsWith(`${id}-`)
+  ).sort((a, b) => a.distance - b.distance || a.index - b.index).slice(0, MOST_CLOSE).map(({ id }) => id);
+}
+
+// src/runner/skill-copy-plan.ts
 var SKILL_ROWS = agent_table_default;
 var byBytes = (a, b) => Buffer5.compare(Buffer5.from(a, "utf8"), Buffer5.from(b, "utf8"));
+function unknownLine(id, known) {
+  const close = closestIds(id, known);
+  return close.length === 0 ? `unknown agent: ${id}` : `unknown agent: ${id}, closest known: ${close.join(", ")}`;
+}
 function agentRows(ids, table) {
-  const unknown = ids.filter(
-    (id) => !table.agents.some((row) => row.id === id)
-  );
+  const known = table.agents.map((row) => row.id);
+  const unknown = ids.filter((id) => !known.includes(id));
   if (unknown.length > 0) {
     throw new CommandError(
       "The keelson file lists agents that keelson's agent table does not know, so keelson cannot write their adapter files.",
-      `Correct the agents in the keelson file; the known agents are ${table.agents.map((row) => row.id).join(", ")}.`,
-      unknown.map((id) => `unknown agent: ${id}`)
+      `Correct the agents in the keelson file; ${KNOWN_AGENTS_COMMAND} lists every known id.`,
+      unknown.map((id) => unknownLine(id, known))
     );
   }
   return ids.map((id) => table.agents.find((row) => row.id === id));

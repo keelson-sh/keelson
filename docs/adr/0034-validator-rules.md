@@ -1,6 +1,8 @@
 # ADR 0034: Validator rule ids and the details of its checks
 
-- **Status:** Accepted
+- **Status:** Superseded in part by
+  [ADR 0086](0086-product-names-in-their-own-casing.md): company and product
+  names are matched in their own casing, and some phrases are skipped
 - **Date:** 2026-12-15
 
 ## Context

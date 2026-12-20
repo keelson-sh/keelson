@@ -3,8 +3,16 @@
 Run keelson from the repository root:
 
 ```
-npx keelson <command> [arguments] [options]
+npx @keelson-sh/keelson <command> [arguments] [options]
 ```
+
+The npm package is `@keelson-sh/keelson` and the command it installs is
+`keelson`. After `npm install -g @keelson-sh/keelson`, or
+`npm install -D @keelson-sh/keelson` in the repository, `keelson <command>` and
+`npx keelson <command>` run it too. Without one of those installs, `npx keelson`
+fetches a different package
+([ADR 0087](../adr/0087-the-scoped-package-name.md)), so the examples below use
+the scoped name.
 
 Terms are defined in [Concepts](concepts.md). Command names are part of the v1
 design. Only [`init`](#init), [`adopt`](#adopt), [`validate`](#validate),
@@ -47,10 +55,11 @@ These rules apply to every command.
 
 ### Global options
 
-| Option   | Effect                                                                      |
-| -------- | --------------------------------------------------------------------------- |
-| `--yes`  | Accept the plan without asking. Decisions listed above are still not taken. |
-| `--json` | Print the command's report as data.                                         |
+| Option      | Effect                                                                      |
+| ----------- | --------------------------------------------------------------------------- |
+| `--yes`     | Accept the plan without asking. Decisions listed above are still not taken. |
+| `--json`    | Print the command's report as data.                                         |
+| `--version` | Print keelson's version, from its package, and exit 0. Runs no command.     |
 
 ### Exit codes
 
@@ -104,7 +113,12 @@ Sets up keelson in a new folder
 ([ADR 0077](../adr/0077-what-init-checks-asks-and-writes.md)):
 
 1. Asks which agents the project uses, as [`adopt`](#adopt) asks when it found
-   none: agent ids separated by spaces, and an unknown id asks again. Without a
+   none: agent ids separated by spaces. The question names the ids of the
+   verified rows, then of the checked rows ([Adapters](adapters.md#row-states)),
+   then says "or another known agent id (keelson agents known)". An unknown id
+   is named with its closest known ids, as [`agents add`](#agents) names them,
+   and the question is asked again
+   ([ADR 0083](../adr/0083-shorter-agent-lists-and-agents-known.md)). Without a
    terminal, or with `--yes`, the keelson file lists no agents and a note points
    to `keelson agents add <id>`.
 2. Offers to create a git repository when the folder is not in one, after the
@@ -115,7 +129,11 @@ Sets up keelson in a new folder
    subscribes to a bundle.
 4. Writes the project layer skeleton, the facts file holding only
    `{ "schema": 1 }`, and everything [`sync`](#sync) writes: `AGENTS.md` with
-   the keelson block and the adapter files.
+   the keelson block and the adapter files. The plan notes the facts the core
+   packs need, as [`add`](#add) does: a long fact a core pack writes, such as
+   kickoff's documents, is not noted, and a link between core packs is not
+   reported as unchecked
+   ([ADR 0082](../adr/0082-quiet-install-for-packs-that-fill-each-other.md)).
 5. Prints how to start kickoff ([Kickoff](../product/kickoff.md)) in one line
    naming the chosen agents: "Open <agent> in this folder and ask it to run the
    kickoff skill." With no agents, it names `keelson agents add` first.
@@ -134,7 +152,7 @@ without `--yes` only showed the plan. `2` when given an argument.
 
 ```
 mkdir corner-shop && cd corner-shop
-npx keelson init
+npx @keelson-sh/keelson init
 ```
 
 ### adopt
@@ -175,9 +193,11 @@ plan, then prints the CI step for verify.
      `skills-lock.json`, whose skills stay with the skills CLI.
 3. **Agents.** In a terminal it asks "Use these agents?". On a no, or when it
    found none, it asks which agents the project uses, as `init` does: the answer
-   is agent ids separated by spaces, and an unknown id asks again. Without a
-   terminal it uses the agents it found; with none, the keelson file lists none
-   and a note points to [`agents add`](#agents).
+   is agent ids separated by spaces, the question names the verified and checked
+   rows and points to `keelson agents known`, and an unknown id is named with
+   its closest known ids and asks again. Without a terminal it uses the agents
+   it found; with none, the keelson file lists none and a note points to
+   [`agents add`](#agents).
 4. **Facts.** Commands come from package.json scripts named `test`, `lint`,
    `build`, `dev` or `format`, or `<name>:*`, as `<manager> run <script>`, and
    the install command from the manager. For Cargo it offers `cargo build`,
@@ -262,7 +282,7 @@ pack left out for a kept name do not change it. `2` when given an argument.
 
 ```
 cd services-monorepo
-npx keelson adopt
+npx @keelson-sh/keelson adopt
 ```
 
 ## Packs
@@ -390,13 +410,21 @@ recorded in its lockfile entry, and [`checks`](#checks) runs them.
 The pack's `facts` are recorded in its lockfile entry. For every pack the plan
 installs, the plan names each fact it needs that the root of the facts file does
 not set: a short fact in `facts.requires`, and a long fact named in
-`facts.reads` with no entry in `docs`. An interactive run asks once whether to
-enter the missing short facts, then asks for each with a plain prompt, and the
-plan writes the answers into the facts file. A missing fact never stops the add
-and never changes the exit code. With `--json`, the plan holds them as
-`missingFacts`, each with its `key`, the `packs` that need it and `long`
+`facts.reads` with no entry in `docs` that no pack in the plan or the lockfile
+lists in `facts.writes`
+([ADR 0082](../adr/0082-quiet-install-for-packs-that-fill-each-other.md)). An
+interactive run asks once whether to enter the missing short facts, then asks
+for each with a plain prompt, and the plan writes the answers into the facts
+file. A missing fact never stops the add and never changes the exit code. With
+`--json`, the plan holds them as `missingFacts`, each with its `key`, the
+`packs` that need it and `long`
 ([Project layer](project-layer.md#install-time-facts-check),
 [ADR 0070](../adr/0070-facts-in-the-lockfile-and-the-install-time-facts-check.md)).
+
+The plan shows the pack's validator warnings. A `link-unchecked` warning is left
+out when the linked file belongs to a pack in the plan or the lockfile
+([Validator](validator.md#triggers-and-links),
+[ADR 0082](../adr/0082-quiet-install-for-packs-that-fill-each-other.md)).
 
 Without a version, `add` installs the newest version of the pack that is not a
 pre-release, of any major. When the source has only pre-release versions of it,
@@ -414,9 +442,9 @@ missing consent, a refused install, a moved tag, or a version named for a
 bundle. On an installed pack, the exit codes of [`update`](#update) apply.
 
 ```
-npx keelson add official/software-engineering
-npx keelson add official/grilling@1.2.0
-npx keelson add myteam/release-notes
+npx @keelson-sh/keelson add official/software-engineering
+npx @keelson-sh/keelson add official/grilling@1.2.0
+npx @keelson-sh/keelson add myteam/release-notes
 ```
 
 ### remove
@@ -465,8 +493,8 @@ delete was edited, when the pack or bundle is not installed, or when a
 non-interactive run without `--yes` only showed the plan.
 
 ```
-npx keelson remove official/tdd
-npx keelson remove official/software-engineering
+npx @keelson-sh/keelson remove official/tdd
+npx @keelson-sh/keelson remove official/software-engineering
 ```
 
 ### update
@@ -608,9 +636,9 @@ removing a pack, and a keep of project-owned content, is a decision and exits 0,
 and so do a pinned pack and a version gone from its source.
 
 ```
-npx keelson update
-npx keelson update official/grilling
-npx keelson update official/software-engineering
+npx @keelson-sh/keelson update
+npx @keelson-sh/keelson update official/grilling
+npx @keelson-sh/keelson update official/software-engineering
 ```
 
 ### outdated
@@ -640,7 +668,7 @@ lists. A pinned pack's newer version, a version gone from its source and a
 fork's notes do not count. Also non-zero when a step fails, as for `update`.
 
 ```
-npx keelson outdated --json
+npx @keelson-sh/keelson outdated --json
 ```
 
 ### list
@@ -665,7 +693,7 @@ installed `SKILL.md` has `disable-model-invocation: true`
 lockfile it says that no packs are installed.
 
 ```
-npx keelson list
+npx @keelson-sh/keelson list
 ```
 
 ### why
@@ -687,7 +715,7 @@ The path is read from the repository root; `./` and `\` separators are accepted.
 **Exit codes:** `2` when the path is outside the repository.
 
 ```
-npx keelson why .agents/skills/grilling/SKILL.md
+npx @keelson-sh/keelson why .agents/skills/grilling/SKILL.md
 ```
 
 ## Consistency
@@ -767,9 +795,10 @@ as `agents`, one entry per agent with its id, state and one value per column,
 and `notInstalled`.
 
 `sync` refuses, and writes nothing, when the repository has no keelson file,
-when the keelson file names an agent the agent table does not have, when a
-second skills folder holds a file keelson did not write, when a file keelson did
-not write holds the path of a native rule copy, when a skill or scoped rule it
+when the keelson file names an agent the agent table does not have (naming each
+with its closest known ids, as [`agents add`](#agents) does), when a second
+skills folder holds a file keelson did not write, when a file keelson did not
+write holds the path of a native rule copy, when a skill or scoped rule it
 copies has a path that is not plain, when an agent's MCP file holds a server
 keelson did not write under the name of one it writes, when such a file is not
 plain JSON (for `opencode.jsonc`, it has comments or trailing commas), is not
@@ -789,7 +818,7 @@ object or a list ([Hook config](adapters.md#hook-config)). `add`, `update` and
 `--yes` only showed the plan. `2` when given an argument.
 
 ```
-npx keelson sync
+npx @keelson-sh/keelson sync
 ```
 
 ### verify
@@ -816,7 +845,7 @@ payload mismatch the runner recorded in the git folder
 argument.
 
 ```
-npx keelson verify
+npx @keelson-sh/keelson verify
 ```
 
 ### repair
@@ -850,7 +879,7 @@ and when a non-interactive run without `--yes` only showed the plan. `2` when
 given more than one name.
 
 ```
-npx keelson repair official/grilling
+npx @keelson-sh/keelson repair official/grilling
 ```
 
 ### checks
@@ -889,8 +918,8 @@ missing, the folder is not in a git repository or git fails. `2` when given an
 argument.
 
 ```
-npx keelson checks
-npx keelson checks --staged
+npx @keelson-sh/keelson checks
+npx @keelson-sh/keelson checks --staged
 ```
 
 ## Forks
@@ -927,7 +956,7 @@ non-interactive run without `--yes` only showed the plan. `2` without exactly
 one `<source>/<name>`.
 
 ```
-npx keelson fork official/tdd
+npx @keelson-sh/keelson fork official/tdd
 ```
 
 ### fork diff
@@ -972,7 +1001,7 @@ file or cannot be read, the base version is gone or its tag moved, or a local
 folder no longer holds the base. `2` without exactly one name.
 
 ```
-npx keelson fork diff tdd > tdd.patch
+npx @keelson-sh/keelson fork diff tdd > tdd.patch
 ```
 
 ### fork upstream
@@ -994,7 +1023,7 @@ line on standard error. With `--json` it prints `{ "patch": …, "flags": [] }`
 **Exit codes:** as for [`fork diff`](#fork-diff).
 
 ```
-npx keelson fork upstream tdd
+npx @keelson-sh/keelson fork upstream tdd
 ```
 
 ## Sources, agents, facts
@@ -1038,49 +1067,66 @@ another location, when the folder is not a source, or when `source remove` names
 a source that is not there or is still in use.
 
 ```
-npx keelson source add myteam git@git.example.com:team/agent-packs.git
-npx keelson source add dev ../keelson-catalog
-npx keelson source list
+npx @keelson-sh/keelson source add myteam git@git.example.com:team/agent-packs.git
+npx @keelson-sh/keelson source add dev ../keelson-catalog
+npx @keelson-sh/keelson source list
 ```
 
 ### agents
 
 ```
 keelson agents
+keelson agents known
 keelson agents add <id>
 keelson agents remove <id>
 ```
 
 Shows the agents the project uses, with each agent table row's state and the
-agent report ([Adapters](adapters.md#reporting-what-an-agent-cannot-use)), and
-changes the list. Changing the list runs sync.
+agent report ([Adapters](adapters.md#reporting-what-an-agent-cannot-use)), lists
+every agent keelson knows, and changes the list. Changing the list runs sync.
 
 - `agents` shows the report for the repository as it is, as `sync` would write
-  it, and writes nothing. With `--json`, it prints `agents`, one entry per agent
-  with its id, state and one value per column, `notInstalled` and `notes`. The
-  project's own hooks and MCP entries count, as in `sync`, and a
-  `.agents/project/hooks.json` or `mcp.json` that is not valid stops it, naming
-  the file and each problem
+  it, with a column of each agent's name after its state
+  ([ADR 0084](../adr/0084-agent-row-names.md)), and writes nothing. With
+  `--json`, it prints `agents`, one entry per agent with its id, state, name and
+  one value per column, `notInstalled` and `notes`. The project's own hooks and
+  MCP entries count, as in `sync`, and a `.agents/project/hooks.json` or
+  `mcp.json` that is not valid stops it, naming the file and each problem
   ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)).
+- `agents known` prints every row of the agent table, in the table's order, with
+  its id, state and name ([Adapters](adapters.md#row-states)). With `--json`, it
+  prints `agents`, one entry per row with its `id`, `state` and `name`. It reads
+  no file, writes nothing and needs no keelson file or network
+  ([ADR 0083](../adr/0083-shorter-agent-lists-and-agents-known.md),
+  [ADR 0084](../adr/0084-agent-row-names.md)).
 - `agents add <id>` adds the agent at the end of the keelson file's `agents`,
   and `agents remove <id>` takes it out. Either writes the keelson file and
   everything [`sync`](#sync) writes for the new list in one plan, all or
   nothing, shows the agent report, and refuses in the cases `sync` refuses.
-- An id the agent table does not have is refused, and the refusal lists the
-  known ids. `agents remove` also takes an id the table does not have when the
-  keelson file lists it. Adding an agent that is listed, or removing one that is
-  not, changes nothing and says so.
+- An id the agent table does not have is refused. The refusal names the closest
+  known ids, at most three, or says that none is close, and points to
+  `keelson agents known`; it does not list every id. A known id is close when,
+  ignoring case, it is at most one edit (an inserted, deleted or replaced
+  character) from the id given, two when the id given has more than four
+  characters; when it begins with the id given and that has three or more
+  characters; or when the id given is the known id followed by `-` and more. The
+  closest come first, in the table's order on a tie
+  ([ADR 0083](../adr/0083-shorter-agent-lists-and-agents-known.md)).
+  `agents remove` also takes an id the table does not have when the keelson file
+  lists it. Adding an agent that is listed, or removing one that is not, changes
+  nothing and says so.
 - Without a keelson file, `agents` says that the repository lists no agents, and
   `agents add` and `agents remove` refuse: `source add` creates the file.
 
 **Exit codes:** non-zero when `agents add` or `agents remove` refuses, and when
-a non-interactive run without `--yes` only showed the plan. `2` when `agents` is
-given an argument, or `agents add` or `agents remove` is not given exactly one
-id.
+a non-interactive run without `--yes` only showed the plan. `2` when `agents` or
+`agents known` is given an argument, or `agents add` or `agents remove` is not
+given exactly one id.
 
 ```
-npx keelson agents
-npx keelson agents add aider
+npx @keelson-sh/keelson agents
+npx @keelson-sh/keelson agents known
+npx @keelson-sh/keelson agents add kimi-code
 ```
 
 ### facts
@@ -1121,11 +1167,11 @@ when a non-interactive run without `--yes` only showed the plan. `2` when
 or a list key and at least one item.
 
 ```
-npx keelson facts
-npx keelson facts set commands.test "npm test"
-npx keelson facts set stack.manifests package.json services/api/package.json
-npx keelson facts set docs.glossary docs/glossary.md
-npx keelson facts set commands.test "uv run pytest" --workspace services/api
+npx @keelson-sh/keelson facts
+npx @keelson-sh/keelson facts set commands.test "npm test"
+npx @keelson-sh/keelson facts set stack.manifests package.json services/api/package.json
+npx @keelson-sh/keelson facts set docs.glossary docs/glossary.md
+npx @keelson-sh/keelson facts set commands.test "uv run pytest" --workspace services/api
 ```
 
 ## For pack authors
@@ -1144,9 +1190,9 @@ uses it ([Validator](validator.md#triggers-and-links)).
 path is neither a pack nor a source, or the command line is wrong.
 
 ```
-npx keelson validate packs/tdd
-npx keelson validate . --json
-npx keelson validate . --strict
+npx @keelson-sh/keelson validate packs/tdd
+npx @keelson-sh/keelson validate . --json
+npx @keelson-sh/keelson validate . --strict
 ```
 
 ### release
@@ -1186,8 +1232,8 @@ under the source root, and without a terminal and without `--yes`, when it only
 shows the plan.
 
 ```
-npx keelson release
-npx keelson release --yes --json
+npx @keelson-sh/keelson release
+npx @keelson-sh/keelson release --yes --json
 ```
 
 ## The runner

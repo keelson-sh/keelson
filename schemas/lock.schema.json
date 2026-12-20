@@ -183,6 +183,15 @@
                   "maxLength": 64
                 },
                 "uniqueItems": true
+              },
+              "writes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                  "maxLength": 64
+                },
+                "uniqueItems": true
               }
             },
             "additionalProperties": false
@@ -423,6 +432,15 @@
                 "items": {
                   "type": "string",
                   "pattern": "^(?:[a-z0-9]+(?:-[a-z0-9]+)*|project\\.name|project\\.kind|language\\.prose|language\\.ui|stack\\.packageManager|stack\\.manifests|commands\\.install|commands\\.dev|commands\\.build|commands\\.test|commands\\.lint|commands\\.format|tracker\\.type|tracker\\.cli)$",
+                  "maxLength": 64
+                },
+                "uniqueItems": true
+              },
+              "writes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
                   "maxLength": 64
                 },
                 "uniqueItems": true

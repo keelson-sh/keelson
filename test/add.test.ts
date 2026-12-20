@@ -507,6 +507,57 @@ describe("keelson add", () => {
     });
   });
 
+  describe("a link into another pack (link-unchecked)", () => {
+    it("is not reported when the linked pack is in the same plan", async () => {
+      const repo = withSource();
+      const result = await run(repo, ["add", "dev/example-pack"], {
+        answers: [true, false, true, true],
+      });
+      assert.equal(result.code, 0, result.err);
+      assert.doesNotMatch(result.out, /link-unchecked/);
+    });
+
+    it("is not reported when the linked pack is installed", async () => {
+      const repo = withSource();
+      const helper = await run(repo, ["add", "dev/helper-pack"], {
+        answers: [true, true],
+      });
+      assert.equal(helper.code, 0, helper.err);
+      const result = await run(repo, ["add", "--yes", "dev/example-pack"]);
+      assert.equal(result.code, 0, result.err);
+      assert.doesNotMatch(result.out, /link-unchecked/);
+    });
+
+    it("is reported when the linked pack is neither in the plan nor installed", async () => {
+      const repo = withSource();
+      const result = await run(repo, ["add", "--yes", "dev/example-pack"]);
+      assert.equal(result.code, 0, result.err);
+      assert.match(result.out, /link-unchecked/);
+    });
+
+    it("is reported when the installed pack does not have the linked file", async () => {
+      const repo = withSource();
+      const skill = join(
+        repo,
+        "../catalog/packs/example-pack/skills/example-skill/SKILL.md",
+      );
+      writeFileSync(
+        skill,
+        readFileSync(skill, "utf8").replace(
+          "../helper-skill/SKILL.md",
+          "../helper-skill/missing.md",
+        ),
+      );
+      const helper = await run(repo, ["add", "dev/helper-pack"], {
+        answers: [true, true],
+      });
+      assert.equal(helper.code, 0, helper.err);
+      const result = await run(repo, ["add", "--yes", "dev/example-pack"]);
+      assert.equal(result.code, 0, result.err);
+      assert.match(result.out, /link-unchecked/);
+    });
+  });
+
   it("changes nothing and touches no file when the pack is already installed", async () => {
     const repo = withSource();
     assert.equal(

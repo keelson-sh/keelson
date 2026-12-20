@@ -200,6 +200,15 @@
             "maxLength": 64
           },
           "uniqueItems": true
+        },
+        "writes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 64
+          },
+          "uniqueItems": true
         }
       },
       "additionalProperties": false

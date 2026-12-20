@@ -10,6 +10,7 @@ import {
   type CommandIo,
 } from "../src/cli/command.ts";
 import { main } from "../src/cli/main.ts";
+import { CLI_VERSION } from "../src/cli/version.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const fixture = (path: string): string => join(root, "test/fixtures", path);
@@ -110,8 +111,18 @@ describe("command line", () => {
     t.assert.snapshot(result.out);
   });
 
+  it("prints the package's version with --version and exits 0", async () => {
+    for (const args of [["--version"], ["validate", "--version"]]) {
+      const result = await run(args);
+      assert.equal(result.code, 0);
+      assert.equal(result.out, `${CLI_VERSION}\n`);
+      assert.equal(result.err, "");
+    }
+  });
+
   for (const [args, message] of [
     [[], /Usage: keelson/],
+    [["-v"], /Unknown option '-v'/],
     [["install"], /unknown command "install"/],
     [["source"], /unknown command "source"/],
     [["source", "rename"], /unknown command "source rename"/],

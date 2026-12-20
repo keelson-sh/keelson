@@ -76,17 +76,21 @@ A long fact is a Markdown file. The `docs` map gives each one a name and a path.
 Names are free. A pack's `facts.reads` lists the names its skills use, next to
 any short fact keys it reads only when present
 ([Pack format](pack-format.md#fields),
-[ADR 0035](../adr/0035-hash-inputs-consent-optional-facts.md)).
+[ADR 0035](../adr/0035-hash-inputs-consent-optional-facts.md)). Its
+`facts.writes` lists the names its skills create and register, as kickoff does
+for the documents it writes
+([ADR 0082](../adr/0082-quiet-install-for-packs-that-fill-each-other.md)).
 
 These names are shared by convention, so that official packs agree on them:
 
-| Name                  | Holds                                                                                           |
-| --------------------- | ----------------------------------------------------------------------------------------------- |
-| `brief`               | What the project is and who it is for.                                                          |
-| `decisions`           | The project's decision log.                                                                     |
-| `glossary`            | Domain terms.                                                                                   |
-| `backlog`             | The first milestone's task list ([ADR 0078](../adr/0078-backlog-is-a-shared-document-name.md)). |
-| `tracker-conventions` | How the project uses its issue tracker.                                                         |
+| Name                  | Holds                                                                                                                                                                                                                                     |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `brief`               | What the project is and who it is for.                                                                                                                                                                                                    |
+| `decisions`           | The project's decision log.                                                                                                                                                                                                               |
+| `glossary`            | Domain terms.                                                                                                                                                                                                                             |
+| `backlog`             | The first milestone's task list ([ADR 0078](../adr/0078-backlog-is-a-shared-document-name.md)).                                                                                                                                           |
+| `tracker-conventions` | How the project uses its issue tracker.                                                                                                                                                                                                   |
+| `testing-conventions` | Where tests live, the framework and runner, naming, fixtures and factories, and what is mocked. The project's file wins over the `testing` rule where they differ ([ADR 0090](../adr/0090-testing-conventions-is-a-shared-long-fact.md)). |
 
 ### Workspaces
 
@@ -216,6 +220,10 @@ and no other
   does not change the exit code. The skill asks for it at run time anyway.
 - A missing long fact, a name with no entry in the root `docs` map, is only
   reported. The file an entry points at is not checked.
+- A long fact that a pack in the same plan or in the lockfile, a fork included,
+  lists in `facts.writes` is not reported: that pack's skill creates and
+  registers it. A pack the plan installs counts as the plan installs it
+  ([ADR 0082](../adr/0082-quiet-install-for-packs-that-fill-each-other.md)).
 - A short fact listed in `facts.reads` is optional: the pack works without it,
   so a missing one is not reported.
 - A facts file that is not valid is not checked, with a warning.

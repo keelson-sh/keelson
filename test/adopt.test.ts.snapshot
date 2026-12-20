@@ -22,6 +22,10 @@ exports[`keelson adopt: suggestions and packs > installs a pack picked in a term
 ]
 `;
 
+exports[`keelson adopt: writing > asks which agents the project uses when the person does not take the detected ones 1`] = `
+"keelson's agent table has no agent \\"nobody\\", and no known id is close to it.\\nkeelson's agent table has no agent \\"codx\\"; the closest known id is codex.\\n"
+`;
+
 exports[`keelson adopt: writing > shows what it found, then the plan, and writes nothing without a terminal 1`] = `
 "Found:\\n  agent claude-code, from CLAUDE.md\\n  package manager: npm\\n  manifests: package.json\\n  tracker: no git remote\\n  skills, kept as the project's own: notes\\nThe source official cannot be reached at https://github.com/keelson-sh/keelson-catalog. Adopt goes on without suggestions from official.\\nFacts left out; a skill asks for each one when it needs it:\\n  commands.dev: not found\\n  commands.test: test and test:unit both fit\\n  tracker.type: not found\\nPlan:\\n  create  .agents/skills/review/SKILL.md\\n  create  .agents/project/facts.json\\n  create  .agents/keelson/config.json\\n  create  .claude/skills/notes/SKILL.md\\n  change  AGENTS.md\\n  change  CLAUDE.md\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nAgent report:\\n                skills   rules    MCP      hooks\\n  claude-code   ok       ok       ok       ok\\nNote: .claude/skills/review moves to .agents/skills/review, as the project's own skill, and keelson copies it back to .claude/skills/review.\\nNote: AGENTS.md has no keelson block, so keelson adds the block at the end of the file.\\nNote: CLAUDE.md holds content of its own and no keelson block, so keelson adds its pointer to AGENTS.md in a block at the end of the file.\\n"
 `;

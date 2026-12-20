@@ -1,11 +1,11 @@
 # keelson documentation
 
-keelson is an npm CLI (`npx keelson`) that installs and updates versioned packs
-of agent skills, rules, hooks, MCP config and checks in a repository, for every
-AI coding agent the team uses. It also installs a kickoff skill that interviews
-a user before a new project's code exists. The CLI is plain code and makes no
-model calls. keelson is in development: stages 1 to 3 of the
-[roadmap](roadmap.md) are built. They are the file formats and
+keelson is an npm CLI (`npx @keelson-sh/keelson`) that installs and updates
+versioned packs of agent skills, rules, hooks, MCP config and checks in a
+repository, for every AI coding agent the team uses. It also installs a kickoff
+skill that interviews a user before a new project's code exists. The CLI is
+plain code and makes no model calls. keelson is in development: stages 1 to 3 of
+the [roadmap](roadmap.md) are built. They are the file formats and
 `keelson validate`; installing packs with a lockfile and `keelson verify`; and
 git sources, with versioned packs, `update` and `outdated`, bundles, required
 and suggested packs, and `release`. The rest is design.

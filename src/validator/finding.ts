@@ -11,6 +11,16 @@ export interface Finding {
   readonly message: string;
   /** One sentence on how to fix it. */
   readonly fix: string;
+  /**
+   * For `link-unchecked` only: the link's target inside the installed
+   * layout, such as `skills/grilling/SKILL.md`, and the dependencies it may
+   * belong to, as the manifest names them. Install drops the finding when
+   * one of them is in the plan or the lockfile with that file (ADR 0082).
+   */
+  readonly link?: {
+    readonly target: string;
+    readonly packs: readonly string[];
+  };
 }
 
 export type Report = (finding: Finding) => void;

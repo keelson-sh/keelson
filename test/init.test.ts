@@ -6,7 +6,13 @@
 // repository, so no test uses the network.
 
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { before, describe, it } from "node:test";
 import { FACTS_PATH } from "../src/formats/facts.ts";
@@ -106,6 +112,22 @@ describe("keelson init: an empty folder", () => {
     t.assert.snapshot(result.out);
   });
 
+  it("names the closest known ids of an unknown agent id, then asks again", async (t) => {
+    const dir = folder();
+    const result = await run(dir, ["init"], {
+      typed: ["claude-cod example-agent", "claude-code"],
+      answers: [false, false],
+    });
+    assert.equal(result.code, 1);
+    assert.deepEqual([...tree(dir)], []);
+    assert.equal(
+      result.questions.filter((question) => question.startsWith("Which agents"))
+        .length,
+      2,
+    );
+    t.assert.snapshot(result.err);
+  });
+
   it("creates no git repository when the person says no", async () => {
     const dir = folder();
     const result = await run(dir, ["init"], {
@@ -157,6 +179,40 @@ describe("keelson init: an empty folder", () => {
     });
     assert.equal(result.code, 0, result.err);
     assert.deepEqual(result.questions.slice(1), ["Apply this plan?"]);
+  });
+
+  it("prints no missing long fact and no unchecked link when core's packs declare the long facts they write", async (t) => {
+    // The fixture catalog with kickoff and first-backlog declaring the
+    // documents they write and register (facts.writes, ADR 0082).
+    const catalog = join(tempDir(), "catalog");
+    cpSync(join(root, "test/fixtures/catalog"), catalog, { recursive: true });
+    for (const [pack, writes] of [
+      ["kickoff", ["brief", "decisions", "glossary", "backlog"]],
+      ["first-backlog", ["backlog"]],
+    ] as const) {
+      const path = join(catalog, "packs", pack, "pack.json");
+      const manifest = JSON.parse(readFileSync(path, "utf8")) as {
+        facts: Record<string, unknown>;
+      };
+      manifest.facts.writes = writes;
+      writeFileSync(path, `${JSON.stringify(manifest, null, 2)}\n`);
+    }
+    const dir = folder();
+    const env = servedEnv({ [OFFICIAL]: fixtureRepository(catalog) });
+    const result = await runKeelson(dir, ["init", "--yes", "--json"], {
+      io: { env },
+    });
+    assert.equal(result.code, 0, result.err);
+    const report = JSON.parse(result.out) as {
+      missingFacts: unknown[];
+      warnings: string[];
+    };
+    assert.deepEqual(report.missingFacts, []);
+    assert.deepEqual(report.warnings, []);
+    const printed = await runKeelson(folder(), ["init", "--yes"], {
+      io: { env },
+    });
+    t.assert.snapshot(printed.out);
   });
 
   it("fails and writes nothing when the official catalog cannot be reached", async () => {
