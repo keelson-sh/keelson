@@ -54,12 +54,17 @@ describe("the official packs' fixture copies", () => {
     assert.deepEqual(
       result.packs.map((pack) => pack.name),
       [
+        "code-review",
         "discover",
+        "engineering-quality",
         "first-backlog",
+        "fix-bug",
         "git-guard",
         "grilling",
+        "implement-feature",
         "kickoff",
         "read-only-guard",
+        "tdd",
         "working-agreements",
       ],
     );

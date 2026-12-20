@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "name": "tdd",
+  "version": "1.0.0",
+  "description": "A skill for test-first development: a failing test seen failing, the least code that passes it, a cleanup with the tests green, plus a reference on writing tests that can fail.",
+  "license": "MIT",
+  "skills": [{ "name": "tdd", "invocation": "auto" }],
+  "facts": { "reads": ["commands.test"] },
+  "origin": {
+    "repository": "https://github.com/obra/superpowers",
+    "path": "skills/test-driven-development",
+    "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "license": "MIT",
+    "modified": true,
+    "licenseFile": "UPSTREAM-LICENSE"
+  }
+}
