@@ -97,7 +97,7 @@ export default function flagPackOwnedEdit(input) {
   if (owned.length === 0) return { decision: "allow" };
   const lines = owned.map(
     ({ path, pack }) =>
-      `${path} belongs to the pack ${pack} and is read-only: this edit will fail \`keelson verify\`. Undo the edit; to change the file, fork its pack with \`keelson fork ${pack}\` and change the fork.`,
+      `${path} belongs to the pack ${pack} and is read-only: this edit will fail \`keelson verify\`. Undo the edit; to change the file, fork its pack with \`keelson fork ${pack}\` (\`npx @keelson-sh/keelson fork ${pack}\` when keelson is not installed) and change the fork.`,
   );
   return { decision: "feedback", message: lines.join("\n") };
 }

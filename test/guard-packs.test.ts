@@ -2,7 +2,8 @@
 // test/fixtures/catalog/packs/ from the local catalog folder (ADR 0063),
 // with the core bundle and the other packs it lists, working-agreements and
 // the kickoff packs (kickoff, grilling, first-backlog, discover), copied
-// from the released catalog's commit 8e4bc90 for init's tests (ADR 0077).
+// from the catalog for init's tests (ADR 0077). docs/catalog.md names the
+// catalog commit the copies match.
 // The catalog has no CI until roadmap stage 7, so their hook modules are
 // tested here: the copies validate with no finding, git-guard blocks the
 // lose-work set and nothing else (docs/catalog.md, "git-guard's lose-work

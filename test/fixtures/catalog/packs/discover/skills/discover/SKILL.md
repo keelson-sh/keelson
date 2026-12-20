@@ -131,9 +131,10 @@ applies-to: ["<pattern>", "<pattern>"]
 
 1. List the rules you wrote, each with its `applies-to` or `always`.
 2. Say that agents see new rules only after keelson's sync runs: ask the user to
-   run `keelson sync`, the way they ran keelson before, or to ask you to. Sync
-   lists the rules in the entry file's rule index and writes the rule copies
-   that agents with scoped rules read.
+   run `keelson sync`, or to ask you to. Run `keelson` when it is installed,
+   otherwise `npx @keelson-sh/keelson`: a bare `npx keelson` fetches an
+   unrelated package. Sync lists the rules in the entry file's rule index and
+   writes the rule copies that agents with scoped rules read.
 3. List what is open: candidates the user wants to think about, and
    contradictions between the code and the existing instructions.
 4. Ask the user to review the new files and commit them, or to ask you to. Do

@@ -21,9 +21,8 @@ what is still undecided. Keep to the length depth mode sets. Register it as
 
 ## The facts file
 
-Write the facts kickoff learned, with keelson's `facts set` command, run the way
-the user ran keelson before. Write only values the user gave or confirmed; never
-guess one.
+Write the facts kickoff learned, with keelson's `facts set` command. Write only
+values the user gave or confirmed; never guess one.
 
 | Fact                                            | From                                                          |
 | ----------------------------------------------- | ------------------------------------------------------------- |

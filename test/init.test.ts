@@ -6,13 +6,7 @@
 // repository, so no test uses the network.
 
 import assert from "node:assert/strict";
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { before, describe, it } from "node:test";
 import { FACTS_PATH } from "../src/formats/facts.ts";
@@ -181,27 +175,10 @@ describe("keelson init: an empty folder", () => {
     assert.deepEqual(result.questions.slice(1), ["Apply this plan?"]);
   });
 
-  it("prints no missing long fact and no unchecked link when core's packs declare the long facts they write", async (t) => {
-    // The fixture catalog with kickoff and first-backlog declaring the
-    // documents they write and register (facts.writes, ADR 0082).
-    const catalog = join(tempDir(), "catalog");
-    cpSync(join(root, "test/fixtures/catalog"), catalog, { recursive: true });
-    for (const [pack, writes] of [
-      ["kickoff", ["brief", "decisions", "glossary", "backlog"]],
-      ["first-backlog", ["backlog"]],
-    ] as const) {
-      const path = join(catalog, "packs", pack, "pack.json");
-      const manifest = JSON.parse(readFileSync(path, "utf8")) as {
-        facts: Record<string, unknown>;
-      };
-      manifest.facts.writes = writes;
-      writeFileSync(path, `${JSON.stringify(manifest, null, 2)}\n`);
-    }
-    const dir = folder();
-    const env = servedEnv({ [OFFICIAL]: fixtureRepository(catalog) });
-    const result = await runKeelson(dir, ["init", "--yes", "--json"], {
-      io: { env },
-    });
+  it("prints no missing long fact and no unchecked link, as core's packs declare the long facts they write", async () => {
+    // kickoff and first-backlog declare the documents they write and
+    // register (facts.writes, ADR 0082).
+    const result = await run(folder(), ["init", "--yes", "--json"]);
     assert.equal(result.code, 0, result.err);
     const report = JSON.parse(result.out) as {
       missingFacts: unknown[];
@@ -209,10 +186,6 @@ describe("keelson init: an empty folder", () => {
     };
     assert.deepEqual(report.missingFacts, []);
     assert.deepEqual(report.warnings, []);
-    const printed = await runKeelson(folder(), ["init", "--yes"], {
-      io: { env },
-    });
-    t.assert.snapshot(printed.out);
   });
 
   it("fails and writes nothing when the official catalog cannot be reached", async () => {

@@ -1,8 +1,7 @@
 # Phase 6: Scaffold
 
 Turn the confirmed decisions into a project that runs. Write no product code:
-the scaffold is the generator's output plus conventions. Run keelson the way the
-user ran it before.
+the scaffold is the generator's output plus conventions.
 
 ## 1. Run the official generator
 
@@ -36,21 +35,25 @@ it reports: packs that need facts not yet set, and anything an agent cannot use.
 
 ## 3. Apply the conventions
 
-Follow any setup skill an added bundle provides. When none does, say so, and
-keep the generator's own lint and format setup.
+For each bundle you added, look for its setup skill, named `<bundle>-setup`,
+such as `web-frontend-setup`.
+
+- **Installed:** follow it. It sets up lint, format, tests and CI, and writes
+  the `commands` facts it made true.
+- **Not installed:** say so, and keep the generator's own lint and format setup.
 
 Then write the facts the generator made known, with `keelson facts set`: the
-manifests (`stack.manifests`) and each command the project now has, from the
-manifests' script entries and the generator's output. These are
-`commands.install`, `commands.dev`, `commands.build`, `commands.test`,
-`commands.lint` and `commands.format`. Leave out a command the project does not
-have, and tell the user which ones are missing.
+manifests (`stack.manifests`) and each command the project now has that a setup
+skill did not set, from the manifests' script entries and the generator's
+output. These are `commands.install`, `commands.dev`, `commands.build`,
+`commands.test`, `commands.lint` and `commands.format`. Leave out a command the
+project does not have, and tell the user which ones are missing.
 
-Propose adding keelson's checks to CI, and add them after a yes: a step that
-runs `node .agents/keelson/runner.mjs verify` and one that runs
-`node .agents/keelson/runner.mjs checks`. Add them to the CI workflow the
-project has, or create one for the CI decided in phase 4. With no CI decided,
-give the user the two commands for later.
+When no setup skill added keelson's checks to CI, propose adding them, and add
+them after a yes: a step that runs `node .agents/keelson/runner.mjs verify` and
+one that runs `node .agents/keelson/runner.mjs checks`. Add them to the CI
+workflow the project has, or create one for the CI decided in phase 4. With no
+CI decided, give the user the two commands for later.
 
 ## 4. See it run
 
