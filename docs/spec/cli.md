@@ -3,8 +3,16 @@
 Run keelson from the repository root:
 
 ```
-npx keelson <command> [arguments] [options]
+npx @keelson-sh/keelson <command> [arguments] [options]
 ```
+
+The npm package is `@keelson-sh/keelson` and the command it installs is
+`keelson`. After `npm install -g @keelson-sh/keelson`, or
+`npm install -D @keelson-sh/keelson` in the repository, `keelson <command>` and
+`npx keelson <command>` run it too. Without one of those installs, `npx keelson`
+fetches a different package
+([ADR 0087](../adr/0087-the-scoped-package-name.md)), so the examples below use
+the scoped name.
 
 Terms are defined in [Concepts](concepts.md). Command names are part of the v1
 design. Only [`init`](#init), [`adopt`](#adopt), [`validate`](#validate),
@@ -144,7 +152,7 @@ without `--yes` only showed the plan. `2` when given an argument.
 
 ```
 mkdir corner-shop && cd corner-shop
-npx keelson init
+npx @keelson-sh/keelson init
 ```
 
 ### adopt
@@ -274,7 +282,7 @@ pack left out for a kept name do not change it. `2` when given an argument.
 
 ```
 cd services-monorepo
-npx keelson adopt
+npx @keelson-sh/keelson adopt
 ```
 
 ## Packs
@@ -434,9 +442,9 @@ missing consent, a refused install, a moved tag, or a version named for a
 bundle. On an installed pack, the exit codes of [`update`](#update) apply.
 
 ```
-npx keelson add official/software-engineering
-npx keelson add official/grilling@1.2.0
-npx keelson add myteam/release-notes
+npx @keelson-sh/keelson add official/software-engineering
+npx @keelson-sh/keelson add official/grilling@1.2.0
+npx @keelson-sh/keelson add myteam/release-notes
 ```
 
 ### remove
@@ -485,8 +493,8 @@ delete was edited, when the pack or bundle is not installed, or when a
 non-interactive run without `--yes` only showed the plan.
 
 ```
-npx keelson remove official/tdd
-npx keelson remove official/software-engineering
+npx @keelson-sh/keelson remove official/tdd
+npx @keelson-sh/keelson remove official/software-engineering
 ```
 
 ### update
@@ -628,9 +636,9 @@ removing a pack, and a keep of project-owned content, is a decision and exits 0,
 and so do a pinned pack and a version gone from its source.
 
 ```
-npx keelson update
-npx keelson update official/grilling
-npx keelson update official/software-engineering
+npx @keelson-sh/keelson update
+npx @keelson-sh/keelson update official/grilling
+npx @keelson-sh/keelson update official/software-engineering
 ```
 
 ### outdated
@@ -660,7 +668,7 @@ lists. A pinned pack's newer version, a version gone from its source and a
 fork's notes do not count. Also non-zero when a step fails, as for `update`.
 
 ```
-npx keelson outdated --json
+npx @keelson-sh/keelson outdated --json
 ```
 
 ### list
@@ -685,7 +693,7 @@ installed `SKILL.md` has `disable-model-invocation: true`
 lockfile it says that no packs are installed.
 
 ```
-npx keelson list
+npx @keelson-sh/keelson list
 ```
 
 ### why
@@ -707,7 +715,7 @@ The path is read from the repository root; `./` and `\` separators are accepted.
 **Exit codes:** `2` when the path is outside the repository.
 
 ```
-npx keelson why .agents/skills/grilling/SKILL.md
+npx @keelson-sh/keelson why .agents/skills/grilling/SKILL.md
 ```
 
 ## Consistency
@@ -810,7 +818,7 @@ object or a list ([Hook config](adapters.md#hook-config)). `add`, `update` and
 `--yes` only showed the plan. `2` when given an argument.
 
 ```
-npx keelson sync
+npx @keelson-sh/keelson sync
 ```
 
 ### verify
@@ -837,7 +845,7 @@ payload mismatch the runner recorded in the git folder
 argument.
 
 ```
-npx keelson verify
+npx @keelson-sh/keelson verify
 ```
 
 ### repair
@@ -871,7 +879,7 @@ and when a non-interactive run without `--yes` only showed the plan. `2` when
 given more than one name.
 
 ```
-npx keelson repair official/grilling
+npx @keelson-sh/keelson repair official/grilling
 ```
 
 ### checks
@@ -910,8 +918,8 @@ missing, the folder is not in a git repository or git fails. `2` when given an
 argument.
 
 ```
-npx keelson checks
-npx keelson checks --staged
+npx @keelson-sh/keelson checks
+npx @keelson-sh/keelson checks --staged
 ```
 
 ## Forks
@@ -948,7 +956,7 @@ non-interactive run without `--yes` only showed the plan. `2` without exactly
 one `<source>/<name>`.
 
 ```
-npx keelson fork official/tdd
+npx @keelson-sh/keelson fork official/tdd
 ```
 
 ### fork diff
@@ -993,7 +1001,7 @@ file or cannot be read, the base version is gone or its tag moved, or a local
 folder no longer holds the base. `2` without exactly one name.
 
 ```
-npx keelson fork diff tdd > tdd.patch
+npx @keelson-sh/keelson fork diff tdd > tdd.patch
 ```
 
 ### fork upstream
@@ -1015,7 +1023,7 @@ line on standard error. With `--json` it prints `{ "patch": …, "flags": [] }`
 **Exit codes:** as for [`fork diff`](#fork-diff).
 
 ```
-npx keelson fork upstream tdd
+npx @keelson-sh/keelson fork upstream tdd
 ```
 
 ## Sources, agents, facts
@@ -1059,9 +1067,9 @@ another location, when the folder is not a source, or when `source remove` names
 a source that is not there or is still in use.
 
 ```
-npx keelson source add myteam git@git.example.com:team/agent-packs.git
-npx keelson source add dev ../keelson-catalog
-npx keelson source list
+npx @keelson-sh/keelson source add myteam git@git.example.com:team/agent-packs.git
+npx @keelson-sh/keelson source add dev ../keelson-catalog
+npx @keelson-sh/keelson source list
 ```
 
 ### agents
@@ -1116,9 +1124,9 @@ a non-interactive run without `--yes` only showed the plan. `2` when `agents` or
 given exactly one id.
 
 ```
-npx keelson agents
-npx keelson agents known
-npx keelson agents add kimi-code
+npx @keelson-sh/keelson agents
+npx @keelson-sh/keelson agents known
+npx @keelson-sh/keelson agents add kimi-code
 ```
 
 ### facts
@@ -1159,11 +1167,11 @@ when a non-interactive run without `--yes` only showed the plan. `2` when
 or a list key and at least one item.
 
 ```
-npx keelson facts
-npx keelson facts set commands.test "npm test"
-npx keelson facts set stack.manifests package.json services/api/package.json
-npx keelson facts set docs.glossary docs/glossary.md
-npx keelson facts set commands.test "uv run pytest" --workspace services/api
+npx @keelson-sh/keelson facts
+npx @keelson-sh/keelson facts set commands.test "npm test"
+npx @keelson-sh/keelson facts set stack.manifests package.json services/api/package.json
+npx @keelson-sh/keelson facts set docs.glossary docs/glossary.md
+npx @keelson-sh/keelson facts set commands.test "uv run pytest" --workspace services/api
 ```
 
 ## For pack authors
@@ -1182,9 +1190,9 @@ uses it ([Validator](validator.md#triggers-and-links)).
 path is neither a pack nor a source, or the command line is wrong.
 
 ```
-npx keelson validate packs/tdd
-npx keelson validate . --json
-npx keelson validate . --strict
+npx @keelson-sh/keelson validate packs/tdd
+npx @keelson-sh/keelson validate . --json
+npx @keelson-sh/keelson validate . --strict
 ```
 
 ### release
@@ -1224,8 +1232,8 @@ under the source root, and without a terminal and without `--yes`, when it only
 shows the plan.
 
 ```
-npx keelson release
-npx keelson release --yes --json
+npx @keelson-sh/keelson release
+npx @keelson-sh/keelson release --yes --json
 ```
 
 ## The runner

@@ -8,8 +8,8 @@ them, as one reviewable diff.
 
 ## Status
 
-keelson is not yet published to npm. Until it is, the `npx keelson` commands
-below do not work; run keelson from a checkout instead
+keelson is not yet published to npm. Until it is, the `npx @keelson-sh/keelson`
+commands below do not work; run keelson from a checkout instead
 ([Running from a checkout](#running-from-a-checkout)). The
 [roadmap](docs/roadmap.md) shows what is built.
 
@@ -44,11 +44,11 @@ The CLI needs Node 24 or later. It makes no model calls, sends no telemetry and
 writes nothing outside the repository.
 
 ```sh
-npx keelson init                               # new project: core bundle, then kickoff
-npx keelson adopt                              # existing repository: detect, suggest packs
-npx keelson add official/software-engineering  # add a pack, or subscribe to a bundle
-npx keelson update                             # show the update plan and apply it
-npx keelson verify                             # check installed files against the lockfile
+npx @keelson-sh/keelson init                               # new project: core bundle, then kickoff
+npx @keelson-sh/keelson adopt                              # existing repository: detect, suggest packs
+npx @keelson-sh/keelson add official/software-engineering  # add a pack, or subscribe to a bundle
+npx @keelson-sh/keelson update                             # show the update plan and apply it
+npx @keelson-sh/keelson verify                             # check installed files against the lockfile
 ```
 
 Every command that writes shows its plan first and asks to go ahead, and nothing
@@ -56,6 +56,20 @@ is committed for you. Installed pack files are read-only: to change one, fork
 its pack with `keelson fork <pack>`. What is specific to one repository, such as
 its commands and stack, lives in the facts file `.agents/project/facts.json`,
 which skills read. The [CLI reference](docs/spec/cli.md) lists every command.
+
+### Install
+
+The npm package is `@keelson-sh/keelson` and its command is `keelson`. To run
+`keelson` without the scope, install it globally or as a dev dependency of the
+repository:
+
+```sh
+npm install -g @keelson-sh/keelson   # then: keelson init
+npm install -D @keelson-sh/keelson   # then: npx keelson init
+```
+
+An unrelated npm package, `keelson-cli`, also installs a `keelson` command, so
+the two cannot be installed globally side by side.
 
 ### Teammates and CI
 
@@ -120,7 +134,7 @@ node dist/cli/bin.js --help
 ```
 
 In another repository, run `node <path-to-checkout>/dist/cli/bin.js` wherever
-this README says `npx keelson`.
+this README says `npx @keelson-sh/keelson`.
 
 ## Contributing
 

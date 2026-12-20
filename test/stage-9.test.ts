@@ -21,7 +21,8 @@
 // as its fixture is generated.
 //
 // The rest of stage 9 (the README's positioning, the npm name and the first
-// publish, `npx keelson` on clean machines) is not shown by tests.
+// publish, `npx @keelson-sh/keelson` on clean machines) is not shown by
+// tests.
 
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";

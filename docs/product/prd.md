@@ -1,10 +1,10 @@
 # keelson: product requirements
 
-keelson is an MIT-licensed npm CLI (`npx keelson`). It installs and updates
-files and writes agent entry files. It makes no LLM API calls. The CLI lives in
-`github.com/keelson-sh/keelson`, and the official packs live in a separate
-public repository, `github.com/keelson-sh/keelson-catalog`, which the CLI treats
-as one git source among others
+keelson is an MIT-licensed npm CLI (`npx @keelson-sh/keelson`). It installs and
+updates files and writes agent entry files. It makes no LLM API calls. The CLI
+lives in `github.com/keelson-sh/keelson`, and the official packs live in a
+separate public repository, `github.com/keelson-sh/keelson-catalog`, which the
+CLI treats as one git source among others
 ([ADR 0015](../adr/0015-separate-cli-and-catalog-repos.md)).
 
 keelson does two jobs:
