@@ -382,10 +382,12 @@ can come from several. Not every entry is a row of its own:
   skills folder for Jules, Amazon Q CLI, Aider, Firebase Studio, Zero (whose
   skills are global only), Codebuff and Warp Agent CLI. Takt's skills are flat
   files in `.takt/facets/knowledge/`, not skill folders. They have no row.
-- **A skills folder keelson cannot write.** AstrBot (`data/skills/`) and Eve
-  (`agent/skills/`) are listed with a skills folder outside a dot folder, which
-  verify cannot find copies in ([Open questions](#open-questions)). They have no
-  row yet.
+- **A skills folder outside a dot folder.** AstrBot (`data/skills/`) and Eve
+  (`agent/skills/`) are listed with a skills folder that is neither
+  `.agents/skills` nor of the form `.<folder>/skills`. Seeded rows use only
+  those forms, so they have no row in v1; another form is reopened only when
+  someone asks for these agents
+  ([ADR 0085](../adr/0085-seeded-skills-folders-in-dot-folders-only.md)).
 
 ## Skills folders
 
@@ -1313,12 +1315,6 @@ in real sessions
   hook file, so a file the project made that held only an empty object is
   deleted too. The other option is to record in the lockfile which files keelson
   created and keep every other file.
-- **A seeded skills folder outside a dot folder.** The skills CLI lists AstrBot
-  with `data/skills/` and Eve with `agent/skills/`. keelson's second skills
-  folders have the form `.<folder>/skills`, which is how verify finds their
-  copies. Not settled: whether keelson writes such a folder, or leaves these
-  agents without a row
-  ([ADR 0080](../adr/0080-seeded-rows-where-their-data-comes-from.md)).
 - **Agent names in the agent report.** Each row has a name, which
   `keelson agents known` prints ([ADR 0084](../adr/0084-agent-row-names.md)).
   The agent report does not show it yet. Not settled: whether `keelson agents`

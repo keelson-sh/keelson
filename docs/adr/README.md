@@ -123,3 +123,4 @@ rejected options, not who proposed what.
 | [0082](0082-quiet-install-for-packs-that-fill-each-other.md)           | A quiet install for packs that fill each other in                             | Accepted                   |
 | [0083](0083-shorter-agent-lists-and-agents-known.md)                   | Shorter agent lists and `agents known`                                        | Accepted                   |
 | [0084](0084-agent-row-names.md)                                        | Agent row names                                                               | Accepted                   |
+| [0085](0085-seeded-skills-folders-in-dot-folders-only.md)              | Seeded skills folders in dot folders only                                     | Accepted                   |
