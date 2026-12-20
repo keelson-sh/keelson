@@ -193,13 +193,19 @@ export function jaccard(
   return shared / (a.size + b.size - shared);
 }
 
-/** A whole-word, case-insensitive pattern for a name such as "next.js". */
-export function namePattern(name: string): RegExp {
+/**
+ * A whole-word pattern for a name such as "next.js", ignoring case unless
+ * `caseSensitive`; with `global`, one that finds every match.
+ */
+export function namePattern(
+  name: string,
+  options: { readonly caseSensitive?: boolean; readonly global?: boolean } = {},
+): RegExp {
   const escaped = name
     .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
     .replace(/ /g, "\\s+");
   return new RegExp(
     `(?<![\\p{L}\\p{N}_./-])${escaped}(?![\\p{L}\\p{N}_]|[./-][\\p{L}\\p{N}])`,
-    "iu",
+    `${options.caseSensitive === true ? "" : "i"}${options.global === true ? "g" : ""}u`,
   );
 }

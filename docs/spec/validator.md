@@ -147,9 +147,14 @@ files of each skill and each rule.
   in both lists. A hook or check script that contains a key also counts as
   naming it ([Project layer](project-layer.md#how-a-skill-uses-a-fact)).
 - **Pattern lists.** Commands, stack and tool names and company and product
-  names are matched against curated lists, whole words, ignoring case. The lists
-  and every threshold on this page live in one place in the CLI, to be tuned
-  against the first catalog.
+  names are matched against curated lists, as whole words. Commands and stack
+  and tool names are matched ignoring case. A company or product name is matched
+  only in the product's own casing, so "Contentful" is a hit and "contentful" is
+  not, and a short list of phrases that hold a product name without naming the
+  product, starting with "Largest Contentful Paint", is skipped
+  ([ADR 0086](../adr/0086-product-names-in-their-own-casing.md)). The lists and
+  every threshold on this page live in one place in the CLI, to be tuned against
+  the first catalog.
 
 These are pattern matches over a list of known commands and names, so they will
 sometimes be wrong. A line can be exempted with a comment that gives a reason:

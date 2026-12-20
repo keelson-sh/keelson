@@ -455,6 +455,50 @@ const cases: Case[] = [
     expect: ["json-syntax:error"],
   },
   {
+    name: "a product name in its own casing",
+    dir: () =>
+      pack({
+        "skills/example-skill/SKILL.md": skill(
+          "name: example-skill\ndescription: Does an example task.\n",
+          "Publish the entries in Contentful.\n",
+        ),
+      }),
+    expect: ["product-name:warning"],
+  },
+  {
+    name: "a product name in another casing is not a hit",
+    dir: () =>
+      pack({
+        "skills/example-skill/SKILL.md": skill(
+          "name: example-skill\ndescription: Does an example task.\n",
+          "Keep each page contentful and short.\n",
+        ),
+      }),
+    expect: [],
+  },
+  {
+    name: "a known phrase that holds a product name is not a hit",
+    dir: () =>
+      pack({
+        "skills/example-skill/SKILL.md": skill(
+          "name: example-skill\ndescription: Does an example task.\n",
+          "Measure the Largest Contentful Paint (LCP) of each page.\n",
+        ),
+      }),
+    expect: [],
+  },
+  {
+    name: "a product name beside a known phrase that holds it",
+    dir: () =>
+      pack({
+        "skills/example-skill/SKILL.md": skill(
+          "name: example-skill\ndescription: Does an example task.\n",
+          "Track the Largest Contentful Paint of pages served from Contentful.\n",
+        ),
+      }),
+    expect: ["product-name:warning"],
+  },
+  {
     name: "malformed and misdirected exemptions",
     dir: () =>
       pack({

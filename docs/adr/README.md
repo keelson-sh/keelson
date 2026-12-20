@@ -72,7 +72,7 @@ rejected options, not who proposed what.
 | [0031](0031-node-version-policy.md)                                    | Node version floors follow Node's support schedule                            | Accepted                   |
 | [0032](0032-build-and-test-foundations.md)                             | Build and test foundations for the CLI                                        | Accepted                   |
 | [0033](0033-file-format-details.md)                                    | File format details for format 1                                              | Superseded in part by 0076 |
-| [0034](0034-validator-rules.md)                                        | Validator rule ids and the details of its checks                              | Accepted                   |
+| [0034](0034-validator-rules.md)                                        | Validator rule ids and the details of its checks                              | Superseded in part by 0086 |
 | [0035](0035-hash-inputs-consent-optional-facts.md)                     | Hash inputs, script consent in the lockfile, and optional short facts         | Accepted                   |
 | [0036](0036-keelson-uses-its-own-layout.md)                            | keelson's own repository uses keelson's layout                                | Accepted                   |
 | [0037](0037-no-terminal-runs-and-command-rule.md)                      | Writing commands without a terminal, and a rule for commands                  | Accepted                   |
@@ -124,3 +124,4 @@ rejected options, not who proposed what.
 | [0083](0083-shorter-agent-lists-and-agents-known.md)                   | Shorter agent lists and `agents known`                                        | Accepted                   |
 | [0084](0084-agent-row-names.md)                                        | Agent row names                                                               | Accepted                   |
 | [0085](0085-seeded-skills-folders-in-dot-folders-only.md)              | Seeded skills folders in dot folders only                                     | Accepted                   |
+| [0086](0086-product-names-in-their-own-casing.md)                      | Product names in their own casing                                             | Accepted                   |

@@ -96,6 +96,14 @@ exports[`secondary cases > report these messages 1`] = `
   "an invalid bundle is reported once and not checked further": [
     "json-syntax bundles/b/bundle.json:1: The bundle is not valid JSON: Expected a key in quotes, found 'n' at line 1, column 3."
   ],
+  "a product name in its own casing": [
+    "product-name skills/example-skill/SKILL.md:6: The text names the company or product \\"Contentful\\"."
+  ],
+  "a product name in another casing is not a hit": [],
+  "a known phrase that holds a product name is not a hit": [],
+  "a product name beside a known phrase that holds it": [
+    "product-name skills/example-skill/SKILL.md:6: The text names the company or product \\"Contentful\\"."
+  ],
   "malformed and misdirected exemptions": [
     "exemption-invalid skills/example-skill/SKILL.md:6: \\"<!-- keelson-ignore stack-name -->\\" is not of the form keelson-ignore <rule-id>: <reason>.",
     "exemption-invalid skills/example-skill/SKILL.md:7: keelson-ignore names \\"no-such-rule\\", which is not a rule id."

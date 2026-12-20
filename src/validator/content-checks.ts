@@ -8,6 +8,7 @@ import type { Report } from "./finding.ts";
 import {
   COMMAND_PATTERNS,
   CONDITIONAL_WORDS,
+  PRODUCT_NAME_PHRASES,
   PRODUCT_NAMES,
   STACK_NAMES,
 } from "./heuristics.ts";
@@ -41,8 +42,20 @@ const stackPatterns = STACK_NAMES.map((name) => ({
 }));
 const productPatterns = PRODUCT_NAMES.map((name) => ({
   name,
-  pattern: namePattern(name),
+  pattern: namePattern(name, { caseSensitive: true }),
 }));
+const productPhrasePatterns = PRODUCT_NAME_PHRASES.map((phrase) =>
+  namePattern(phrase, { global: true }),
+);
+
+/** The line with each phrase that holds a product name blanked out. */
+function withoutProductPhrases(content: string): string {
+  return productPhrasePatterns.reduce(
+    (text, pattern) =>
+      text.replace(pattern, (match) => " ".repeat(match.length)),
+    content,
+  );
+}
 
 /** The Markdown files the generic-content and link checks read. */
 export function contentFiles(pack: LoadedPack, manifest: Manifest): string[] {
@@ -108,8 +121,10 @@ export function checkContent(
           fix: `Make the text generic, or add "${name}" to the manifest's stack.`,
         });
       }
+      const productText = withoutProductPhrases(content);
       for (const { name, pattern } of productPatterns) {
-        if (allowedStack.has(name) || !pattern.test(content)) continue;
+        if (allowedStack.has(name.toLowerCase()) || !pattern.test(productText))
+          continue;
         report({
           rule: "product-name",
           severity: "warning",

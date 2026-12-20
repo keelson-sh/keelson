@@ -87,7 +87,7 @@ exports[`failing fixtures > report findings with file, line, message and fix 1`]
     "error origin-license-file pack.json:19: origin.licenseFile names UPSTREAM-LICENSE, which does not exist. Fix: Add the upstream license text at that path."
   ],
   "product-name": [
-    "warning product-name skills/example-skill/SKILL.md:8: The text names the company or product \\"slack\\". Fix: Remove the name, or move what is specific to a project into its project layer."
+    "warning product-name skills/example-skill/SKILL.md:8: The text names the company or product \\"Slack\\". Fix: Remove the name, or move what is specific to a project into its project layer."
   ],
   "rule-frontmatter": [
     "error rule-frontmatter rules/both.md:4: The rule has both applies-to and always; it needs exactly one. Fix: Give the rule a frontmatter with a one-line description and either applies-to: [\\"<pattern>\\"] or always: true."
