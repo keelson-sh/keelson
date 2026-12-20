@@ -118,6 +118,17 @@ the same name. The bundle lists the pack
 - A setup pack writes the `testing-conventions` long fact and lists it in
   `facts.writes`
   ([ADR 0090](adr/0090-testing-conventions-is-a-shared-long-fact.md)).
+- The CI workflow matches the host, as adopt's [CI step](spec/cli.md#adopt)
+  does: GitHub Actions when the repository is on GitHub or has `.github/`,
+  GitLab CI when it is on GitLab or has `.gitlab-ci.yml`, otherwise the skill
+  asks the user.
+- After showing them, the skill sets with `keelson facts set` the `commands`
+  facts it made true: `commands.lint`, `commands.format` and `commands.test`. It
+  writes `testing-conventions` to `docs/testing.md`, or keeps an existing file
+  and registers its path.
+- A setup pack has no `detect`: it comes with its bundle or by name, and `adopt`
+  does not suggest it, because an existing repository already has its own lint
+  and CI setup.
 - Like `first-backlog`, a setup pack can be measured and removed on its own. The
   files it set up belong to the project and stay.
 - The convention is a name only: the bundle and pack formats do not change, and

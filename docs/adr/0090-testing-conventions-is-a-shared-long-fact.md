@@ -23,7 +23,10 @@ the rule differ.
   mocked.
 - The bundle setup packs, `web-frontend-setup` and `backend-setup`, write it
   when they set up the test runner and list it in `facts.writes`
-  ([ADR 0089](0089-bundle-setup-packs.md)).
+  ([ADR 0089](0089-bundle-setup-packs.md)). The user decided (2026-12-20): "It
+  writes testing-conventions to docs/testing.md, or keeps an existing file and
+  registers its path." The path goes into the `docs` map with
+  `keelson facts set`.
 - A person or an agent can write or edit it at any time, as any long fact.
 - The `testing` rule lists it in `facts.reads` and reads it when it is present.
   Where the project's file and the generic rule differ, the project's file wins.
@@ -48,6 +51,8 @@ the rule differ.
 - **Only a registered name**, with no pack writing it. Rejected: the file would
   stay empty in most projects, and the setup packs already know the framework
   and runner they set up.
+- **The file in `.agents/project/`.** Rejected (2026-12-20): the conventions are
+  for people as well as agents, so the file lives at `docs/testing.md`.
 
 ## Related
 

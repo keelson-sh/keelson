@@ -31,6 +31,22 @@ Of the five bundles, two set up tools: `web-frontend` (TypeScript and React) and
   in `facts.writes`
   ([ADR 0082](0082-quiet-install-for-packs-that-fill-each-other.md)).
 
+- **The CI workflow matches the host.** The user decided (2026-12-20): "Match
+  the host: the same way adopt picks its CI step: a GitHub Actions workflow when
+  the repo is on GitHub or has .github/, GitLab CI when it's on GitLab or has
+  .gitlab-ci.yml, otherwise ask the user." See adopt's
+  [CI step](../spec/cli.md#adopt).
+- **The skill writes the facts it made true.** The user decided (2026-12-20):
+  "Write both; docs/testing.md: the skill sets the `commands` facts it made true
+  with `keelson facts set`, after showing them. It writes testing-conventions to
+  docs/testing.md, or keeps an existing file and registers its path." The
+  [short fact keys](../spec/project-layer.md#short-fact-keys) it can set are
+  `commands.lint`, `commands.format` and `commands.test`. The fixed set has no
+  key for the type check; whether to add one is not decided.
+- **No detect.** The user decided (2026-12-20): "No detect: the setup packs come
+  with the bundle or by name; an existing repo already has its own lint and CI
+  setup." `adopt` does not suggest them.
+
 - **No setup for the other bundles.** `core`, `software-engineering` and
   `websites-marketing` have no tool conventions, so they get no setup pack.
 - **Kickoff follows the convention.** In phase 6, for each bundle it added,
@@ -67,6 +83,17 @@ yet.
   `python-django`. Rejected: those packs hold rules and skills that apply on
   every change, while setup runs once; a team that only wants the rule would get
   the setup too.
+- **GitHub Actions only** for the CI workflow. Rejected: a project on GitLab
+  would get a workflow its host does not run.
+- **Ask every time** which CI system to write for. Rejected: the repository
+  already says which host it uses in most cases.
+- **`commands` facts written only by kickoff.** Rejected: the setup skill knows
+  the commands it made true, and it can also run outside kickoff.
+- **`testing-conventions` in `.agents/project/`.** Rejected: the file describes
+  the project's tests for people as well as agents, so it lives with the
+  project's docs.
+- **Detect like the language pack**, so that `adopt` suggests the setup packs.
+  Rejected: an existing repository already has its own lint and CI setup.
 - **A `setup` field in the bundle manifest** naming the setup skill. Rejected:
   it changes the bundle format for something a naming convention settles, and
   the CLI has no use for the field.
@@ -78,5 +105,7 @@ yet.
 - [ADR 0079](0079-kickoff-scratch-folder-resume-and-scaffold.md)
 - [ADR 0082](0082-quiet-install-for-packs-that-fill-each-other.md)
 - [ADR 0090](0090-testing-conventions-is-a-shared-long-fact.md)
+- [CLI: adopt](../spec/cli.md#adopt)
 - [Catalog](../catalog.md#bundle-setup-packs)
 - [Kickoff](../product/kickoff.md#handoff-to-scaffolding)
+- [Project layer](../spec/project-layer.md#short-fact-keys)
