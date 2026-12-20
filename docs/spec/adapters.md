@@ -1317,6 +1317,11 @@ in real sessions
   copies. Not settled: whether keelson writes such a folder, or leaves these
   agents without a row
   ([ADR 0080](../adr/0080-seeded-rows-where-their-data-comes-from.md)).
+- **Agent names.** The agent table holds no product name for a row, so
+  `keelson agents known` prints each id with its state only
+  ([ADR 0083](../adr/0083-shorter-agent-lists-and-agents-known.md)). Not
+  settled: whether a row gets a `name`, and where a seeded row's name comes
+  from.
 - **An edited pointer file when its agent goes.** A pointer file keelson created
   that now holds more than the pointer is left as it is, with a note. The other
   options are to delete it, as a file keelson created, or to refuse until the

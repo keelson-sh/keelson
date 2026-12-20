@@ -112,6 +112,22 @@ describe("keelson init: an empty folder", () => {
     t.assert.snapshot(result.out);
   });
 
+  it("names the closest known ids of an unknown agent id, then asks again", async (t) => {
+    const dir = folder();
+    const result = await run(dir, ["init"], {
+      typed: ["claude-cod example-agent", "claude-code"],
+      answers: [false, false],
+    });
+    assert.equal(result.code, 1);
+    assert.deepEqual([...tree(dir)], []);
+    assert.equal(
+      result.questions.filter((question) => question.startsWith("Which agents"))
+        .length,
+      2,
+    );
+    t.assert.snapshot(result.err);
+  });
+
   it("creates no git repository when the person says no", async () => {
     const dir = folder();
     const result = await run(dir, ["init"], {

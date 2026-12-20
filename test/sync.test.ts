@@ -293,7 +293,7 @@ describe("keelson sync", () => {
     [
       "an agent the agent table does not know",
       (repo) => {
-        setAgents(repo, ["claude-code", "example-agent"]);
+        setAgents(repo, ["claude-code", "example-agent", "codx"]);
       },
     ],
     [

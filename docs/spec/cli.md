@@ -104,7 +104,12 @@ Sets up keelson in a new folder
 ([ADR 0077](../adr/0077-what-init-checks-asks-and-writes.md)):
 
 1. Asks which agents the project uses, as [`adopt`](#adopt) asks when it found
-   none: agent ids separated by spaces, and an unknown id asks again. Without a
+   none: agent ids separated by spaces. The question names the ids of the
+   verified rows, then of the checked rows ([Adapters](adapters.md#row-states)),
+   then says "or another known agent id (keelson agents known)". An unknown id
+   is named with its closest known ids, as [`agents add`](#agents) names them,
+   and the question is asked again
+   ([ADR 0083](../adr/0083-shorter-agent-lists-and-agents-known.md)). Without a
    terminal, or with `--yes`, the keelson file lists no agents and a note points
    to `keelson agents add <id>`.
 2. Offers to create a git repository when the folder is not in one, after the
@@ -179,9 +184,11 @@ plan, then prints the CI step for verify.
      `skills-lock.json`, whose skills stay with the skills CLI.
 3. **Agents.** In a terminal it asks "Use these agents?". On a no, or when it
    found none, it asks which agents the project uses, as `init` does: the answer
-   is agent ids separated by spaces, and an unknown id asks again. Without a
-   terminal it uses the agents it found; with none, the keelson file lists none
-   and a note points to [`agents add`](#agents).
+   is agent ids separated by spaces, the question names the verified and checked
+   rows and points to `keelson agents known`, and an unknown id is named with
+   its closest known ids and asks again. Without a terminal it uses the agents
+   it found; with none, the keelson file lists none and a note points to
+   [`agents add`](#agents).
 4. **Facts.** Commands come from package.json scripts named `test`, `lint`,
    `build`, `dev` or `format`, or `<name>:*`, as `<manager> run <script>`, and
    the install command from the manager. For Cargo it offers `cargo build`,
@@ -779,9 +786,10 @@ as `agents`, one entry per agent with its id, state and one value per column,
 and `notInstalled`.
 
 `sync` refuses, and writes nothing, when the repository has no keelson file,
-when the keelson file names an agent the agent table does not have, when a
-second skills folder holds a file keelson did not write, when a file keelson did
-not write holds the path of a native rule copy, when a skill or scoped rule it
+when the keelson file names an agent the agent table does not have (naming each
+with its closest known ids, as [`agents add`](#agents) does), when a second
+skills folder holds a file keelson did not write, when a file keelson did not
+write holds the path of a native rule copy, when a skill or scoped rule it
 copies has a path that is not plain, when an agent's MCP file holds a server
 keelson did not write under the name of one it writes, when such a file is not
 plain JSON (for `opencode.jsonc`, it has comments or trailing commas), is not
@@ -1059,13 +1067,14 @@ npx keelson source list
 
 ```
 keelson agents
+keelson agents known
 keelson agents add <id>
 keelson agents remove <id>
 ```
 
 Shows the agents the project uses, with each agent table row's state and the
-agent report ([Adapters](adapters.md#reporting-what-an-agent-cannot-use)), and
-changes the list. Changing the list runs sync.
+agent report ([Adapters](adapters.md#reporting-what-an-agent-cannot-use)), lists
+every agent keelson knows, and changes the list. Changing the list runs sync.
 
 - `agents` shows the report for the repository as it is, as `sync` would write
   it, and writes nothing. With `--json`, it prints `agents`, one entry per agent
@@ -1074,25 +1083,39 @@ changes the list. Changing the list runs sync.
   `.agents/project/hooks.json` or `mcp.json` that is not valid stops it, naming
   the file and each problem
   ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)).
+- `agents known` prints every row of the agent table, in the table's order, with
+  its id and state ([Adapters](adapters.md#row-states)). With `--json`, it
+  prints `agents`, one entry per row with its `id` and `state`. It reads no
+  file, writes nothing and needs no keelson file or network
+  ([ADR 0083](../adr/0083-shorter-agent-lists-and-agents-known.md)).
 - `agents add <id>` adds the agent at the end of the keelson file's `agents`,
   and `agents remove <id>` takes it out. Either writes the keelson file and
   everything [`sync`](#sync) writes for the new list in one plan, all or
   nothing, shows the agent report, and refuses in the cases `sync` refuses.
-- An id the agent table does not have is refused, and the refusal lists the
-  known ids. `agents remove` also takes an id the table does not have when the
-  keelson file lists it. Adding an agent that is listed, or removing one that is
-  not, changes nothing and says so.
+- An id the agent table does not have is refused. The refusal names the closest
+  known ids, at most three, or says that none is close, and points to
+  `keelson agents known`; it does not list every id. A known id is close when,
+  ignoring case, it is at most one edit (an inserted, deleted or replaced
+  character) from the id given, two when the id given has more than four
+  characters; when it begins with the id given and that has three or more
+  characters; or when the id given is the known id followed by `-` and more. The
+  closest come first, in the table's order on a tie
+  ([ADR 0083](../adr/0083-shorter-agent-lists-and-agents-known.md)).
+  `agents remove` also takes an id the table does not have when the keelson file
+  lists it. Adding an agent that is listed, or removing one that is not, changes
+  nothing and says so.
 - Without a keelson file, `agents` says that the repository lists no agents, and
   `agents add` and `agents remove` refuse: `source add` creates the file.
 
 **Exit codes:** non-zero when `agents add` or `agents remove` refuses, and when
-a non-interactive run without `--yes` only showed the plan. `2` when `agents` is
-given an argument, or `agents add` or `agents remove` is not given exactly one
-id.
+a non-interactive run without `--yes` only showed the plan. `2` when `agents` or
+`agents known` is given an argument, or `agents add` or `agents remove` is not
+given exactly one id.
 
 ```
 npx keelson agents
-npx keelson agents add aider
+npx keelson agents known
+npx keelson agents add kimi-code
 ```
 
 ### facts

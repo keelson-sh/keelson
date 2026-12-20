@@ -6,6 +6,7 @@ import { adoptCommand } from "./adopt.ts";
 import {
   agentsAddCommand,
   agentsCommand,
+  agentsKnownCommand,
   agentsRemoveCommand,
 } from "./agents.ts";
 import { checksCommand } from "./checks.ts";
@@ -49,6 +50,7 @@ export const COMMANDS: readonly Command[] = [
   sourceRemoveCommand,
   sourceListCommand,
   agentsCommand,
+  agentsKnownCommand,
   agentsAddCommand,
   agentsRemoveCommand,
   factsCommand,

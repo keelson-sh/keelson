@@ -15,6 +15,7 @@ import { CONFIG_PATH, renderConfig } from "../formats/keelson-files.ts";
 import { SKILLS_FOLDER } from "../formats/install-paths.ts";
 import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
 import { OFFICIAL_SOURCE } from "../formats/primitives.ts";
+import { KNOWN_AGENTS_COMMAND, unknownAgent } from "../runner/agent-ids.ts";
 import { secondSkillFolders } from "../runner/skill-copy-plan.ts";
 import { detect, type Detection } from "./adopt-detect.ts";
 import {
@@ -48,7 +49,7 @@ import {
   unreachableLine,
 } from "./adopt-suggest.ts";
 import { pointerFiles } from "./adapters.ts";
-import { formatReport, listed, reportData } from "./agent-report.ts";
+import { formatReport, reportData } from "./agent-report.ts";
 import { choicesData } from "./collision-choice.ts";
 import { withBundle, withDeclined, withPacks } from "./config-edits.ts";
 import { withFactsCheck, withOneFactsChange } from "./facts-check.ts";
@@ -122,19 +123,32 @@ async function confirmLinks(
 }
 
 /**
+ * The ids the agents question names: the verified rows, then the checked
+ * ones, each in table order (ADR 0083).
+ */
+function offeredAgents(): string[] {
+  return (["verified", "checked"] as const).flatMap((state) =>
+    table.agents.filter((row) => row.state === state).map((row) => row.id),
+  );
+}
+
+/**
  * Asks which agents the project uses, as ids separated by spaces, until
- * every id given is known; an empty answer is none. init asks it too.
+ * every id given is known; an empty answer is none. The question names the
+ * verified and checked rows and points to `keelson agents known`; an
+ * unknown id is named with its closest known ids before it asks again
+ * (ADR 0083). init asks it too.
  */
 export async function askAgents(io: CommandIo): Promise<string[]> {
   const known = table.agents.map((row) => row.id);
   for (;;) {
     const answer = await io.prompt(
-      `Which agents does the project use? Give their ids separated by spaces (${known.join(", ")}), or Enter for none.`,
+      `Which agents does the project use? Give their ids separated by spaces: ${offeredAgents().join(", ")}, or another known agent id (${KNOWN_AGENTS_COMMAND}). Enter for none.`,
     );
     const ids = [...new Set(answer.split(/[\s,]+/).filter((id) => id !== ""))];
     const unknown = ids.filter((id) => !known.includes(id));
     if (unknown.length === 0) return ids;
-    io.err(`keelson's agent table has no agent ${listed(unknown)}.\n`);
+    for (const id of unknown) io.err(`${unknownAgent(id, known)}\n`);
   }
 }
 

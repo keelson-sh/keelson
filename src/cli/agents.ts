@@ -1,11 +1,12 @@
-// The agents commands: `keelson agents`, `agents add <id>` and
-// `agents remove <id>` (docs/spec/cli.md#agents). The list shows the
+// The agents commands: `keelson agents`, `agents known`, `agents add <id>`
+// and `agents remove <id>` (docs/spec/cli.md#agents). The list shows the
 // project's agents with each row's state and the agent report; a change to
 // the list writes the keelson file and runs sync in the same plan, all or
 // nothing.
 
 import type { KeelsonConfig } from "../formats/config.ts";
 import { CONFIG_PATH, renderConfig } from "../formats/keelson-files.ts";
+import { KNOWN_AGENTS_COMMAND, unknownAgent } from "../runner/agent-ids.ts";
 import { formatReport, reportData } from "./agent-report.ts";
 import {
   CommandError,
@@ -72,8 +73,11 @@ async function changeAgents(
   const known = table.agents.some((row) => row.id === id);
   if (!known && !(listed && !adding)) {
     throw new CommandError(
-      `keelson's agent table has no agent "${id}".`,
-      `Give one of the known agents: ${table.agents.map((row) => row.id).join(", ")}.`,
+      unknownAgent(
+        id,
+        table.agents.map((row) => row.id),
+      ),
+      `Give a known agent id; ${KNOWN_AGENTS_COMMAND} lists them all.`,
     );
   }
   if (adding === listed) {
@@ -112,6 +116,26 @@ async function changeAgents(
   return (await runPlan(plan, globals, io)).exitCode;
 }
 
+/**
+ * Prints every row of the shipped agent table, in table order, with its
+ * id and state; with `--json`, as `agents`, one entry per row. Reads and
+ * writes no file, so it needs no keelson file and works offline.
+ */
+function knownAgents(json: boolean, io: CommandIo): number {
+  const rows = SHIPPED_TABLE.agents.map(({ id, state }) => ({ id, state }));
+  if (json) {
+    io.out(`${JSON.stringify({ agents: rows }, null, 2)}\n`);
+    return 0;
+  }
+  const width = Math.max(...rows.map((row) => row.id.length)) + 3;
+  const lines = [
+    `${"".padEnd(width)}state`,
+    ...rows.map((row) => `${row.id.padEnd(width)}${row.state}`),
+  ];
+  io.out(`${lines.join("\n")}\n`);
+  return 0;
+}
+
 /** `keelson agents add <id>` or `keelson agents remove <id>`. */
 function changeCommand(adding: boolean): Command {
   const name = adding ? "agents add" : "agents remove";
@@ -140,11 +164,24 @@ export const agentsCommand: Command = {
   run({ args, globals, usage }, io) {
     if (args.length !== 0) {
       io.err(
-        `keelson agents: takes no arguments, or add or remove and one agent id.\n\n${usage}`,
+        `keelson agents: takes no arguments, or known, or add or remove and one agent id.\n\n${usage}`,
       );
       return 2;
     }
     return listAgents(globals.json, io);
+  },
+};
+
+export const agentsKnownCommand: Command = {
+  name: "agents known",
+  args: "",
+  summary: "List every agent id keelson knows, with its row's state.",
+  run({ args, globals, usage }, io) {
+    if (args.length !== 0) {
+      io.err(`keelson agents known: takes no arguments.\n\n${usage}`);
+      return 2;
+    }
+    return knownAgents(globals.json, io);
   },
 };
 

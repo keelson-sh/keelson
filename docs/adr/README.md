@@ -121,3 +121,4 @@ rejected options, not who proposed what.
 | [0080](0080-seeded-rows-where-their-data-comes-from.md)                | Seeded rows: where their data comes from                                      | Accepted                   |
 | [0081](0081-publishing-the-cli.md)                                     | Publishing the CLI                                                            | Accepted                   |
 | [0082](0082-quiet-install-for-packs-that-fill-each-other.md)           | A quiet install for packs that fill each other in                             | Accepted                   |
+| [0083](0083-shorter-agent-lists-and-agents-known.md)                   | Shorter agent lists and `agents known`                                        | Accepted                   |

@@ -1,0 +1,7 @@
+exports[`the closest known agent ids > says the closest ids, or that none is close 1`] = `
+[
+  "keelson's agent table has no agent \\"claude-cod\\"; the closest known id is claude-code.",
+  "keelson's agent table has no agent \\"kiro\\"; the closest known ids are kiro-cli and kiro-ide.",
+  "keelson's agent table has no agent \\"example-agent\\", and no known id is close to it."
+]
+`;
