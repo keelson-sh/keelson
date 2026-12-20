@@ -31,11 +31,28 @@ Of the five bundles, two set up tools: `web-frontend` (TypeScript and React) and
   in `facts.writes`
   ([ADR 0082](0082-quiet-install-for-packs-that-fill-each-other.md)).
 
-- **The CI workflow matches the host.** The user decided (2026-12-20): "Match
-  the host: the same way adopt picks its CI step: a GitHub Actions workflow when
-  the repo is on GitHub or has .github/, GitLab CI when it's on GitLab or has
-  .gitlab-ci.yml, otherwise ask the user." See adopt's
-  [CI step](../spec/cli.md#adopt).
+- **The CI workflow follows the files, then the remote, then asks.** The user
+  decided (2026-12-20): "Files, then remote, then ask: the setup skill checks
+  the CI files first, then the git remote's host (GitHub or GitLab), and asks if
+  both tell it nothing. It writes files, so it can't fall back to printing
+  commands the way adopt does. adopt stays as it is; ADR 0089 says the two
+  differ and why." The order is:
+  1. The CI files present: a GitHub Actions workflow when `.github/workflows/`
+     exists, GitLab CI when `.gitlab-ci.yml` exists, and both when both exist,
+     as adopt does.
+  2. Without CI files, the git remote's host: GitHub Actions for GitHub, GitLab
+     CI for GitLab.
+  3. Otherwise, the skill asks the user.
+
+  This differs from adopt's [CI step](../spec/cli.md#adopt), which looks only at
+  the files and prints the plain commands when there are none. adopt prints and
+  never writes a CI file, so the plain commands are a useful answer there; the
+  setup skill writes a workflow file, so it needs a CI system. In a new project
+  from kickoff there is no CI file yet, so the remote is what tells the skill
+  the host. adopt does not change. This decision was first recorded the same day
+  as "the same way adopt picks its CI step", and corrected because adopt looks
+  at files only.
+
 - **The skill writes the facts it made true.** The user decided (2026-12-20):
   "Write both; docs/testing.md: the skill sets the `commands` facts it made true
   with `keelson facts set`, after showing them. It writes testing-conventions to
@@ -87,6 +104,10 @@ yet.
   would get a workflow its host does not run.
 - **Ask every time** which CI system to write for. Rejected: the repository
   already says which host it uses in most cases.
+- **Exactly adopt's rule**, files only. Rejected: in a new kickoff project there
+  is no CI file yet, so the skill would ask every time.
+- **Change adopt too**, so that it also reads the remote. Rejected: it is a code
+  change to adopt, which prints rather than writes and does not need it.
 - **`commands` facts written only by kickoff.** Rejected: the setup skill knows
   the commands it made true, and it can also run outside kickoff.
 - **`testing-conventions` in `.agents/project/`.** Rejected: the file describes
