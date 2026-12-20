@@ -176,11 +176,15 @@ Phase 6 turns the confirmed decisions into a running project.
    ([ADR 0004](../adr/0004-official-generators-for-scaffolding.md)).
 2. The agent runs `keelson add` for the bundles that fit the stack.
 3. The agent applies the bundles' conventions (lint presets, formatter config,
-   CI workflows) by following their skills. The CLI does not install
-   conventions; the files they touch belong to the project. Without such a
-   skill, the generator's own setup stays, and the agent adds the CI step that
-   runs `verify`. The generator writes into the folder beside keelson's files
-   without replacing any of them
+   CI workflows): for each bundle it added, it follows the bundle's setup skill,
+   `<bundle>-setup`, when that skill is installed
+   ([ADR 0089](../adr/0089-bundle-setup-packs.md),
+   [catalog](../catalog.md#bundle-setup-packs)). The CLI does not install
+   conventions; the files they touch belong to the project. For a bundle without
+   a setup skill, the generator's own setup stays, the agent writes the
+   `commands` facts from what the generator produced, and it adds the CI step
+   that runs `verify` after a yes. The generator writes into the folder beside
+   keelson's files without replacing any of them
    ([ADR 0079](../adr/0079-kickoff-scratch-folder-resume-and-scaffold.md)).
 4. The agent runs the project's dev command and confirms it works.
 

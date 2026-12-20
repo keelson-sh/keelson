@@ -83,13 +83,14 @@ for the documents it writes
 
 These names are shared by convention, so that official packs agree on them:
 
-| Name                  | Holds                                                                                           |
-| --------------------- | ----------------------------------------------------------------------------------------------- |
-| `brief`               | What the project is and who it is for.                                                          |
-| `decisions`           | The project's decision log.                                                                     |
-| `glossary`            | Domain terms.                                                                                   |
-| `backlog`             | The first milestone's task list ([ADR 0078](../adr/0078-backlog-is-a-shared-document-name.md)). |
-| `tracker-conventions` | How the project uses its issue tracker.                                                         |
+| Name                  | Holds                                                                                                                                                                                                                                     |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `brief`               | What the project is and who it is for.                                                                                                                                                                                                    |
+| `decisions`           | The project's decision log.                                                                                                                                                                                                               |
+| `glossary`            | Domain terms.                                                                                                                                                                                                                             |
+| `backlog`             | The first milestone's task list ([ADR 0078](../adr/0078-backlog-is-a-shared-document-name.md)).                                                                                                                                           |
+| `tracker-conventions` | How the project uses its issue tracker.                                                                                                                                                                                                   |
+| `testing-conventions` | Where tests live, the framework and runner, naming, fixtures and factories, and what is mocked. The project's file wins over the `testing` rule where they differ ([ADR 0090](../adr/0090-testing-conventions-is-a-shared-long-fact.md)). |
 
 ### Workspaces
 

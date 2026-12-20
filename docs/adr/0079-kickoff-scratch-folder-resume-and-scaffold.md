@@ -1,6 +1,8 @@
 # ADR 0079: Kickoff's scratch folder, resuming, conventions and scaffolding
 
-- **Status:** Accepted
+- **Status:** Superseded in part by [ADR 0089](0089-bundle-setup-packs.md): a
+  bundle's setup lives in a `<bundle>-setup` pack, and `web-frontend` and
+  `backend` have one
 - **Date:** 2026-12-19
 
 ## Context

@@ -116,8 +116,10 @@ bundles ([catalog](docs/catalog.md)):
   working agreements. `init` installs it.
 - `software-engineering`: the git guard, fixing bugs, implementing features,
   TDD, code review and a definition of done.
-- `web-frontend`: TypeScript, React, frontend design and web app testing.
-- `backend`: Python and Django, and testing.
+- `web-frontend`: TypeScript, React, frontend design, web app testing, and
+  `web-frontend-setup`, which sets up ESLint, Prettier, strict `tsc` and CI.
+- `backend`: Python and Django, testing, and `backend-setup`, which sets up
+  ruff, pytest and CI.
 - `websites-marketing`: copywriting, SEO audits and site architecture.
 
 A team can add its own git repository as a source

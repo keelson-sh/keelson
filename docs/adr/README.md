@@ -117,7 +117,7 @@ rejected options, not who proposed what.
 | [0076](0076-notice-file-optional-for-apache-origins.md)                | The NOTICE file is optional for Apache origins                                | Accepted                   |
 | [0077](0077-what-init-checks-asks-and-writes.md)                       | What `init` checks, asks and writes                                           | Accepted                   |
 | [0078](0078-backlog-is-a-shared-document-name.md)                      | `backlog` is a shared document name                                           | Accepted                   |
-| [0079](0079-kickoff-scratch-folder-resume-and-scaffold.md)             | Kickoff's scratch folder, resuming, conventions and scaffolding               | Accepted                   |
+| [0079](0079-kickoff-scratch-folder-resume-and-scaffold.md)             | Kickoff's scratch folder, resuming, conventions and scaffolding               | Superseded in part by 0089 |
 | [0080](0080-seeded-rows-where-their-data-comes-from.md)                | Seeded rows: where their data comes from                                      | Accepted                   |
 | [0081](0081-publishing-the-cli.md)                                     | Publishing the CLI                                                            | Superseded in part by 0087 |
 | [0082](0082-quiet-install-for-packs-that-fill-each-other.md)           | A quiet install for packs that fill each other in                             | Accepted                   |
@@ -126,3 +126,6 @@ rejected options, not who proposed what.
 | [0085](0085-seeded-skills-folders-in-dot-folders-only.md)              | Seeded skills folders in dot folders only                                     | Accepted                   |
 | [0086](0086-product-names-in-their-own-casing.md)                      | Product names in their own casing                                             | Accepted                   |
 | [0087](0087-the-scoped-package-name.md)                                | The scoped package name                                                       | Accepted                   |
+| [0088](0088-core-is-installed-by-init-only.md)                         | The core bundle is installed by `init` only                                   | Accepted                   |
+| [0089](0089-bundle-setup-packs.md)                                     | Bundle setup packs                                                            | Accepted                   |
+| [0090](0090-testing-conventions-is-a-shared-long-fact.md)              | `testing-conventions` is a shared long fact                                   | Accepted                   |
