@@ -176,7 +176,7 @@ The CLI repository's tests use byte-for-byte copies of `git-guard` and
 ([ADR 0063](adr/0063-guard-packs-local-catalog-and-lose-work-set.md)), and, for
 `init`'s tests, of the `core` bundle and the other packs it lists:
 `working-agreements`, `kickoff`, `grilling`, `first-backlog` and `discover`,
-from the catalog's commit 413260c
+from the catalog's commit 8620020
 ([ADR 0077](adr/0077-what-init-checks-asks-and-writes.md)). A change to any of
 them is copied to the other place by hand.
 
