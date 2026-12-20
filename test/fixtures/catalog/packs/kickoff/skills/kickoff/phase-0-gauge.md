@@ -20,7 +20,7 @@ are written from phase 2:
 keelson facts set language.prose <code>
 ```
 
-Use keelson's `facts set` command, run the way the user ran keelson before.
+Run keelson as [SKILL.md](SKILL.md) says.
 
 ## Choose the modes
 

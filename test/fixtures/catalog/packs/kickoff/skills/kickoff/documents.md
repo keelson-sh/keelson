@@ -16,7 +16,7 @@ the interview is held. Read this file before you write any of them.
 When you first write a document, register it in the facts file's `docs` map so
 other skills find it: the glossary as `docs.glossary`, the decision log as
 `docs.decisions`, the project brief as `docs.brief`. Use keelson's `facts set`
-command, run the way the user ran keelson before:
+command:
 
 ```
 keelson facts set docs.glossary docs/glossary.md
