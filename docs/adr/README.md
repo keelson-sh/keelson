@@ -115,7 +115,7 @@ rejected options, not who proposed what.
 | [0074](0074-catalog-ci-runs-the-cli-from-a-pinned-commit.md)           | The catalog's CI runs the CLI from a pinned commit                            | Accepted                   |
 | [0075](0075-catalog-install-test-in-two-steps.md)                      | The catalog's install test runs in two steps                                  | Accepted                   |
 | [0076](0076-notice-file-optional-for-apache-origins.md)                | The NOTICE file is optional for Apache origins                                | Accepted                   |
-| [0077](0077-what-init-checks-asks-and-writes.md)                       | What `init` checks, asks and writes                                           | Accepted                   |
+| [0077](0077-what-init-checks-asks-and-writes.md)                       | What `init` checks, asks and writes                                           | Superseded in part by 0091 |
 | [0078](0078-backlog-is-a-shared-document-name.md)                      | `backlog` is a shared document name                                           | Accepted                   |
 | [0079](0079-kickoff-scratch-folder-resume-and-scaffold.md)             | Kickoff's scratch folder, resuming, conventions and scaffolding               | Superseded in part by 0089 |
 | [0080](0080-seeded-rows-where-their-data-comes-from.md)                | Seeded rows: where their data comes from                                      | Accepted                   |
@@ -129,3 +129,4 @@ rejected options, not who proposed what.
 | [0088](0088-core-is-installed-by-init-only.md)                         | The core bundle is installed by `init` only                                   | Accepted                   |
 | [0089](0089-bundle-setup-packs.md)                                     | Bundle setup packs                                                            | Accepted                   |
 | [0090](0090-testing-conventions-is-a-shared-long-fact.md)              | `testing-conventions` is a shared long fact                                   | Accepted                   |
+| [0091](0091-init-installs-the-recommended-set.md)                      | `init` installs the recommended set, or core only                             | Accepted                   |

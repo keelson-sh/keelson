@@ -20,8 +20,10 @@ The folder already holds keelson's files, the documents and `.kickoff/`.
 
 ## 2. Add the bundles that fit
 
-The core bundle is already installed. Propose the official bundles that fit the
-stack and the kind of project, with one sentence each on why:
+`init` installed the core bundle, and `software-engineering` unless the user
+chose core only. Run `keelson list` to see which bundles are installed. Propose
+the official bundles that fit the stack and the kind of project and are not
+installed yet, with one sentence each on why:
 
 | Bundle                 | For                                                                     |
 | ---------------------- | ----------------------------------------------------------------------- |

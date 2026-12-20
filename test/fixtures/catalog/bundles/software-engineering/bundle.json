@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "name": "software-engineering",
+  "version": "1.0.0",
+  "description": "Everyday engineering packs for any stack.",
+  "packs": [
+    "git-guard",
+    "engineering-quality",
+    "implement-feature",
+    "tdd",
+    "fix-bug",
+    "code-review"
+  ]
+}

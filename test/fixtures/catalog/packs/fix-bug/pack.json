@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "name": "fix-bug",
+  "version": "1.0.0",
+  "description": "A skill that fixes a bug from its root cause: a command that reproduces it, a shrunk repro, ranked hypotheses tested one at a time, then a fix with a regression test.",
+  "license": "MIT",
+  "skills": [{ "name": "fix-bug", "invocation": "auto" }],
+  "facts": {
+    "reads": ["glossary", "decisions", "commands.test", "commands.dev"]
+  },
+  "suggests": ["tdd"],
+  "origin": {
+    "repository": "https://github.com/mattpocock/skills",
+    "path": "skills/engineering/diagnosing-bugs",
+    "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+    "license": "MIT",
+    "modified": true,
+    "licenseFile": "UPSTREAM-LICENSE"
+  }
+}
