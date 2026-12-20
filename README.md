@@ -44,7 +44,7 @@ The CLI needs Node 24 or later. It makes no model calls, sends no telemetry and
 writes nothing outside the repository.
 
 ```sh
-npx @keelson-sh/keelson init                               # new project: core bundle, then kickoff
+npx @keelson-sh/keelson init                               # new project: recommended packs, then kickoff
 npx @keelson-sh/keelson adopt                              # existing repository: detect, suggest packs
 npx @keelson-sh/keelson add official/software-engineering  # add a pack, or subscribe to a bundle
 npx @keelson-sh/keelson update                             # show the update plan and apply it
@@ -115,7 +115,8 @@ bundles ([catalog](docs/catalog.md)):
 - `core`: kickoff, grilling, first backlog, discover, the read-only guard and
   working agreements. `init` installs it.
 - `software-engineering`: the git guard, fixing bugs, implementing features,
-  TDD, code review and a definition of done.
+  TDD, code review and a definition of done. `init` installs it with `core` as
+  the recommended set, unless you answer core only or pass `--core-only`.
 - `web-frontend`: TypeScript, React, frontend design, web app testing, and
   `web-frontend-setup`, which sets up ESLint, Prettier, strict `tsc` and CI.
 - `backend`: Python and Django, testing, and `backend-setup`, which sets up

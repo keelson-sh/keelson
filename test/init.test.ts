@@ -1,6 +1,7 @@
-// keelson init (docs/spec/cli.md#init, ADR 0077): in an empty folder it asks
-// for the agents and offers a git repository in a terminal, installs the
-// core bundle from the official catalog, writes the facts skeleton and
+// keelson init (docs/spec/cli.md#init, ADR 0077, ADR 0091): in an empty
+// folder it asks for the agents, the recommended set or core only, and
+// offers a git repository in a terminal, installs the chosen bundles from
+// the official catalog, writes the facts skeleton and
 // sync's files in one plan, and prints how to start kickoff. The official
 // catalog is the fixture copy in test/fixtures/catalog, served from a local
 // repository, so no test uses the network.
@@ -64,6 +65,32 @@ function run(
 const json = (dir: string, path: string): unknown =>
   JSON.parse(text(dir, path));
 
+const CORE_PACKS = [
+  "official/discover",
+  "official/first-backlog",
+  "official/grilling",
+  "official/kickoff",
+  "official/read-only-guard",
+  "official/working-agreements",
+];
+const RECOMMENDED_PACKS = [
+  ...CORE_PACKS,
+  "official/code-review",
+  "official/engineering-quality",
+  "official/fix-bug",
+  "official/git-guard",
+  "official/implement-feature",
+  "official/tdd",
+].sort();
+
+/** The bundles the keelson file in `dir` subscribes to. */
+const bundles = (dir: string): string[] =>
+  Object.keys((json(dir, CONFIG_PATH) as { bundles: object }).bundles);
+
+/** The packs the lockfile in `dir` lists, sorted. */
+const lockedPacks = (dir: string): string[] =>
+  Object.keys((json(dir, LOCKFILE_PATH) as { packs: object }).packs).sort();
+
 async function verified(dir: string): Promise<void> {
   const result = await run(dir, ["verify", "--json"]);
   assert.deepEqual((JSON.parse(result.out) as VerifyReport).findings, []);
@@ -72,10 +99,10 @@ async function verified(dir: string): Promise<void> {
 }
 
 describe("keelson init: an empty folder", () => {
-  it("asks for the agents and a git repository, then installs core and writes the skeleton", async (t) => {
+  it("asks for the agents, the set and a git repository, then installs the recommended set on Enter and writes the skeleton", async (t) => {
     const dir = folder();
     const result = await run(dir, ["init"], {
-      typed: ["claude-code"],
+      typed: ["claude-code", ""],
       answers: [true, true],
     });
     assert.equal(result.code, 0, result.err);
@@ -83,19 +110,9 @@ describe("keelson init: an empty folder", () => {
       schema: 1,
       agents: ["claude-code"],
       sources: { official: OFFICIAL },
-      bundles: { "official/core": {} },
+      bundles: { "official/core": {}, "official/software-engineering": {} },
     });
-    const lockfile = json(dir, LOCKFILE_PATH) as {
-      packs: Record<string, { via?: string }>;
-    };
-    assert.deepEqual(Object.keys(lockfile.packs).sort(), [
-      "official/discover",
-      "official/first-backlog",
-      "official/grilling",
-      "official/kickoff",
-      "official/read-only-guard",
-      "official/working-agreements",
-    ]);
+    assert.deepEqual(lockedPacks(dir), RECOMMENDED_PACKS);
     assert.deepEqual(json(dir, FACTS_PATH), { schema: 1 });
     assert.ok(existsSync(join(dir, "AGENTS.md")));
     assert.ok(existsSync(join(dir, "CLAUDE.md")));
@@ -106,10 +123,52 @@ describe("keelson init: an empty folder", () => {
     t.assert.snapshot(result.out);
   });
 
+  it("installs core only when the person answers core only", async () => {
+    const dir = folder();
+    const result = await run(dir, ["init"], {
+      typed: ["claude-code", "2"],
+      answers: [false, true],
+    });
+    assert.equal(result.code, 0, result.err);
+    assert.deepEqual(bundles(dir), ["official/core"]);
+    assert.deepEqual(lockedPacks(dir), CORE_PACKS);
+  });
+
+  it("asks for the set again after an answer that is neither choice", async () => {
+    const dir = folder();
+    const result = await run(dir, ["init"], {
+      typed: ["claude-code", "3", "1"],
+      answers: [false, true],
+    });
+    assert.equal(result.code, 0, result.err);
+    assert.equal(
+      result.questions.filter((question) => question.startsWith("Install"))
+        .length,
+      2,
+    );
+    assert.deepEqual(bundles(dir), [
+      "official/core",
+      "official/software-engineering",
+    ]);
+  });
+
+  it("with --core-only, installs core only without asking for the set", async () => {
+    const dir = folder();
+    const result = await run(dir, ["init", "--core-only"], {
+      typed: ["claude-code"],
+      answers: [false, true],
+    });
+    assert.equal(result.code, 0, result.err);
+    assert.ok(
+      !result.questions.some((question) => question.startsWith("Install")),
+    );
+    assert.deepEqual(lockedPacks(dir), CORE_PACKS);
+  });
+
   it("names the closest known ids of an unknown agent id, then asks again", async (t) => {
     const dir = folder();
     const result = await run(dir, ["init"], {
-      typed: ["claude-cod example-agent", "claude-code"],
+      typed: ["claude-cod example-agent", "claude-code", ""],
       answers: [false, false],
     });
     assert.equal(result.code, 1);
@@ -125,7 +184,7 @@ describe("keelson init: an empty folder", () => {
   it("creates no git repository when the person says no", async () => {
     const dir = folder();
     const result = await run(dir, ["init"], {
-      typed: ["codex"],
+      typed: ["codex", ""],
       answers: [false, true],
     });
     assert.equal(result.code, 0, result.err);
@@ -136,14 +195,14 @@ describe("keelson init: an empty folder", () => {
   it("writes nothing, and creates no git repository, when the person declines the plan", async () => {
     const dir = folder();
     const result = await run(dir, ["init"], {
-      typed: [""],
+      typed: ["", ""],
       answers: [true, false],
     });
     assert.equal(result.code, 1);
     assert.deepEqual([...tree(dir)], []);
   });
 
-  it("with --yes and no terminal, lists no agents and creates no git repository, with a note for each", async (t) => {
+  it("with --yes and no terminal, installs the recommended set, lists no agents and creates no git repository, with a note for each", async (t) => {
     const dir = folder();
     const result = await run(dir, ["init", "--yes"]);
     assert.equal(result.code, 0, result.err);
@@ -151,16 +210,18 @@ describe("keelson init: an empty folder", () => {
       (json(dir, CONFIG_PATH) as { agents: unknown }).agents,
       [],
     );
+    assert.deepEqual(lockedPacks(dir), RECOMMENDED_PACKS);
     assert.ok(!existsSync(join(dir, ".git")));
     await verified(dir);
     t.assert.snapshot(result.out);
   });
 
-  it("without a terminal and without --yes, shows the plan and writes nothing", async (t) => {
+  it("without a terminal and without --yes, shows the plan for the recommended set and writes nothing", async (t) => {
     const dir = folder();
     const result = await run(dir, ["init"]);
     assert.equal(result.code, 1);
     assert.deepEqual([...tree(dir)], []);
+    assert.match(result.out, /official\/software-engineering/);
     t.assert.snapshot(result.err);
   });
 
@@ -168,14 +229,14 @@ describe("keelson init: an empty folder", () => {
     const dir = folder({ "README.md": "# Corner shop\n" });
     git(dir, ["init", "-q"]);
     const result = await run(dir, ["init"], {
-      typed: ["claude-code"],
+      typed: ["claude-code", ""],
       answers: [true],
     });
     assert.equal(result.code, 0, result.err);
-    assert.deepEqual(result.questions.slice(1), ["Apply this plan?"]);
+    assert.deepEqual(result.questions.slice(2), ["Apply this plan?"]);
   });
 
-  it("prints no missing long fact and no unchecked link, as core's packs declare the long facts they write", async () => {
+  it("prints no missing long fact and no unchecked link for the recommended set, as core's packs declare the long facts they write", async () => {
     // kickoff and first-backlog declare the documents they write and
     // register (facts.writes, ADR 0082).
     const result = await run(folder(), ["init", "--yes", "--json"]);

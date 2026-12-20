@@ -85,9 +85,10 @@ describe("stage 8 done criteria: init sets up kickoff in an empty folder", () =>
       const dir = join(tempDir("keelson-stage-8-"), "corner-shop");
       mkdirSync(dir);
       const env = servedEnv({ [OFFICIAL]: official });
-      // Which agents: this one; create a git repository? yes; apply? yes.
+      // Which agents: this one; which set: Enter, the recommended one;
+      // create a git repository? yes; apply? yes.
       const result = await run(dir, ["init"], {
-        typed: [agent],
+        typed: [agent, ""],
         answers: [true, true],
         io: { env },
       });

@@ -1,10 +1,11 @@
 // The init command: `keelson init` (docs/spec/cli.md#init, ADR 0077). It
 // sets up keelson in a new folder: it refuses a folder keelson already set
 // up and one that holds more than a new repository does, asks for the
-// agents and offers a git repository in a terminal, installs the core
-// bundle from the official catalog, writes the facts skeleton, the keelson
-// file and everything sync writes in one plan, all or nothing, and prints
-// how to start kickoff. It follows adopt's pattern (src/cli/adopt.ts).
+// agents, the recommended set or core only (ADR 0091), and offers a git
+// repository in a terminal, installs the chosen bundles from the official
+// catalog, writes the facts skeleton, the keelson file and everything sync
+// writes in one plan, all or nothing, and prints how to start kickoff. It
+// follows adopt's pattern (src/cli/adopt.ts).
 
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -41,8 +42,15 @@ import { packReader } from "./pack-reader.ts";
 import { runPlan, type Plan } from "./plan.ts";
 import type { FileChange } from "./writer.ts";
 
-/** The bundle init installs. */
+/** The bundle init always installs. */
 const CORE = "official/core";
+
+/** The recommended set: core and the everyday engineering packs (ADR 0091). */
+const RECOMMENDED = [CORE, "official/software-engineering"];
+
+/** The question that picks the recommended set or core only. */
+const SET_QUESTION =
+  "Install the recommended set (core + software-engineering) or core only? 1 for the recommended set, 2 for core only, Enter for 1.";
 
 /** The facts skeleton: a facts file with only its format number. */
 const FACTS_SKELETON = `${JSON.stringify({ schema: 1 }, null, 2)}\n`;
@@ -113,11 +121,35 @@ export function kickoffLine(agents: readonly string[]): string {
 }
 
 /**
+ * The bundles to install: core only with `--core-only`; otherwise, in a
+ * terminal, the person's answer to the set question, asked again until it
+ * is 1, 2 or Enter; otherwise the recommended set, the default (ADR 0091).
+ */
+async function pickBundles(
+  coreOnly: boolean,
+  interactive: boolean,
+  io: CommandIo,
+): Promise<string[]> {
+  if (coreOnly) return [CORE];
+  if (!interactive) return RECOMMENDED;
+  for (;;) {
+    const answer = (await io.prompt(SET_QUESTION)).trim();
+    if (answer === "" || answer === "1") return RECOMMENDED;
+    if (answer === "2") return [CORE];
+    io.err(`There is no choice numbered ${answer}; answer 1 or 2.\n`);
+  }
+}
+
+/**
  * Plans setting up keelson in the folder `io.cwd` and applies it through
  * runPlan; then, when the person asked for one, creates the git
  * repository.
  */
-async function init(globals: GlobalOptions, io: CommandIo): Promise<number> {
+async function init(
+  globals: GlobalOptions,
+  coreOnly: boolean,
+  io: CommandIo,
+): Promise<number> {
   const root = io.cwd;
   refuseFolder(root);
   const interactive = runMode(globals, io) === "interactive";
@@ -128,6 +160,7 @@ async function init(globals: GlobalOptions, io: CommandIo): Promise<number> {
   };
 
   const agents = interactive ? await askAgents(io) : [];
+  const bundles = await pickBundles(coreOnly, interactive, io);
   const hasGit = await inGitRepository(root, io);
   const createGit =
     !hasGit &&
@@ -143,7 +176,7 @@ async function init(globals: GlobalOptions, io: CommandIo): Promise<number> {
   // names the official catalog rather than the keelson file.
   const read = await readMembers(
     config,
-    { packs: [], bundles: [CORE] },
+    { packs: [], bundles },
     packReader(config, undefined, io),
   ).catch((error: unknown) => {
     if (!(error instanceof CommandError)) throw error;
@@ -165,7 +198,7 @@ async function init(globals: GlobalOptions, io: CommandIo): Promise<number> {
           ? { ...entry, via: member.reason.by }
           : entry;
     });
-    const next = withBundle(config, CORE);
+    const next = bundles.reduce(withBundle, config);
     const ownChanges: FileChange[] = [
       ...own(root, FACTS_PATH, FACTS_SKELETON),
       ...own(root, CONFIG_PATH, renderConfig(next)),
@@ -268,12 +301,15 @@ export const initCommand: Command = {
   name: "init",
   args: "",
   summary:
-    "Set up keelson in a new folder: install the core bundle, write the agents' files and say how to start kickoff.",
-  run({ args, globals, usage }, io) {
+    "Set up keelson in a new folder: install the recommended set or core only, write the agents' files and say how to start kickoff.",
+  options: {
+    "core-only": "Install the core bundle only, without asking.",
+  },
+  run({ args, options, globals, usage }, io) {
     if (args.length !== 0) {
       io.err(`keelson init: takes no arguments.\n\n${usage}`);
       return 2;
     }
-    return init(globals, io);
+    return init(globals, options["core-only"] === true, io);
   },
 };

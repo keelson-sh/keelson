@@ -129,3 +129,4 @@ rejected options, not who proposed what.
 | [0088](0088-core-is-installed-by-init-only.md)                         | The core bundle is installed by `init` only                                   | Accepted                   |
 | [0089](0089-bundle-setup-packs.md)                                     | Bundle setup packs                                                            | Accepted                   |
 | [0090](0090-testing-conventions-is-a-shared-long-fact.md)              | `testing-conventions` is a shared long fact                                   | Accepted                   |
+| [0091](0091-init-installs-the-recommended-set.md)                      | `init` installs the recommended set, or core only                             | Accepted                   |
