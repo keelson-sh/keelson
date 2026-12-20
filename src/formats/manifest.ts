@@ -80,6 +80,11 @@ export interface FactNeeds {
   readonly requires?: readonly ShortFactKey[];
   /** Facts read when present: long-fact names, and short keys (ADR 0035). */
   readonly reads?: readonly string[];
+  /**
+   * Long-fact names the pack's skills create and register in the facts
+   * file's `docs` map (ADR 0082).
+   */
+  readonly writes?: readonly string[];
 }
 
 export interface Manifest {
@@ -126,11 +131,12 @@ const strings = (hint: string, item: Schema, minItems?: number): Schema =>
   });
 
 /**
- * A pack's `facts`: the short facts it requires and the facts it reads when
- * present. The lockfile records the same object (ADR 0070).
+ * A pack's `facts`: the short facts it requires, the facts it reads when
+ * present, and the long facts it writes. The lockfile records the same
+ * object (ADR 0070, ADR 0082).
  */
 export const factNeedsSchema: Schema = object({
-  hint: "an object with requires and reads",
+  hint: "an object with requires, reads and writes",
   unknown: "error",
   fields: {
     requires: {
@@ -150,6 +156,17 @@ export const factNeedsSchema: Schema = object({
           pattern: READS_ENTRY,
           maxLength: NAME_MAX_LENGTH,
           fix: "Write a long-fact name in lowercase letters and digits joined by hyphens, or a short fact key from the fixed set.",
+        }),
+      ),
+    },
+    writes: {
+      schema: strings(
+        "a list of long-fact names the pack's skills write and register",
+        string({
+          hint: "a long-fact name such as testing-conventions",
+          pattern: NAME,
+          maxLength: NAME_MAX_LENGTH,
+          fix: "Write a long-fact name in lowercase letters and digits joined by hyphens; short facts cannot be listed here.",
         }),
       ),
     },

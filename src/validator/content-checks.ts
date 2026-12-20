@@ -348,6 +348,7 @@ function checkLinks(
         line: link.line,
         message: `The link ${target} points outside this pack, into ${resolved}; it may belong to ${unseen.join(", ")}, which cannot be checked from here.`,
         fix: "Validate the whole source, or check the link by hand.",
+        link: { target: resolved, packs: unseen },
       });
     } else if (dependencies.length === 0) {
       report({

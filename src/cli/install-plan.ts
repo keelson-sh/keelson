@@ -38,6 +38,7 @@ import {
   unlistedInSkillFolders,
 } from "../runner/installed-files.ts";
 import { isUnmodified } from "./fork-content.ts";
+import { dependencyName } from "./install-members.ts";
 import { emptiedFolders, keptFolderNotes } from "./pack-folders.ts";
 import type { Plan } from "./plan.ts";
 import type { ResolvedPack } from "./resolver.ts";
@@ -67,6 +68,15 @@ export interface InstallInput {
    * names and paths count as taken, as an installed pack's do (ADR 0040).
    */
   readonly planned?: Readonly<Record<string, LockedPack>>;
+  /**
+   * Every pack the same plan installs, this one included, as read from its
+   * source. A link into one of them is not reported as unchecked when the
+   * pack has the linked file (ADR 0082).
+   */
+  readonly alongside?: readonly {
+    readonly name: string;
+    readonly pack: ResolvedPack;
+  }[];
   /**
    * The `path` of each collision with project-owned content that the
    * person chose to replace (ADR 0067). Its files are deleted, or written
@@ -644,16 +654,19 @@ function hooksAndChecksText(entry: LockedPack): string {
 }
 
 /**
- * The manifest's `facts` as the lockfile records them (ADR 0070): each list
- * that is not empty, or undefined when neither is.
+ * The manifest's `facts` as the lockfile records them (ADR 0070, ADR
+ * 0082): each list that is not empty, or undefined when none is.
  */
 function factNeedsOf(facts: FactNeeds | undefined): FactNeeds | undefined {
   const requires = facts?.requires ?? [];
   const reads = facts?.reads ?? [];
-  if (requires.length === 0 && reads.length === 0) return undefined;
+  const writes = facts?.writes ?? [];
+  if (requires.length === 0 && reads.length === 0 && writes.length === 0)
+    return undefined;
   return {
     ...(requires.length === 0 ? {} : { requires }),
     ...(reads.length === 0 ? {} : { reads }),
+    ...(writes.length === 0 ? {} : { writes }),
   };
 }
 
@@ -667,8 +680,8 @@ function sameEntry(a: LockedPack, b: LockedPack): boolean {
     JSON.stringify(a.requires ?? []) === JSON.stringify(b.requires ?? []) &&
     mcpText(a) === mcpText(b) &&
     hooksAndChecksText(a) === hooksAndChecksText(b) &&
-    JSON.stringify([a.facts?.requires, a.facts?.reads]) ===
-      JSON.stringify([b.facts?.requires, b.facts?.reads]) &&
+    JSON.stringify([a.facts?.requires, a.facts?.reads, a.facts?.writes]) ===
+      JSON.stringify([b.facts?.requires, b.facts?.reads, b.facts?.writes]) &&
     record(a.files) === record(b.files) &&
     a.consent?.date === b.consent?.date &&
     record(a.consent?.scripts) === record(b.consent?.scripts)
@@ -685,11 +698,52 @@ function notesOf(input: InstallInput): string[] {
   return notes;
 }
 
+/**
+ * True when `path`, a file or folder inside the installed layout such as
+ * `skills/grilling/SKILL.md`, is among `files`, or a folder of one of them.
+ */
+function holds(files: Iterable<string>, path: string): boolean {
+  const target = path.replace(/\/$/, "");
+  for (const file of files)
+    if (file === target || file.startsWith(`${target}/`)) return true;
+  return false;
+}
+
+/**
+ * True when a `link-unchecked` finding's target belongs to one of the
+ * dependencies it names, and that pack is in the plan or the lockfile with
+ * the file (ADR 0082): the link is fine where it installs. A pack in the
+ * plan is looked at as the plan installs it; a fork stands in for its pack.
+ */
+function linkSeen(finding: Finding, input: InstallInput): boolean {
+  if (finding.rule !== "link-unchecked" || finding.link === undefined)
+    return false;
+  const { target, packs } = finding.link;
+  const namespace = input.name.slice(0, input.name.indexOf("/"));
+  return packs.some((entry) => {
+    const name = dependencyName(entry, namespace);
+    const planned = input.alongside?.find((member) => member.name === name);
+    if (planned !== undefined) return holds(planned.pack.files.keys(), target);
+    const fork = forkOf(input.lockfile, name);
+    const installed =
+      input.lockfile?.packs[name] ??
+      (fork === undefined ? undefined : input.lockfile?.forks?.[fork]);
+    if (installed === undefined) return false;
+    const files = Object.keys(installed.files).map((file) =>
+      file.replace(/^\.agents\//, ""),
+    );
+    return holds(files, target);
+  });
+}
+
 function warningsOf(input: InstallInput): string[] {
+  const findings = input.pack.findings.filter(
+    (finding) => !linkSeen(finding, input),
+  );
   const shown =
     input.sourceKind === "official"
-      ? input.pack.findings
-      : input.pack.findings.filter((f) => f.severity !== "error");
+      ? findings
+      : findings.filter((f) => f.severity !== "error");
   const warnings = shown.map((f) => `${input.name}: ${findingLine(f)}`);
   if (input.sourceKind === "local") {
     warnings.push(

@@ -115,7 +115,11 @@ Sets up keelson in a new folder
    subscribes to a bundle.
 4. Writes the project layer skeleton, the facts file holding only
    `{ "schema": 1 }`, and everything [`sync`](#sync) writes: `AGENTS.md` with
-   the keelson block and the adapter files.
+   the keelson block and the adapter files. The plan notes the facts the core
+   packs need, as [`add`](#add) does: a long fact a core pack writes, such as
+   kickoff's documents, is not noted, and a link between core packs is not
+   reported as unchecked
+   ([ADR 0082](../adr/0082-quiet-install-for-packs-that-fill-each-other.md)).
 5. Prints how to start kickoff ([Kickoff](../product/kickoff.md)) in one line
    naming the chosen agents: "Open <agent> in this folder and ask it to run the
    kickoff skill." With no agents, it names `keelson agents add` first.
@@ -390,13 +394,21 @@ recorded in its lockfile entry, and [`checks`](#checks) runs them.
 The pack's `facts` are recorded in its lockfile entry. For every pack the plan
 installs, the plan names each fact it needs that the root of the facts file does
 not set: a short fact in `facts.requires`, and a long fact named in
-`facts.reads` with no entry in `docs`. An interactive run asks once whether to
-enter the missing short facts, then asks for each with a plain prompt, and the
-plan writes the answers into the facts file. A missing fact never stops the add
-and never changes the exit code. With `--json`, the plan holds them as
-`missingFacts`, each with its `key`, the `packs` that need it and `long`
+`facts.reads` with no entry in `docs` that no pack in the plan or the lockfile
+lists in `facts.writes`
+([ADR 0082](../adr/0082-quiet-install-for-packs-that-fill-each-other.md)). An
+interactive run asks once whether to enter the missing short facts, then asks
+for each with a plain prompt, and the plan writes the answers into the facts
+file. A missing fact never stops the add and never changes the exit code. With
+`--json`, the plan holds them as `missingFacts`, each with its `key`, the
+`packs` that need it and `long`
 ([Project layer](project-layer.md#install-time-facts-check),
 [ADR 0070](../adr/0070-facts-in-the-lockfile-and-the-install-time-facts-check.md)).
+
+The plan shows the pack's validator warnings. A `link-unchecked` warning is left
+out when the linked file belongs to a pack in the plan or the lockfile
+([Validator](validator.md#triggers-and-links),
+[ADR 0082](../adr/0082-quiet-install-for-packs-that-fill-each-other.md)).
 
 Without a version, `add` installs the newest version of the pack that is not a
 pre-release, of any major. When the source has only pre-release versions of it,

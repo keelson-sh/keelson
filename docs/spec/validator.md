@@ -42,7 +42,11 @@ Each finding has:
 - one sentence on how to fix it.
 
 An error fails the run. A warning does not. `--json` gives the same findings as
-data, with the count of exemptions and each pack's passive context cost. The
+data, with the count of exemptions and each pack's passive context cost. A
+`link-unchecked` finding also has `link`: the link's `target` inside the
+installed layout, such as `skills/grilling/SKILL.md`, and the `packs` it may
+belong to, as the manifest names them
+([ADR 0082](../adr/0082-quiet-install-for-packs-that-fill-each-other.md)). The
 tables below list every rule id ([ADR 0034](../adr/0034-validator-rules.md)).
 
 ## Checks
@@ -195,8 +199,13 @@ link into another pack: when the whole source is validated, its pack is found,
 must be required or suggested, and must have the file. When that pack cannot be
 seen, because one pack is validated on its own or the link points into the
 official catalog from another source, the link is reported as `link-unchecked`.
-A link that leaves `skills/` and `rules/`, or is absolute, is `link-unresolved`.
-A sentence is conditional when it contains "if", "when" or "unless".
+Install does not show that finding when the linked file belongs to a dependency
+the finding names, and that pack is in the same plan or in the lockfile, a fork
+standing in for its pack, with the file. A link to a pack in neither, or to a
+file the pack does not have, is still shown
+([ADR 0082](../adr/0082-quiet-install-for-packs-that-fill-each-other.md)). A
+link that leaves `skills/` and `rules/`, or is absolute, is `link-unresolved`. A
+sentence is conditional when it contains "if", "when" or "unless".
 
 ### Across a source
 

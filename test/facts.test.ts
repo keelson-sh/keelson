@@ -225,12 +225,13 @@ describe("keelson facts set", () => {
   });
 });
 
-/** The fixture source's example-pack manifest, beside the repository. */
+/** The fixture source's manifest of `pack`, beside the repository. */
 function editManifest(
   repo: string,
   change: (manifest: Record<string, unknown>) => void,
+  pack = "example-pack",
 ): void {
-  const path = join(repo, "../catalog/packs/example-pack/pack.json");
+  const path = join(repo, `../catalog/packs/${pack}/pack.json`);
   const manifest = JSON.parse(readFileSync(path, "utf8")) as Record<
     string,
     unknown
@@ -340,6 +341,73 @@ describe("the install-time facts check", () => {
       requires: ["commands.test"],
       reads: ["glossary", "commands.lint"],
     });
+  });
+
+  it("records the long facts a pack writes in its lockfile entry", async () => {
+    const repo = setup({ [CONFIG_PATH]: devConfig });
+    editManifest(
+      repo,
+      (manifest) => {
+        manifest.facts = { writes: ["glossary"] };
+      },
+      "helper-pack",
+    );
+    const result = await run(repo, ["add", "dev/helper-pack"], {
+      answers: [true, true],
+    });
+    assert.equal(result.code, 0, result.err);
+    const lock = JSON.parse(text(repo, LOCKFILE_PATH)) as {
+      packs: Record<string, { facts?: unknown }>;
+    };
+    assert.deepEqual(lock.packs["dev/helper-pack"]?.facts, {
+      writes: ["glossary"],
+    });
+  });
+
+  it("does not report a long fact that a pack in the same plan writes", async () => {
+    const repo = setup({ [CONFIG_PATH]: devConfig });
+    editManifest(repo, (manifest) => {
+      manifest.facts = {
+        requires: ["commands.test"],
+        reads: ["glossary", "commands.lint"],
+        writes: ["glossary"],
+      };
+    });
+    const result = await run(repo, [
+      "add",
+      "--yes",
+      "--json",
+      "dev/example-pack",
+    ]);
+    assert.equal(result.code, 0, result.err);
+    assert.deepEqual(missingOf(result.out), [
+      { key: "commands.test", packs: ["dev/example-pack"], long: false },
+    ]);
+  });
+
+  it("does not report a long fact that an installed pack writes", async () => {
+    const repo = setup({ [CONFIG_PATH]: devConfig });
+    editManifest(
+      repo,
+      (manifest) => {
+        manifest.facts = { writes: ["glossary"] };
+      },
+      "helper-pack",
+    );
+    const helper = await run(repo, ["add", "dev/helper-pack"], {
+      answers: [true, true],
+    });
+    assert.equal(helper.code, 0, helper.err);
+    const result = await run(repo, [
+      "add",
+      "--yes",
+      "--json",
+      "dev/example-pack",
+    ]);
+    assert.equal(result.code, 0, result.err);
+    assert.deepEqual(missingOf(result.out), [
+      { key: "commands.test", packs: ["dev/example-pack"], long: false },
+    ]);
   });
 
   it("names each missing required fact and long fact, and only reports it without questions", async () => {

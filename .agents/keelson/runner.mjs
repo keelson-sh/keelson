@@ -679,7 +679,7 @@ var strings = (hint, item, minItems) => array(item, {
   ...minItems === void 0 ? {} : { minItems }
 });
 var factNeedsSchema = object({
-  hint: "an object with requires and reads",
+  hint: "an object with requires, reads and writes",
   unknown: "error",
   fields: {
     requires: {
@@ -699,6 +699,17 @@ var factNeedsSchema = object({
           pattern: READS_ENTRY,
           maxLength: NAME_MAX_LENGTH,
           fix: "Write a long-fact name in lowercase letters and digits joined by hyphens, or a short fact key from the fixed set."
+        })
+      )
+    },
+    writes: {
+      schema: strings(
+        "a list of long-fact names the pack's skills write and register",
+        string({
+          hint: "a long-fact name such as testing-conventions",
+          pattern: NAME,
+          maxLength: NAME_MAX_LENGTH,
+          fix: "Write a long-fact name in lowercase letters and digits joined by hyphens; short facts cannot be listed here."
         })
       )
     }
@@ -1393,7 +1404,8 @@ function entryFields(pack) {
       "facts",
       pack.facts === void 0 ? void 0 : fields([
         ["requires", pack.facts.requires],
-        ["reads", pack.facts.reads]
+        ["reads", pack.facts.reads],
+        ["writes", pack.facts.writes]
       ])
     ],
     ["files", sorted(pack.files, asIs)],
