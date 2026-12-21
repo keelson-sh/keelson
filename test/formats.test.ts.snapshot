@@ -96,6 +96,43 @@ exports[`keelson, lock and facts files > reports findings with lines, messages a
   ],
   "source/invalid/source-field-unknown.json": [
     "error source-field line 1: subfolder is not a known field (known: schema, root, name). Fix: Remove \`subfolder\` or correct its spelling."
+  ],
+  "catalog/valid/unknown-keys-warn.json": [
+    "warning catalog-index-field line 6: packs.copywriting.bench is not a known field (known: category, roles, languages). Fix: Remove the field or correct its spelling; a newer keelson may know it.",
+    "warning catalog-index-field line 18: listed[0].stars is not a known field (known: name, repository, path, commit, license, category, roles, description). Fix: Remove the field or correct its spelling; a newer keelson may know it.",
+    "warning catalog-index-field line 21: featured is not a known field (known: schema, categories, roles, packs, listed). Fix: Remove the field or correct its spelling; a newer keelson may know it."
+  ],
+  "catalog/invalid/catalog-index-field-listed.json": [
+    "error catalog-index-field line 9: listed[0].repository is \\"git@github.com:acme/skills.git\\"; it must be an https URL such as \\"https://github.com/acme/skills\\". Fix: Change listed[0].repository to an https URL such as \\"https://github.com/acme/skills\\".",
+    "error catalog-index-field line 10: listed[0].path is \\"/skills/example-skill\\"; it must be a relative path with \\"/\\" separators and no \\".\\" or \\"..\\" parts. Fix: Change listed[0].path to a relative path with \\"/\\" separators and no \\".\\" or \\"..\\" parts.",
+    "error catalog-index-field line 11: listed[0].commit is \\"0123456789ABCDEF0123456789ABCDEF01234567\\"; it must be a full git commit id: 40 lowercase hex characters. Fix: Change listed[0].commit to a full git commit id: 40 lowercase hex characters.",
+    "error catalog-index-field line 12: listed[0].license is \\"MIT or Apache\\"; it must be an SPDX license expression such as \\"MIT\\" or \\"Apache-2.0\\". Fix: Change listed[0].license to an SPDX license expression such as \\"MIT\\" or \\"Apache-2.0\\".",
+    "error catalog-index-field line 14: listed[0].roles is a string; it must be a non-empty list of role names. Fix: Change listed[0].roles to a non-empty list of role names.",
+    "error catalog-index-field line 15: listed[0].description is \\"Two\\\\nlines\\"; it must be one sentence for people, on one line. Fix: Change listed[0].description to one sentence for people, on one line.",
+    "error catalog-index-field line 17: listed[1].path is missing; it is required. Fix: Add the \`path\` field.",
+    "error catalog-index-field line 17: listed[1].commit is missing; it is required. Fix: Add the \`commit\` field.",
+    "error catalog-index-field line 17: listed[1].license is missing; it is required. Fix: Add the \`license\` field.",
+    "error catalog-index-field line 17: listed[1].category is missing; it is required. Fix: Add the \`category\` field.",
+    "error catalog-index-field line 17: listed[1].roles is missing; it is required. Fix: Add the \`roles\` field.",
+    "error catalog-index-field line 17: listed[1].description is missing; it is required. Fix: Add the \`description\` field.",
+    "error catalog-index-field line 17: listed lists \\"example-skill\\" more than once. Fix: Remove the second \\"example-skill\\" from listed."
+  ],
+  "catalog/invalid/catalog-index-field-missing.json": [
+    "error catalog-index-field line 1: roles is missing; it is required. Fix: Add the \`roles\` field."
+  ],
+  "catalog/invalid/catalog-index-field-names.json": [
+    "error catalog-index-field line 3: The key \\"Writing\\" in categories is not valid; keys must be lowercase letters and digits joined by single hyphens, at most 64 characters. Fix: Rename the key to lowercase letters and digits joined by single hyphens, at most 64 characters.",
+    "error catalog-index-field line 3: categories.design is empty; it must be a one-line description of the category. Fix: Change categories.design to a one-line description of the category.",
+    "error catalog-index-field line 4: roles.writer is \\"Writes\\\\nwords\\"; it must be a one-line description of the role. Fix: Change roles.writer to a one-line description of the role.",
+    "error catalog-index-field line 6: The key \\"Copy_Writing\\" in packs is not valid; keys must be lowercase letters and digits joined by single hyphens, at most 64 characters. Fix: Rename the key to lowercase letters and digits joined by single hyphens, at most 64 characters.",
+    "error catalog-index-field line 6: packs.Copy_Writing.roles lists \\"writer\\" more than once. Fix: Remove the second \\"writer\\" from packs.Copy_Writing.roles.",
+    "error catalog-index-field line 10: packs.translation.languages[0] is \\"Persian\\"; it must be a language tag such as \\"fa\\". Fix: Change packs.translation.languages[0] to a language tag such as \\"fa\\".",
+    "error catalog-index-field line 10: packs.translation.languages[1] is \\"fa_IR\\"; it must be a language tag such as \\"fa\\". Fix: Change packs.translation.languages[1] to a language tag such as \\"fa\\".",
+    "error catalog-index-field line 12: packs.proofing.languages is empty; it must be a non-empty list of language tags. Fix: Change packs.proofing.languages to a non-empty list of language tags."
+  ],
+  "catalog/invalid/catalog-index-term.json": [
+    "error catalog-index-term line 6: The category design is not in the index's categories. Fix: Use a category from the list, or add design to categories.",
+    "error catalog-index-term line 6: The role editor is not in the index's roles. Fix: Use a role from the list, or add editor to roles."
   ]
 }
 `;

@@ -33,6 +33,7 @@ const FILE_KINDS: Record<string, FormatName> = {
   lock: "lockfile",
   facts: "facts",
   source: "source",
+  catalog: "catalog",
 };
 
 /** The CLI version the manifest and bundle checks run for. */
@@ -49,6 +50,8 @@ const RULES = [
   "facts-field",
   "source-field",
   "name-invalid",
+  "catalog-index-field",
+  "catalog-index-term",
 ];
 
 function fixtures(kind: string, sub: string): string[] {
@@ -114,6 +117,24 @@ describe("keelson, lock and facts files", () => {
       [
         ["facts-field", "warning", "/commands/e2e"],
         ["facts-field", "warning", "/team"],
+      ],
+    );
+  });
+
+  it("warns about unknown catalog index fields without failing (ADR 0100)", () => {
+    const result = checkText(
+      FORMATS.catalog.kind,
+      readFileSync(
+        join(filesDir, "catalog/valid/unknown-keys-warn.json"),
+        "utf8",
+      ),
+    );
+    assert.deepEqual(
+      result.issues.map((i) => [i.rule, i.severity, i.pointer]),
+      [
+        ["catalog-index-field", "warning", "/packs/copywriting/bench"],
+        ["catalog-index-field", "warning", "/listed/0/stars"],
+        ["catalog-index-field", "warning", "/featured"],
       ],
     );
   });
@@ -448,6 +469,7 @@ describe("JSON Schema files", () => {
     const formatFor = (path: string): FormatName | undefined => {
       if (basename(path) === "pack.json") return "manifest";
       if (basename(path) === "bundle.json") return "bundle";
+      if (basename(path) === "catalog.json") return "catalog";
       const rel = relative(filesDir, path).split("\\").join("/");
       const dir = rel.split("/")[0] ?? "";
       return rel.startsWith("..") ? undefined : FILE_KINDS[dir];
