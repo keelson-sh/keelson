@@ -79,7 +79,7 @@ exports[`keelson update > scripts from a git source that is not official > leave
 `;
 
 exports[`keelson update > stops on a validation error in a new version from a source that is not official, writing nothing 1`] = `
-"keelson update: The packs cannot be updated, and nothing was changed.\\nacme/drafts comes from a source that is not official and fails validation.\\n  packs/drafts/rules/drafts.md:1 error rule-frontmatter: The file does not start with a frontmatter block (---).\\n  Fix: Fix each error in the pack's source, then add the pack again.\\nResolve each reason above, then run the command again.\\n"
+"keelson update: The packs cannot be updated, and nothing was changed.\\nacme/drafts comes from a source that is not official and fails validation.\\n  packs/drafts/rules/drafts.md:1 error rule-frontmatter: The file does not start with a frontmatter block (---).\\n  Fix: Report the errors above to the pack's source, or use another pack; if you maintain the source, fix each error there, then add the pack again.\\nResolve each reason above, then run the command again.\\n"
 `;
 
 exports[`keelson update > stops update and outdated on a moved tag, showing both commits 1`] = `

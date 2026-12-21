@@ -39,7 +39,7 @@ exports[`keelson add from a git source > refuses, exits 1 and writes nothing for
 `;
 
 exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a required pack that cannot be installed: > one that fails validation 1`] = `
-"keelson add: acme/notes cannot be installed, and nothing was changed.\\nacme/drafts, required by acme/notes:\\nacme/drafts comes from a source that is not official and fails validation.\\n  packs/drafts/rules/drafts.md:1 error rule-frontmatter: The file does not start with a frontmatter block (---).\\n  Fix: Fix each error in the pack's source, then add the pack again.\\nResolve each reason above, then add the pack again.\\n"
+"keelson add: acme/notes cannot be installed, and nothing was changed.\\nacme/drafts, required by acme/notes:\\nacme/drafts comes from a source that is not official and fails validation.\\n  packs/drafts/rules/drafts.md:1 error rule-frontmatter: The file does not start with a frontmatter block (---).\\n  Fix: Report the errors above to the pack's source, or use another pack; if you maintain the source, fix each error there, then add the pack again.\\nResolve each reason above, then add the pack again.\\n"
 `;
 
 exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a required pack that cannot be installed: > one whose rule name another pack in the plan uses 1`] = `

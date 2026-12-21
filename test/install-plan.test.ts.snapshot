@@ -155,7 +155,7 @@ exports[`what each kind of source may supply > refuses a pack with validator err
   {
     "code": "invalid-pack",
     "message": "acme/example-pack comes from a source that is not official and fails validation.",
-    "fix": "Fix each error in the pack's source, then add the pack again.",
+    "fix": "Report the errors above to the pack's source, or use another pack; if you maintain the source, fix each error there, then add the pack again.",
     "details": [
       "packs/example-pack/skills/example-skill/reference.md:3 error secret: This line looks like it holds a secret."
     ]
@@ -168,7 +168,7 @@ exports[`what each kind of source may supply > refuses a pack with validator err
   {
     "code": "invalid-pack",
     "message": "dev/example-pack comes from a source that is not official and fails validation.",
-    "fix": "Fix each error in the pack's source, then add the pack again.",
+    "fix": "Report the errors above to the pack's source, or use another pack; if you maintain the source, fix each error there, then add the pack again.",
     "details": [
       "packs/example-pack/skills/example-skill/reference.md:3 error secret: This line looks like it holds a secret."
     ]
