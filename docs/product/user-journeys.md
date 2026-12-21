@@ -41,9 +41,10 @@ For someone who may not be an engineer.
    ([ADR 0026](../adr/0026-first-backlog-is-optional.md)).
 6. **Person.** Reviews what was created and commits, or asks the agent to.
 
-**Result:** the scaffolded project, `docs/brief.md`, `docs/decisions.md`,
-`docs/glossary.md`, optionally `docs/backlog.md`, and the `.agents/` folder with
-packs installed and pinned.
+**Result:** the scaffolded project, its documents as small indexed files under
+`docs/` (the brief, scenarios, brand, one file per decision, the glossary and,
+optionally, the first backlog in `docs/work/planned/`), and the `.agents/`
+folder with packs installed and pinned.
 
 ## Adopt an existing repository
 
