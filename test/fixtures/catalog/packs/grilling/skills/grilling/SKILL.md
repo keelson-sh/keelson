@@ -82,6 +82,12 @@ Ask in one of two styles:
 
   After the user answers, work out the open set again and ask the next round.
 
+**Choices to pick from.** When your agent has a tool for asking a question with
+choices, use it for every question that has options: the recommended option
+first and marked as recommended, each option with what it costs in a few words,
+and a way to answer in the user's own words. Without such a tool, number the
+options so the user can answer with a number.
+
 When the skill that started the interview names a style, use it. Otherwise
 choose one from how the user writes, say which one you chose, and let the user
 switch at any time. Switch at once when the user asks, or when the answers show

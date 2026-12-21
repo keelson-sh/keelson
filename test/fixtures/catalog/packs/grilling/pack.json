@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "grilling",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A skill for interviewing the user about a plan or an idea until both share one understanding: a recommended answer per question, facts looked up, nothing assumed silently, answers played back.",
   "license": "MIT",
   "skills": [{ "name": "grilling", "invocation": "manual" }],

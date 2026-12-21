@@ -59,8 +59,8 @@ Play the sentence back to the user and wait for a yes before you list tasks.
 
 Show the list and ask for a yes. Change it as the user asks.
 
-Then write it to `docs/backlog.md`, in the language recorded as
-`language.prose`, in this shape:
+Then write it to `docs/work/planned/first-milestone/README.md`, in the language
+recorded as `language.prose`, in this shape:
 
 ```
 # First milestone: <the sentence>
@@ -72,7 +72,10 @@ Then write it to `docs/backlog.md`, in the language recorded as
 ```
 
 Register the file in the facts file's `docs` map as `backlog`, so other skills
-find it as `docs.backlog`. Leave the brief, the decisions and the glossary as
-they are.
+find it as `docs.backlog`. Add its line to `docs/work/planned/README.md` and,
+when that folder is new, the folder's line to the project's documents index
+(`docs.index`), creating each index when it does not exist yet. When the first
+task starts, the milestone's folder moves to `docs/work/in-progress/`. Leave the
+brief, the decisions and the glossary as they are.
 
 The skill ends here. Do not start the first task unless the user asks.
