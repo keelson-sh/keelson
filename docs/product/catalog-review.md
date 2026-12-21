@@ -96,6 +96,106 @@ From the maintainer's bench plan:
 - MVP: one category, about 10 tasks, 5 to 8 skills, Claude Code and Codex, a
   static site; shown to a few developers before it is announced.
 
+## First slice: the index, `browse` and finding packs from the agent
+
+Draft, from the answers to Q9 to Q15. Under review.
+
+### `catalog.json`
+
+A file at the catalog's root, format number 1:
+
+```json
+{
+  "schema": 1,
+  "categories": {
+    "planning": "Shaping an idea: interviews, briefs, backlogs",
+    "development": "Building and fixing software",
+    "design": "How a product looks and feels",
+    "writing": "Copy and documents",
+    "marketing": "Search, conversion and measurement"
+  },
+  "roles": {
+    "developer": "Builds and fixes the software",
+    "writer": "Writes the product's words",
+    "designer": "Shapes how it looks and feels",
+    "planner": "Turns ideas into plans",
+    "marketer": "Brings people to it"
+  },
+  "packs": {
+    "copywriting": {
+      "category": "writing",
+      "roles": ["writer", "marketer"],
+      "languages": ["any"],
+      "description": "...",
+      "version": "0.1.0",
+      "bundles": ["websites-marketing"]
+    }
+  },
+  "listed": [
+    {
+      "name": "example-skill",
+      "repository": "https://github.com/acme/skills",
+      "path": "skills/example-skill",
+      "commit": "<40 hex>",
+      "license": "MIT",
+      "category": "design",
+      "roles": ["designer"],
+      "languages": ["en"],
+      "description": "..."
+    }
+  ]
+}
+```
+
+- **What a person keeps:** the category and role lists, and each entry's
+  `category`, `roles` and `languages`, plus the `listed` entries. The other
+  fields (`description`, `version`, `bundles`) are derived from `packs/` and
+  `bundles/` by a catalog script, which the catalog's CI runs to fail a stale
+  index, as the CLI's CI does for `schemas/`.
+- **`languages`:** absent for a pack whose output is not prose; `["any"]` for
+  one that writes in the project's interface language (`language.ui`); a list of
+  language tags for one whose craft is specific to those languages.
+- **`listed`:** outside skills, pointed at by repository, path and commit, with
+  their licence. They are not installable with keelson yet (Q11).
+- **Every pack is in the index, and every category and role an entry names is in
+  its list:** the catalog's CI checks both.
+- The catalog README's pack list is generated from the index by the same script.
+
+### `keelson browse`
+
+```
+keelson browse [--category <name>] [--role <name>] [--language <tag>] [--json]
+```
+
+- Reads `catalog.json` from each source in the keelson file, or from the
+  official catalog when there is no keelson file, with one shallow fetch of the
+  source's default branch, read from git's object store as tags are. The index
+  is for display only: installing still resolves tags and checks hashes.
+- Shows the tree, category first, then each pack with its description, its
+  bundles, whether it is installed, and its install command; then the listed
+  outside skills, marked as not installable with keelson, with their link.
+- `--language fa` shows packs for `fa` and packs for `any`.
+- A source without `catalog.json` is named, with no packs shown.
+- With `--json`, one document: the merged index, with `installed` and `source`
+  on each entry.
+
+### Finding packs from the agent
+
+A manual skill in `core`, so a person who does not read an English terminal can
+ask their agent in their own words. It runs `keelson browse --json`, filtered by
+the project's facts (`language.ui`, the stack, the kind of project), explains
+the options in the user's language, and adds what the user picks with
+`keelson add`. The entry block lists it with the other manual skills, so the
+agent suggests it when someone asks whether a skill exists for something (ADR
+0093). Kickoff's phase 6 uses `keelson browse --json` in place of reading the
+catalog README.
+
+### Also before the first publish
+
+- `minKeelson` enforced (Q9).
+- The refusal for a pack that does not parse says what a catalog user can do:
+  update keelson, or report it to the source.
+
 ## Order of work
 
 1. Publish keelson 0.1.0 (in progress).
@@ -133,32 +233,23 @@ Answered from the docs and code:
 
 For the maintainer, most blocking first:
 
-- **Q9. What makes 0.1.0 forward-compatible, before it is published?**
-  - (a) Enforce `minKeelson` only: smallest; every later field forces an
-    upgrade.
-  - (b) Enforce `minKeelson`, and add an open `meta` object to manifests and
-    bundles whose contents 0.1.0 does not check and that never changes what
-    installs or runs: descriptive data never forces an upgrade.
-  - (c) As (b), and warn instead of refusing on unknown top-level fields: fails
-    open; a typo such as `requries` installs without its dependency.
-  - (d) Add `category` and `language` now: rushed shape, and 23 releases.
-  - Recommended: (b), about half a day, and no taxonomy decision needed now.
-- **Q10. Where does browse metadata live?**
-  - In each manifest (or `meta`): travels with the pack; a release per change.
-  - A catalog index file, `catalog.json` at the catalog's root, checked by its
-    CI: no releases; the category list is data in it.
-  - Recommended: the index.
-- **Q11. The upstream tier: install it, or list it?**
-  - (a) No installable tier yet: the index lists upstream skills as pointers
-    (URL, commit, licence), the same entries the bench needs; ADR 0027 already
-    leaves unchanged collections to the skills CLI.
-  - (b) A community source, plus a CLI change that refuses only on safety errors
-    (symlinks, paths, secrets, size).
-  - (c) The official catalog with a flag: official trust for unreviewed content.
-  - Recommended: (a) now, (b) once browse shows demand.
-- **Q12. Order against v1.** The roadmap's v1 done criteria do not include any
-  of this. Options: all of it now; all after the v1 criteria; the index and
-  `browse` now, the rest after. Recommended: the last.
+- **Q9. What makes 0.1.0 forward-compatible?** Answered by the maintainer on
+  2026-12-21: keelson is not published until this review's work is finished, so
+  no install can break, and new fields go into the format once their shape is
+  designed. `minKeelson` is still enforced before the first publish, since ADR
+  0015 promises it.
+- **Q10. Where does browse metadata live?** Answered by the maintainer on
+  2026-12-21: in a catalog index file, `catalog.json` at the catalog's root,
+  checked by its CI. Packs do not change; a category change needs no release.
+- **Q11. The upstream tier: install it, or list it?** Answered by the maintainer
+  on 2026-12-21: list now, install later. `catalog.json` lists good outside
+  skills as pointers (repository, path, commit, licence), so `browse` shows them
+  and the bench can test them; an installable community source follows once
+  `browse` shows demand. Q13 and Q14 wait until then.
+- **Q12. Order against v1.** Answered by the maintainer on 2026-12-21: the index
+  (`catalog.json`), `keelson browse` and the in-agent discovery skill first,
+  then the first publish; the bench and the rest after v1's remaining done
+  criteria.
 - **Q13. Copied upstream content and manual markers** (only if Q11 is b).
   Install skills as upstream ships them, show their passive cost, and accept
   only skills under the 350-character description warning; or add markers at
@@ -168,8 +259,12 @@ For the maintainer, most blocking first:
   listing new upstream commits, and a script the maintainer runs; a person
   reviews every pin move; a 7-day cooldown and one batched pull request per
   upstream per month. Recommended: that, with no new write credential.
-- **Q15. Role bundles.** Recommended: no new bundles; a role can be a filter in
-  the index.
+- **Q15. Role bundles.** Answered by the maintainer on 2026-12-21: no new
+  bundles; each entry in `catalog.json` names its roles, and `browse` filters by
+  role.
+- **Q16 to Q19** concern the bench, which comes after v1's remaining done
+  criteria (Q12). They wait for the bench's own design, with the recommendations
+  below as its starting point.
 - **Q16. Where bench results live.** Recommended: the bench repository, with a
   generated `evidence.json` in the catalog keyed by pack version and content
   hash, so a stale score shows as stale.
