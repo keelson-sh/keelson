@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "code-review",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "A skill for asking for a code review and acting on one: a brief for the reviewer, then each comment checked against the code before it is fixed or answered with reasons.",
   "license": "MIT",
   "skills": [{ "name": "review-loop", "invocation": "auto" }],

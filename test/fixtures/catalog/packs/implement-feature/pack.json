@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "implement-feature",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "A skill that builds a change from a named data shape: the data and its invariants first, then the interface, then code and tests, then proof that it works.",
   "license": "MIT",
   "skills": [{ "name": "implement-feature", "invocation": "auto" }],

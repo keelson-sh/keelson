@@ -1,7 +1,7 @@
 // Choosing among the versions a source offers
 // (docs/spec/lockfile-and-updates.md#version-selection).
 
-import { compareVersions, isPrerelease, majorOf } from "../formats/semver.ts";
+import { compareVersions, isPrerelease, lineOf } from "../formats/semver.ts";
 import type { SourceVersion } from "./resolver.ts";
 
 /** The versions sorted newest first, by semantic version precedence. */
@@ -37,7 +37,9 @@ export interface UpdateChoice {
 /**
  * The versions among `versions` that update considers for a pack installed
  * at `installed`. Pre-releases are never offered; a version is newer by
- * semantic version precedence, and its major is the first number.
+ * semantic version precedence, and a major version is one on a later
+ * release line: a higher first number, or below 1.0.0 a higher second one
+ * (lineOf, ADR 0097).
  */
 export function updateChoice(
   installed: string,
@@ -48,13 +50,13 @@ export function updateChoice(
     ({ version }) =>
       !isPrerelease(version) && compareVersions(version, installed) > 0,
   );
-  const major = majorOf(installed);
-  const sameMajor = newer.find(({ version }) => majorOf(version) === major);
+  const line = lineOf(installed);
+  const sameMajor = newer.find(({ version }) => lineOf(version) === line);
   const [newest] = newer;
   return {
     ...(current === undefined ? {} : { current }),
     ...(sameMajor === undefined ? {} : { sameMajor }),
-    ...(newest === undefined || majorOf(newest.version) === major
+    ...(newest === undefined || lineOf(newest.version) === line
       ? {}
       : { major: newest }),
   };

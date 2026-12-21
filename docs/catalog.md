@@ -183,11 +183,11 @@ The CLI repository's tests use byte-for-byte copies of `git-guard` and
 `working-agreements`, `kickoff`, `grilling`, `first-backlog` and `discover`, and
 of the `software-engineering` bundle and the packs it lists besides `git-guard`:
 `engineering-quality`, `implement-feature`, `tdd`, `fix-bug` and `code-review`,
-all from the catalog's commit a12a10a, except `core`'s `bundle.json`, copied
-from its version 1.1.1
+all from the catalog's commit 93de95f, at version 0.1.0
 ([ADR 0077](adr/0077-what-init-checks-asks-and-writes.md),
-[ADR 0096](adr/0096-init-lists-the-catalogs-bundles.md)). A change to any of
-them is copied to the other place by hand.
+[ADR 0096](adr/0096-init-lists-the-catalogs-bundles.md),
+[ADR 0097](adr/0097-versions-below-1-0-0.md)). A change to any of them is copied
+to the other place by hand.
 
 ### git-guard's lose-work set
 

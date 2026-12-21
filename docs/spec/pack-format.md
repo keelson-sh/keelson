@@ -449,6 +449,13 @@ session's context, is a major version.**
 | The code of an existing hook or check changes                 | at least minor; update's summary names it as an executable change |
 | Wording changes that do not change what a skill is for        | patch                                                             |
 
+**Below 1.0.0** the second number is the major one: `0.1.0` to `0.2.0` is a
+major version, and `0.1.0` to `0.1.1` a minor or patch one, as npm's caret
+ranges read such a version. Update asks before `0.2.0` as before `2.0.0`, and
+the version checks below take a raised second number as a major bump. The
+official catalog stays below 1.0.0 until keelson itself reaches 1.0.0
+([ADR 0097](../adr/0097-versions-below-1-0-0.md)).
+
 A source's CI, or [`keelson release`](cli.md#release) for a source without CI,
 checks the mechanical rows: a removed file or a new hook without a major bump
 fails, and so does content that changed with no version bump. See
