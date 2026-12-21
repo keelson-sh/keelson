@@ -136,3 +136,4 @@ rejected options, not who proposed what.
 | [0095](0095-agents-add-takes-several-ids.md)                           | `agents add` and `agents remove` take several ids                             | Accepted                   |
 | [0096](0096-init-lists-the-catalogs-bundles.md)                        | `init` lists the catalog's bundles                                            | Accepted                   |
 | [0097](0097-versions-below-1-0-0.md)                                   | Versions below 1.0.0, and the catalog at 0.x                                  | Accepted                   |
+| [0098](0098-stack-bundles.md)                                          | Stack bundles wait for the stack                                              | Accepted                   |

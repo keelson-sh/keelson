@@ -125,15 +125,17 @@ Sets up keelson in a new folder
    or with `--yes`, the keelson file lists no agents and a note points to
    `keelson agents add <id>`.
 2. Installs `core` always, and asks which other bundles to install: a list to
-   tick of every bundle the official catalog has but `core`, each at its newest
-   release that is not a pre-release, with its description, and none ticked. The
-   question names `core`'s packs, which are always installed. It reads the
-   catalog for the list, eight names at a time, and says so before it asks.
-   `--bundles <names>` takes `core` and the bundles named, separated by commas,
-   with or without `official/`, and skips the question; a name the catalog does
-   not have stops init, naming the bundles it has. `--core-only` takes `core`
-   only and skips the question; giving both is a usage error. With `--yes`, and
-   in the plan a run without a terminal shows, it takes `core` only
+   tick of every bundle the official catalog has but `core` and the stack
+   bundles, those with a `stack` ([ADR 0098](../adr/0098-stack-bundles.md)),
+   each at its newest release that is not a pre-release, with its description,
+   and none ticked. The question names `core`'s packs, which are always
+   installed. It reads the catalog for the list, eight names at a time, and says
+   so before it asks. `--bundles <names>` takes `core` and the bundles named,
+   separated by commas, with or without `official/`, a stack bundle too, and
+   skips the question; a name the catalog does not have stops init, naming the
+   bundles it has. `--core-only` takes `core` only and skips the question;
+   giving both is a usage error. With `--yes`, and in the plan a run without a
+   terminal shows, it takes `core` only
    ([ADR 0096](../adr/0096-init-lists-the-catalogs-bundles.md)).
 3. Offers to create a git repository when the folder is not in one, after the
    bundles question. `git init` runs only after the plan is applied. With

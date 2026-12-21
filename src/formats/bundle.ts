@@ -18,6 +18,12 @@ export interface Bundle {
   readonly description: string;
   /** Packs from the bundle's own source, by bare name. */
   readonly packs: readonly string[];
+  /**
+   * The technologies the bundle is for, such as `["python", "django"]`;
+   * absent for a bundle any project can use. `init` offers only bundles
+   * without it, since the stack is decided later (ADR 0098).
+   */
+  readonly stack?: readonly string[];
 }
 
 export const bundleSchema: Schema = object({
@@ -55,6 +61,21 @@ export const bundleSchema: Schema = object({
         }),
         {
           hint: "a list of pack names from this source",
+          minItems: 1,
+          uniqueBy: true,
+        },
+      ),
+    },
+    stack: {
+      required: false,
+      schema: array(
+        string({
+          hint: "a technology the bundle is for, in lowercase, such as django",
+          pattern: NAME,
+          maxLength: NAME_MAX_LENGTH,
+        }),
+        {
+          hint: 'the technologies the bundle is for, such as ["python", "django"]',
           minItems: 1,
           uniqueBy: true,
         },
