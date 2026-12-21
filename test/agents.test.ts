@@ -108,6 +108,27 @@ describe("keelson agents", () => {
     await verified(repo);
   });
 
+  it("add takes several ids in one plan, with a note for one already listed", async (t) => {
+    const repo = copyRepo(prepared);
+    const result = await run(repo, [
+      "agents",
+      "add",
+      "--yes",
+      "codex",
+      "claude-code",
+      "kimi-code",
+      "codex",
+    ]);
+    assert.equal(result.code, 0, result.err);
+    assert.deepEqual(agentsOf(repo), ["claude-code", "codex", "kimi-code"]);
+    assert.match(
+      result.out,
+      /claude-code is already one of the project's agents/,
+    );
+    t.assert.snapshot(result.out);
+    await verified(repo);
+  });
+
   it("remove writes the keelson file and deletes what only that agent needed, in one plan", async () => {
     const repo = copyRepo(prepared);
     const result = await run(repo, [
@@ -200,6 +221,10 @@ describe("keelson agents", () => {
       ["agents", "add", "--yes", "claude-cod"],
     ],
     [
+      "several ids of which two are unknown, naming each, and adding none",
+      ["agents", "add", "--yes", "codex", "example-agent", "claude-cod"],
+    ],
+    [
       "removing an id the agent table does not have",
       ["agents", "remove", "--yes", "example-agent"],
     ],
@@ -227,7 +252,7 @@ describe("keelson agents", () => {
     [["agents", "extra"], "agents"],
     [["agents", "add"], "agents add"],
     [["agents", "known", "codex"], "agents known"],
-    [["agents", "remove", "codex", "cursor"], "agents remove"],
+    [["agents", "remove"], "agents remove"],
   ];
   for (const [args, command] of usage) {
     it(`exits 2 for ${args.join(" ")}`, async () => {

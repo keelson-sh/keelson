@@ -1,3 +1,7 @@
+exports[`keelson agents > add takes several ids in one plan, with a note for one already listed 1`] = `
+"Plan:\\n  change  .agents/keelson/config.json\\n  create  .codex/config.toml\\n  create  .codex/hooks.json\\n  create  .kimi-code/mcp.json\\n  change  .agents/keelson/lock.json\\nAgent report:\\n                skills   rules    MCP      hooks\\n  claude-code   ok       ok       ok       ok\\n  codex         ok       index    ok       ok\\n  kimi-code     ok       index    ok       none      ← no project hooks\\nNote: claude-code is already one of the project's agents.\\nDone. Review the diff, then commit it.\\n"
+`;
+
 exports[`keelson agents > add writes the keelson file and the agent's adapter files in one plan 1`] = `
 "Plan:\\n  change  .agents/keelson/config.json\\n  create  .codex/config.toml\\n  create  .codex/hooks.json\\n  change  .agents/keelson/lock.json\\nAgent report:\\n                skills   rules    MCP      hooks\\n  claude-code   ok       ok       ok       ok\\n  codex         ok       index    ok       ok\\nDone. Review the diff, then commit it.\\n"
 `;
@@ -34,13 +38,17 @@ exports[`keelson agents > refuses removing an id the agent table does not have, 
 "keelson agents remove: keelson's agent table has no agent \\"example-agent\\", and no known id is close to it.\\nGive a known agent id; keelson agents known lists them all.\\n"
 `;
 
+exports[`keelson agents > refuses several ids of which two are unknown, naming each, and adding none, and writes nothing 1`] = `
+"keelson agents add: keelson's agent table has no agent \\"example-agent\\", and no known id is close to it.\\nkeelson's agent table has no agent \\"claude-cod\\"; the closest known id is claude-code.\\nGive a known agent id; keelson agents known lists them all.\\n"
+`;
+
 exports[`keelson agents > says when the repository lists no agents 1`] = `
 "This repository lists no agents. Run keelson agents add <id> to add one.\\n"
 `;
 
 exports[`keelson agents > without a terminal and without --yes shows the plan and writes nothing 1`] = `
 {
-  "out": "Plan:\\n  change  .agents/keelson/config.json\\n  create  opencode.json\\n  change  .agents/keelson/lock.json\\nAgent report:\\n                skills   rules    MCP      hooks\\n  claude-code   ok       ok       ok       ok\\n  opencode      ok       index    ok       —         ← hook not installed\\n",
+  "out": "Plan:\\n  change  .agents/keelson/config.json\\n  create  opencode.json\\n  change  .agents/keelson/lock.json\\nAgent report:\\n                skills   rules    MCP      hooks\\n  claude-code   ok       ok       ok       ok\\n  opencode      ok       index    ok       —         ← hook not installed\\nNote: keelson has not tested its files for opencode in a real session yet: a checked agent's files follow its documentation, and a seeded agent's come from public agent lists. If something does not work for one, open an issue or a pull request at https://github.com/keelson-sh/keelson.\\n",
   "err": "Nothing was changed, because keelson does not ask without a terminal or in CI.\\nRun the command again with --yes to apply this plan.\\n"
 }
 `;

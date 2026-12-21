@@ -336,7 +336,15 @@ into three states per row ([ADR 0008](../adr/0008-own-adapter-layer.md)):
 | `seeded`   | Copied from another tool's table and not yet checked.                      | Skills and the entry-file pointer only. |
 
 MCP config, hook config and native rule copies touch an agent's own settings, so
-they are written only from a `verified` or `checked` row. The
+they are written only from a `verified` or `checked` row.
+
+**Untested agents.** Every writing command, and `agents`, adds a note when the
+project lists an agent whose row is not `verified`: it names those agents, says
+keelson has not tested its files for them in a real session, and points to the
+keelson repository to report a problem or send a fix. `init`'s and `adopt`'s
+agents list marks each `checked` row "not tested yet", and its "Another agent…"
+entry says none of the rest is tested. A row loses the note when a real session
+makes it `verified` ([ADR 0094](../adr/0094-untested-agents-notice.md)). The
 no-skill-loaded-twice guarantee is likewise claimed only for rows whose full
 list of skill folders is known.
 
@@ -474,6 +482,14 @@ nothing outside, whether or not the keelson file lists any agent:
 
 (the fixed text from the project layer reference)
 
+## Skills
+
+Before you start any task, check whether one of the skills in `.agents/skills/` fits it, even when the user does not name a skill. If one fits, load it (or read its `SKILL.md`) first and follow it.
+
+These skills run only when the user asks for one by name. When a request fits one, suggest it by name and say what it does:
+
+- kickoff — Use when the user asks to run kickoff or to start a new project from an idea.
+
 ## Rules
 
 Read before any change:
@@ -494,6 +510,15 @@ Files listed in `.agents/keelson/lock.json` are read-only. To change one, fork i
 The "Project facts" text is given in
 [Project layer](project-layer.md#how-a-skill-uses-a-fact).
 
+- **Skills.** When `.agents/skills/` holds a skill, the "Skills" section tells
+  the agent to check the skills before any task and use one that fits, even when
+  the user does not name it. It then lists each `manual` skill, one that sets
+  `disable-model-invocation: true`, as `- <name> — <when>`, where `<when>` is
+  the last sentence of its description that starts with "Use ", or the whole
+  description when none does, and tells the agent to suggest such a skill when a
+  request fits it. A skill whose frontmatter keelson cannot read is left out of
+  the list. The section is left out when there is no skill
+  ([ADR 0093](../adr/0093-skills-section-in-the-entry-block.md)).
 - **Rule index.** Built from the frontmatter of every rule in `.agents/rules/`,
   pack-owned and project-owned alike
   ([ADR 0049](../adr/0049-project-owned-skills-and-rules-in-stage-4.md)), sorted
