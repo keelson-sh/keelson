@@ -74,6 +74,9 @@ exports[`failing fixtures > report findings with file, line, message and fix 1`]
   "mcp-env-value": [
     "error mcp-env-value pack.json:18: mcp[0].env[0] is \\"EXAMPLE_TOKEN=abc123\\"; it must be an environment variable name, not a value. Fix: Replace the value with the variable's name; values come from each user's environment."
   ],
+  "min-keelson": [
+    "error min-keelson pack.json:7: This pack manifest needs keelson 999.0.0 or later; this keelson is 1.0.0. Fix: Update keelson to 999.0.0 or later."
+  ],
   "name-collision": [
     "error name-collision bundles/one/bundle.json:3: The bundle one has the same name as another pack in this source. Fix: Rename the bundle; packs and bundles share one set of names, because both are tagged the same way."
   ],

@@ -46,6 +46,12 @@ export const RULES: readonly RuleInfo[] = [
     "The format number is newer than this CLI knows.",
   ),
   rule(
+    "min-keelson",
+    "format",
+    "error",
+    "A manifest or bundle needs a newer keelson than this one.",
+  ),
+  rule(
     "manifest-field",
     "format",
     "error",

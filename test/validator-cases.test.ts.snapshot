@@ -96,6 +96,9 @@ exports[`secondary cases > report these messages 1`] = `
   "an invalid bundle is reported once and not checked further": [
     "json-syntax bundles/b/bundle.json:1: The bundle is not valid JSON: Expected a key in quotes, found 'n' at line 1, column 3."
   ],
+  "a bundle for a newer keelson reports only min-keelson": [
+    "min-keelson bundles/b/bundle.json:9: This bundle needs keelson 999.0.0 or later; this keelson is 1.0.0."
+  ],
   "a product name in its own casing": [
     "product-name skills/example-skill/SKILL.md:6: The text names the company or product \\"Contentful\\"."
   ],

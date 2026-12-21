@@ -123,9 +123,10 @@ function readDocument(
   tree: FileTree,
   path: string,
   format: keyof typeof FORMATS,
+  cliVersion: string,
 ): LoadedDocument {
   const text = tree.read(path).toString("utf8");
-  const result = checkText(FORMATS[format].kind, text);
+  const result = checkText(FORMATS[format].kind, text, cliVersion);
   let lines: ReadonlyMap<string, number> = new Map();
   try {
     lines = parseJson(text).valueLines;
@@ -167,11 +168,21 @@ function walkPack(
   return { files, symlinks, folders };
 }
 
-function loadPack(tree: FileTree, dir: string, folder: string): LoadedPack {
+function loadPack(
+  tree: FileTree,
+  dir: string,
+  folder: string,
+  cliVersion: string,
+): LoadedPack {
   return {
     folder,
     rel: dir,
-    manifest: readDocument(tree, joinRel(dir, "pack.json"), "manifest"),
+    manifest: readDocument(
+      tree,
+      joinRel(dir, "pack.json"),
+      "manifest",
+      cliVersion,
+    ),
     ...walkPack(tree, dir),
   };
 }
@@ -184,8 +195,12 @@ function subfolders(tree: FileTree, dir: string): string[] {
     .map((entry) => entry.name);
 }
 
-/** Loads a pack folder or a source folder on disk. */
-export function loadTarget(path: string): Target {
+/**
+ * Loads a pack folder or a source folder on disk, checking its documents
+ * for a CLI at `cliVersion` (ADR 0103). Throws a TargetError when `path`
+ * is not a folder, or is neither a pack nor a source.
+ */
+export function loadTarget(path: string, cliVersion: string): Target {
   if (!existsSync(path) || !statSync(path).isDirectory()) {
     throw new TargetError(`${path} is not a folder.`);
   }
@@ -193,25 +208,28 @@ export function loadTarget(path: string): Target {
     diskTree(path),
     path.split(sep).join("/").split("/").filter(Boolean).at(-1) ?? ".",
     path,
+    cliVersion,
   );
 }
 
 /**
  * Loads the pack or source at the root of `tree`. `folder` is the root's
  * folder name, used as a single pack's folder; `shown` names the root in
- * the error thrown when it is neither a pack nor a source.
+ * the error thrown when it is neither a pack nor a source. Documents are
+ * checked for a CLI at `cliVersion` (ADR 0103).
  */
 export function loadTree(
   tree: FileTree,
   folder: string,
   shown: string,
+  cliVersion: string,
 ): Target {
   const top = tree.entries("").find((entry) => entry.name === "pack.json");
   if (top !== undefined && top.kind !== "other") {
     return {
       kind: "pack",
       contentPath: "",
-      packs: [loadPack(tree, "", folder)],
+      packs: [loadPack(tree, "", folder, cliVersion)],
       bundles: [],
       strayFolders: [],
     };
@@ -220,7 +238,12 @@ export function loadTree(
   let contentPath = "";
   let sourceFile: LoadedDocument | undefined;
   if (tree.exists("keelson-source.json")) {
-    sourceFile = readDocument(tree, "keelson-source.json", "source");
+    sourceFile = readDocument(
+      tree,
+      "keelson-source.json",
+      "source",
+      cliVersion,
+    );
     const root = (sourceFile.value as { root?: unknown } | undefined)?.root;
     if (sourceFile.valid && typeof root === "string") contentPath = root;
   }
@@ -241,14 +264,17 @@ export function loadTree(
   for (const folder of subfolders(tree, packsDir)) {
     const dir = joinRel(packsDir, folder);
     if (tree.exists(joinRel(dir, "pack.json")))
-      packs.push(loadPack(tree, dir, folder));
+      packs.push(loadPack(tree, dir, folder, cliVersion));
     else strayFolders.push(dir);
   }
   const bundles: LoadedBundle[] = [];
   for (const folder of subfolders(tree, bundlesDir)) {
     const file = joinRel(joinRel(bundlesDir, folder), "bundle.json");
     if (tree.exists(file)) {
-      bundles.push({ folder, document: readDocument(tree, file, "bundle") });
+      bundles.push({
+        folder,
+        document: readDocument(tree, file, "bundle", cliVersion),
+      });
     } else {
       strayFolders.push(joinRel(bundlesDir, folder));
     }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { CONFIG_PATH, LOCKFILE_PATH } from "../src/formats/keelson-files.ts";
+import { CLI_VERSION } from "../src/cli/version.ts";
 import { validatePath } from "../src/validator/index.ts";
 import { installed, root, run, setup, tree, write } from "./repo-helpers.ts";
 
@@ -64,7 +65,10 @@ describe("keelson list", () => {
       ],
     );
     // Each pack's share is what the validator reports for the pack.
-    const validated = validatePath(join(root, "test/fixtures/source")).packs;
+    const validated = validatePath(
+      join(root, "test/fixtures/source"),
+      CLI_VERSION,
+    ).packs;
     for (const pack of ["example-pack", "helper-pack"]) {
       const share = list.passiveCost.items
         .filter((item) => item.pack === `dev/${pack}`)

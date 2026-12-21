@@ -67,11 +67,18 @@ function manifestOf(pack: LoadedPack): Manifest | undefined {
   return pack.manifest.valid ? (pack.manifest.value as Manifest) : undefined;
 }
 
+/**
+ * Validates the pack or source folder at `path` for a CLI at `cliVersion`:
+ * a manifest or bundle that needs a newer keelson reports `min-keelson`
+ * and nothing else (ADR 0103). Throws a TargetError when `path` is neither
+ * a pack nor a source.
+ */
 export function validatePath(
   path: string,
+  cliVersion: string,
   options: ValidateOptions = {},
 ): ValidationResult {
-  return validateTarget(loadTarget(path), options);
+  return validateTarget(loadTarget(path, cliVersion), options);
 }
 
 export function validateTarget(
@@ -121,6 +128,9 @@ export function validateTarget(
   const allSkills: ParsedSkill[] = [];
   for (const pack of target.packs) {
     findings.push(...issueFindings(pack.manifest, pack.manifest.issues));
+    // A pack for a newer keelson is not checked further (ADR 0103).
+    if (pack.manifest.issues.some((issue) => issue.rule === "min-keelson"))
+      continue;
     checkPackFiles(pack, report);
     const manifest = manifestOf(pack);
     if (manifest === undefined) continue;

@@ -18,6 +18,7 @@ import {
 } from "../validator/load.ts";
 import { CommandError } from "./command.ts";
 import type { Resolution, SourceListing, SourceVersion } from "./resolver.ts";
+import { CLI_VERSION } from "./version.ts";
 
 /**
  * Loads the source at the root of `tree`. `names.root` names the source in
@@ -34,7 +35,7 @@ export function openSource(
   const shown = names.root;
   let target: Target;
   try {
-    target = loadTree(tree, ".", shown);
+    target = loadTree(tree, ".", shown, CLI_VERSION);
   } catch (error) {
     if (!(error instanceof TargetError)) throw error;
     throw new CommandError(

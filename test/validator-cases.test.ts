@@ -13,6 +13,12 @@ import {
   shebangInterpreter,
 } from "../src/validator/pack-checks.ts";
 
+/**
+ * The CLI version validation runs for: fixed, so that min-keelson messages
+ * do not change with keelson's own version.
+ */
+const CLI = "1.0.0";
+
 const temps: string[] = [];
 after(() => {
   for (const dir of temps) rmSync(dir, { recursive: true, force: true });
@@ -455,6 +461,24 @@ const cases: Case[] = [
     expect: ["json-syntax:error"],
   },
   {
+    name: "a bundle for a newer keelson reports only min-keelson",
+    dir: () =>
+      build({
+        "packs/a/pack.json": manifest(),
+        "packs/a/skills/example-skill/SKILL.md": SKILL,
+        "bundles/b/bundle.json": {
+          schema: 1,
+          name: "b",
+          version: "1.0.0",
+          description: "d",
+          packs: ["ghost"],
+          minKeelson: "999.0.0",
+          extra: true,
+        },
+      }),
+    expect: ["min-keelson:error"],
+  },
+  {
     name: "a product name in its own casing",
     dir: () =>
       pack({
@@ -531,7 +555,7 @@ describe("secondary cases", () => {
   const messages: Record<string, string[]> = {};
   for (const testCase of cases) {
     it(testCase.name, () => {
-      const result = validatePath(testCase.dir());
+      const result = validatePath(testCase.dir(), CLI);
       const found = [
         ...new Set(result.findings.map((f) => `${f.rule}:${f.severity}`)),
       ].sort();

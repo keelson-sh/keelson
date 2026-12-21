@@ -23,7 +23,7 @@ exports[`keelson add from a git source > refuses, exits 1 and writes nothing for
 `;
 
 exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a manifest that cannot be read at its tag 1`] = `
-"keelson add: The manifest of acme/example-pack cannot be read.\\npacks/example-pack/pack.json:1 error json-syntax: The pack manifest is not valid JSON: Expected a key in quotes, found 'n' at line 1, column 3.\\nFix each error in the pack's source, then add the pack again.\\n"
+"keelson add: The manifest of acme/example-pack cannot be read.\\npacks/example-pack/pack.json:1 error json-syntax: The pack manifest is not valid JSON: Expected a key in quotes, found 'n' at line 1, column 3.\\nUpdate keelson and run the command again; if it still cannot be read, report the errors above to the pack's source.\\n"
 `;
 
 exports[`keelson add from a git source > refuses, exits 1 and writes nothing for > a manifest whose version is not the tag's, naming both 1`] = `

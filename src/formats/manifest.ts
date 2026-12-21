@@ -420,4 +420,5 @@ export const manifestKind: DocumentKind = {
   rule: "manifest-field",
   schema: manifestSchema,
   semantic,
+  minKeelson: true,
 };

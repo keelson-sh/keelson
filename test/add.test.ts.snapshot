@@ -23,7 +23,7 @@ exports[`keelson add > refuses, exits 1 and writes nothing for > a file whose pa
 `;
 
 exports[`keelson add > refuses, exits 1 and writes nothing for > a manifest that cannot be read 1`] = `
-"keelson add: The manifest of dev/broken-pack cannot be read.\\npacks/broken-pack/pack.json:1 error json-syntax: The pack manifest is not valid JSON: Expected a key in quotes, found 'n' at line 1, column 3.\\nFix each error in the pack's source, then add the pack again.\\n"
+"keelson add: The manifest of dev/broken-pack cannot be read.\\npacks/broken-pack/pack.json:1 error json-syntax: The pack manifest is not valid JSON: Expected a key in quotes, found 'n' at line 1, column 3.\\nUpdate keelson and run the command again; if it still cannot be read, report the errors above to the pack's source.\\n"
 `;
 
 exports[`keelson add > refuses, exits 1 and writes nothing for > a pack that requires an official pack without an official source 1`] = `
