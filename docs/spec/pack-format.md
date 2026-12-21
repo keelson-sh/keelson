@@ -44,6 +44,9 @@ bundles/
   repository root. `name` follows the naming rule and is never `official`. No
   other field is allowed ([ADR 0034](../adr/0034-validator-rules.md)).
 
+- A source may hold `catalog.json` beside `packs/`, its index of categories,
+  roles and languages ([The catalog index](#the-catalog-index)).
+
 - Pack names and bundle names share one set of names within a source, because
   both are published with the same tag form
   ([ADR 0018](../adr/0018-per-pack-semver-and-tags.md)). A pack and a bundle may
@@ -75,7 +78,7 @@ Each pack has a `pack.json` at the root of its folder.
 | `detect`         | array of objects | no       | Hints that tell adopt when this pack is worth suggesting for a repository. In v1 each hint is `anyFile`: any of these files exists at the repository root or in a workspace adopt detected ([ADR 0068](../adr/0068-what-adopt-detects-asks-and-writes.md)).                        | `[{ "anyFile": ["package.json"] }]`         |
 | `stack`          | array of strings | no       | The stack or tool names this pack is about. The validator allows these names in the pack's text and flags any other.                                                                                                                                                               | `["react"]`                                 |
 | `origin`         | object           | no       | For adapted third-party content: upstream repository, path and commit, its license, and a statement that the files were modified. See [Origin and license](#origin-and-license).                                                                                                   |                                             |
-| `minKeelson`     | string           | no       | The lowest CLI version that can install this pack, for a pack that uses a feature newer than its schema number.                                                                                                                                                                    | `"1.4.0"`                                   |
+| `minKeelson`     | string           | no       | The lowest CLI version that can install this pack, for a pack that uses a feature newer than its schema number. An older CLI reports `min-keelson` and checks nothing else in the manifest ([ADR 0103](../adr/0103-minkeelson-is-enforced.md)).                                    | `"1.4.0"`                                   |
 
 ### What a manifest does not contain
 
@@ -433,6 +436,49 @@ A bundle is a `bundle.json` under `bundles/<name>/`:
   ([ADR 0098](../adr/0098-stack-bundles.md)).
 
 Both limits keep "what does this bundle install?" answerable from one file.
+
+## The catalog index
+
+`catalog.json`, beside `packs/`, is what `keelson browse` shows as a tree
+([ADR 0100](../adr/0100-the-catalog-index.md)). It holds only what a person
+decides; descriptions, bundles, stacks and invocation come from the packs, and
+versions from the tags.
+
+```json
+{
+  "schema": 1,
+  "categories": { "writing": "Copy and documents" },
+  "roles": { "writer": "Writes the product's words" },
+  "packs": {
+    "copywriting": { "category": "writing", "roles": ["writer"] }
+  },
+  "listed": [
+    {
+      "name": "example-skill",
+      "repository": "https://github.com/acme/skills",
+      "path": "skills/example-skill",
+      "commit": "0123456789abcdef0123456789abcdef01234567",
+      "license": "MIT",
+      "category": "writing",
+      "roles": ["writer"],
+      "description": "Writes example copy."
+    }
+  ]
+}
+```
+
+| Field        | Required | Meaning                                                                                                                                                                                                                             |
+| ------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema`     | yes      | `1`.                                                                                                                                                                                                                                |
+| `categories` | yes      | Category name to a one-line description. Names follow the naming rule.                                                                                                                                                              |
+| `roles`      | yes      | Role name to a one-line description. Names follow the naming rule.                                                                                                                                                                  |
+| `packs`      | yes      | Per pack of the source: `category` (one of `categories`), `roles` (a non-empty list from `roles`) and, only for a pack whose craft is specific to some languages, `languages` (language tags such as `fa`).                         |
+| `listed`     | no       | Outside skills, not installable with keelson, shown as a link: `name`, `repository` (an `https` URL), `path`, `commit` (40 hex), `license` (an SPDX id), `category`, `roles`, `description`. Only the official catalog's are shown. |
+
+A pack whose facts read `language.ui` or `language.prose` writes in the
+project's language; that is derived, not written in the index. An unknown field
+is a warning, so later data does not break an older CLI. The validator checks
+the index when it exists ([Validator](validator.md#across-a-source)).
 
 ## Version numbers
 

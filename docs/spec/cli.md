@@ -74,11 +74,11 @@ These rules apply to every command.
 
 ### Requirements
 
-| Component                                                   | Runs on                                                                                                                     |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| The CLI                                                     | Node 24 or later, on Linux, macOS and Windows.                                                                              |
-| The runner and every pack script                            | Node 22 or later, the oldest Node LTS line that still receives security fixes, so an older CI image or install still works. |
-| Commands that fetch (`add`, `update`, `repair`, `outdated`) | git ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)).                                                      |
+| Component                                                             | Runs on                                                                                                                     |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| The CLI                                                               | Node 24 or later, on Linux, macOS and Windows.                                                                              |
+| The runner and every pack script                                      | Node 22 or later, the oldest Node LTS line that still receives security fixes, so an older CI image or install still works. |
+| Commands that fetch (`add`, `update`, `repair`, `outdated`, `browse`) | git ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)).                                                      |
 
 Each Node floor moves up when its Node line reaches end-of-life: Node 22 ends in
 April 2027, and the runner's floor then becomes Node 24. If Node is missing or
@@ -95,15 +95,15 @@ dependencies, all pinned, and none with an install script. The runner has none.
 
 ## Command summary
 
-| Group                  | Commands                                                                                                         |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Setting up             | [`init`](#init), [`adopt`](#adopt)                                                                               |
-| Packs                  | [`add`](#add), [`remove`](#remove), [`update`](#update), [`outdated`](#outdated), [`list`](#list), [`why`](#why) |
-| Consistency            | [`sync`](#sync), [`verify`](#verify), [`repair`](#repair), [`checks`](#checks)                                   |
-| Forks                  | [`fork`](#fork), [`fork diff`](#fork-diff), [`fork upstream`](#fork-upstream)                                    |
-| Sources, agents, facts | [`source`](#source), [`agents`](#agents), [`facts`](#facts)                                                      |
-| Pack authors           | [`validate`](#validate), [`release`](#release)                                                                   |
-| Without keelson        | [The runner](#the-runner)                                                                                        |
+| Group                  | Commands                                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Setting up             | [`init`](#init), [`adopt`](#adopt)                                                                                                    |
+| Packs                  | [`add`](#add), [`remove`](#remove), [`update`](#update), [`outdated`](#outdated), [`list`](#list), [`why`](#why), [`browse`](#browse) |
+| Consistency            | [`sync`](#sync), [`verify`](#verify), [`repair`](#repair), [`checks`](#checks)                                                        |
+| Forks                  | [`fork`](#fork), [`fork diff`](#fork-diff), [`fork upstream`](#fork-upstream)                                                         |
+| Sources, agents, facts | [`source`](#source), [`agents`](#agents), [`facts`](#facts)                                                                           |
+| Pack authors           | [`validate`](#validate), [`release`](#release)                                                                                        |
+| Without keelson        | [The runner](#the-runner)                                                                                                             |
 
 ## Setting up
 
@@ -276,7 +276,9 @@ plan, then prints the CI step for verify.
    `script:` when `.gitlab-ci.yml` exists, both when both do, and the plain
    commands otherwise. It never edits a CI file. When a source has a pack named
    `discover`, it then suggests adding it, or running its skill when the plan
-   installed it; otherwise it says nothing about it.
+   installed it; otherwise it says nothing about it. In the same way it names
+   `find-packs`, the skill that finds packs from the agent
+   ([ADR 0102](../adr/0102-find-packs.md)).
 
 An existing keelson file keeps its sources, and its agents unless it lists none.
 An existing facts file keeps every value; adopt writes only the keys it lacks,
@@ -713,6 +715,52 @@ lockfile it says that no packs are installed.
 
 ```
 npx @keelson-sh/keelson list
+```
+
+### browse
+
+```
+keelson browse [--category <name>] [--role <name>] [--language <tag>]
+```
+
+Shows the packs a source offers as a tree, by category, from its
+[catalog index](pack-format.md#the-catalog-index)
+([ADR 0101](../adr/0101-keelson-browse.md)). It reads the official catalog and
+local-folder sources in the keelson file, or the official catalog when there is
+no keelson file; another source is named, with no index. It never writes or
+asks.
+
+- **Reading:** one shallow fetch of a git source's `HEAD`, read from git's
+  object store; a local folder is read from disk. The index and the manifests
+  are read at that commit, versions from the tags. A pack not yet tagged is
+  shown as not yet released. Nothing is cached. In a terminal, a line on
+  standard error says the catalog is being read.
+- **Each pack:** its description, bundles and roles; that it writes in the
+  project's language (its facts read `language.ui` or `language.prose`), or its
+  language tags; its state here: installed (version, and the bundle it came
+  through), forked, declined, or not installed; and the command that adds it,
+  with `keelson source add` first when there is no keelson file. Then the
+  official index's listed outside skills, as a link with their licence.
+- **Filters:** `--category` and `--role` name an entry of the index's lists; an
+  unknown name is refused, naming the known ones. `--language <tag>` shows packs
+  tagged with it and packs that write in the project's language.
+- **Untrusted text:** every string from an index or a manifest is printed
+  without control characters, terminal escape sequences or bidirectional
+  overrides, and is cut to a length limit. An entry whose name, URL, commit or
+  licence does not match its pattern is left out, with a note.
+- **`--json`:**
+  `{ packs: [...], listed: [...], categories, roles, unreachable: [{ source, reason }] }`;
+  each pack has `name` with its namespace, `source` (`name`, `location`,
+  `kind`), `unverified`, `category`, `roles`, `languages` or
+  `projectLanguage: true`, `description`, `bundles`, `version` (the newest
+  tagged version, absent when none) and `state`.
+
+**Exit codes:** `2` for an argument or an unknown option; `1` when no source can
+be read, with nothing on standard output under `--json`. A source that cannot be
+read among others gets a line, and the code does not change.
+
+```
+npx @keelson-sh/keelson browse --category writing --language fa
 ```
 
 ### why
