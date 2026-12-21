@@ -1,8 +1,9 @@
 # ADR 0091: `init` installs the recommended set, or core only
 
-- **Status:** Superseded in part by
-  [ADR 0092](0092-list-prompts-through-clack.md): the set question is a list to
-  pick from
+- **Status:** Superseded by [ADR 0096](0096-init-lists-the-catalogs-bundles.md):
+  `init` lists the catalog's bundles to tick, none ticked, and `--yes` takes
+  core only; the set question was a list before that
+  ([ADR 0092](0092-list-prompts-through-clack.md))
 - **Date:** 2026-12-20
 
 ## Context

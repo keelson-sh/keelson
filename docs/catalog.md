@@ -54,9 +54,9 @@ it to an existing repository
 
 ### `software-engineering`
 
-Installed by `init` when the recommended set is chosen, which is the default and
-what `init --yes` takes
-([ADR 0091](adr/0091-init-installs-the-recommended-set.md)). Otherwise
+Installed by `init` when the person ticks it in the bundles list, or with
+`init --bundles software-engineering`
+([ADR 0096](adr/0096-init-lists-the-catalogs-bundles.md)). Otherwise
 `keelson add official/software-engineering` adds it.
 
 | Pack                    | What it is                                                                                                                                                                         | Source / license                                                                                               |

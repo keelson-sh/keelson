@@ -129,8 +129,9 @@ rejected options, not who proposed what.
 | [0088](0088-core-is-installed-by-init-only.md)                         | The core bundle is installed by `init` only                                   | Accepted                   |
 | [0089](0089-bundle-setup-packs.md)                                     | Bundle setup packs                                                            | Accepted                   |
 | [0090](0090-testing-conventions-is-a-shared-long-fact.md)              | `testing-conventions` is a shared long fact                                   | Accepted                   |
-| [0091](0091-init-installs-the-recommended-set.md)                      | `init` installs the recommended set, or core only                             | Superseded in part by 0092 |
+| [0091](0091-init-installs-the-recommended-set.md)                      | `init` installs the recommended set, or core only                             | Superseded by 0096         |
 | [0092](0092-list-prompts-through-clack.md)                             | List prompts through @clack/prompts                                           | Accepted                   |
 | [0093](0093-skills-section-in-the-entry-block.md)                      | A skills section in the entry block                                           | Accepted                   |
 | [0094](0094-untested-agents-notice.md)                                 | A notice for agents not tested in a real session                              | Accepted                   |
 | [0095](0095-agents-add-takes-several-ids.md)                           | `agents add` and `agents remove` take several ids                             | Accepted                   |
+| [0096](0096-init-lists-the-catalogs-bundles.md)                        | `init` lists the catalog's bundles                                            | Accepted                   |
