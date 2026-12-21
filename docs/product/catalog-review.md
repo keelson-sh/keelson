@@ -102,7 +102,10 @@ Draft, from the answers to Q9 to Q15. Under review.
 
 ### `catalog.json`
 
-A file at the catalog's root, format number 1:
+A file beside `packs/` in a source (under the content root when
+`keelson-source.json` names one), format number 1. It holds only what a person
+decides; `browse` reads descriptions, bundles, stacks and invocation from the
+packs at the same commit, and versions from the tags (Q26):
 
 ```json
 {
@@ -122,13 +125,11 @@ A file at the catalog's root, format number 1:
     "marketer": "Brings people to it"
   },
   "packs": {
-    "copywriting": {
+    "copywriting": { "category": "writing", "roles": ["writer", "marketer"] },
+    "persian-typography": {
       "category": "writing",
-      "roles": ["writer", "marketer"],
-      "languages": ["any"],
-      "description": "...",
-      "version": "0.1.0",
-      "bundles": ["websites-marketing"]
+      "roles": ["writer", "designer"],
+      "languages": ["fa"]
     }
   },
   "listed": [
@@ -140,26 +141,24 @@ A file at the catalog's root, format number 1:
       "license": "MIT",
       "category": "design",
       "roles": ["designer"],
-      "languages": ["en"],
       "description": "..."
     }
   ]
 }
 ```
 
-- **What a person keeps:** the category and role lists, and each entry's
-  `category`, `roles` and `languages`, plus the `listed` entries. The other
-  fields (`description`, `version`, `bundles`) are derived from `packs/` and
-  `bundles/` by a catalog script, which the catalog's CI runs to fail a stale
-  index, as the CLI's CI does for `schemas/`.
-- **`languages`:** absent for a pack whose output is not prose; `["any"]` for
-  one that writes in the project's interface language (`language.ui`); a list of
-  language tags for one whose craft is specific to those languages.
-- **`listed`:** outside skills, pointed at by repository, path and commit, with
-  their licence. They are not installable with keelson yet (Q11).
-- **Every pack is in the index, and every category and role an entry names is in
-  its list:** the catalog's CI checks both.
-- The catalog README's pack list is generated from the index by the same script.
+- **Languages (Q28):** a pack whose facts read `language.ui` or `language.prose`
+  is shown as writing in the project's language; `languages` is kept by hand
+  only for a pack whose craft is specific to some languages.
+  `persian-typography` above is an example, not a pack that exists.
+- **`listed` (Q29):** outside skills, from the official index only, shown as a
+  link with their licence. They are not installable with keelson yet (Q11).
+- **Checks:** a schema in the CLI, a JSON Schema in `schemas/`, and
+  `keelson validate <source>` checks the file: every pack has an entry, every
+  entry names a pack that exists and a category and roles from the lists.
+  Unknown fields are warnings, so later additions do not break older CLIs.
+- **Sources (Q27):** the official catalog and local folders. Another source is
+  named in `browse` with no index.
 
 ### `keelson browse`
 
@@ -181,14 +180,14 @@ keelson browse [--category <name>] [--role <name>] [--language <tag>] [--json]
 
 ### Finding packs from the agent
 
-A manual skill in `core`, so a person who does not read an English terminal can
-ask their agent in their own words. It runs `keelson browse --json`, filtered by
-the project's facts (`language.ui`, the stack, the kind of project), explains
-the options in the user's language, and adds what the user picks with
-`keelson add`. The entry block lists it with the other manual skills, so the
-agent suggests it when someone asks whether a skill exists for something (ADR
-0093). Kickoff's phase 6 uses `keelson browse --json` in place of reading the
-catalog README.
+`find-packs` (Q31), a manual skill in `core`, so a person who does not read an
+English terminal can ask their agent in their own words. It runs
+`keelson browse --json`, filtered by the project's facts (`language.ui`, the
+stack, the kind of project), explains the options in the user's language, and
+adds what the user picks with `keelson add`. The entry block lists it with the
+other manual skills, so the agent suggests it when someone asks whether a skill
+exists for something (ADR 0093). Kickoff's phase 6 uses `keelson browse --json`
+in place of reading the catalog README.
 
 ### Also before the first publish
 
@@ -247,28 +246,24 @@ Answered from the docs and code:
 
 For the maintainer:
 
-- **Q26. What does a person keep in `catalog.json`?** (a) Everything, with
-  descriptions and bundles derived into it by a script and checked for
-  staleness; (b) only the hand-kept data (categories, roles, each pack's
-  category, roles and language tags, and the listed skills), with `browse`
-  reading descriptions, bundles and stacks from the packs at the same commit.
-  Recommended: (b).
-- **Q27. Which sources have an index in the first slice?** (a) The official
-  catalog and local folders; other sources are named with no index. (b) Every
-  source, with merge rules and the untrusted-text handling. Recommended: (a).
-- **Q28. Languages.** (a) `["any"]` as drafted; (b) "writes in the project's
-  language" derived from a pack's facts, plus hand-kept tags only for packs
-  whose craft is specific to a language; (c) hand-kept tags only. Recommended:
-  (b), shown as "writes in the project's language", not as a match for `fa`,
-  since whether `copywriting` writes good Persian is untested.
-- **Q29. Listed outside skills.** (a) A link, from the official index only; (b)
-  also the skills CLI command that installs it; (c) from any source.
-  Recommended: (a).
-- **Q30. Reach in adopted repositories.** `core` comes only through `init`. (a)
-  The skill in `core` only; (b) in `core`, and `adopt` names it at its end, as
-  it names `discover`. Recommended: (b).
-- **Q31. The skill's name.** `discover` is taken. `find-packs`, `browse-packs`
-  or `catalog`. Recommended: `find-packs`.
+- **Q26. What does a person keep in `catalog.json`?** Answered by the maintainer
+  on 2026-12-21: only the hand-kept data (categories, roles, each pack's
+  category, roles and language tags, and the listed skills); `browse` reads
+  descriptions, bundles and stacks from the packs at the same commit.
+- **Q27. Which sources have an index in the first slice?** Answered by the
+  maintainer on 2026-12-21: the official catalog and local folders; other
+  sources are named with no index.
+- **Q28. Languages.** Answered by the maintainer on 2026-12-21: "writes in the
+  project's language" is derived from a pack's facts (`language.ui` or
+  `language.prose`) and shown as such; hand-kept tags only for packs whose craft
+  is specific to a language.
+- **Q29. Listed outside skills.** Answered by the maintainer on 2026-12-21: a
+  link (with name, description and licence), from the official index only.
+- **Q30. Reach in adopted repositories.** Answered by the maintainer on
+  2026-12-21: the skill is in `core`, and `adopt` names it at its end, as it
+  names `discover`.
+- **Q31. The skill's name.** Answered by the maintainer on 2026-12-21:
+  `find-packs`.
 
 ## Order of work
 
