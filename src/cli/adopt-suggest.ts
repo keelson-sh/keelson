@@ -2,7 +2,8 @@
 // packs whose `detect` matches the repository, at its root or in a
 // workspace, from every source in the keelson file; the bundles that list
 // one of them; the one line for each source that cannot be read; the CI
-// step for verify; and the discover suggestion when it can be acted on.
+// step for verify; and the discover and find-packs suggestions when they
+// can be acted on.
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -52,6 +53,8 @@ export interface Suggestions {
   readonly unreachable: readonly Unreachable[];
   /** The namespaced name of each pack named `discover` the sources have. */
   readonly discover: readonly string[];
+  /** The namespaced name of each pack named `find-packs` the sources have. */
+  readonly findPacks: readonly string[];
 }
 
 /** What the suggestions are checked against. */
@@ -124,6 +127,7 @@ export async function suggest(
   const bundles: Suggested[] = [];
   const unreachable: Unreachable[] = [];
   const discover: string[] = [];
+  const findPacks: string[] = [];
   for (const [name, location] of Object.entries(config.sources)) {
     const source: SourceRef = { name, location };
     const resolver = resolverFor(source, io);
@@ -136,6 +140,8 @@ export async function suggest(
       continue;
     }
     if (listing.versions.has("discover")) discover.push(`${name}/discover`);
+    if (listing.versions.has("find-packs"))
+      findPacks.push(`${name}/find-packs`);
     const manifests = new Map<string, Manifest>();
     const lists = new Map<string, readonly string[]>();
     for (const [bare, versions] of [...listing.versions].sort(([a], [b]) =>
@@ -191,6 +197,7 @@ export async function suggest(
     suggested: [...bundles.sort(byName), ...packs.sort(byName)],
     unreachable,
     discover,
+    findPacks,
   };
 }
 
@@ -303,6 +310,22 @@ export function ciLines(steps: readonly CiStep[]): string[] {
 }
 
 /**
+ * The line that suggests a skill's pack, when it can be acted on: `run`
+ * when one of `names` is in the plan, `add` with the first of them when a
+ * source has one, and nothing otherwise.
+ */
+function skillLine(
+  names: readonly string[],
+  installed: ReadonlySet<string>,
+  run: string,
+  add: (name: string) => string,
+): string | undefined {
+  if (names.some((name) => installed.has(name))) return run;
+  const first = names[0];
+  return first === undefined ? undefined : add(first);
+}
+
+/**
  * The discover suggestion, when it can be acted on: run the skill when a
  * pack named `discover` is in the plan, add it when a source has one, and
  * nothing otherwise (journey step 6).
@@ -311,10 +334,29 @@ export function discoverLine(
   discover: readonly string[],
   installed: ReadonlySet<string>,
 ): string | undefined {
-  const inPlan = discover.find((name) => installed.has(name));
-  if (inPlan !== undefined)
-    return "Run the discover skill in your agent: it reads the codebase and drafts rules for the conventions it finds.";
-  const first = discover[0];
-  if (first === undefined) return undefined;
-  return `Add ${first} with keelson add ${first}, then run its discover skill in your agent to draft rules for this codebase's conventions.`;
+  return skillLine(
+    discover,
+    installed,
+    "Run the discover skill in your agent: it reads the codebase and drafts rules for the conventions it finds.",
+    (name) =>
+      `Add ${name} with keelson add ${name}, then run its discover skill in your agent to draft rules for this codebase's conventions.`,
+  );
+}
+
+/**
+ * The find-packs suggestion, named as discover is (ADR 0102): run the skill
+ * when a pack named `find-packs` is in the plan, add it when a source has
+ * one, and nothing otherwise.
+ */
+export function findPacksLine(
+  findPacks: readonly string[],
+  installed: ReadonlySet<string>,
+): string | undefined {
+  return skillLine(
+    findPacks,
+    installed,
+    "Run the find-packs skill in your agent to find more packs that fit this project, in your own words.",
+    (name) =>
+      `Add ${name} with keelson add ${name}, then run its find-packs skill in your agent to find more packs that fit this project.`,
+  );
 }
