@@ -427,6 +427,8 @@ A bundle is a `bundle.json` under `bundles/<name>/`:
 }
 ```
 
+- A bundle may set `minKeelson`, checked as a manifest's is
+  ([ADR 0103](../adr/0103-minkeelson-is-enforced.md)).
 - A bundle lists packs from its own source only.
 - A bundle does not contain other bundles.
 - **`stack`**, optional: the technologies the bundle is for, a non-empty list of
