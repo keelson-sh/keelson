@@ -110,7 +110,7 @@ dependencies, all pinned, and none with an install script. The runner has none.
 ### init
 
 ```
-keelson init [--core-only]
+keelson init [--core-only | --bundles <names>]
 ```
 
 Sets up keelson in a new folder
@@ -124,20 +124,25 @@ Sets up keelson in a new folder
    ([ADR 0092](../adr/0092-list-prompts-through-clack.md)). Without a terminal,
    or with `--yes`, the keelson file lists no agents and a note points to
    `keelson agents add <id>`.
-2. Asks which bundles to install, from a list: the recommended set (core +
-   software-engineering), first, or core only. With `--yes`, and in the plan a
-   run without a terminal shows, it takes the recommended set. `--core-only`
-   takes core only and skips the question
-   ([ADR 0091](../adr/0091-init-installs-the-recommended-set.md)).
+2. Installs `core` always, and asks which other bundles to install: a list to
+   tick of every bundle the official catalog has but `core`, each at its newest
+   release that is not a pre-release, with its description, and none ticked. The
+   question names `core`'s packs, which are always installed. It reads the
+   catalog for the list, eight names at a time, and says so before it asks.
+   `--bundles <names>` takes `core` and the bundles named, separated by commas,
+   with or without `official/`, and skips the question; a name the catalog does
+   not have stops init, naming the bundles it has. `--core-only` takes `core`
+   only and skips the question; giving both is a usage error. With `--yes`, and
+   in the plan a run without a terminal shows, it takes `core` only
+   ([ADR 0096](../adr/0096-init-lists-the-catalogs-bundles.md)).
 3. Offers to create a git repository when the folder is not in one, after the
    bundles question. `git init` runs only after the plan is applied. With
    `--yes` or without a terminal it does not run `git init`; a note gives the
    command.
 4. Installs the chosen bundles from the official catalog: the keelson file gets
-   the source `official` and subscribes to `official/core`, and to
-   `official/software-engineering` for the recommended set, as [`add`](#add)
-   subscribes to a bundle. The official catalog needs no script consent, so
-   `git-guard`'s hook installs with `--yes` too.
+   the source `official` and subscribes to `official/core` and each bundle
+   chosen, as [`add`](#add) subscribes to a bundle. The official catalog needs
+   no script consent, so `git-guard`'s hook installs with `--yes` too.
 5. Writes the project layer skeleton, the facts file holding only
    `{ "schema": 1 }`, and everything [`sync`](#sync) writes: `AGENTS.md` with
    the keelson block and the adapter files. The plan notes the facts the
