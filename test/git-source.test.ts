@@ -10,6 +10,7 @@ import { describe, it } from "node:test";
 import { CommandError } from "../src/cli/command.ts";
 import {
   checkMovedTags,
+  fetchHead,
   fetchVersion,
   gitResolver,
   parseTagListing,
@@ -432,6 +433,42 @@ describe("the temporary repository", () => {
     );
     assert.ok(said.some((line) => line.includes(A)));
     assert.ok(said.some((line) => line.includes(tag.commit)));
+    t.assert.snapshot(said[0]);
+    assert.deepEqual(readdirSync(temp), []);
+  });
+});
+
+describe("reading a source's default branch", () => {
+  it("reads HEAD's files, untagged commits included, and removes the temporary repository", async () => {
+    const repository = fixtureRepository();
+    repository.write({ "untagged.txt": "new\n" });
+    const head = repository.commit("An untagged commit");
+    repository.publish();
+    const temp = tempDir();
+    const seen = await fetchHead(
+      servedEnv({ [URL]: repository }),
+      source,
+      (tree, commit) => ({
+        commit,
+        untagged: tree.read("untagged.txt").toString("utf8"),
+        pack: tree.exists("packs/example-pack/pack.json"),
+      }),
+      temp,
+    );
+    assert.deepEqual(seen, { commit: head, untagged: "new\n", pack: true });
+    assert.deepEqual(readdirSync(temp), []);
+  });
+
+  it("says the source cannot be reached when the fetch fails", async (t) => {
+    const temp = tempDir();
+    const said = await commandError(
+      fetchHead(
+        servedEnv({ [URL]: join(tempDir(), "missing.git") }),
+        source,
+        () => 1,
+        temp,
+      ),
+    );
     t.assert.snapshot(said[0]);
     assert.deepEqual(readdirSync(temp), []);
   });

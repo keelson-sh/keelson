@@ -4,11 +4,12 @@ keelson is an npm CLI (`npx @keelson-sh/keelson`) that installs and updates
 versioned packs of agent skills, rules, hooks, MCP config and checks in a
 repository, for every AI coding agent the team uses. It also installs a kickoff
 skill that interviews a user before a new project's code exists. The CLI is
-plain code and makes no model calls. keelson is in development: stages 1 to 3 of
-the [roadmap](roadmap.md) are built. They are the file formats and
-`keelson validate`; installing packs with a lockfile and `keelson verify`; and
-git sources, with versioned packs, `update` and `outdated`, bundles, required
-and suggested packs, and `release`. The rest is design.
+plain code and makes no model calls. Stages 1 to 9 of the [roadmap](roadmap.md)
+are built: the file formats and `validate`; installing packs with a lockfile and
+`verify`; git sources, `update` and `release`; the adapters for every known
+agent; hooks and checks; the project layer, `adopt` and forks; the catalog;
+kickoff and `init`. Version 0.1.0 is being prepared for npm, and some stages
+wait on the maintainer's real runs.
 
 ## Where to start
 
@@ -25,12 +26,13 @@ and suggested packs, and `release`. The rest is design.
 
 ## Product
 
-| Document                                  | What it covers                                                                      |
-| ----------------------------------------- | ----------------------------------------------------------------------------------- |
-| [PRD](product/prd.md)                     | Problem, users, goals, non-goals, requirements and success metrics                  |
-| [User journeys](product/user-journeys.md) | Starting a project, adopting a repository, updating, sharing and contributing packs |
-| [Kickoff](product/kickoff.md)             | The interview that runs before any code exists, and what it writes                  |
-| [Positioning](product/positioning.md)     | How keelson relates to prior art, and who should use another tool                   |
+| Document                                    | What it covers                                                                      |
+| ------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [PRD](product/prd.md)                       | Problem, users, goals, non-goals, requirements and success metrics                  |
+| [User journeys](product/user-journeys.md)   | Starting a project, adopting a repository, updating, sharing and contributing packs |
+| [Kickoff](product/kickoff.md)               | The interview that runs before any code exists, and what it writes                  |
+| [Positioning](product/positioning.md)       | How keelson relates to prior art, and who should use another tool                   |
+| [Catalog review](product/catalog-review.md) | Proposal under discussion: catalog metadata, two tiers, `browse`, keelson-bench     |
 
 ## Specification
 

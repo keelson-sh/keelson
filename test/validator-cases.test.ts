@@ -13,6 +13,12 @@ import {
   shebangInterpreter,
 } from "../src/validator/pack-checks.ts";
 
+/**
+ * The CLI version validation runs for: fixed, so that min-keelson messages
+ * do not change with keelson's own version.
+ */
+const CLI = "1.0.0";
+
 const temps: string[] = [];
 after(() => {
   for (const dir of temps) rmSync(dir, { recursive: true, force: true });
@@ -44,6 +50,16 @@ function manifest(extra: object = {}): object {
     license: "MIT",
     skills: [{ name: "example-skill", invocation: "auto" }],
     ...extra,
+  };
+}
+
+/** A catalog index with one category and one role, and `packs`. */
+function catalog(packs: object): object {
+  return {
+    schema: 1,
+    categories: { writing: "Copy and documents" },
+    roles: { writer: "Writes the product's words" },
+    packs,
   };
 }
 
@@ -455,6 +471,72 @@ const cases: Case[] = [
     expect: ["json-syntax:error"],
   },
   {
+    name: "a bundle for a newer keelson reports only min-keelson",
+    dir: () =>
+      build({
+        "packs/a/pack.json": manifest(),
+        "packs/a/skills/example-skill/SKILL.md": SKILL,
+        "bundles/b/bundle.json": {
+          schema: 1,
+          name: "b",
+          version: "1.0.0",
+          description: "d",
+          packs: ["ghost"],
+          minKeelson: "999.0.0",
+          extra: true,
+        },
+      }),
+    expect: ["min-keelson:error"],
+  },
+  // The catalog index (ADR 0100)
+  {
+    name: "a catalog index under the content root that matches its packs",
+    dir: () =>
+      build({
+        "keelson-source.json": { schema: 1, root: "content" },
+        "content/packs/a/pack.json": manifest(),
+        "content/packs/a/skills/example-skill/SKILL.md": SKILL,
+        "content/catalog.json": catalog({
+          "case-pack": { category: "writing", roles: ["writer"] },
+        }),
+      }),
+    expect: [],
+  },
+  {
+    name: "a catalog index with a term error is still checked against the packs",
+    dir: () =>
+      build({
+        "packs/a/pack.json": manifest(),
+        "packs/a/skills/example-skill/SKILL.md": SKILL,
+        "catalog.json": catalog({
+          ghost: { category: "design", roles: ["writer"] },
+        }),
+      }),
+    expect: ["catalog-index-pack:error", "catalog-index-term:error"],
+  },
+  {
+    name: "a catalog index with a field error is not checked against the packs",
+    dir: () =>
+      build({
+        "packs/a/pack.json": manifest(),
+        "packs/a/skills/example-skill/SKILL.md": SKILL,
+        "catalog.json": catalog({ ghost: { category: "writing" } }),
+      }),
+    expect: ["catalog-index-field:error"],
+  },
+  {
+    name: "a pack whose manifest cannot be read keeps its entry by folder name",
+    dir: () =>
+      build({
+        "packs/a/pack.json": manifest({ name: "Case" }),
+        "packs/a/skills/example-skill/SKILL.md": SKILL,
+        "catalog.json": catalog({
+          a: { category: "writing", roles: ["writer"] },
+        }),
+      }),
+    expect: ["name-invalid:error"],
+  },
+  {
     name: "a product name in its own casing",
     dir: () =>
       pack({
@@ -531,7 +613,7 @@ describe("secondary cases", () => {
   const messages: Record<string, string[]> = {};
   for (const testCase of cases) {
     it(testCase.name, () => {
-      const result = validatePath(testCase.dir());
+      const result = validatePath(testCase.dir(), CLI);
       const found = [
         ...new Set(result.findings.map((f) => `${f.rule}:${f.severity}`)),
       ].sort();

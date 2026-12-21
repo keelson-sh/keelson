@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "categories": { "writing": "Copy and documents" },
+  "roles": { "writer": "Writes the product's words" },
+  "packs": {},
+  "listed": [
+    {
+      "name": "example-skill",
+      "repository": "git@github.com:acme/skills.git",
+      "path": "/skills/example-skill",
+      "commit": "0123456789ABCDEF0123456789ABCDEF01234567",
+      "license": "MIT or Apache",
+      "category": "writing",
+      "roles": "writer",
+      "description": "Two\nlines"
+    },
+    {
+      "name": "example-skill",
+      "repository": "https://github.com/acme/skills"
+    }
+  ]
+}

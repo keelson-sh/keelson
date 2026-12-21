@@ -96,6 +96,21 @@ exports[`secondary cases > report these messages 1`] = `
   "an invalid bundle is reported once and not checked further": [
     "json-syntax bundles/b/bundle.json:1: The bundle is not valid JSON: Expected a key in quotes, found 'n' at line 1, column 3."
   ],
+  "a bundle for a newer keelson reports only min-keelson": [
+    "min-keelson bundles/b/bundle.json:9: This bundle needs keelson 999.0.0 or later; this keelson is 1.0.0."
+  ],
+  "a catalog index under the content root that matches its packs": [],
+  "a catalog index with a term error is still checked against the packs": [
+    "catalog-index-pack catalog.json:9: The pack case-pack has no entry in the catalog index.",
+    "catalog-index-pack catalog.json:10: The catalog index has an entry for ghost, which is not a pack in this source.",
+    "catalog-index-term catalog.json:11: The category design is not in the index's categories."
+  ],
+  "a catalog index with a field error is not checked against the packs": [
+    "catalog-index-field catalog.json:10: packs.ghost.roles is missing; it is required."
+  ],
+  "a pack whose manifest cannot be read keeps its entry by folder name": [
+    "name-invalid packs/a/pack.json:3: name is \\"Case\\"; it must be lowercase letters and digits joined by single hyphens, at most 64 characters."
+  ],
   "a product name in its own casing": [
     "product-name skills/example-skill/SKILL.md:6: The text names the company or product \\"Contentful\\"."
   ],

@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "categories": { "writing": "Copy and documents" },
+  "roles": { "writer": "Writes the product's words", "editor": "Edits copy" },
+  "packs": {
+    "copywriting": { "category": "writing", "roles": ["writer"] },
+    "persian-copy": {
+      "category": "writing",
+      "roles": ["writer", "editor"],
+      "languages": ["fa", "pt-BR"]
+    }
+  },
+  "listed": [
+    {
+      "name": "example-skill",
+      "repository": "https://github.com/acme/skills",
+      "path": "skills/example-skill",
+      "commit": "0123456789abcdef0123456789abcdef01234567",
+      "license": "Apache-2.0",
+      "category": "writing",
+      "roles": ["writer"],
+      "description": "Writes example copy."
+    }
+  ]
+}

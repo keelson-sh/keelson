@@ -19,6 +19,12 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const sourceDir = join(root, "test/fixtures/source");
 const invalidDir = join(root, "test/fixtures/invalid");
 
+/**
+ * The CLI version validation runs for: fixed, so that min-keelson messages
+ * do not change with keelson's own version.
+ */
+const CLI = "1.0.0";
+
 const temps: string[] = [];
 after(() => {
   for (const dir of temps) rmSync(dir, { recursive: true, force: true });
@@ -73,7 +79,7 @@ const invalidFixtures = readdirSync(invalidDir).sort();
 
 describe("the fixture source", () => {
   it("passes every rule, with one exemption applied", () => {
-    const result = validatePath(sourceDir);
+    const result = validatePath(sourceDir, CLI);
     assert.deepEqual(result.findings, []);
     assert.equal(result.kind, "source");
     assert.equal(result.exemptions, 1);
@@ -88,19 +94,22 @@ describe("the fixture source", () => {
   });
 
   it("passes with --strict, since its overlap is acknowledged", () => {
-    assert.deepEqual(validatePath(sourceDir, { strict: true }).findings, []);
+    assert.deepEqual(
+      validatePath(sourceDir, CLI, { strict: true }).findings,
+      [],
+    );
   });
 
   it("reports a cross-pack link as unchecked when a pack is validated alone", () => {
-    const result = validatePath(join(sourceDir, "packs/example-pack"));
+    const result = validatePath(join(sourceDir, "packs/example-pack"), CLI);
     assert.equal(result.kind, "pack");
     assert.deepEqual(rules(result), ["link-unchecked:warning"]);
     assert.equal(
-      validatePath(join(sourceDir, "packs/helper-pack")).findings.length,
+      validatePath(join(sourceDir, "packs/helper-pack"), CLI).findings.length,
       0,
     );
     assert.equal(
-      validatePath(join(sourceDir, "packs/adapted-pack")).findings.length,
+      validatePath(join(sourceDir, "packs/adapted-pack"), CLI).findings.length,
       0,
     );
   });
@@ -120,7 +129,7 @@ describe("the fixture source", () => {
       }
     };
     convert(dir);
-    const result = validatePath(dir);
+    const result = validatePath(dir, CLI);
     assert.deepEqual(result.findings, []);
     assert.equal(result.exemptions, 1);
   });
@@ -153,14 +162,14 @@ describe("failing fixtures", () => {
           ? "warning"
           : info?.severity;
     it(`${name} fails ${rule} (${String(severity)}) and nothing else`, () => {
-      const result = validatePath(join(invalidDir, name));
+      const result = validatePath(join(invalidDir, name), CLI);
       assert.deepEqual(rules(result), [`${rule}:${String(severity)}`]);
       assert.equal(result.errors > 0, severity === "error");
     });
   }
 
   it("make trigger overlap an error with --strict", () => {
-    const result = validatePath(join(invalidDir, "trigger-overlap"), {
+    const result = validatePath(join(invalidDir, "trigger-overlap"), CLI, {
       strict: true,
     });
     assert.deepEqual(rules(result), ["trigger-overlap:error"]);
@@ -169,7 +178,7 @@ describe("failing fixtures", () => {
   it("report findings with file, line, message and fix", (t) => {
     const report: Record<string, string[]> = {};
     for (const name of invalidFixtures) {
-      report[name] = validatePath(join(invalidDir, name)).findings.map(
+      report[name] = validatePath(join(invalidDir, name), CLI).findings.map(
         (f) =>
           `${f.severity} ${f.rule} ${f.file}:${f.line}: ${f.message} Fix: ${f.fix}`,
       );
@@ -190,7 +199,7 @@ describe("cases built at test time", () => {
       t.skip("this platform cannot create symbolic links without extra rights");
       return;
     }
-    assert.deepEqual(rules(validatePath(dir)), ["symlink:error"]);
+    assert.deepEqual(rules(validatePath(dir, CLI)), ["symlink:error"]);
   });
 
   const bigFile = (dir: string, name: string, bytes: number): void => {
@@ -204,10 +213,10 @@ describe("cases built at test time", () => {
   it("warns about a file over 256 KB and fails one over 1 MB", () => {
     const warn = minimalPack();
     bigFile(warn, "data.bin", 300 * 1024);
-    assert.deepEqual(rules(validatePath(warn)), ["file-size:warning"]);
+    assert.deepEqual(rules(validatePath(warn, CLI)), ["file-size:warning"]);
     const error = minimalPack();
     bigFile(error, "data.bin", 1100 * 1024);
-    assert.deepEqual(rules(validatePath(error)), [
+    assert.deepEqual(rules(validatePath(error, CLI)), [
       "file-size:error",
       "pack-size:warning",
     ]);
@@ -216,10 +225,10 @@ describe("cases built at test time", () => {
   it("warns about a pack over 1 MB and fails one over 5 MB", () => {
     const warn = minimalPack();
     for (let i = 0; i < 5; i++) bigFile(warn, `part-${i}.bin`, 230 * 1024);
-    assert.deepEqual(rules(validatePath(warn)), ["pack-size:warning"]);
+    assert.deepEqual(rules(validatePath(warn, CLI)), ["pack-size:warning"]);
     const error = minimalPack();
     for (let i = 0; i < 23; i++) bigFile(error, `part-${i}.bin`, 230 * 1024);
-    assert.deepEqual(rules(validatePath(error)), ["pack-size:error"]);
+    assert.deepEqual(rules(validatePath(error, CLI)), ["pack-size:error"]);
   });
 
   it("flags a folder under packs/ or bundles/ with no JSON file", () => {
@@ -234,7 +243,7 @@ describe("cases built at test time", () => {
       join(dir, "packs/example-pack/README.md"),
       join(dir, "bundles/empty/README.md"),
     );
-    const result = validatePath(dir);
+    const result = validatePath(dir, CLI);
     assert.deepEqual(
       result.findings.map((f) => [f.rule, f.file]),
       [
@@ -245,9 +254,9 @@ describe("cases built at test time", () => {
   });
 
   it("refuses a path that is neither a pack nor a source", () => {
-    assert.throws(() => validatePath(temp()), /neither a pack/);
+    assert.throws(() => validatePath(temp(), CLI), /neither a pack/);
     assert.throws(
-      () => validatePath(join(sourceDir, "keelson-source.json")),
+      () => validatePath(join(sourceDir, "keelson-source.json"), CLI),
       /is not a folder/,
     );
   });
@@ -261,7 +270,7 @@ describe("cases built at test time", () => {
       join(dir, "keelson-source.json"),
       JSON.stringify({ schema: 1, root: "agents" }),
     );
-    const result = validatePath(dir);
+    const result = validatePath(dir, CLI);
     assert.equal(result.packs.length, 3);
     assert.deepEqual(result.findings, []);
   });

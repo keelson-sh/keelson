@@ -27,6 +27,7 @@ import { readCommit } from "./git-tree.ts";
 import { runPlan } from "./plan.ts";
 import { openSource } from "./read-source.ts";
 import { formatText } from "./validate.ts";
+import { CLI_VERSION } from "./version.ts";
 
 const RUN_AGAIN = "then run keelson release again.";
 
@@ -133,7 +134,7 @@ async function sourceAt(
     },
   );
   try {
-    return loadTree(tree, ".", `The commit ${commit}`);
+    return loadTree(tree, ".", `The commit ${commit}`, CLI_VERSION);
   } catch (error) {
     if (error instanceof TargetError) return undefined;
     throw error;

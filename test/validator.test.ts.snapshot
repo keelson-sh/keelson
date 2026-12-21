@@ -18,6 +18,21 @@ exports[`failing fixtures > report findings with file, line, message and fix 1`]
   "bundle-pack-name": [
     "error bundle-pack-name bundles/b/bundle.json:7: packs[0] is \\"official/one\\"; it must be the bare name of a pack in this bundle's own source. Fix: List a pack from this bundle's own source by its bare name; a bundle cannot name another source's packs."
   ],
+  "catalog-index-field": [
+    "error catalog-index-field catalog.json:6: packs.one.roles is empty; it must be a non-empty list of role names. Fix: Change packs.one.roles to a non-empty list of role names.",
+    "error catalog-index-field catalog.json:11: listed[0].repository is \\"http://example.com/skills\\"; it must be an https URL such as \\"https://github.com/acme/skills\\". Fix: Change listed[0].repository to an https URL such as \\"https://github.com/acme/skills\\".",
+    "error catalog-index-field catalog.json:12: listed[0].path is \\"../skills/outside-skill\\"; it must be a relative path with \\"/\\" separators and no \\".\\" or \\"..\\" parts. Fix: Change listed[0].path to a relative path with \\"/\\" separators and no \\".\\" or \\"..\\" parts.",
+    "error catalog-index-field catalog.json:13: listed[0].commit is \\"0123456\\"; it must be a full git commit id: 40 lowercase hex characters. Fix: Change listed[0].commit to a full git commit id: 40 lowercase hex characters."
+  ],
+  "catalog-index-pack": [
+    "error catalog-index-pack catalog.json:5: The pack one has no entry in the catalog index. Fix: Add an entry for one to packs, with its category and roles.",
+    "error catalog-index-pack catalog.json:6: The catalog index has an entry for ghost, which is not a pack in this source. Fix: Remove the entry for ghost, or add the pack to packs/."
+  ],
+  "catalog-index-term": [
+    "error catalog-index-term catalog.json:6: The category design is not in the index's categories. Fix: Use a category from the list, or add design to categories.",
+    "error catalog-index-term catalog.json:6: The role editor is not in the index's roles. Fix: Use a role from the list, or add editor to roles.",
+    "error catalog-index-term catalog.json:16: The role reviewer is not in the index's roles. Fix: Use a role from the list, or add reviewer to roles."
+  ],
   "dependency-missing": [
     "error dependency-missing packs/one/pack.json:14: requires names ghost, which is not a pack in this source. Fix: Add the pack ghost to this source, write official/ghost for an official pack, or remove it."
   ],
@@ -73,6 +88,9 @@ exports[`failing fixtures > report findings with file, line, message and fix 1`]
   ],
   "mcp-env-value": [
     "error mcp-env-value pack.json:18: mcp[0].env[0] is \\"EXAMPLE_TOKEN=abc123\\"; it must be an environment variable name, not a value. Fix: Replace the value with the variable's name; values come from each user's environment."
+  ],
+  "min-keelson": [
+    "error min-keelson pack.json:7: This pack manifest needs keelson 999.0.0 or later; this keelson is 1.0.0. Fix: Update keelson to 999.0.0 or later."
   ],
   "name-collision": [
     "error name-collision bundles/one/bundle.json:3: The bundle one has the same name as another pack in this source. Fix: Rename the bundle; packs and bundles share one set of names, because both are tagged the same way."

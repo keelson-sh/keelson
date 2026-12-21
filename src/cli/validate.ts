@@ -6,6 +6,7 @@ import {
   type ValidationResult,
 } from "../validator/index.ts";
 import type { Command, Output } from "./command.ts";
+import { CLI_VERSION } from "./version.ts";
 
 function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
@@ -46,7 +47,7 @@ export function runValidate(
 ): number {
   let result: ValidationResult;
   try {
-    result = validatePath(path, { strict: flags.strict });
+    result = validatePath(path, CLI_VERSION, { strict: flags.strict });
   } catch (error) {
     if (error instanceof TargetError) {
       io.err(`keelson validate: ${error.message}\n`);

@@ -557,7 +557,7 @@ describe("keelson adopt: suggestions and packs", () => {
   /**
    * A git source with node-notes, which a package.json suggests and which
    * needs commands.test; python-notes, which a pyproject.toml suggests;
-   * a bundle listing both; and a discover pack without hints.
+   * a bundle listing both; and discover and find-packs packs without hints.
    */
   function acme(): SourceRepository {
     return released({
@@ -572,6 +572,7 @@ describe("keelson adopt: suggestions and packs", () => {
       }),
       ...bundleFiles("notes", "1.0.0", ["node-notes", "python-notes"]),
       ...rulePack("discover"),
+      ...rulePack("find-packs"),
     });
   }
 
@@ -809,15 +810,27 @@ describe("keelson adopt: suggestions and packs", () => {
     );
   });
 
-  it("prints the discover suggestion only when a source has a discover pack", async () => {
+  it("prints the discover and find-packs suggestions only when a source has those packs", async () => {
     const env = envFor({ [URL]: acme() });
     const repo = fixture("npm-small", { [CONFIG_PATH]: configWith() });
     const result = await run(repo, ["adopt", "--yes"], { io: { env } });
     assert.equal(result.code, 0, result.err);
     assert.match(result.out, /Add acme\/discover with keelson add/);
+    assert.match(result.out, /Add acme\/find-packs with keelson add/);
     const none = fixture("npm-small");
     const plain = await run(none, ["adopt", "--yes"]);
-    assert.doesNotMatch(plain.out, /discover/);
+    assert.doesNotMatch(plain.out, /discover|find-packs/);
+  });
+
+  it("says to run find-packs when the plan installs it", async () => {
+    const env = envFor({ [URL]: acme() });
+    const repo = fixture("npm-small", {
+      [CONFIG_PATH]: configWith({ packs: ["acme/find-packs"] }),
+    });
+    const result = await run(repo, ["adopt", "--yes"], { io: { env } });
+    assert.equal(result.code, 0, result.err);
+    assert.match(result.out, /Run the find-packs skill in your agent/);
+    assert.doesNotMatch(result.out, /Add acme\/find-packs/);
   });
 });
 

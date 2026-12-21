@@ -57,18 +57,20 @@ The manifest, bundle files and `keelson-source.json` are checked against their
 formats ([Pack format](pack-format.md#names-and-fields),
 [ADR 0033](../adr/0033-file-format-details.md)).
 
-| Rule id              | Check                                                                         | Severity | Fix                                                              |
-| -------------------- | ----------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------- |
-| `json-syntax`        | The file parses as JSON                                                       | error    | Fix the JSON syntax.                                             |
-| `json-duplicate-key` | No key appears twice in one object                                            | error    | Keep one of the keys.                                            |
-| `schema-version`     | The `schema` number is one this CLI knows                                     | error    | Upgrade keelson.                                                 |
-| `manifest-field`     | Every manifest field has the right form, required ones exist, no unknown ones | error    | Fix, add or remove the field.                                    |
-| `bundle-field`       | The same, for a bundle                                                        | error    | Fix, add or remove the field.                                    |
-| `source-field`       | The same, for `keelson-source.json`                                           | error    | Fix, add or remove the field.                                    |
-| `name-invalid`       | Names follow the naming rule                                                  | error    | Rename to lowercase letters and digits joined by single hyphens. |
-| `dependency-name`    | `requires` and `suggests` use a bare name or `official/<name>`                | error    | Name a pack from the same source or from the official catalog.   |
-| `bundle-pack-name`   | A bundle lists packs from its own source, by bare name                        | error    | List the pack by its bare name.                                  |
-| `mcp-env-value`      | An MCP entry's `env` holds variable names only                                | error    | Replace the value with the variable's name.                      |
+| Rule id               | Check                                                                                                                                                                       | Severity | Fix                                                              |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------- |
+| `json-syntax`         | The file parses as JSON                                                                                                                                                     | error    | Fix the JSON syntax.                                             |
+| `json-duplicate-key`  | No key appears twice in one object                                                                                                                                          | error    | Keep one of the keys.                                            |
+| `schema-version`      | The `schema` number is one this CLI knows                                                                                                                                   | error    | Upgrade keelson.                                                 |
+| `min-keelson`         | A manifest's or bundle's `minKeelson` is not above this CLI's version ([ADR 0103](../adr/0103-minkeelson-is-enforced.md)); when it is, nothing else in that file is checked | error    | Update keelson.                                                  |
+| `manifest-field`      | Every manifest field has the right form, required ones exist, no unknown ones                                                                                               | error    | Fix, add or remove the field.                                    |
+| `bundle-field`        | The same, for a bundle                                                                                                                                                      | error    | Fix, add or remove the field.                                    |
+| `source-field`        | The same, for `keelson-source.json`                                                                                                                                         | error    | Fix, add or remove the field.                                    |
+| `catalog-index-field` | The same, for `catalog.json`; an unknown field is a warning ([ADR 0100](../adr/0100-the-catalog-index.md))                                                                  | error    | Fix, add or remove the field.                                    |
+| `name-invalid`        | Names follow the naming rule                                                                                                                                                | error    | Rename to lowercase letters and digits joined by single hyphens. |
+| `dependency-name`     | `requires` and `suggests` use a bare name or `official/<name>`                                                                                                              | error    | Name a pack from the same source or from the official catalog.   |
+| `bundle-pack-name`    | A bundle lists packs from its own source, by bare name                                                                                                                      | error    | List the pack by its bare name.                                  |
+| `mcp-env-value`       | An MCP entry's `env` holds variable names only                                                                                                                              | error    | Replace the value with the variable's name.                      |
 
 A folder under `packs/` or `bundles/` without its `pack.json` or `bundle.json`
 is reported as `manifest-field` or `bundle-field`.
@@ -216,12 +218,14 @@ sentence is conditional when it contains "if", "when" or "unless".
 
 Run when the whole source is validated.
 
-| Rule id               | Check                                                         | Severity | Fix                                                       |
-| --------------------- | ------------------------------------------------------------- | -------- | --------------------------------------------------------- |
-| `name-collision`      | No two packs, and no pack and bundle, share a name            | error    | Rename one; packs and bundles share one set of names.     |
-| `bundle-pack-missing` | Every pack a bundle lists is in the source                    | error    | Add the pack, or remove it from the bundle.               |
-| `bundle-nested`       | A bundle does not list another bundle                         | error    | List that bundle's packs directly.                        |
-| `dependency-missing`  | Every bare name in `requires` and `suggests` is in the source | error    | Add the pack, name it as `official/<name>`, or remove it. |
+| Rule id               | Check                                                                                          | Severity | Fix                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------- |
+| `name-collision`      | No two packs, and no pack and bundle, share a name                                             | error    | Rename one; packs and bundles share one set of names.            |
+| `bundle-pack-missing` | Every pack a bundle lists is in the source                                                     | error    | Add the pack, or remove it from the bundle.                      |
+| `bundle-nested`       | A bundle does not list another bundle                                                          | error    | List that bundle's packs directly.                               |
+| `dependency-missing`  | Every bare name in `requires` and `suggests` is in the source                                  | error    | Add the pack, name it as `official/<name>`, or remove it.        |
+| `catalog-index-pack`  | When `catalog.json` exists, every pack has an entry and every entry names a pack of the source | error    | Add the entry, or remove the one for a pack that does not exist. |
+| `catalog-index-term`  | Every category and role an entry names is in the index's `categories` and `roles`              | error    | Use a listed name, or add it to the list.                        |
 
 ### Versions
 

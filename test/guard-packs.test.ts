@@ -16,6 +16,7 @@ import { cpSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { pathToFileURL } from "node:url";
+import { CLI_VERSION } from "../src/cli/version.ts";
 import { validatePath } from "../src/validator/index.ts";
 import { root, tempDir } from "./repo-helpers.ts";
 
@@ -48,7 +49,7 @@ async function hookModule(file: string): Promise<HookFunction> {
 
 describe("the official packs' fixture copies", () => {
   it("validate as a source with no finding", () => {
-    const result = validatePath(CATALOG, { strict: true });
+    const result = validatePath(CATALOG, CLI_VERSION, { strict: true });
     assert.equal(result.kind, "source");
     assert.deepEqual(result.findings, []);
     assert.deepEqual(
