@@ -1,6 +1,7 @@
 // keelson's JSON file formats.
 
 import { bundleKind } from "./bundle.ts";
+import { catalogKind } from "./catalog.ts";
 import { configKind } from "./config.ts";
 import type { DocumentKind } from "./document.ts";
 import { factsKind } from "./facts.ts";
@@ -46,6 +47,11 @@ export const FORMATS = {
     kind: sourceKind,
     schemaFile: "source.schema.json",
     title: "keelson source file",
+  },
+  catalog: {
+    kind: catalogKind,
+    schemaFile: "catalog.schema.json",
+    title: "keelson catalog index",
   },
 } as const satisfies Record<string, Format>;
 

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The packs every repository gets; init always installs it.",
   "packs": [
     "kickoff",
@@ -9,6 +9,7 @@
     "first-backlog",
     "discover",
     "read-only-guard",
-    "working-agreements"
+    "working-agreements",
+    "find-packs"
   ]
 }

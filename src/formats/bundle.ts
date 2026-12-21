@@ -24,6 +24,8 @@ export interface Bundle {
    * without it, since the stack is decided later (ADR 0098).
    */
   readonly stack?: readonly string[];
+  /** The lowest CLI version that can read the bundle (ADR 0103). */
+  readonly minKeelson?: string;
 }
 
 export const bundleSchema: Schema = object({
@@ -81,6 +83,9 @@ export const bundleSchema: Schema = object({
         },
       ),
     },
+    minKeelson: {
+      schema: string({ hint: SEMVER_HINT, pattern: SEMVER }),
+    },
   },
 });
 
@@ -88,4 +93,5 @@ export const bundleKind: DocumentKind = {
   label: "bundle",
   rule: "bundle-field",
   schema: bundleSchema,
+  minKeelson: true,
 };

@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "categories": { "Writing": "Copy and documents", "design": "" },
+  "roles": { "writer": "Writes\nwords" },
+  "packs": {
+    "Copy_Writing": { "category": "writing", "roles": ["writer", "writer"] },
+    "translation": {
+      "category": "writing",
+      "roles": ["writer"],
+      "languages": ["Persian", "fa_IR"]
+    },
+    "proofing": { "category": "writing", "roles": ["writer"], "languages": [] }
+  }
+}

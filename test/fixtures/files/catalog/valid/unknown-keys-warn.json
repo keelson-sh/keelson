@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "categories": { "writing": "Copy and documents" },
+  "roles": { "writer": "Writes the product's words" },
+  "packs": {
+    "copywriting": { "category": "writing", "roles": ["writer"], "bench": 3 }
+  },
+  "listed": [
+    {
+      "name": "example-skill",
+      "repository": "https://github.com/acme/skills",
+      "path": "skills/example-skill",
+      "commit": "0123456789abcdef0123456789abcdef01234567",
+      "license": "MIT",
+      "category": "writing",
+      "roles": ["writer"],
+      "description": "Writes example copy.",
+      "stars": 10
+    }
+  ],
+  "featured": ["copywriting"]
+}

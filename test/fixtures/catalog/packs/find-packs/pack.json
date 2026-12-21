@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "name": "find-packs",
+  "version": "0.1.0",
+  "description": "A skill that finds packs fitting the project in the catalogs it uses, explains them in the user's language and adds the ones the user picks.",
+  "license": "MIT",
+  "skills": [{ "name": "find-packs", "invocation": "manual" }],
+  "facts": {
+    "reads": [
+      "language.ui",
+      "language.prose",
+      "project.kind",
+      "stack.manifests"
+    ]
+  }
+}

@@ -1035,15 +1035,76 @@ var configKind = {
   semantic
 };
 
+// src/formats/semver.ts
+function parse(version2) {
+  if (!SEMVER.test(version2)) {
+    throw new Error(`"${version2}" is not a semantic version.`);
+  }
+  const withoutBuild = version2.split("+")[0];
+  const dash = withoutBuild.indexOf("-");
+  const core = dash === -1 ? withoutBuild : withoutBuild.slice(0, dash);
+  const prerelease = dash === -1 ? [] : withoutBuild.slice(dash + 1).split(".");
+  return { core: core.split(".").map(BigInt), prerelease };
+}
+function compareIdentifiers(a, b) {
+  const aNumeric = /^\d+$/.test(a);
+  const bNumeric = /^\d+$/.test(b);
+  if (aNumeric && bNumeric) {
+    const diff = BigInt(a) - BigInt(b);
+    return diff === 0n ? 0 : diff < 0n ? -1 : 1;
+  }
+  if (aNumeric) return -1;
+  if (bNumeric) return 1;
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+function compareVersions(a, b) {
+  const left = parse(a);
+  const right = parse(b);
+  for (let i = 0; i < 3; i++) {
+    const diff = left.core[i] - right.core[i];
+    if (diff !== 0n) return diff < 0n ? -1 : 1;
+  }
+  const leftRelease = left.prerelease.length === 0;
+  const rightRelease = right.prerelease.length === 0;
+  if (leftRelease || rightRelease) {
+    return Number(leftRelease) - Number(rightRelease);
+  }
+  const length = Math.min(left.prerelease.length, right.prerelease.length);
+  for (let i = 0; i < length; i++) {
+    const order = compareIdentifiers(
+      left.prerelease[i],
+      right.prerelease[i]
+    );
+    if (order !== 0) return order;
+  }
+  return left.prerelease.length - right.prerelease.length;
+}
+
 // src/formats/document.ts
 function locate(parsed, issue) {
   var _a, _b;
   const lines = issue.atKey === true ? parsed.keyLines : parsed.valueLines;
   return (_b = (_a = lines.get(issue.pointer)) != null ? _a : parsed.valueLines.get(issue.pointer)) != null ? _b : 1;
 }
-function checkValue(kind, value2) {
+function minKeelsonIssue(kind, value2, cliVersion) {
+  const needed = value2.minKeelson;
+  if (typeof needed !== "string" || !SEMVER.test(needed)) return void 0;
+  if (compareVersions(needed, cliVersion) <= 0) return void 0;
+  return {
+    rule: "min-keelson",
+    severity: "error",
+    pointer: "/minKeelson",
+    message: `This ${kind.label} needs keelson ${needed} or later; this keelson is ${cliVersion}.`,
+    fix: `Update keelson to ${needed} or later.`
+  };
+}
+function checkValue(kind, value2, cliVersion) {
+  if (kind.minKeelson === true && cliVersion === void 0) {
+    throw new Error(`Checking a ${kind.label} needs the CLI's version.`);
+  }
   if (typeof value2 === "object" && value2 !== null && !Array.isArray(value2)) {
-    const schema = value2.schema;
+    const record2 = value2;
+    const schema = record2.schema;
     if (typeof schema === "number" && Number.isInteger(schema) && schema > KNOWN_SCHEMA) {
       return [
         {
@@ -1055,6 +1116,10 @@ function checkValue(kind, value2) {
         }
       ];
     }
+    if (cliVersion !== void 0 && kind.minKeelson === true) {
+      const issue = minKeelsonIssue(kind, record2, cliVersion);
+      if (issue !== void 0) return [issue];
+    }
   }
   const issues = validate(kind.schema, value2, kind.rule);
   if (kind.semantic !== void 0 && !issues.some((issue) => issue.severity === "error") && typeof value2 === "object" && value2 !== null) {
@@ -1062,7 +1127,7 @@ function checkValue(kind, value2) {
   }
   return issues;
 }
-function checkText(kind, text2) {
+function checkText(kind, text2, cliVersion) {
   let parsed;
   try {
     parsed = parseJson(text2);
@@ -1095,7 +1160,7 @@ function checkText(kind, text2) {
       fix: "Keep one of the duplicate keys."
     };
   });
-  for (const issue of checkValue(kind, parsed.value)) {
+  for (const issue of checkValue(kind, parsed.value, cliVersion)) {
     issues.push({ ...issue, line: locate(parsed, issue) });
   }
   issues.sort((a, b) => a.line - b.line);

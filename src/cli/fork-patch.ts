@@ -9,6 +9,7 @@ import { validateTarget } from "../validator/index.ts";
 import { loadTree, type FileTree } from "../validator/load.ts";
 import { memoryTree } from "./git-tree.ts";
 import { unifiedDiff } from "./unified-diff.ts";
+import { CLI_VERSION } from "./version.ts";
 
 /** One side of a patch: the pack's folder in its source, and its files. */
 export interface PatchSide {
@@ -119,7 +120,7 @@ export function patchFlags(
   const tree = packTree(
     new Map([["pack.json", Buffer.from(JSON.stringify(manifest))], ...files]),
   );
-  const target = loadTree(tree, manifest.name, manifest.name);
+  const target = loadTree(tree, manifest.name, manifest.name, CLI_VERSION);
   const flags: Flag[] = [];
   for (const finding of validateTarget(target).findings) {
     if (!FLAG_RULES.has(finding.rule)) continue;

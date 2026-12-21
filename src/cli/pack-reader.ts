@@ -78,11 +78,16 @@ interface OpenSource {
   readonly listing: SourceListing;
 }
 
-/** The error for a pack or bundle whose manifest or bundle.json cannot be read. */
+/**
+ * The error for a pack or bundle whose manifest or bundle.json cannot be
+ * read. Its fix is one a consumer can act on: a newer keelson may read it,
+ * and otherwise only the source can fix it (ADR 0103). The findings stay
+ * listed for the pack's author.
+ */
 function unreadable(name: string, findings: readonly Finding[]): CommandError {
   return new CommandError(
     `The manifest of ${name} cannot be read.`,
-    "Fix each error in the pack's source, then add the pack again.",
+    "Update keelson and run the command again; if it still cannot be read, report the errors above to the pack's source.",
     findings.map(findingLine),
   );
 }

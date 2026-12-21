@@ -3,6 +3,7 @@
 
 import { extname } from "node:path";
 import type { Bundle } from "../formats/bundle.ts";
+import { catalogPackIssues, type CatalogIndex } from "../formats/catalog.ts";
 import type { LocatedIssue } from "../formats/document.ts";
 import type { Manifest } from "../formats/manifest.ts";
 import { checkContent, type Neighbours } from "./content-checks.ts";
@@ -67,11 +68,18 @@ function manifestOf(pack: LoadedPack): Manifest | undefined {
   return pack.manifest.valid ? (pack.manifest.value as Manifest) : undefined;
 }
 
+/**
+ * Validates the pack or source folder at `path` for a CLI at `cliVersion`:
+ * a manifest or bundle that needs a newer keelson reports `min-keelson`
+ * and nothing else (ADR 0103). Throws a TargetError when `path` is neither
+ * a pack nor a source.
+ */
 export function validatePath(
   path: string,
+  cliVersion: string,
   options: ValidateOptions = {},
 ): ValidationResult {
-  return validateTarget(loadTarget(path), options);
+  return validateTarget(loadTarget(path, cliVersion), options);
 }
 
 export function validateTarget(
@@ -121,6 +129,9 @@ export function validateTarget(
   const allSkills: ParsedSkill[] = [];
   for (const pack of target.packs) {
     findings.push(...issueFindings(pack.manifest, pack.manifest.issues));
+    // A pack for a newer keelson is not checked further (ADR 0103).
+    if (pack.manifest.issues.some((issue) => issue.rule === "min-keelson"))
+      continue;
     checkPackFiles(pack, report);
     const manifest = manifestOf(pack);
     if (manifest === undefined) continue;
@@ -255,6 +266,8 @@ function checkSource(target: Target, report: (f: Finding) => void): void {
     });
   }
 
+  checkCatalog(target, packs, report);
+
   for (const pack of packs.values()) {
     const manifest = pack.manifest.value as Manifest;
     for (const field of ["requires", "suggests"] as const) {
@@ -270,6 +283,41 @@ function checkSource(target: Target, report: (f: Finding) => void): void {
         });
       });
     }
+  }
+}
+
+/**
+ * The catalog index's findings, when the source has one (ADR 0100): its
+ * format and terms, then, when it is well formed, whether its entries and
+ * the source's packs match.
+ * A pack whose manifest cannot be read counts by its folder name.
+ */
+function checkCatalog(
+  target: Target,
+  packs: ReadonlyMap<string, LoadedPack>,
+  report: (f: Finding) => void,
+): void {
+  const doc = target.catalog;
+  if (doc === undefined) return;
+  for (const finding of issueFindings(doc, doc.issues)) report(finding);
+  const wellFormed = doc.issues.every(
+    (issue) =>
+      issue.severity !== "error" || issue.rule === "catalog-index-term",
+  );
+  if (!wellFormed) return;
+  const names = new Set(packs.keys());
+  for (const pack of target.packs) {
+    if (manifestOf(pack) === undefined) names.add(pack.folder);
+  }
+  for (const issue of catalogPackIssues(doc.value as CatalogIndex, names)) {
+    report({
+      rule: issue.rule,
+      severity: issue.severity,
+      file: doc.file,
+      line: doc.lineOf(issue.pointer),
+      message: issue.message,
+      fix: issue.fix,
+    });
   }
 }
 

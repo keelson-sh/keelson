@@ -625,6 +625,29 @@ describe("keelson add", () => {
     assert.deepEqual(tree(repo), before);
   });
 
+  it("tells a consumer to update keelson for a pack that needs a newer one (ADR 0103)", async () => {
+    const repo = withSource({
+      "../catalog/packs/broken-pack/pack.json": JSON.stringify({
+        schema: 1,
+        name: "broken-pack",
+        version: "1.0.0",
+        description: "A pack for a newer keelson.",
+        license: "MIT",
+        minKeelson: "999.0.0",
+        later: true,
+      }),
+    });
+    const result = await run(repo, ["add", "--yes", "dev/broken-pack"]);
+    assert.equal(result.code, 1);
+    const lines = result.err.split("\n");
+    assert.deepEqual(
+      lines
+        .filter((line) => line.includes(" error "))
+        .map((line) => line.split(" ")[2]),
+      ["min-keelson:"],
+    );
+  });
+
   describe("refuses, exits 1 and writes nothing for", () => {
     const cases: [string, string, Record<string, string>][] = [
       ["a repository without a keelson file", "dev/example-pack", {}],

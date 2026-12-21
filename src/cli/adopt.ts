@@ -42,6 +42,7 @@ import {
   ciLines,
   ciSteps,
   discoverLine,
+  findPacksLine,
   pickSuggestions,
   skillsLockNames,
   suggest,
@@ -467,6 +468,7 @@ async function adopt(globals: GlobalOptions, io: CommandIo): Promise<number> {
   const installed = result.members.map((member) => member.name);
   const ci = ciSteps(root);
   const discover = discoverLine(suggestions.discover, new Set(installed));
+  const findPacks = findPacksLine(suggestions.findPacks, new Set(installed));
   const base: Plan = {
     summary:
       left.length === 0
@@ -499,6 +501,7 @@ async function adopt(globals: GlobalOptions, io: CommandIo): Promise<number> {
       "Done. Review the diff, then commit it.",
       ...ciLines(ci),
       ...(discover === undefined ? [] : [discover]),
+      ...(findPacks === undefined ? [] : [findPacks]),
     ],
     data: {
       detected: detectedData(detection, settled),

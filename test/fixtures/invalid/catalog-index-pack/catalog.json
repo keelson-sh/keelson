@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "categories": { "writing": "Copy and documents" },
+  "roles": { "writer": "Writes the product's words" },
+  "packs": {
+    "ghost": { "category": "writing", "roles": ["writer"] }
+  }
+}

@@ -31,7 +31,7 @@ const rule = (
 ): RuleInfo => ({ id, group, severity, summary, exemptable });
 
 export const RULES: readonly RuleInfo[] = [
-  // Manifest, bundle and source file formats
+  // Manifest, bundle, source file and catalog index formats
   rule("json-syntax", "format", "error", "The file is not valid JSON."),
   rule(
     "json-duplicate-key",
@@ -44,6 +44,12 @@ export const RULES: readonly RuleInfo[] = [
     "format",
     "error",
     "The format number is newer than this CLI knows.",
+  ),
+  rule(
+    "min-keelson",
+    "format",
+    "error",
+    "A manifest or bundle needs a newer keelson than this one.",
   ),
   rule(
     "manifest-field",
@@ -62,6 +68,12 @@ export const RULES: readonly RuleInfo[] = [
     "format",
     "error",
     "A keelson-source.json field is missing, unknown or has the wrong form.",
+  ),
+  rule(
+    "catalog-index-field",
+    "format",
+    "error",
+    "A catalog.json field is missing or has the wrong form; an unknown field is a warning.",
   ),
   rule("name-invalid", "format", "error", "A name breaks the naming rule."),
   rule(
@@ -280,6 +292,18 @@ export const RULES: readonly RuleInfo[] = [
     "source",
     "error",
     "requires or suggests names a pack that is not in the source.",
+  ),
+  rule(
+    "catalog-index-pack",
+    "source",
+    "error",
+    "A pack has no entry in catalog.json, or an entry names no pack of the source.",
+  ),
+  rule(
+    "catalog-index-term",
+    "source",
+    "error",
+    "A catalog.json entry names a category or role that is not in its lists.",
   ),
   // Exemptions
   rule(

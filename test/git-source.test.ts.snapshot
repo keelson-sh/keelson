@@ -12,6 +12,10 @@ exports[`listing a git source > says git is not installed when it cannot be foun
 ]
 `;
 
+exports[`reading a source's default branch > says the source cannot be reached when the fetch fails 1`] = `
+"The source acme cannot be reached at https://git.example.com/acme/packs.git."
+`;
+
 exports[`resolving from a git source > refuses a commit with a path that has a .. part, which git never writes 1`] = `
 [
   "The tag keelson/example-pack/v1.0.0 of the source acme holds the path \\"..\\", which keelson does not read.",

@@ -68,6 +68,7 @@ const json = (dir: string, path: string): unknown =>
 
 const CORE_PACKS = [
   "official/discover",
+  "official/find-packs",
   "official/first-backlog",
   "official/grilling",
   "official/kickoff",

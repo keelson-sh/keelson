@@ -33,7 +33,11 @@ const FILE_KINDS: Record<string, FormatName> = {
   lock: "lockfile",
   facts: "facts",
   source: "source",
+  catalog: "catalog",
 };
+
+/** The CLI version the manifest and bundle checks run for. */
+const CLI = "2.0.0";
 
 const RULES = [
   "schema-version",
@@ -46,6 +50,8 @@ const RULES = [
   "facts-field",
   "source-field",
   "name-invalid",
+  "catalog-index-field",
+  "catalog-index-term",
 ];
 
 function fixtures(kind: string, sub: string): string[] {
@@ -115,6 +121,24 @@ describe("keelson, lock and facts files", () => {
     );
   });
 
+  it("warns about unknown catalog index fields without failing (ADR 0100)", () => {
+    const result = checkText(
+      FORMATS.catalog.kind,
+      readFileSync(
+        join(filesDir, "catalog/valid/unknown-keys-warn.json"),
+        "utf8",
+      ),
+    );
+    assert.deepEqual(
+      result.issues.map((i) => [i.rule, i.severity, i.pointer]),
+      [
+        ["catalog-index-field", "warning", "/packs/copywriting/bench"],
+        ["catalog-index-field", "warning", "/listed/0/stars"],
+        ["catalog-index-field", "warning", "/featured"],
+      ],
+    );
+  });
+
   it("reports findings with lines, messages and fixes", (t) => {
     const report: Record<string, unknown> = {};
     for (const [dirName, format] of Object.entries(FILE_KINDS)) {
@@ -160,7 +184,7 @@ describe("pack manifest", () => {
   };
 
   it("accepts the spec's full example", () => {
-    assert.deepEqual(checkValue(kind, valid), []);
+    assert.deepEqual(checkValue(kind, valid, CLI), []);
   });
 
   it("accepts every optional field", () => {
@@ -209,7 +233,7 @@ describe("pack manifest", () => {
       },
       minKeelson: "1.4.0",
     };
-    assert.deepEqual(checkValue(kind, full), []);
+    assert.deepEqual(checkValue(kind, full, CLI), []);
   });
 
   it("reports field problems with stable rule ids", (t) => {
@@ -234,7 +258,7 @@ describe("pack manifest", () => {
       minKeelson: "latest",
       tags: ["x"],
     };
-    const issues = checkValue(kind, broken);
+    const issues = checkValue(kind, broken, CLI);
     for (const rule of [
       "manifest-field",
       "name-invalid",
@@ -252,10 +276,14 @@ describe("pack manifest", () => {
   });
 
   it("accepts only long-fact names in facts.writes", () => {
-    const issues = checkValue(kind, {
-      ...valid,
-      facts: { writes: ["testing-conventions", "commands.test", "Brief"] },
-    });
+    const issues = checkValue(
+      kind,
+      {
+        ...valid,
+        facts: { writes: ["testing-conventions", "commands.test", "Brief"] },
+      },
+      CLI,
+    );
     assert.deepEqual(
       issues.map((i) => [i.rule, i.pointer]),
       [
@@ -266,15 +294,19 @@ describe("pack manifest", () => {
   });
 
   it("names the wrong type it found", () => {
-    const issues = checkValue(kind, {
-      ...valid,
-      skills: {},
-      rules: "rules/testing.md",
-      hooks: [true],
-      facts: null,
-      stack: [7],
-      description: "",
-    });
+    const issues = checkValue(
+      kind,
+      {
+        ...valid,
+        skills: {},
+        rules: "rules/testing.md",
+        hooks: [true],
+        facts: null,
+        stack: [7],
+        description: "",
+      },
+      CLI,
+    );
     assert.deepEqual(
       issues.map((i) => i.message),
       [
@@ -298,16 +330,30 @@ describe("pack manifest", () => {
   });
 
   it("stops at a newer format number", () => {
-    const issues = checkValue(kind, { ...valid, schema: 2, name: "BAD" });
+    const issues = checkValue(kind, { ...valid, schema: 2, name: "BAD" }, CLI);
     assert.deepEqual(
       issues.map((i) => i.rule),
       ["schema-version"],
     );
   });
 
+  it("stops at a minKeelson above the CLI's version, and only then (ADR 0103)", () => {
+    const needs = (minKeelson: string): string[] =>
+      checkValue(kind, { ...valid, name: "BAD", minKeelson }, CLI).map(
+        (i) => `${i.rule} ${i.pointer}`,
+      );
+    assert.deepEqual(needs("2.0.1"), ["min-keelson /minKeelson"]);
+    assert.deepEqual(needs("2.0.0"), ["name-invalid /name"]);
+    assert.deepEqual(needs("2.0.0-beta.1"), ["name-invalid /name"]);
+  });
+
+  it("refuses to check without the CLI's version", () => {
+    assert.throws(() => checkValue(kind, valid), /CLI's version/);
+  });
+
   it("rejects a non-object", () => {
     assert.deepEqual(
-      checkValue(kind, []).map((i) => i.message),
+      checkValue(kind, [], CLI).map((i) => i.message),
       ["the file is an array; it must be a pack manifest object."],
     );
   });
@@ -317,24 +363,32 @@ describe("bundle", () => {
   const kind = FORMATS.bundle.kind;
   it("accepts the spec's example", () => {
     assert.deepEqual(
-      checkValue(kind, {
-        schema: 1,
-        name: "software-engineering",
-        version: "1.3.0",
-        description: "Everyday engineering skills for any stack.",
-        packs: ["grilling", "tdd", "fix-bug", "code-review"],
-      }),
+      checkValue(
+        kind,
+        {
+          schema: 1,
+          name: "software-engineering",
+          version: "1.3.0",
+          description: "Everyday engineering skills for any stack.",
+          packs: ["grilling", "tdd", "fix-bug", "code-review"],
+        },
+        CLI,
+      ),
       [],
     );
   });
   it("rejects packs from another source, duplicates and an empty list", () => {
-    const issues = checkValue(kind, {
-      schema: 1,
-      name: "b",
-      version: "1.0.0",
-      description: "d",
-      packs: ["official/tdd", "tdd", "tdd"],
-    });
+    const issues = checkValue(
+      kind,
+      {
+        schema: 1,
+        name: "b",
+        version: "1.0.0",
+        description: "d",
+        packs: ["official/tdd", "tdd", "tdd"],
+      },
+      CLI,
+    );
     assert.deepEqual(
       issues.map((i) => [i.rule, i.pointer]),
       [
@@ -343,14 +397,36 @@ describe("bundle", () => {
       ],
     );
     assert.deepEqual(
-      checkValue(kind, {
-        schema: 1,
-        name: "b",
-        version: "1.0.0",
-        description: "d",
-        packs: [],
-      }).map((i) => i.rule),
+      checkValue(
+        kind,
+        {
+          schema: 1,
+          name: "b",
+          version: "1.0.0",
+          description: "d",
+          packs: [],
+        },
+        CLI,
+      ).map((i) => i.rule),
       ["bundle-field"],
+    );
+  });
+  it("accepts minKeelson, and stops at one above the CLI's version (ADR 0103)", () => {
+    const bundle = (minKeelson: string): unknown => ({
+      schema: 1,
+      name: "b",
+      version: "1.0.0",
+      description: "d",
+      packs: [],
+      minKeelson,
+    });
+    assert.deepEqual(
+      checkValue(kind, bundle("1.4.0"), CLI).map((i) => i.rule),
+      ["bundle-field"],
+    );
+    assert.deepEqual(
+      checkValue(kind, bundle("3.0.0"), CLI).map((i) => i.rule),
+      ["min-keelson"],
     );
   });
   it("accepts a stack of lowercase names, and rejects an empty, repeated or capitalized one (ADR 0098)", () => {
@@ -362,10 +438,10 @@ describe("bundle", () => {
       packs: ["python-django"],
       stack,
     });
-    assert.deepEqual(checkValue(kind, bundle(["python", "django"])), []);
+    assert.deepEqual(checkValue(kind, bundle(["python", "django"]), CLI), []);
     for (const stack of [[], ["django", "django"], ["Django"], "django"])
       assert.deepEqual(
-        checkValue(kind, bundle(stack)).map((i) => i.rule),
+        checkValue(kind, bundle(stack), CLI).map((i) => i.rule),
         ["bundle-field"],
         JSON.stringify(stack),
       );
@@ -393,6 +469,7 @@ describe("JSON Schema files", () => {
     const formatFor = (path: string): FormatName | undefined => {
       if (basename(path) === "pack.json") return "manifest";
       if (basename(path) === "bundle.json") return "bundle";
+      if (basename(path) === "catalog.json") return "catalog";
       const rel = relative(filesDir, path).split("\\").join("/");
       const dir = rel.split("/")[0] ?? "";
       return rel.startsWith("..") ? undefined : FILE_KINDS[dir];

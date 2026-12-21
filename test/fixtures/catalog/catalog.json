@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "categories": {
+    "planning": "Shaping an idea: interviews, briefs, backlogs",
+    "development": "Building and fixing software"
+  },
+  "roles": {
+    "developer": "Builds and fixes the software",
+    "planner": "Turns ideas into plans"
+  },
+  "packs": {
+    "code-review": {
+      "category": "development",
+      "roles": [
+        "developer"
+      ]
+    },
+    "discover": {
+      "category": "development",
+      "roles": [
+        "developer"
+      ]
+    },
+    "engineering-quality": {
+      "category": "development",
+      "roles": [
+        "developer"
+      ]
+    },
+    "find-packs": {
+      "category": "planning",
+      "roles": [
+        "planner",
+        "developer"
+      ]
+    },
+    "first-backlog": {
+      "category": "planning",
+      "roles": [
+        "planner"
+      ]
+    },
+    "fix-bug": {
+      "category": "development",
+      "roles": [
+        "developer"
+      ]
+    },
+    "git-guard": {
+      "category": "development",
+      "roles": [
+        "developer"
+      ]
+    },
+    "grilling": {
+      "category": "planning",
+      "roles": [
+        "planner",
+        "developer"
+      ]
+    },
+    "implement-feature": {
+      "category": "development",
+      "roles": [
+        "developer"
+      ]
+    },
+    "kickoff": {
+      "category": "planning",
+      "roles": [
+        "planner"
+      ]
+    },
+    "read-only-guard": {
+      "category": "development",
+      "roles": [
+        "developer"
+      ]
+    },
+    "tdd": {
+      "category": "development",
+      "roles": [
+        "developer"
+      ]
+    },
+    "working-agreements": {
+      "category": "planning",
+      "roles": [
+        "planner",
+        "developer"
+      ]
+    }
+  },
+  "listed": [
+    {
+      "name": "example-skill",
+      "repository": "https://github.com/acme/skills",
+      "path": "skills/example-skill",
+      "commit": "0123456789abcdef0123456789abcdef01234567",
+      "license": "MIT",
+      "category": "development",
+      "roles": [
+        "developer"
+      ],
+      "description": "Writes example notes."
+    }
+  ]
+}

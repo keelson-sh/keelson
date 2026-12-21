@@ -12,6 +12,7 @@ import { parseFrontmatter } from "../src/formats/frontmatter.ts";
 import { checkText } from "../src/formats/document.ts";
 import { FORMATS } from "../src/formats/index.ts";
 import { filesUnder } from "../src/runner/installed-files.ts";
+import { CLI_VERSION } from "../src/cli/version.ts";
 import { validatePath } from "../src/validator/index.ts";
 import { RULES_BY_ID } from "../src/validator/rules.ts";
 import { root, run, spawnRunner, tempDir } from "./repo-helpers.ts";
@@ -105,7 +106,7 @@ describe("keelson's own agent setup", () => {
       }),
     );
     const groups = new Set(["format", "structure", "size"]);
-    const findings = validatePath(dir).findings.filter((f) =>
+    const findings = validatePath(dir, CLI_VERSION).findings.filter((f) =>
       groups.has(RULES_BY_ID.get(f.rule)?.group ?? ""),
     );
     assert.deepEqual(findings, []);

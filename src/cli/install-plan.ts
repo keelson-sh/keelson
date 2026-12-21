@@ -288,7 +288,9 @@ function packRefusals(input: InstallInput): Refusal[] {
     refusals.push({
       code: "invalid-pack",
       message: `${name} comes from a source that is not official and fails validation.`,
-      fix: "Fix each error in the pack's source, then add the pack again.",
+      // Most people who add a pack cannot change its source, so the fix
+      // says whom to tell; the findings stay listed for whoever can.
+      fix: "Report the errors above to the pack's source, or use another pack; if you maintain the source, fix each error there, then add the pack again.",
       details: errors.map(findingLine),
     });
   }

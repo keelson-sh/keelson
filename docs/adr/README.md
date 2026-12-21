@@ -138,3 +138,7 @@ rejected options, not who proposed what.
 | [0097](0097-versions-below-1-0-0.md)                                   | Versions below 1.0.0, and the catalog at 0.x                                  | Accepted                   |
 | [0098](0098-stack-bundles.md)                                          | Stack bundles wait for the stack                                              | Accepted                   |
 | [0099](0099-small-indexed-documents.md)                                | Small indexed documents                                                       | Accepted                   |
+| [0100](0100-the-catalog-index.md)                                      | The catalog index                                                             | Accepted                   |
+| [0101](0101-keelson-browse.md)                                         | `keelson browse`                                                              | Accepted                   |
+| [0102](0102-find-packs.md)                                             | `find-packs`, finding packs from the agent                                    | Accepted                   |
+| [0103](0103-minkeelson-is-enforced.md)                                 | `minKeelson` is enforced                                                      | Accepted                   |
