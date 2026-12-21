@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "tdd",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "A skill for test-first development: a failing test seen failing, the least code that passes it, a cleanup with the tests green, plus a reference on writing tests that can fail.",
   "license": "MIT",
   "skills": [{ "name": "tdd", "invocation": "auto" }],
