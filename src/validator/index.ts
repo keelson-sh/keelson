@@ -3,6 +3,7 @@
 
 import { extname } from "node:path";
 import type { Bundle } from "../formats/bundle.ts";
+import { catalogPackIssues, type CatalogIndex } from "../formats/catalog.ts";
 import type { LocatedIssue } from "../formats/document.ts";
 import type { Manifest } from "../formats/manifest.ts";
 import { checkContent, type Neighbours } from "./content-checks.ts";
@@ -265,6 +266,8 @@ function checkSource(target: Target, report: (f: Finding) => void): void {
     });
   }
 
+  checkCatalog(target, packs, report);
+
   for (const pack of packs.values()) {
     const manifest = pack.manifest.value as Manifest;
     for (const field of ["requires", "suggests"] as const) {
@@ -280,6 +283,41 @@ function checkSource(target: Target, report: (f: Finding) => void): void {
         });
       });
     }
+  }
+}
+
+/**
+ * The catalog index's findings, when the source has one (ADR 0100): its
+ * format and terms, then, when it is well formed, whether its entries and
+ * the source's packs match.
+ * A pack whose manifest cannot be read counts by its folder name.
+ */
+function checkCatalog(
+  target: Target,
+  packs: ReadonlyMap<string, LoadedPack>,
+  report: (f: Finding) => void,
+): void {
+  const doc = target.catalog;
+  if (doc === undefined) return;
+  for (const finding of issueFindings(doc, doc.issues)) report(finding);
+  const wellFormed = doc.issues.every(
+    (issue) =>
+      issue.severity !== "error" || issue.rule === "catalog-index-term",
+  );
+  if (!wellFormed) return;
+  const names = new Set(packs.keys());
+  for (const pack of target.packs) {
+    if (manifestOf(pack) === undefined) names.add(pack.folder);
+  }
+  for (const issue of catalogPackIssues(doc.value as CatalogIndex, names)) {
+    report({
+      rule: issue.rule,
+      severity: issue.severity,
+      file: doc.file,
+      line: doc.lineOf(issue.pointer),
+      message: issue.message,
+      fix: issue.fix,
+    });
   }
 }
 

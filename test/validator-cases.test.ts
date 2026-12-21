@@ -53,6 +53,16 @@ function manifest(extra: object = {}): object {
   };
 }
 
+/** A catalog index with one category and one role, and `packs`. */
+function catalog(packs: object): object {
+  return {
+    schema: 1,
+    categories: { writing: "Copy and documents" },
+    roles: { writer: "Writes the product's words" },
+    packs,
+  };
+}
+
 const SKILL =
   "---\nname: example-skill\ndescription: Does an example task.\n---\n\n# Example\n";
 
@@ -477,6 +487,54 @@ const cases: Case[] = [
         },
       }),
     expect: ["min-keelson:error"],
+  },
+  // The catalog index (ADR 0100)
+  {
+    name: "a catalog index under the content root that matches its packs",
+    dir: () =>
+      build({
+        "keelson-source.json": { schema: 1, root: "content" },
+        "content/packs/a/pack.json": manifest(),
+        "content/packs/a/skills/example-skill/SKILL.md": SKILL,
+        "content/catalog.json": catalog({
+          "case-pack": { category: "writing", roles: ["writer"] },
+        }),
+      }),
+    expect: [],
+  },
+  {
+    name: "a catalog index with a term error is still checked against the packs",
+    dir: () =>
+      build({
+        "packs/a/pack.json": manifest(),
+        "packs/a/skills/example-skill/SKILL.md": SKILL,
+        "catalog.json": catalog({
+          ghost: { category: "design", roles: ["writer"] },
+        }),
+      }),
+    expect: ["catalog-index-pack:error", "catalog-index-term:error"],
+  },
+  {
+    name: "a catalog index with a field error is not checked against the packs",
+    dir: () =>
+      build({
+        "packs/a/pack.json": manifest(),
+        "packs/a/skills/example-skill/SKILL.md": SKILL,
+        "catalog.json": catalog({ ghost: { category: "writing" } }),
+      }),
+    expect: ["catalog-index-field:error"],
+  },
+  {
+    name: "a pack whose manifest cannot be read keeps its entry by folder name",
+    dir: () =>
+      build({
+        "packs/a/pack.json": manifest({ name: "Case" }),
+        "packs/a/skills/example-skill/SKILL.md": SKILL,
+        "catalog.json": catalog({
+          a: { category: "writing", roles: ["writer"] },
+        }),
+      }),
+    expect: ["name-invalid:error"],
   },
   {
     name: "a product name in its own casing",

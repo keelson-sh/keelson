@@ -105,6 +105,8 @@ export interface Target {
   readonly packs: readonly LoadedPack[];
   readonly bundles: readonly LoadedBundle[];
   readonly sourceFile?: LoadedDocument;
+  /** The source's catalog index, `catalog.json` beside packs/ (ADR 0100). */
+  readonly catalog?: LoadedDocument;
   /** Folders in packs/ or bundles/ without their pack.json or bundle.json. */
   readonly strayFolders: readonly string[];
 }
@@ -216,7 +218,8 @@ export function loadTarget(path: string, cliVersion: string): Target {
  * Loads the pack or source at the root of `tree`. `folder` is the root's
  * folder name, used as a single pack's folder; `shown` names the root in
  * the error thrown when it is neither a pack nor a source. Documents are
- * checked for a CLI at `cliVersion` (ADR 0103).
+ * checked for a CLI at `cliVersion` (ADR 0103). A source's `catalog.json`
+ * is read when it is beside packs/ (ADR 0100).
  */
 export function loadTree(
   tree: FileTree,
@@ -279,6 +282,10 @@ export function loadTree(
       strayFolders.push(joinRel(bundlesDir, folder));
     }
   }
+  const catalogFile = joinRel(contentPath, "catalog.json");
+  const catalog = tree.exists(catalogFile)
+    ? readDocument(tree, catalogFile, "catalog", cliVersion)
+    : undefined;
   return {
     kind: "source",
     contentPath,
@@ -286,6 +293,7 @@ export function loadTree(
     bundles,
     strayFolders,
     ...(sourceFile === undefined ? {} : { sourceFile }),
+    ...(catalog === undefined ? {} : { catalog }),
   };
 }
 

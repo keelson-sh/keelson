@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "categories": { "writing": "Copy and documents" },
+  "roles": { "writer": "Writes the product's words" },
+  "packs": {
+    "one": { "category": "writing", "roles": [] }
+  },
+  "listed": [
+    {
+      "name": "outside-skill",
+      "repository": "http://example.com/skills",
+      "path": "../skills/outside-skill",
+      "commit": "0123456",
+      "license": "MIT",
+      "category": "writing",
+      "roles": ["writer"],
+      "description": "Writes example copy."
+    }
+  ]
+}
