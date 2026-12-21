@@ -267,12 +267,23 @@ For the maintainer:
 
 ## Order of work
 
-1. Publish keelson 0.1.0 (in progress).
-2. Decide this page's open questions; one ADR per decision.
-3. Build parts 1, 2, 5 and 6 in the CLI and the catalog; part 3 in the catalog.
-4. Catalog content: survey sources per category and language, add upstream
-   entries, adapt the best.
-5. keelson-bench MVP.
+Status on 2026-12-21, built while the maintainer was away; each step's decisions
+are in the ADRs named.
+
+1. **Done: the first slice.** `catalog.json`, `keelson browse`, `find-packs` and
+   `minKeelson` (ADRs 0100 to 0103), in keelson PR #24 and catalog PR #10.
+   `browse` on the live catalog shows 25 packs in five categories.
+2. **Done: the first language pack and the first listed skills.**
+   `persian-writing`, indexed with `languages: ["fa"]` (catalog PR #11), and
+   five outside skills for bug fixing and TDD in `listed` (catalog PR #12).
+3. **Started: keelson-bench**, at
+   [github.com/keelson-sh/keelson-bench](https://github.com/keelson-sh/keelson-bench):
+   formats, three self-checked bug-fixing tasks, a Podman verifier, a runner for
+   Claude Code and Codex in host mode, the statistics, and one trial run set of
+   four cheap runs. Container mode waits for API keys with a spending limit.
+4. **Next:** harder bench tasks (the first is too easy to show any uplift), the
+   MVP runs, the evidence file in the catalog, and more categories and languages
+   in the catalog.
 
 ## Open questions
 
