@@ -152,6 +152,19 @@ describe("choosing a version", () => {
       });
     });
 
+    it("below 1.0.0, takes a raised second number as a major version and a raised third as a same-line release (ADR 0097)", () => {
+      const listed = offered("0.1.0", "0.1.1", "0.2.0", "0.3.0", "1.0.0");
+      assert.deepEqual(versions(updateChoice("0.1.0", listed)), {
+        current: "0.1.0",
+        sameMajor: "0.1.1",
+        major: "1.0.0",
+      });
+      assert.deepEqual(
+        versions(updateChoice("0.2.0", offered("0.2.0", "0.2.1", "0.3.0"))),
+        { current: "0.2.0", sameMajor: "0.2.1", major: "0.3.0" },
+      );
+    });
+
     it("offers nothing newer for the newest release, and no current version when it is gone", () => {
       assert.deepEqual(
         versions(updateChoice("1.1.0", offered("1.0.0", "1.1.0"))),

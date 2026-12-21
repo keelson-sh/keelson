@@ -134,3 +134,4 @@ rejected options, not who proposed what.
 | [0093](0093-skills-section-in-the-entry-block.md)                      | A skills section in the entry block                                           | Accepted                   |
 | [0094](0094-untested-agents-notice.md)                                 | A notice for agents not tested in a real session                              | Accepted                   |
 | [0095](0095-agents-add-takes-several-ids.md)                           | `agents add` and `agents remove` take several ids                             | Accepted                   |
+| [0097](0097-versions-below-1-0-0.md)                                   | Versions below 1.0.0, and the catalog at 0.x                                  | Accepted                   |

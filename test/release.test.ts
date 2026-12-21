@@ -447,6 +447,36 @@ describe("keelson release", () => {
       });
     }
 
+    it("below 1.0.0, takes a raised second number as the major version: 0.1.1 fails, 0.2.0 is tagged (ADR 0097)", async () => {
+      const repository = sourceRepository().write({
+        ...rulePack("notes"),
+        ...rulePack("extra"),
+        ...bundleFiles("kit", "0.1.0", ["notes", "extra"]),
+      });
+      repository.commit("Add notes, extra and kit");
+      const first = await release(repository.work);
+      assert.equal(first.code, 0, first.out + first.err);
+      edit(repository, "bundles/kit/bundle.json", {
+        packs: ["notes"],
+        version: "0.1.1",
+      });
+      repository.commit();
+      const before = tags(repository.work);
+      const patch = await release(repository.work, ["--yes", "--json"]);
+      assert.equal(patch.code, 1, patch.err);
+      assert.deepEqual(ruleIds(patch), ["major-not-raised"]);
+      assert.deepEqual(tags(repository.work), before);
+
+      edit(repository, "bundles/kit/bundle.json", { version: "0.2.0" });
+      repository.commit();
+      const raised = await release(repository.work);
+      assert.equal(raised.code, 0, raised.out + raised.err);
+      assert.deepEqual(
+        tags(repository.work),
+        [...before, "keelson/kit/v0.2.0"].sort(),
+      );
+    });
+
     it("names each change it found", async (t) => {
       const repository = await toolsSource();
       repository.write(
