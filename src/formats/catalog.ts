@@ -60,9 +60,9 @@ export interface CatalogIndex {
 export const CATALOG_FILE = "catalog.json";
 
 /** A language tag such as `fa` or `pt-BR`. */
-const LANGUAGE_TAG = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
+export const LANGUAGE_TAG = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
 const HTTPS_URL = /^https:\/\/[^\s]+$/;
-const COMMIT_SHA1 = /^[0-9a-f]{40}$/;
+export const COMMIT_SHA1 = /^[0-9a-f]{40}$/;
 
 const UNKNOWN_FIX =
   "Remove the field or correct its spelling; a newer keelson may know it.";
@@ -84,7 +84,8 @@ const terms = (what: string): Schema =>
     key: { hint: NAME_HINT, pattern: NAME },
   });
 
-const packEntry = object({
+/** One entry of `packs`, checked on its own. */
+export const catalogPackSchema: Schema = object({
   hint: "an object with category, roles and languages",
   unknown: "warning",
   unknownFix: UNKNOWN_FIX,
@@ -104,7 +105,8 @@ const packEntry = object({
   },
 });
 
-const listedSkill = object({
+/** One entry of `listed`, checked on its own. */
+export const listedSkillSchema: Schema = object({
   hint: "an outside skill with name, repository, path, commit, license, category, roles and description",
   unknown: "warning",
   unknownFix: UNKNOWN_FIX,
@@ -157,13 +159,13 @@ export const catalogSchema: Schema = object({
     roles: { required: true, schema: terms("role") },
     packs: {
       required: true,
-      schema: record(packEntry, {
+      schema: record(catalogPackSchema, {
         hint: "a map of pack names to entries",
         key: { hint: NAME_HINT, pattern: NAME },
       }),
     },
     listed: {
-      schema: array(listedSkill, {
+      schema: array(listedSkillSchema, {
         hint: "a list of outside skills",
         uniqueBy: "name",
       }),

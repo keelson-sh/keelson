@@ -17,9 +17,9 @@ the scoped name.
 Terms are defined in [Concepts](concepts.md). Command names are part of the v1
 design. Only [`init`](#init), [`adopt`](#adopt), [`validate`](#validate),
 [`source`](#source), [`add`](#add), [`remove`](#remove), [`update`](#update),
-[`outdated`](#outdated), [`list`](#list), [`why`](#why), [`sync`](#sync),
-[`verify`](#verify), [`repair`](#repair), [`checks`](#checks), [`fork`](#fork),
-[`fork diff`](#fork-diff), [`fork upstream`](#fork-upstream),
+[`outdated`](#outdated), [`list`](#list), [`why`](#why), [`browse`](#browse),
+[`sync`](#sync), [`verify`](#verify), [`repair`](#repair), [`checks`](#checks),
+[`fork`](#fork), [`fork diff`](#fork-diff), [`fork upstream`](#fork-upstream),
 [`agents`](#agents), [`facts`](#facts), [`release`](#release) and the runner's
 `verify`, `checks`, `sync` and `hook` ([The runner](#the-runner)) are
 implemented so far. `source add` takes a git URL or a local folder, and `add`
@@ -734,7 +734,8 @@ asks.
   object store; a local folder is read from disk. The index and the manifests
   are read at that commit, versions from the tags. A pack not yet tagged is
   shown as not yet released. Nothing is cached. In a terminal, a line on
-  standard error says the catalog is being read.
+  standard error says the catalog is being read. An index that is not a JSON
+  object of format 1 counts as a source that cannot be read.
 - **Each pack:** its description, bundles and roles; that it writes in the
   project's language (its facts read `language.ui` or `language.prose`), or its
   language tags; its state here: installed (version, and the bundle it came
@@ -743,21 +744,34 @@ asks.
   official index's listed outside skills, as a link with their licence.
 - **Filters:** `--category` and `--role` name an entry of the index's lists; an
   unknown name is refused, naming the known ones. `--language <tag>` shows packs
-  tagged with it and packs that write in the project's language.
+  tagged with it, or with a tag of it with a region (`pt` shows `pt-BR`), and
+  packs that write in the project's language; outside skills have no language
+  and are not shown with it.
 - **Untrusted text:** every string from an index or a manifest is printed
   without control characters, terminal escape sequences or bidirectional
-  overrides, and is cut to a length limit. An entry whose name, URL, commit or
-  licence does not match its pattern is left out, with a note.
+  overrides, and is cut to a length limit: 300 characters for a description. An
+  entry whose name, URL, commit or licence does not match its pattern is left
+  out, with a note.
 - **`--json`:**
-  `{ packs: [...], listed: [...], categories, roles, unreachable: [{ source, reason }] }`;
+  `{ packs: [...], listed: [...], categories, roles, withoutIndex, unreachable: [{ source, reason }], notes }`;
   each pack has `name` with its namespace, `source` (`name`, `location`,
   `kind`), `unverified`, `category`, `roles`, `languages` or
   `projectLanguage: true`, `description`, `bundles`, `version` (the newest
-  tagged version, absent when none) and `state`.
+  tagged version, absent when none) and `state`: `installed` with `installed`
+  (`version`, and `via`, null when added directly), `forked` with `fork`,
+  `declined` with `declinedIn`, or `not-installed`. A released pack that is not
+  installed or forked has `commands`, the commands that add it, in order. Each
+  listed skill has `name`, `url` (its folder at its commit), `repository`,
+  `path`, `commit`, `license`, `category`, `roles` and `description`.
+  `categories` and `roles` are `{ name, description }`, in the index's order.
+  `withoutIndex` names each source with no index: `no-index` for one browse read
+  that has no `catalog.json`, `not-read` for a git source other than the
+  official catalog. `notes` names each entry left out.
 
 **Exit codes:** `2` for an argument or an unknown option; `1` when no source can
-be read, with nothing on standard output under `--json`. A source that cannot be
-read among others gets a line, and the code does not change.
+be read, or `--category` or `--role` names no entry, with nothing on standard
+output under `--json`. A source that cannot be read among others gets a line,
+and the code does not change.
 
 ```
 npx @keelson-sh/keelson browse --category writing --language fa
