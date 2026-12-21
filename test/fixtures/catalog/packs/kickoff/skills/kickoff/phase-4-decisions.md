@@ -32,11 +32,12 @@ few running costs as the project allows.
 ## Recording
 
 Each item ends in one of three states: decided, defaulted with the user's
-agreement, or deferred with a reason. Append each to the decision log as it is
-settled, in the form in [documents.md](documents.md); a deferred item names why
-and until when. The stack's choices (its language and framework, the package
-manager and the official generator) are needed in phases 5 and 6, so make sure
-they are decided or explicitly defaulted.
+agreement, or deferred with a reason. Write each as a decision file with its row
+in the decision index as it is settled, in the form in
+[documents.md](documents.md); a deferred item names why and until when. The
+stack's choices (its language and framework, the package manager and the
+official generator) are needed in phases 5 and 6, so make sure they are decided
+or explicitly defaulted.
 
 ## Complete when
 

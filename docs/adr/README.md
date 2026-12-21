@@ -137,3 +137,4 @@ rejected options, not who proposed what.
 | [0096](0096-init-lists-the-catalogs-bundles.md)                        | `init` lists the catalog's bundles                                            | Accepted                   |
 | [0097](0097-versions-below-1-0-0.md)                                   | Versions below 1.0.0, and the catalog at 0.x                                  | Accepted                   |
 | [0098](0098-stack-bundles.md)                                          | Stack bundles wait for the stack                                              | Accepted                   |
+| [0099](0099-small-indexed-documents.md)                                | Small indexed documents                                                       | Accepted                   |

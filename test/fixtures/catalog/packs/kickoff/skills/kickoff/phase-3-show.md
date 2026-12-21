@@ -3,6 +3,25 @@
 People respond to something they can see far better than they answer questions
 about it. A mock exists to get that reaction, and then it is thrown away.
 
+## The brand first
+
+Before any mock of something people will see, ask about the brand, one question
+at a time, and write the answers to `docs/product/brand.md`, registered as
+`docs.brand` ([documents.md](documents.md)):
+
+1. **What exists already:** a logo, colours, type, photos or a style guide, and
+   where the files are. Ask for the files when they exist.
+2. **Colours:** the exact colours when the user has them, or two or three
+   palettes to choose from that fit what they said.
+3. **Type:** a typeface that fits the brand and supports the interface language
+   and its script, including right-to-left scripts.
+4. **Images and tone:** the style of photos or illustrations, and how the
+   product talks to people: formal or friendly, short or warm.
+5. **Sites they like:** two or three, and what they like in each.
+
+When the user has no answer, offer a recommendation and record it as assumed.
+The mocks then use the brand, and vary only in what the variants are about.
+
 ## Whether to build mocks
 
 Build mocks for anything with a visible surface: for full depth, one set for

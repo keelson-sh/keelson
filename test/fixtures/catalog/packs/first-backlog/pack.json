@@ -1,12 +1,24 @@
 {
   "schema": 1,
   "name": "first-backlog",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A skill that turns a confirmed project brief into a short ordered list of one-session tasks for the first milestone, each with its outcome and how to tell it is done.",
   "license": "MIT",
-  "skills": [{ "name": "first-backlog", "invocation": "manual" }],
+  "skills": [
+    {
+      "name": "first-backlog",
+      "invocation": "manual"
+    }
+  ],
   "facts": {
-    "reads": ["brief", "decisions", "glossary", "backlog", "language.prose"],
+    "reads": [
+      "brief",
+      "decisions",
+      "glossary",
+      "backlog",
+      "index",
+      "language.prose"
+    ],
     "writes": ["backlog"]
   }
 }

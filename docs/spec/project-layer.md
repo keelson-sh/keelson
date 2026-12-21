@@ -73,9 +73,11 @@ skill that needs a version reads it from the manifest.
 ### Long facts
 
 A long fact is a Markdown file. The `docs` map gives each one a name and a path.
-Names are free. A pack's `facts.reads` lists the names its skills use, next to
-any short fact keys it reads only when present
-([Pack format](pack-format.md#fields),
+The file may be a folder's `README.md` index that links to smaller files, as the
+decision index does; a skill reads the index first and follows its links
+([ADR 0099](../adr/0099-small-indexed-documents.md)). Names are free. A pack's
+`facts.reads` lists the names its skills use, next to any short fact keys it
+reads only when present ([Pack format](pack-format.md#fields),
 [ADR 0035](../adr/0035-hash-inputs-consent-optional-facts.md)). Its
 `facts.writes` lists the names its skills create and register, as kickoff does
 for the documents it writes
@@ -85,8 +87,10 @@ These names are shared by convention, so that official packs agree on them:
 
 | Name                  | Holds                                                                                                                                                                                                                                     |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index`               | The map of the project's documents: what each folder and file holds, and what to read first ([ADR 0099](../adr/0099-small-indexed-documents.md)).                                                                                         |
 | `brief`               | What the project is and who it is for.                                                                                                                                                                                                    |
-| `decisions`           | The project's decision log.                                                                                                                                                                                                               |
+| `decisions`           | The project's decisions: an index, with one file per decision ([ADR 0099](../adr/0099-small-indexed-documents.md)).                                                                                                                       |
+| `brand`               | What the product looks and sounds like: assets, colours, type, images, tone ([ADR 0099](../adr/0099-small-indexed-documents.md)).                                                                                                         |
 | `glossary`            | Domain terms.                                                                                                                                                                                                                             |
 | `backlog`             | The first milestone's task list ([ADR 0078](../adr/0078-backlog-is-a-shared-document-name.md)).                                                                                                                                           |
 | `tracker-conventions` | How the project uses its issue tracker.                                                                                                                                                                                                   |
@@ -131,8 +135,9 @@ The facts file is committed. A value that looks like a token makes verify warn
   },
   "tracker": { "type": "github", "cli": "gh" },
   "docs": {
-    "brief": "docs/brief.md",
-    "decisions": "docs/decisions.md",
+    "index": "docs/README.md",
+    "brief": "docs/product/README.md",
+    "decisions": "docs/decisions/README.md",
     "glossary": "docs/glossary.md",
     "tracker-conventions": "docs/tracker-conventions.md"
   },

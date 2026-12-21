@@ -117,36 +117,54 @@ them later (see [project layer](../spec/project-layer.md)).
 The interview is held in the user's language. The documents are written in the
 language recorded as `language.prose` in the facts file.
 
-| File                         | Contents                                      | Written                          |
-| ---------------------------- | --------------------------------------------- | -------------------------------- |
-| `docs/brief.md`              | What the project is, as the user confirmed it | Always                           |
-| `docs/decisions.md`          | Append-only decision log                      | Always                           |
-| `docs/glossary.md`           | Domain terms                                  | Always                           |
-| `.agents/project/facts.json` | Short project facts                           | Always                           |
-| `docs/backlog.md`            | First-milestone task list                     | Only if the user accepts phase 7 |
+The documents are small files in folders, each folder with a `README.md` index,
+so none grows into one long file
+([ADR 0099](../adr/0099-small-indexed-documents.md)):
 
-### `docs/brief.md`
+| File                                           | Contents                                           | Written                          |
+| ---------------------------------------------- | -------------------------------------------------- | -------------------------------- |
+| `docs/README.md`                               | The map of the documents (`docs.index`)            | Always                           |
+| `docs/product/README.md`                       | The brief, as the user confirmed it (`docs.brief`) | Always                           |
+| `docs/product/scenarios/<name>.md`             | One confirmed scenario each                        | Always                           |
+| `docs/product/brand.md`                        | Assets, colours, type, images, tone (`docs.brand`) | For anything people see          |
+| `docs/decisions/README.md`, `<nnnn>-<slug>.md` | The decision index, and one file per decision      | Always                           |
+| `docs/glossary.md`                             | Domain terms                                       | Always                           |
+| `.agents/project/facts.json`                   | Short project facts                                | Always                           |
+| `docs/work/planned/first-milestone/README.md`  | First-milestone task list (`docs.backlog`)         | Only if the user accepts phase 7 |
+
+### The brief
 
 ```
 # <name>
 ## What it is            the paragraph the user confirmed
 ## Who it is for
-## Scenarios             numbered, each a short story
+## Scenarios             one line each, linked to its file
 ## Not in the first version
 ## Chosen look and flow  from the mocks, with what was rejected and why
 ## Assumed               whatever was not asked, for the user to confirm
 ## Open questions
 ```
 
-### `docs/decisions.md`
+### Decisions
 
-One entry per decision, appended:
+One short file per decision, never rewritten; a changed decision is a new file
+that names the one it replaces. The index lists each with its number, title,
+date and status:
 
 ```
-## D7 (2027-01-12): payments go through the provider's hosted checkout
+# 0007: payments go through the provider's hosted checkout
+
+Date: 2027-01-12
+Status: decided
 Why: no card data touches our server, and the shop is small.
 Rejected: a custom payment form (compliance work), cash on delivery only.
 ```
+
+### The brand
+
+Asked in phase 3, before the mocks: the assets that exist, colours, type for the
+interface language and its script, the style of images, the tone of voice, and
+sites the user likes. An answer the user did not give is listed as open.
 
 ### `docs/glossary.md`
 
@@ -162,10 +180,11 @@ Avoid: "transaction".
 The facts file, in the format given in the
 [project layer reference](../spec/project-layer.md).
 
-### `docs/backlog.md`
+### The first backlog
 
-An ordered list for the first milestone. Each task has a one-line outcome and
-how to tell it is done.
+An ordered list for the first milestone, in `docs/work/planned/`. Each task has
+a one-line outcome and how to tell it is done. When building starts, its folder
+moves to `docs/work/in-progress/`.
 
 ## Handoff to scaffolding
 
@@ -174,7 +193,9 @@ Phase 6 turns the confirmed decisions into a running project.
 1. The agent proposes the stack's official generator and runs it after a yes.
    keelson ships no starter templates
    ([ADR 0004](../adr/0004-official-generators-for-scaffolding.md)).
-2. The agent runs `keelson add` for the bundles that fit the stack.
+2. The agent runs `keelson add` for the bundles that fit the stack, and proposes
+   packs for the other facts the interview settled, such as writing in the
+   interface language.
 3. The agent applies the bundles' conventions (lint presets, formatter config,
    CI workflows): for each bundle it added, it follows the bundle's setup skill,
    `<bundle>-setup`, when that skill is installed
@@ -192,7 +213,8 @@ Phase 6 turns the confirmed decisions into a running project.
 
 After scaffolding, kickoff offers one more step: a short ordered list of small
 tasks, each sized for one session, covering the first milestone only, written to
-`docs/backlog.md`. There is no task tracking, no phases and no orchestration.
+`docs/work/planned/first-milestone/README.md`. There is no task tracking, no
+phases and no orchestration.
 
 The backlog skill is its own pack, `first-backlog`, so it can be measured and
 removed on its own without touching the interview

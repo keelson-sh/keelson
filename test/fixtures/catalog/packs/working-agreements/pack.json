@@ -1,12 +1,15 @@
 {
   "schema": 1,
   "name": "working-agreements",
-  "version": "0.1.0",
-  "description": "Two always-on rules: decisions made with the user are written into the repository, and the agent asks one clear question instead of guessing.",
+  "version": "0.1.1",
+  "description": "Three rules: decisions made with the user are written into the repository, one file each; the agent asks one clear question instead of guessing; and the project's documents stay small files in indexed folders.",
   "license": "MIT",
   "rules": [
     "rules/write-decisions-down.md",
-    "rules/ask-instead-of-guessing.md"
+    "rules/ask-instead-of-guessing.md",
+    "rules/docs-layout.md"
   ],
-  "facts": { "reads": ["decisions"] }
+  "facts": {
+    "reads": ["decisions", "index", "brief", "brand", "glossary", "backlog"]
+  }
 }
