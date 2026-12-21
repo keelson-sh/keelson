@@ -70,7 +70,24 @@ export function isPrerelease(version: string): boolean {
   return parse(version).prerelease.length > 0;
 }
 
-/** The major number of `version`, a semantic version, as `2n` for `2.1.0-rc.1`. */
-export function majorOf(version: string): bigint {
-  return parse(version).core[0] as bigint;
+/**
+ * The release line of `version`, a semantic version: the numbers a breaking
+ * change raises (ADR 0097). It is the major number, as `2` for `2.1.0`, and
+ * while the major is 0 the major and minor numbers, as `0.3` for `0.3.1`,
+ * as npm's caret ranges read a version below 1.0.0.
+ */
+export function lineOf(version: string): string {
+  const [major, minor] = parse(version).core as [bigint, bigint];
+  return major === 0n ? `0.${minor}` : `${major}`;
+}
+
+/**
+ * True when `to` is on a later release line than `from`: a breaking
+ * change's version (lineOf).
+ */
+export function isLineRaised(from: string, to: string): boolean {
+  const [fromMajor, fromMinor] = parse(from).core as [bigint, bigint];
+  const [toMajor, toMinor] = parse(to).core as [bigint, bigint];
+  if (toMajor !== fromMajor) return toMajor > fromMajor;
+  return toMajor === 0n && toMinor > fromMinor;
 }

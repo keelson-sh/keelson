@@ -1,7 +1,8 @@
 exports[`MCP config for each agent > names Cursor's terminal UI when it must read the servers from two files 1`] = `
 [
   "Note: Skills are in .agents/skills/ and .claude/skills/, and it is not known whether each of these agents loads a skill found in more than one of them once or twice: cursor, cursor-terminal-ui.",
-  "Note: cursor-terminal-ui reads the MCP servers from both .cursor/mcp.json and .mcp.json, which keelson writes for other agents, so it may start each server twice."
+  "Note: cursor-terminal-ui reads the MCP servers from both .cursor/mcp.json and .mcp.json, which keelson writes for other agents, so it may start each server twice.",
+  "Note: keelson has not tested its files for cursor and cursor-terminal-ui in a real session yet: a checked agent's files follow its documentation, and a seeded agent's come from public agent lists. If something does not work for one, open an issue or a pull request at https://github.com/keelson-sh/keelson."
 ]
 `;
 

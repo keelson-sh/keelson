@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "fix-bug",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "A skill that fixes a bug from its root cause: a command that reproduces it, a shrunk repro, ranked hypotheses tested one at a time, then a fix with a regression test.",
   "license": "MIT",
   "skills": [{ "name": "fix-bug", "invocation": "auto" }],

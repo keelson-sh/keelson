@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "name": "core",
-  "version": "1.1.0",
-  "description": "The packs every repository gets; init and adopt install it.",
+  "version": "0.1.0",
+  "description": "The packs every repository gets; init always installs it.",
   "packs": [
     "kickoff",
     "grilling",

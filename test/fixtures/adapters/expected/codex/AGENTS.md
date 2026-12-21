@@ -4,6 +4,14 @@
 
 Project facts are in `.agents/project/facts.json`. When a skill names a fact such as `commands.test`, read it there. For a file inside a path listed under `workspaces`, use that workspace's value. If a fact is missing, ask the user, write the answer into the facts file, then continue. Never guess a fact.
 
+## Skills
+
+Before you start any task, check whether one of the skills in `.agents/skills/` fits it, even when the user does not name a skill. If one fits, load it (or read its `SKILL.md`) first and follow it.
+
+These skills run only when the user asks for one by name. When a request fits one, suggest it by name and say what it does:
+
+- limerick-writer — Writes a limerick, a five-line comic poem. Runs only when the user calls it by name.
+
 ## Rules
 
 Read before any change:

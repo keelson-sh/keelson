@@ -8,8 +8,8 @@ gets the project scaffolded. Then it ends.
   uses the user's own model and subscription
   ([ADR 0003](../adr/0003-kickoff-runs-in-the-users-agent.md)).
 - **The user starts it.** It is a `manual` skill. `init` installs it in the core
-  bundle, with or without the rest of the recommended set, and prints how to
-  start it (see [Start a new project](user-journeys.md#start-a-new-project)).
+  bundle, whichever other bundles the person picks, and prints how to start it
+  (see [Start a new project](user-journeys.md#start-a-new-project)).
 - **It is built from parts that stand alone.** The questioning technique is the
   `grilling` pack, which kickoff requires. The backlog is a separate pack
   ([ADR 0026](../adr/0026-first-backlog-is-optional.md)).

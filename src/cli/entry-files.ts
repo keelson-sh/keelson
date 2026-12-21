@@ -16,6 +16,7 @@ import {
   MARKDOWN_MARKERS,
   onlyPointer,
   pointerBlock,
+  type SkillIndex,
 } from "../formats/entry-block.ts";
 import { GITATTRIBUTES_PATH } from "../formats/gitattributes.ts";
 import {
@@ -35,6 +36,8 @@ export interface EntryFilesInput {
   readonly rules: readonly Rule[];
   /** The installed packs with scripts from a source that is not official. */
   readonly unverified: readonly string[];
+  /** What the block says about the project's skills. */
+  readonly skills: SkillIndex;
   /** The pointers the project's agents need. */
   readonly pointers: readonly Pointer[];
   /**
@@ -107,7 +110,7 @@ export function entryFiles(input: EntryFilesInput): EntryFiles {
 
   writeBlock(
     ENTRY_PATH,
-    entryBlock(input.rules, input.unverified),
+    entryBlock(input.rules, input.unverified, input.skills),
     `${ENTRY_PATH} has no keelson block, so keelson adds the block at the end of the file.`,
   );
 

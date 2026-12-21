@@ -1,7 +1,7 @@
 // The init command: `keelson init` (docs/spec/cli.md#init, ADR 0077). It
 // sets up keelson in a new folder: it refuses a folder keelson already set
 // up and one that holds more than a new repository does, asks for the
-// agents, the recommended set or core only (ADR 0091), and offers a git
+// agents and the bundles besides core (ADR 0096), and offers a git
 // repository in a terminal, installs the chosen bundles from the official
 // catalog, writes the facts skeleton, the keelson file and everything sync
 // writes in one plan, all or nothing, and prints how to start kickoff. It
@@ -18,6 +18,7 @@ import {
 } from "../formats/keelson-files.ts";
 import type { LockedPack } from "../formats/lockfile.ts";
 import { askAgents, OFFICIAL_URL, own } from "./adopt.ts";
+import { catalogBundles, pickBundles } from "./init-bundles.ts";
 import { readMembers, settleMembers } from "./adopt-packs.ts";
 import { formatReport, listed, reportData } from "./agent-report.ts";
 import {
@@ -41,25 +42,6 @@ import type { InstallPlan } from "./install-plan.ts";
 import { packReader } from "./pack-reader.ts";
 import { runPlan, type Plan } from "./plan.ts";
 import type { FileChange } from "./writer.ts";
-
-/** The bundle init always installs. */
-const CORE = "official/core";
-
-/** The recommended set: core and the everyday engineering packs (ADR 0091). */
-const RECOMMENDED = [CORE, "official/software-engineering"];
-
-/** The question that picks the recommended set or core only. */
-const SET_QUESTION = "Which packs should keelson install?";
-
-/** The set question's choices, the recommended set first (ADR 0091). */
-const SET_CHOICES = [
-  {
-    value: "recommended",
-    label: "Recommended set",
-    hint: "core + software-engineering",
-  },
-  { value: "core", label: "Core only" },
-];
 
 /** The facts skeleton: a facts file with only its format number. */
 const FACTS_SKELETON = `${JSON.stringify({ schema: 1 }, null, 2)}\n`;
@@ -130,18 +112,16 @@ export function kickoffLine(agents: readonly string[]): string {
 }
 
 /**
- * The bundles to install: core only with `--core-only`; otherwise, in a
- * terminal, the set the person picks from a list; otherwise the recommended set, the default (ADR 0091).
+ * Rethrows a failure to read the official catalog with a fix that names
+ * the catalog: init writes no keelson file before its plan.
  */
-async function pickBundles(
-  coreOnly: boolean,
-  interactive: boolean,
-  io: CommandIo,
-): Promise<string[]> {
-  if (coreOnly) return [CORE];
-  if (!interactive) return RECOMMENDED;
-  const answer = await io.select(SET_QUESTION, SET_CHOICES);
-  return answer === "core" ? [CORE] : RECOMMENDED;
+function catalogFailure(error: unknown): never {
+  if (!(error instanceof CommandError)) throw error;
+  throw new CommandError(
+    error.message,
+    `Check that your git can read the official catalog, ${OFFICIAL_URL}, then run keelson init again.`,
+    error.details,
+  );
 }
 
 /**
@@ -151,7 +131,7 @@ async function pickBundles(
  */
 async function init(
   globals: GlobalOptions,
-  coreOnly: boolean,
+  options: { readonly coreOnly: boolean; readonly bundles?: string },
   io: CommandIo,
 ): Promise<number> {
   const root = io.cwd;
@@ -164,7 +144,23 @@ async function init(
   };
 
   const agents = interactive ? await askAgents(io) : [];
-  const bundles = await pickBundles(coreOnly, interactive, io);
+  // The catalog's bundles are read only when the person or --bundles
+  // chooses from them: each costs a fetch.
+  const choosing =
+    !options.coreOnly && (options.bundles !== undefined || interactive);
+  if (choosing && interactive)
+    io.err("Reading the official catalog's bundles…\n");
+  const catalog = choosing
+    ? await catalogBundles(
+        { name: "official", location: OFFICIAL_URL },
+        io,
+      ).catch(catalogFailure)
+    : [];
+  const bundles = await pickBundles(
+    { coreOnly: options.coreOnly, named: options.bundles, interactive },
+    catalog,
+    io,
+  );
   const hasGit = await inGitRepository(root, io);
   const createGit =
     !hasGit &&
@@ -176,20 +172,11 @@ async function init(
     agents,
     sources: { official: OFFICIAL_URL },
   };
-  // init writes no keelson file before its plan, so a read failure's fix
-  // names the official catalog rather than the keelson file.
   const read = await readMembers(
     config,
     { packs: [], bundles },
     packReader(config, undefined, io),
-  ).catch((error: unknown) => {
-    if (!(error instanceof CommandError)) throw error;
-    throw new CommandError(
-      error.message,
-      `Check that your git can read the official catalog, ${OFFICIAL_URL}, then run keelson init again.`,
-      error.details,
-    );
-  });
+  ).catch(catalogFailure);
   const build = (
     members: Member[],
     installs: InstallPlan[],
@@ -305,15 +292,34 @@ export const initCommand: Command = {
   name: "init",
   args: "",
   summary:
-    "Set up keelson in a new folder: install the recommended set or core only, write the agents' files and say how to start kickoff.",
+    "Set up keelson in a new folder: install core and the bundles you pick, write the agents' files and say how to start kickoff.",
   options: {
     "core-only": "Install the core bundle only, without asking.",
   },
-  run({ args, options, globals, usage }, io) {
+  valueOptions: {
+    bundles: {
+      value: "<names>",
+      description:
+        "Install core and these bundles of the official catalog, separated by commas, without asking.",
+    },
+  },
+  run({ args, options, values, globals, usage }, io) {
     if (args.length !== 0) {
       io.err(`keelson init: takes no arguments.\n\n${usage}`);
       return 2;
     }
-    return init(globals, options["core-only"] === true, io);
+    const coreOnly = options["core-only"] === true;
+    const bundles = values?.bundles;
+    if (coreOnly && bundles !== undefined) {
+      io.err(
+        `keelson init: give --core-only or --bundles, not both.\n\n${usage}`,
+      );
+      return 2;
+    }
+    return init(
+      globals,
+      { coreOnly, ...(bundles === undefined ? {} : { bundles }) },
+      io,
+    );
   },
 };

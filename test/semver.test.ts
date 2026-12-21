@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { compareVersions } from "../src/formats/semver.ts";
+import {
+  compareVersions,
+  isLineRaised,
+  lineOf,
+} from "../src/formats/semver.ts";
 
 describe("compareVersions", () => {
   it("orders versions by Semantic Versioning 2.0.0 precedence", () => {
@@ -38,5 +42,21 @@ describe("compareVersions", () => {
 
   it("throws on a value that is not a semantic version", () => {
     assert.throws(() => compareVersions("1.0", "1.0.0"), /not a semantic/);
+  });
+});
+
+describe("release lines (ADR 0097)", () => {
+  it("is the major number from 1.0.0, and the major and minor below it", () => {
+    assert.equal(lineOf("2.1.0-rc.1"), "2");
+    assert.equal(lineOf("0.3.1"), "0.3");
+  });
+
+  it("is raised by a higher major, and below 1.0.0 by a higher minor", () => {
+    assert.equal(isLineRaised("1.4.0", "2.0.0"), true);
+    assert.equal(isLineRaised("1.4.0", "1.5.0"), false);
+    assert.equal(isLineRaised("0.1.0", "0.2.0"), true);
+    assert.equal(isLineRaised("0.1.0", "0.1.1"), false);
+    assert.equal(isLineRaised("0.9.0", "1.0.0"), true);
+    assert.equal(isLineRaised("2.0.0", "1.9.0"), false);
   });
 });

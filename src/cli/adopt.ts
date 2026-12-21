@@ -126,11 +126,15 @@ async function confirmLinks(
 /** The value of the agents question's entry that opens the full list. */
 const OTHER_AGENT = "";
 
-/** A list entry for an agent row: its name, with its id as the hint. */
+/**
+ * A list entry for an agent row: its name, with its id as the hint, and
+ * "not tested yet" after the id for a checked row (ADR 0094).
+ */
 function agentChoice(row: AgentRow): Choice {
+  const hint = row.state === "checked" ? `${row.id}, not tested yet` : row.id;
   return row.name === undefined
-    ? { value: row.id }
-    : { value: row.id, label: row.name, hint: row.id };
+    ? { value: row.id, ...(row.state === "checked" ? { hint } : {}) }
+    : { value: row.id, label: row.name, hint };
 }
 
 /**
@@ -149,7 +153,7 @@ export async function askAgents(io: CommandIo): Promise<string[]> {
     {
       value: OTHER_AGENT,
       label: "Another agent…",
-      hint: "pick from every known agent",
+      hint: "every other known agent, none tested yet",
     },
   ]);
   const ids = picked.filter((id) => id !== OTHER_AGENT);

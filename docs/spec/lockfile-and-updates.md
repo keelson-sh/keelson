@@ -356,6 +356,11 @@ lists the tags under `refs/tags/keelson/`. That gives every published version of
 every pack and bundle, with its commit, without downloading content
 ([Fetch mechanics](#fetch-mechanics)).
 
+A major version is one on a later release line: a higher first number, or, below
+1.0.0, a higher second number
+([Version numbers](pack-format.md#version-numbers),
+[ADR 0097](../adr/0097-versions-below-1-0-0.md)).
+
 For a pack that is not installed, `add` without a version picks the newest
 version that is not a pre-release, of any major. When the source has only
 pre-release versions of the pack, `add` refuses and says to name a version: a

@@ -7,7 +7,7 @@
 import { isDeepStrictEqual } from "node:util";
 import type { Bundle } from "../formats/bundle.ts";
 import type { Manifest } from "../formats/manifest.ts";
-import { compareVersions, majorOf } from "../formats/semver.ts";
+import { compareVersions, isLineRaised } from "../formats/semver.ts";
 import { hashFiles } from "../hash/content-hash.ts";
 import type { Finding } from "./finding.ts";
 import { installedFiles } from "./listed-files.ts";
@@ -263,8 +263,7 @@ function verdict(
   const unchanged = same(tag.commit) === true;
   if (compared.same)
     return unchanged ? { kind: "tagged" } : { kind: "not-raised", tag };
-  if (unchanged || majorOf(version) > majorOf(tag.version))
-    return { kind: "tag" };
+  if (unchanged || isLineRaised(tag.version, version)) return { kind: "tag" };
   const changes = major(tag.commit) ?? [];
   return changes.length === 0
     ? { kind: "tag" }

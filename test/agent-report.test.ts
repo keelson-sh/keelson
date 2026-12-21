@@ -192,6 +192,18 @@ describe("the agent report", () => {
     assert.deepEqual(covered.notes, []);
   });
 
+  it("names the agents that are not verified, with where to report a problem, and says nothing when all are (ADR 0094)", () => {
+    const untested = report(["claude-code", "bare-agent", "seeded-agent"], {
+      "dev/notes": pack(),
+    }).notes.filter((note) => note.includes("real session"));
+    assert.equal(untested.length, 1);
+    assert.match(untested[0] as string, /bare-agent.*seeded-agent/);
+    assert.doesNotMatch(untested[0] as string, /claude-code/);
+    assert.match(untested[0] as string, /github\.com\/keelson-sh\/keelson/);
+    const verified = report(["claude-code"], { "dev/notes": pack() });
+    assert.ok(!verified.notes.some((note) => note.includes("real session")));
+  });
+
   it("counts MCP as not installed only when an installed pack has MCP entries (C49)", () => {
     const absent = report(["bare-agent", "seeded-agent"], {
       "dev/notes": pack(),
@@ -201,7 +213,10 @@ describe("the agent report", () => {
       "seeded-agent ok index — —",
     ]);
     assert.deepEqual(absent.notInstalled, {});
-    assert.deepEqual(absent.notes, []);
+    assert.deepEqual(
+      absent.notes.filter((note) => !note.includes("real session")),
+      [],
+    );
 
     const present = report(["bare-agent", "seeded-agent"], {
       "dev/notes": withMcp,

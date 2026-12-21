@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "engineering-quality",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "An always-on rule: a definition of done in proportion to the change, from a typo to a migration.",
   "license": "MIT",
   "rules": ["rules/definition-of-done.md"],
