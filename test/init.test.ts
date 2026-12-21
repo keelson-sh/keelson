@@ -100,10 +100,10 @@ async function verified(dir: string): Promise<void> {
 }
 
 describe("keelson init: an empty folder", () => {
-  it("asks for the agents, the set and a git repository, then installs the recommended set and writes the skeleton", async (t) => {
+  it("asks for the agents, the bundles besides core and a git repository, then installs core and the bundles ticked and writes the skeleton", async (t) => {
     const dir = folder();
     const result = await run(dir, ["init"], {
-      picked: [["claude-code"], "recommended"],
+      picked: [["claude-code"], ["software-engineering"]],
       answers: [true, true],
     });
     assert.equal(result.code, 0, result.err);
@@ -124,10 +124,10 @@ describe("keelson init: an empty folder", () => {
     t.assert.snapshot(result.out);
   });
 
-  it("installs core only when the person answers core only", async () => {
+  it("installs core only when the person ticks no other bundle", async () => {
     const dir = folder();
     const result = await run(dir, ["init"], {
-      picked: [["claude-code"], "core"],
+      picked: [["claude-code"], []],
       answers: [false, true],
     });
     assert.equal(result.code, 0, result.err);
@@ -140,15 +140,17 @@ describe("keelson init: an empty folder", () => {
     const result = await run(dir, ["init"], {
       picked: [["claude-code"]],
       io: {
-        select: () =>
-          Promise.reject(new CommandError("Cancelled.", "Run it again.")),
+        multiselect: (question) =>
+          question.startsWith("Which other packs")
+            ? Promise.reject(new CommandError("Cancelled.", "Run it again."))
+            : Promise.resolve(["claude-code"]),
       },
     });
     assert.equal(result.code, 1);
     assert.deepEqual([...tree(dir)], []);
   });
 
-  it("with --core-only, installs core only without asking for the set", async () => {
+  it("with --core-only, installs core only without asking for the bundles", async () => {
     const dir = folder();
     const result = await run(dir, ["init", "--core-only"], {
       picked: [["claude-code"]],
@@ -156,7 +158,9 @@ describe("keelson init: an empty folder", () => {
     });
     assert.equal(result.code, 0, result.err);
     assert.ok(
-      !result.questions.some((question) => question.startsWith("Which packs")),
+      !result.questions.some((question) =>
+        question.startsWith("Which other packs"),
+      ),
     );
     assert.deepEqual(lockedPacks(dir), CORE_PACKS);
   });
@@ -164,9 +168,8 @@ describe("keelson init: an empty folder", () => {
   it("offers the verified and checked agents, then every other known agent when the person ticks another agent", async (t) => {
     const dir = folder();
     const lists: { question: string; values: string[]; search: boolean }[] = [];
-    const answers = [["claude-code", ""], ["amp"]];
+    const answers = [["claude-code", ""], ["amp"], []];
     const result = await run(dir, ["init"], {
-      picked: ["recommended"],
       answers: [false, true],
       io: {
         multiselect: (question, choices, options) => {
@@ -195,7 +198,7 @@ describe("keelson init: an empty folder", () => {
   it("creates no git repository when the person says no", async () => {
     const dir = folder();
     const result = await run(dir, ["init"], {
-      picked: [["codex"], "recommended"],
+      picked: [["codex"], []],
       answers: [false, true],
     });
     assert.equal(result.code, 0, result.err);
@@ -206,14 +209,14 @@ describe("keelson init: an empty folder", () => {
   it("writes nothing, and creates no git repository, when the person declines the plan", async () => {
     const dir = folder();
     const result = await run(dir, ["init"], {
-      picked: [[], "recommended"],
+      picked: [[], []],
       answers: [true, false],
     });
     assert.equal(result.code, 1);
     assert.deepEqual([...tree(dir)], []);
   });
 
-  it("with --yes and no terminal, installs the recommended set, lists no agents and creates no git repository, with a note for each", async (t) => {
+  it("with --yes and no terminal, installs core only, lists no agents and creates no git repository, with a note for each", async (t) => {
     const dir = folder();
     const result = await run(dir, ["init", "--yes"]);
     assert.equal(result.code, 0, result.err);
@@ -221,18 +224,19 @@ describe("keelson init: an empty folder", () => {
       (json(dir, CONFIG_PATH) as { agents: unknown }).agents,
       [],
     );
-    assert.deepEqual(lockedPacks(dir), RECOMMENDED_PACKS);
+    assert.deepEqual(lockedPacks(dir), CORE_PACKS);
     assert.ok(!existsSync(join(dir, ".git")));
     await verified(dir);
     t.assert.snapshot(result.out);
   });
 
-  it("without a terminal and without --yes, shows the plan for the recommended set and writes nothing", async (t) => {
+  it("without a terminal and without --yes, shows the plan for core and writes nothing", async (t) => {
     const dir = folder();
     const result = await run(dir, ["init"]);
     assert.equal(result.code, 1);
     assert.deepEqual([...tree(dir)], []);
-    assert.match(result.out, /official\/software-engineering/);
+    assert.match(result.out, /official\/core/);
+    assert.doesNotMatch(result.out, /official\/software-engineering/);
     t.assert.snapshot(result.err);
   });
 
@@ -240,7 +244,7 @@ describe("keelson init: an empty folder", () => {
     const dir = folder({ "README.md": "# Corner shop\n" });
     git(dir, ["init", "-q"]);
     const result = await run(dir, ["init"], {
-      picked: [["claude-code"], "recommended"],
+      picked: [["claude-code"], []],
       answers: [true],
     });
     assert.equal(result.code, 0, result.err);
@@ -250,7 +254,13 @@ describe("keelson init: an empty folder", () => {
   it("prints no missing long fact and no unchecked link for the recommended set, as core's packs declare the long facts they write", async () => {
     // kickoff and first-backlog declare the documents they write and
     // register (facts.writes, ADR 0082).
-    const result = await run(folder(), ["init", "--yes", "--json"]);
+    const result = await run(folder(), [
+      "init",
+      "--yes",
+      "--json",
+      "--bundles",
+      "software-engineering",
+    ]);
     assert.equal(result.code, 0, result.err);
     const report = JSON.parse(result.out) as {
       missingFacts: unknown[];
@@ -258,6 +268,65 @@ describe("keelson init: an empty folder", () => {
     };
     assert.deepEqual(report.missingFacts, []);
     assert.deepEqual(report.warnings, []);
+  });
+
+  it("with --bundles, installs core and the bundles named, with or without the namespace, without asking", async () => {
+    const dir = folder();
+    const result = await run(dir, [
+      "init",
+      "--yes",
+      "--bundles",
+      "official/software-engineering,core",
+    ]);
+    assert.equal(result.code, 0, result.err);
+    assert.deepEqual(bundles(dir), [
+      "official/core",
+      "official/software-engineering",
+    ]);
+    assert.deepEqual(lockedPacks(dir), RECOMMENDED_PACKS);
+  });
+
+  it("refuses a bundle the catalog does not have, naming the ones it has, and writes nothing", async (t) => {
+    const dir = folder();
+    const result = await run(dir, ["init", "--yes", "--bundles", "nope"]);
+    assert.equal(result.code, 1);
+    assert.deepEqual([...tree(dir)], []);
+    t.assert.snapshot(result.err);
+  });
+
+  it("refuses --core-only with --bundles as a usage error", async () => {
+    const result = await run(folder(), [
+      "init",
+      "--core-only",
+      "--bundles",
+      "software-engineering",
+    ]);
+    assert.equal(result.code, 2);
+  });
+
+  it("names core's packs in the bundles question and lists the other bundles with their descriptions", async () => {
+    const asked: { question: string; values: string[]; hints: string[] }[] = [];
+    const result = await run(folder(), ["init"], {
+      answers: [false, false],
+      io: {
+        multiselect: (question, choices) => {
+          asked.push({
+            question,
+            values: choices.map((choice) => choice.value),
+            hints: choices.map((choice) => choice.hint ?? ""),
+          });
+          return Promise.resolve([]);
+        },
+      },
+    });
+    assert.equal(result.code, 1);
+    const list = asked.find((entry) =>
+      entry.question.startsWith("Which other packs"),
+    );
+    assert.ok(list !== undefined);
+    assert.match(list.question, /core is always installed: kickoff/);
+    assert.deepEqual(list.values, ["software-engineering"]);
+    assert.ok(list.hints.every((hint) => hint !== ""));
   });
 
   it("fails and writes nothing when the official catalog cannot be reached", async () => {

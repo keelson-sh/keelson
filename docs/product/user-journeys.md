@@ -20,13 +20,13 @@ the keelson CLI, or the person's agent. Commands are specified in the
 For someone who may not be an engineer.
 
 1. **Person.** In an empty folder, runs `npx @keelson-sh/keelson init`.
-2. **CLI.** Asks which agents the person uses, then whether to install the
-   recommended set or core only; Enter takes the recommended set. Offers to
-   create a git repository if there is none. Installs the chosen bundles from
-   the official catalog: `core`, which contains the kickoff skill, and, for the
-   recommended set, `software-engineering`, with the git guard and the skills
-   for fixing bugs, building features, tests and review
-   ([ADR 0091](../adr/0091-init-installs-the-recommended-set.md)). Creates
+2. **CLI.** Asks which agents the person uses, then which bundles to install
+   besides `core`, which contains the kickoff skill and is always installed:
+   each bundle of the official catalog, such as `software-engineering` with the
+   git guard and the skills for fixing bugs, building features, tests and
+   review, with its description, none ticked. Offers to create a git repository
+   if there is none. Installs `core` and the bundles ticked from the official
+   catalog ([ADR 0096](../adr/0096-init-lists-the-catalogs-bundles.md)). Creates
    `AGENTS.md` with the keelson block, a facts file holding only its format
    number, and the adapter files for the chosen agents. Prints one line: which
    agents to open, and to ask them to run the kickoff skill

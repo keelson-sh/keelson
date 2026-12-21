@@ -54,9 +54,9 @@ it to an existing repository
 
 ### `software-engineering`
 
-Installed by `init` when the recommended set is chosen, which is the default and
-what `init --yes` takes
-([ADR 0091](adr/0091-init-installs-the-recommended-set.md)). Otherwise
+Installed by `init` when the person ticks it in the bundles list, or with
+`init --bundles software-engineering`
+([ADR 0096](adr/0096-init-lists-the-catalogs-bundles.md)). Otherwise
 `keelson add official/software-engineering` adds it.
 
 | Pack                    | What it is                                                                                                                                                                         | Source / license                                                                                               |
@@ -183,9 +183,10 @@ The CLI repository's tests use byte-for-byte copies of `git-guard` and
 `working-agreements`, `kickoff`, `grilling`, `first-backlog` and `discover`, and
 of the `software-engineering` bundle and the packs it lists besides `git-guard`:
 `engineering-quality`, `implement-feature`, `tdd`, `fix-bug` and `code-review`,
-all from the catalog's commit a12a10a
+all from the catalog's commit a12a10a, except `core`'s `bundle.json`, copied
+from its version 1.1.1
 ([ADR 0077](adr/0077-what-init-checks-asks-and-writes.md),
-[ADR 0091](adr/0091-init-installs-the-recommended-set.md)). A change to any of
+[ADR 0096](adr/0096-init-lists-the-catalogs-bundles.md)). A change to any of
 them is copied to the other place by hand.
 
 ### git-guard's lose-work set
