@@ -52,6 +52,7 @@ import {
 } from "./agent-report.ts";
 import { CommandError } from "./command.ts";
 import { entryFiles } from "./entry-files.ts";
+import { skillIndex } from "./skill-index.ts";
 import { hookConfig, installedHookEvents } from "./hook-config.ts";
 import { mcpConfig } from "./mcp-config.ts";
 import { valueOf } from "./repository.ts";
@@ -309,6 +310,7 @@ interface Planned {
   readonly table: AgentTable;
   readonly project: ProjectContent;
   readonly rules: readonly Rule[];
+  readonly skills: ReadonlyMap<string, Uint8Array>;
   readonly warnings: readonly string[];
   readonly adapters: Adapters;
   readonly report: AgentReport;
@@ -341,7 +343,7 @@ function planned(
     packs: owners,
     project,
   });
-  return { table, project, rules, warnings, adapters, report };
+  return { table, project, rules, skills, warnings, adapters, report };
 }
 
 /**
@@ -420,7 +422,7 @@ export function generatedFiles(input: GeneratedInput): Generated {
   );
 
   const forks = input.forks ?? previous?.forks;
-  const { table, project, rules, warnings, adapters, report } = planned(
+  const { table, project, rules, skills, warnings, adapters, report } = planned(
     { ...input, ...(forks === undefined ? {} : { forks }) },
     written,
     deleted,
@@ -453,6 +455,7 @@ export function generatedFiles(input: GeneratedInput): Generated {
     read,
     rules,
     unverified: unverifiedWithScripts(input.packs),
+    skills: skillIndex(skills),
     pointers: adapters.pointers,
     pointerFiles: pointerFiles(table.agents),
   });

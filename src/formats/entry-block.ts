@@ -54,6 +54,51 @@ export const FACTS_TEXT =
   "missing, ask the user, write the answer into the facts file, then " +
   "continue. Never guess a fact.";
 
+/** A skill that runs only when the user asks for it, and when to suggest it. */
+export interface ManualSkill {
+  readonly name: string;
+  /** The sentence of its description that says when to use it. */
+  readonly when: string;
+}
+
+/** What the entry block says about the project's skills (ADR 0093). */
+export interface SkillIndex {
+  /** True when `.agents/skills/` holds a skill. */
+  readonly any: boolean;
+  /** The manual skills, in path order. */
+  readonly manual: readonly ManualSkill[];
+}
+
+/** The "Skills" section's first sentence. */
+export const USE_SKILLS_TEXT =
+  "Before you start any task, check whether one of the skills in " +
+  "`.agents/skills/` fits it, even when the user does not name a skill. If " +
+  "one fits, load it (or read its `SKILL.md`) first and follow it.";
+
+/** The sentence before the list of manual skills. */
+export const SUGGEST_SKILLS_TEXT =
+  "These skills run only when the user asks for one by name. When a request " +
+  "fits one, suggest it by name and say what it does:";
+
+/**
+ * The "Skills" section's lines, each group after a blank line: the
+ * sentence that says to use a fitting skill, then the manual skills, one
+ * line each as `- <name> — <when>`; none when the project has no skill.
+ */
+export function skillsSection(skills: SkillIndex): string[] {
+  if (!skills.any) return [];
+  const manual =
+    skills.manual.length === 0
+      ? []
+      : [
+          "",
+          SUGGEST_SKILLS_TEXT,
+          "",
+          ...skills.manual.map((skill) => `- ${skill.name} — ${skill.when}`),
+        ];
+  return ["", "## Skills", "", USE_SKILLS_TEXT, ...manual];
+}
+
 /**
  * The rule's line in the rule index: `- <path> — <description>` for an
  * `always` rule, and `- <path> — <patterns> — <description>` for a scoped
@@ -89,7 +134,7 @@ export function ruleIndex(rules: readonly Rule[]): string[] {
 /**
  * The entry file's keelson block, from the begin marker through the end
  * marker with no final line break: the "Project facts" section; the
- * "Rules" section with the index of `rules` (left out when there are
+ * "Skills" section (skillsSection); the "Rules" section with the index of `rules` (left out when there are
  * none); and the "Installed packs" section, saying that the files the
  * lockfile lists are read-only and that changing one means forking its
  * pack, and, when `unverified` names packs, that those packs have scripts
@@ -99,6 +144,7 @@ export function ruleIndex(rules: readonly Rule[]): string[] {
 export function entryBlock(
   rules: readonly Rule[],
   unverified: readonly string[],
+  skills: SkillIndex = { any: false, manual: [] },
 ): string {
   const index = ruleIndex(rules);
   return [
@@ -107,6 +153,7 @@ export function entryBlock(
     "## Project facts",
     "",
     FACTS_TEXT,
+    ...skillsSection(skills),
     ...(index.length === 0 ? [] : ["", "## Rules", ...index]),
     "",
     "## Installed packs",

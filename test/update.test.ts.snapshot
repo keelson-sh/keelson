@@ -95,7 +95,7 @@ exports[`keelson update > with 1.0.0 installed and 1.1.0 and 2.0.0 released > ap
 `;
 
 exports[`keelson update > with 1.0.0 installed and 1.1.0 and 2.0.0 released > installs 2.0.0 after a yes in a terminal, deleting the files and folders it no longer has, and verify passes 1`] = `
-"Updates:\\n  acme/notes 1.0.0 -> 2.0.0\\n    delete  .agents/skills/notes-skill/SKILL.md\\n    delete  .agents/skills/notes-skill/reference.md\\n    remove-folder  .agents/skills/notes-skill\\nPlan:\\n  delete  .agents/skills/notes-skill/SKILL.md\\n  delete  .agents/skills/notes-skill/reference.md\\n  remove-folder  .agents/skills/notes-skill\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: acme/notes is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
+"Updates:\\n  acme/notes 1.0.0 -> 2.0.0\\n    delete  .agents/skills/notes-skill/SKILL.md\\n    delete  .agents/skills/notes-skill/reference.md\\n    remove-folder  .agents/skills/notes-skill\\nPlan:\\n  delete  .agents/skills/notes-skill/SKILL.md\\n  delete  .agents/skills/notes-skill/reference.md\\n  remove-folder  .agents/skills/notes-skill\\n  change  AGENTS.md\\n  change  .gitattributes\\n  change  .agents/keelson/lock.json\\nNote: acme/notes is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nDone. Review the diff, then commit it.\\n"
 `;
 
 exports[`keelson update > with 1.0.0 installed and 1.1.0 and 2.0.0 released > outdated shows the plan, writes nothing and exits 1, and 0 once updated 1`] = `

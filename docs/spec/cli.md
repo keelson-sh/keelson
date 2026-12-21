@@ -1089,8 +1089,8 @@ npx @keelson-sh/keelson source list
 ```
 keelson agents
 keelson agents known
-keelson agents add <id>
-keelson agents remove <id>
+keelson agents add <id>...
+keelson agents remove <id>...
 ```
 
 Shows the agents the project uses, with each agent table row's state and the
@@ -1111,34 +1111,37 @@ every agent keelson knows, and changes the list. Changing the list runs sync.
   no file, writes nothing and needs no keelson file or network
   ([ADR 0083](../adr/0083-shorter-agent-lists-and-agents-known.md),
   [ADR 0084](../adr/0084-agent-row-names.md)).
-- `agents add <id>` adds the agent at the end of the keelson file's `agents`,
-  and `agents remove <id>` takes it out. Either writes the keelson file and
-  everything [`sync`](#sync) writes for the new list in one plan, all or
-  nothing, shows the agent report, and refuses in the cases `sync` refuses.
-- An id the agent table does not have is refused. The refusal names the closest
-  known ids, at most three, or says that none is close, and points to
-  `keelson agents known`; it does not list every id. A known id is close when,
-  ignoring case, it is at most one edit (an inserted, deleted or replaced
-  character) from the id given, two when the id given has more than four
-  characters; when it begins with the id given and that has three or more
-  characters; or when the id given is the known id followed by `-` and more. The
-  closest come first, in the table's order on a tie
+- `agents add <id>...` adds the agents at the end of the keelson file's
+  `agents`, in the order given, and `agents remove <id>...` takes them out
+  ([ADR 0095](../adr/0095-agents-add-takes-several-ids.md)). Either writes the
+  keelson file and everything [`sync`](#sync) writes for the new list in one
+  plan, all or nothing, shows the agent report, and refuses in the cases `sync`
+  refuses.
+- An id the agent table does not have is refused, and nothing is added or
+  removed; each such id is named. The refusal names the closest known ids, at
+  most three, or says that none is close, and points to `keelson agents known`;
+  it does not list every id. A known id is close when, ignoring case, it is at
+  most one edit (an inserted, deleted or replaced character) from the id given,
+  two when the id given has more than four characters; when it begins with the
+  id given and that has three or more characters; or when the id given is the
+  known id followed by `-` and more. The closest come first, in the table's
+  order on a tie
   ([ADR 0083](../adr/0083-shorter-agent-lists-and-agents-known.md)).
   `agents remove` also takes an id the table does not have when the keelson file
   lists it. Adding an agent that is listed, or removing one that is not, changes
-  nothing and says so.
+  nothing for that agent and says so; an id given twice counts once.
 - Without a keelson file, `agents` says that the repository lists no agents, and
   `agents add` and `agents remove` refuse: `source add` creates the file.
 
 **Exit codes:** non-zero when `agents add` or `agents remove` refuses, and when
 a non-interactive run without `--yes` only showed the plan. `2` when `agents` or
-`agents known` is given an argument, or `agents add` or `agents remove` is not
-given exactly one id.
+`agents known` is given an argument, or `agents add` or `agents remove` is given
+no id.
 
 ```
 npx @keelson-sh/keelson agents
 npx @keelson-sh/keelson agents known
-npx @keelson-sh/keelson agents add kimi-code
+npx @keelson-sh/keelson agents add claude-code codex kimi-code
 ```
 
 ### facts

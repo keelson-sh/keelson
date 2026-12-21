@@ -62,15 +62,15 @@ function listAgents(json: boolean, io: CommandIo): number {
 }
 
 /**
- * Adds the agent `id` to the keelson file's `agents`, or removes it, and
- * writes keelson's generated files for the new list, as sync does, in one
- * plan applied through runPlan. Refuses a repository without a keelson
+ * Adds the agents `ids` to the keelson file's `agents`, or removes them,
+ * and writes keelson's generated files for the new list, as sync does, in
+ * one plan applied through runPlan. Refuses a repository without a keelson
  * file, and an id the agent table does not have, unless it is listed and
- * is being removed; adding a listed agent or removing an unlisted one is
- * nothing to change.
+ * is being removed; each such id is named. Adding a listed agent or
+ * removing an unlisted one changes nothing and gets a note.
  */
 async function changeAgents(
-  id: string,
+  ids: readonly string[],
   adding: boolean,
   globals: GlobalOptions,
   io: CommandIo,
@@ -83,30 +83,34 @@ async function changeAgents(
       "Create the keelson file with keelson source add, then run the command again.",
     );
   }
-  const listed = config.agents.includes(id);
-  const known = table.agents.some((row) => row.id === id);
-  if (!known && !(listed && !adding)) {
+  const known = table.agents.map((row) => row.id);
+  const unknown = ids.filter(
+    (id) => !known.includes(id) && !(config.agents.includes(id) && !adding),
+  );
+  const [firstUnknown, ...otherUnknown] = unknown;
+  if (firstUnknown !== undefined) {
     throw new CommandError(
-      unknownAgent(
-        id,
-        table.agents.map((row) => row.id),
-      ),
+      unknownAgent(firstUnknown, known),
       `Give a known agent id; ${KNOWN_AGENTS_COMMAND} lists them all.`,
+      otherUnknown.map((id) => unknownAgent(id, known)),
     );
   }
-  if (adding === listed) {
-    const note = adding
+  const unchanged = ids.filter((id) => config.agents.includes(id) === adding);
+  const notes = unchanged.map((id) =>
+    adding
       ? `${id} is already one of the project's agents.`
-      : `${id} is not one of the project's agents.`;
-    return (
-      await runPlan({ changes: [], notes: [note], warnings: [] }, globals, io)
-    ).exitCode;
+      : `${id} is not one of the project's agents.`,
+  );
+  const changed = ids.filter((id) => !unchanged.includes(id));
+  if (changed.length === 0) {
+    return (await runPlan({ changes: [], notes, warnings: [] }, globals, io))
+      .exitCode;
   }
   const next: KeelsonConfig = {
     ...config,
     agents: adding
-      ? [...config.agents, id]
-      : config.agents.filter((agent) => agent !== id),
+      ? [...config.agents, ...changed]
+      : config.agents.filter((agent) => !changed.includes(agent)),
   };
   const configChange = writeChange(
     io.cwd,
@@ -123,7 +127,7 @@ async function changeAgents(
   const plan: Plan = {
     changes: [configChange, ...generated.changes],
     report: formatReport(generated.report),
-    notes: [...generated.notes, ...generated.report.notes],
+    notes: [...notes, ...generated.notes, ...generated.report.notes],
     warnings: generated.warnings,
     data: reportData(generated.report),
   };
@@ -157,22 +161,21 @@ function knownAgents(json: boolean, io: CommandIo): number {
   return 0;
 }
 
-/** `keelson agents add <id>` or `keelson agents remove <id>`. */
+/** `keelson agents add <id>...` or `keelson agents remove <id>...`. */
 function changeCommand(adding: boolean): Command {
   const name = adding ? "agents add" : "agents remove";
   return {
     name,
-    args: "<id>",
+    args: "<id>...",
     summary: adding
-      ? "Add an agent the project uses, and write its adapter files."
-      : "Remove an agent the project uses, and the adapter files only it needed.",
+      ? "Add agents the project uses, and write their adapter files."
+      : "Remove agents the project uses, and the adapter files only they needed.",
     run({ args, globals, usage }, io) {
-      const [id] = args;
-      if (args.length !== 1 || id === undefined) {
-        io.err(`keelson ${name}: give one agent id.\n\n${usage}`);
+      if (args.length === 0) {
+        io.err(`keelson ${name}: give one or more agent ids.\n\n${usage}`);
         return 2;
       }
-      return changeAgents(id, adding, globals, io);
+      return changeAgents([...new Set(args)], adding, globals, io);
     },
   };
 }
@@ -185,7 +188,7 @@ export const agentsCommand: Command = {
   run({ args, globals, usage }, io) {
     if (args.length !== 0) {
       io.err(
-        `keelson agents: takes no arguments, or known, or add or remove and one agent id.\n\n${usage}`,
+        `keelson agents: takes no arguments, or known, or add or remove and agent ids.\n\n${usage}`,
       );
       return 2;
     }

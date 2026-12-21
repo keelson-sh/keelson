@@ -165,14 +165,29 @@ function lineOf(
   };
 }
 
+/** Where to report a problem with an agent's files or open a fix (ADR 0094). */
+export const KEELSON_REPOSITORY_URL = "https://github.com/keelson-sh/keelson";
+
+/**
+ * The note naming the project's agents whose rows are not `verified`, so
+ * keelson's files for them are not tested in a real session, with where to
+ * report a problem (ADR 0094); undefined when every agent is verified.
+ */
+export function untestedNote(rows: readonly AgentRow[]): string | undefined {
+  const untested = rows.filter((row) => row.state !== "verified");
+  if (untested.length === 0) return undefined;
+  return `keelson has not tested its files for ${listed(untested.map((row) => row.id))} in a real session yet: a checked agent's files follow its documentation, and a seeded agent's come from public agent lists. If something does not work for one, open an issue or a pull request at ${KEELSON_REPOSITORY_URL}.`;
+}
+
 /**
  * The agent report for `rows` and the `adapters` planned for them, given
  * what `installed` has. An agent's type is in `notInstalled` only when
  * installed content has that type (C49). The notes name the agents that
  * may load a skill twice (docs/spec/adapters.md#no-skill-loaded-twice),
- * each agent that reads the MCP servers from two files (C46), and, for
- * each installed pack whose only content is hooks, the agents that get no
- * line for one of its events, whose users it does not protect.
+ * each agent that reads the MCP servers from two files (C46), for each
+ * installed pack whose only content is hooks, the agents that get no line
+ * for one of its events, whose users it does not protect, and last the
+ * agents not tested in a real session (untestedNote).
  */
 export function agentReport(
   rows: readonly AgentRow[],
@@ -226,6 +241,8 @@ export function agentReport(
       `${pack} holds only hooks, and ${listed(unprotected)} ${unprotected.length === 1 ? "gets" : "get"} no hook config for them, so users of ${unprotected.length === 1 ? "that agent are" : "those agents are"} not protected by it.`,
     );
   }
+  const untested = untestedNote(rows);
+  if (untested !== undefined) notes.push(untested);
   const userHooks = rows
     .filter((row) => row.userHooks === true)
     .map((row) => row.id);
