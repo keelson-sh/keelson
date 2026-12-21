@@ -129,32 +129,29 @@ function commandProposals(
   });
 }
 
-/** Asks which of a choice's values to use; undefined for none. */
+/** The value of the entry that leaves a fact out. */
+const LEAVE_OUT = "";
+
+/** Asks which of a choice's values to use, from a list; undefined for none. */
 async function choose(
   io: CommandIo,
   label: string,
   values: readonly string[],
 ): Promise<string | undefined> {
-  const listed = values.map((value, i) => `${i + 1}) ${value}`).join("  ");
-  const answer = (
-    await io.prompt(
-      `${label}: which one? ${listed} (a number, or Enter to leave it out)`,
-    )
-  ).trim();
-  const index = Number(answer);
-  return Number.isInteger(index) && index >= 1 && index <= values.length
-    ? values[index - 1]
-    : undefined;
+  const answer = await io.select(`${label}: which one?`, [
+    ...values.map((value) => ({ value })),
+    { value: LEAVE_OUT, label: "Leave it out" },
+  ]);
+  return answer === LEAVE_OUT ? undefined : answer;
 }
 
 /** Asks to use a conventional command; Enter means yes. */
-async function confirm(
+function confirm(
   io: CommandIo,
   label: string,
   value: string,
 ): Promise<boolean> {
-  const answer = (await io.prompt(`Use "${value}" as ${label}? [Y/n]`)).trim();
-  return answer === "" || /^y(?:es)?$/i.test(answer);
+  return io.ask(`Use "${value}" as ${label}?`, true);
 }
 
 /** What adopt writes into the facts file, and what it left out. */

@@ -5,7 +5,7 @@ exports[`adopt's CI step > is printed once adopt has written 1`] = `
 exports[`keelson adopt: detection > asks which script fills a fact two scripts fit, in a terminal 1`] = `
 [
   "Use these agents?",
-  "commands.test: which one? 1) npm run test  2) npm run test:unit (a number, or Enter to leave it out)",
+  "commands.test: which one?",
   "Apply this plan?"
 ]
 `;
@@ -13,17 +13,13 @@ exports[`keelson adopt: detection > asks which script fills a fact two scripts f
 exports[`keelson adopt: suggestions and packs > installs a pack picked in a terminal in the same plan, with the collision question and the facts check 1`] = `
 [
   "Use these agents?",
-  "commands.test: which one? 1) npm run test  2) npm run test:unit (a number, or Enter to leave it out)",
-  "Install which? Give their numbers separated by spaces, or Enter for none.",
+  "commands.test: which one?",
+  "Suggested for this repository. Install which?",
   "The rule node-notes of acme/node-notes is already used by your project at .agents/rules/node-notes.md. Replace yours with the pack's?",
   "Enter the missing facts now?",
   "commands.test (needed by acme/node-notes):",
   "Apply this plan?"
 ]
-`;
-
-exports[`keelson adopt: writing > asks which agents the project uses when the person does not take the detected ones 1`] = `
-"keelson's agent table has no agent \\"nobody\\", and no known id is close to it.\\nkeelson's agent table has no agent \\"codx\\"; the closest known id is codex.\\n"
 `;
 
 exports[`keelson adopt: writing > shows what it found, then the plan, and writes nothing without a terminal 1`] = `

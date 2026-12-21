@@ -103,6 +103,8 @@ describe("loading keelson's files", () => {
           cwd: dir,
           ask: () => Promise.resolve(false),
           prompt: () => Promise.resolve(""),
+          select: () => Promise.resolve(""),
+          multiselect: () => Promise.resolve([]),
         },
         undefined,
         [reader],

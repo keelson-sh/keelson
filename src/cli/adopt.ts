@@ -8,6 +8,7 @@
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import type { AgentRow } from "../formats/agent-table.ts";
 import type { KeelsonConfig } from "../formats/config.ts";
 import { ENTRY_PATH } from "../formats/entry-block.ts";
 import { FACTS_PATH, type Facts } from "../formats/facts.ts";
@@ -15,7 +16,6 @@ import { CONFIG_PATH, renderConfig } from "../formats/keelson-files.ts";
 import { SKILLS_FOLDER } from "../formats/install-paths.ts";
 import type { LockedPack, Lockfile } from "../formats/lockfile.ts";
 import { OFFICIAL_SOURCE } from "../formats/primitives.ts";
-import { KNOWN_AGENTS_COMMAND, unknownAgent } from "../runner/agent-ids.ts";
 import { secondSkillFolders } from "../runner/skill-copy-plan.ts";
 import { detect, type Detection } from "./adopt-detect.ts";
 import {
@@ -64,6 +64,7 @@ import { packReader } from "./pack-reader.ts";
 import {
   CommandError,
   runMode,
+  type Choice,
   type Command,
   type CommandIo,
   type GlobalOptions,
@@ -122,34 +123,43 @@ async function confirmLinks(
   );
 }
 
-/**
- * The ids the agents question names: the verified rows, then the checked
- * ones, each in table order (ADR 0083).
- */
-function offeredAgents(): string[] {
-  return (["verified", "checked"] as const).flatMap((state) =>
-    table.agents.filter((row) => row.state === state).map((row) => row.id),
-  );
+/** The value of the agents question's entry that opens the full list. */
+const OTHER_AGENT = "";
+
+/** A list entry for an agent row: its name, with its id as the hint. */
+function agentChoice(row: AgentRow): Choice {
+  return row.name === undefined
+    ? { value: row.id }
+    : { value: row.id, label: row.name, hint: row.id };
 }
 
 /**
- * Asks which agents the project uses, as ids separated by spaces, until
- * every id given is known; an empty answer is none. The question names the
- * verified and checked rows and points to `keelson agents known`; an
- * unknown id is named with its closest known ids before it asks again
- * (ADR 0083). init asks it too.
+ * Asks which agents the project uses (ADR 0092): a list to tick from, of
+ * the verified rows, then the checked ones, each in table order, and a last
+ * entry for another agent. Ticking that one asks again with a list of every
+ * other known agent, which typing filters. Nothing ticked is none. init
+ * asks it too.
  */
 export async function askAgents(io: CommandIo): Promise<string[]> {
-  const known = table.agents.map((row) => row.id);
-  for (;;) {
-    const answer = await io.prompt(
-      `Which agents does the project use? Give their ids separated by spaces: ${offeredAgents().join(", ")}, or another known agent id (${KNOWN_AGENTS_COMMAND}). Enter for none.`,
-    );
-    const ids = [...new Set(answer.split(/[\s,]+/).filter((id) => id !== ""))];
-    const unknown = ids.filter((id) => !known.includes(id));
-    if (unknown.length === 0) return ids;
-    for (const id of unknown) io.err(`${unknownAgent(id, known)}\n`);
-  }
+  const offered = (["verified", "checked"] as const).flatMap((state) =>
+    table.agents.filter((row) => row.state === state),
+  );
+  const picked = await io.multiselect("Which agents does the project use?", [
+    ...offered.map(agentChoice),
+    {
+      value: OTHER_AGENT,
+      label: "Another agent…",
+      hint: "pick from every known agent",
+    },
+  ]);
+  const ids = picked.filter((id) => id !== OTHER_AGENT);
+  if (ids.length === picked.length) return ids;
+  const others = await io.multiselect(
+    "Which other agents does the project use? Type to search.",
+    table.agents.filter((row) => !offered.includes(row)).map(agentChoice),
+    { search: true },
+  );
+  return [...ids, ...others];
 }
 
 /** What adopt found, one line each, for the person to read before its questions. */
@@ -306,7 +316,7 @@ async function adopt(globals: GlobalOptions, io: CommandIo): Promise<number> {
   );
   say(suggestions.unreachable.map(unreachableLine));
   const picked = interactive
-    ? await pickSuggestions(suggestions.suggested, io, say)
+    ? await pickSuggestions(suggestions.suggested, io)
     : [];
   const read = await readMembers(
     next,

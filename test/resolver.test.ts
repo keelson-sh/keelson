@@ -308,6 +308,8 @@ describe("choosing a resolver", () => {
     cwd: root,
     ask: () => Promise.resolve(false),
     prompt: () => Promise.resolve(""),
+    select: () => Promise.resolve(""),
+    multiselect: () => Promise.resolve([]),
   };
 
   it("reads a local folder source with the local-folder resolver", async () => {

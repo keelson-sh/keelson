@@ -12,8 +12,10 @@ applies-to: ["src/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"]
 - Import relative files with their `.ts` extension, and Node built-ins with the
   `node:` prefix.
 - No `any`. Take `unknown` and narrow it. Mark interface fields `readonly`.
-- Runtime dependencies: only `yaml`. Ask the user before adding any other
-  ([ADR 0032](../../docs/adr/0032-build-and-test-foundations.md)).
+- Runtime dependencies: only `yaml` and `@clack/prompts`, which draws the
+  terminal questions. Ask the user before adding any other
+  ([ADR 0032](../../docs/adr/0032-build-and-test-foundations.md),
+  [ADR 0092](../../docs/adr/0092-list-prompts-through-clack.md)).
 - Code under `src/hash/` and `src/runner/` is bundled into the runner. It
   imports only `node:*` modules and uses only APIs that exist on the runner's
   Node floor, Node 22 ([ADR 0031](../../docs/adr/0031-node-version-policy.md)).

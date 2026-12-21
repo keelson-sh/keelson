@@ -49,8 +49,17 @@ const CORE = "official/core";
 const RECOMMENDED = [CORE, "official/software-engineering"];
 
 /** The question that picks the recommended set or core only. */
-const SET_QUESTION =
-  "Install the recommended set (core + software-engineering) or core only? 1 for the recommended set, 2 for core only, Enter for 1.";
+const SET_QUESTION = "Which packs should keelson install?";
+
+/** The set question's choices, the recommended set first (ADR 0091). */
+const SET_CHOICES = [
+  {
+    value: "recommended",
+    label: "Recommended set",
+    hint: "core + software-engineering",
+  },
+  { value: "core", label: "Core only" },
+];
 
 /** The facts skeleton: a facts file with only its format number. */
 const FACTS_SKELETON = `${JSON.stringify({ schema: 1 }, null, 2)}\n`;
@@ -122,8 +131,7 @@ export function kickoffLine(agents: readonly string[]): string {
 
 /**
  * The bundles to install: core only with `--core-only`; otherwise, in a
- * terminal, the person's answer to the set question, asked again until it
- * is 1, 2 or Enter; otherwise the recommended set, the default (ADR 0091).
+ * terminal, the set the person picks from a list; otherwise the recommended set, the default (ADR 0091).
  */
 async function pickBundles(
   coreOnly: boolean,
@@ -132,12 +140,8 @@ async function pickBundles(
 ): Promise<string[]> {
   if (coreOnly) return [CORE];
   if (!interactive) return RECOMMENDED;
-  for (;;) {
-    const answer = (await io.prompt(SET_QUESTION)).trim();
-    if (answer === "" || answer === "1") return RECOMMENDED;
-    if (answer === "2") return [CORE];
-    io.err(`There is no choice numbered ${answer}; answer 1 or 2.\n`);
-  }
+  const answer = await io.select(SET_QUESTION, SET_CHOICES);
+  return answer === "core" ? [CORE] : RECOMMENDED;
 }
 
 /**
