@@ -46,7 +46,8 @@ adds three things to it:
   phase and list what is left as assumed or open. Depth mode is the main
   control: keep to it.
 - **Running keelson.** Run `keelson` when it is installed, otherwise
-  `npx @keelson-sh/keelson`. A bare `npx keelson` fetches an unrelated package.
+  `npx --yes @keelson-sh/keelson`; `--yes` keeps npx from stopping to ask. A
+  bare `npx keelson` fetches an unrelated package.
 - **Scratch files** go only in `.kickoff/` at the repository root: the progress
   file and the mocks. Create it with a `.gitignore` inside that holds the single
   line `*`, so it ignores itself. Never edit the project's own `.gitignore` for
@@ -82,8 +83,8 @@ Offer a first backlog: a short ordered list of one-session tasks for the first
 milestone. If the first-backlog skill is installed, run it after a yes
 ([first-backlog](../first-backlog/SKILL.md)). When it is not installed, say that
 it can be added with `keelson add official/first-backlog`, and offer to add it.
-It writes `docs/backlog.md` and registers it as `docs.backlog`; a declined
-backlog leaves no file.
+It writes `docs/work/planned/first-milestone/README.md` and registers it as
+`docs.backlog`; a declined backlog leaves no file.
 
 Then end kickoff: delete `.kickoff/`, list the files written, and ask the user
 to review them and commit, or to ask you to. Do not commit without that.

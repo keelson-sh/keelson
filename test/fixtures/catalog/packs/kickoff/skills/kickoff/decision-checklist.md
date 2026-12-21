@@ -19,6 +19,8 @@ project; a dashboard inside a web app takes both.
   which roles can do what.
 - **Money:** whether it takes payments, and through what kind of provider.
 - **Messages:** email, notifications or texts it sends, and to whom.
+- **Brand:** for anything people see, the brand from phase 3 (`docs.brand`):
+  check that nothing in it is still open.
 - **Languages:** the language of the product's interface (`language.ui`),
   whether there is more than one, and right-to-left scripts.
 - **Accessibility:** the level it must meet.

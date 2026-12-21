@@ -36,6 +36,14 @@ Add each after a yes, for example `keelson add official/typescript-react`. Read
 what it reports: packs that need facts not yet set, and anything an agent cannot
 use.
 
+Then look past the stack, at the other facts the interview settled: the
+interface language (`language.ui`), the kind of project and what the brand
+needs. Check the official catalog's list of packs, in its README at
+https://github.com/keelson-sh/keelson-catalog, for packs that fit, such as
+writing in the interface language or interfaces in a right-to-left script.
+Propose the ones that exist, one sentence each, and add them after a yes. When
+none exists for a need, say so, so the user knows to look later.
+
 ## 3. Apply the conventions
 
 For each bundle you added, look for its setup skill, named `<bundle>-setup`,

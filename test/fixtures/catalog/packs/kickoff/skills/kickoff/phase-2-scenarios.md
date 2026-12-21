@@ -26,7 +26,9 @@ person who runs the thing (an owner, an admin), then the rest.
    either decided, or deferred on purpose: deferred edges go into the brief
    under "Not in the first version" or "Open questions".
 
-3. Play the finished scenario back and ask for a yes.
+3. Play the finished scenario back and ask for a yes. Then write it to its own
+   file in `docs/product/scenarios/`, in the form in
+   [documents.md](documents.md), and add it to that folder's index.
 
 ## Words and decisions
 
@@ -36,9 +38,10 @@ person who runs the thing (an owner, an admin), then the rest.
   you create it. In plain mode, explain a domain term the first time you use it.
   When the user uses two words for one thing, ask which one to keep, and list
   the other under "Avoid".
-- **Decisions.** When an edge case is decided, append it to the decision log in
-  the form in [documents.md](documents.md), and register the log as
-  `docs.decisions` when you create it.
+- **Decisions.** When an edge case is decided, write it as a decision file in
+  `docs/decisions/`, in the form in [documents.md](documents.md), and add its
+  row to the decision index. Register the index as `docs.decisions` when you
+  create it.
 
 ## Complete when
 
