@@ -20,6 +20,8 @@ export interface CatalogBundle {
   readonly description: string;
   /** The packs it lists, without their namespace. */
   readonly packs: readonly string[];
+  /** The technologies it is for; absent for a bundle any project can use. */
+  readonly stack?: readonly string[];
 }
 
 /** How many names catalogBundles resolves at once. */
@@ -50,8 +52,13 @@ export async function catalogBundles(
       return undefined;
     }
     if (resolution.kind !== "bundle") return undefined;
-    const { description, packs } = resolution.bundle.bundle;
-    return { name, description, packs };
+    const { description, packs, stack } = resolution.bundle.bundle;
+    return {
+      name,
+      description,
+      packs,
+      ...(stack === undefined ? {} : { stack }),
+    };
   };
   const bundles: CatalogBundle[] = [];
   for (let i = 0; i < names.length; i += AT_ONCE) {
@@ -109,8 +116,8 @@ export interface BundleChoice {
  * The bundles init installs, namespaced, core first: core only with
  * `--core-only` or without a terminal; core and the bundles `--bundles`
  * names; otherwise core and the bundles the person ticks in a list of the
- * catalog's other bundles, none ticked at first. The question names core's
- * packs, which are always installed.
+ * catalog's other bundles without a stack, none ticked at first. The
+ * question names core's packs, which are always installed.
  */
 export async function pickBundles(
   choice: BundleChoice,
@@ -126,7 +133,11 @@ export async function pickBundles(
   if (choice.coreOnly) return full([]);
   if (choice.named !== undefined)
     return full(namedBundles(choice.named, bundles));
-  const others = bundles.filter((bundle) => bundle.name !== CORE_BUNDLE);
+  // A stack bundle waits for the stack: kickoff proposes it once the
+  // stack is decided, and adopt finds it from the repository (ADR 0098).
+  const others = bundles.filter(
+    (bundle) => bundle.name !== CORE_BUNDLE && bundle.stack === undefined,
+  );
   if (!choice.interactive || others.length === 0) return full([]);
   const core = bundles.find((bundle) => bundle.name === CORE_BUNDLE);
   const always =

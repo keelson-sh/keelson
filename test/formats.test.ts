@@ -353,6 +353,23 @@ describe("bundle", () => {
       ["bundle-field"],
     );
   });
+  it("accepts a stack of lowercase names, and rejects an empty, repeated or capitalized one (ADR 0098)", () => {
+    const bundle = (stack: unknown): unknown => ({
+      schema: 1,
+      name: "python-django",
+      version: "0.1.0",
+      description: "d",
+      packs: ["python-django"],
+      stack,
+    });
+    assert.deepEqual(checkValue(kind, bundle(["python", "django"])), []);
+    for (const stack of [[], ["django", "django"], ["Django"], "django"])
+      assert.deepEqual(
+        checkValue(kind, bundle(stack)).map((i) => i.rule),
+        ["bundle-field"],
+        JSON.stringify(stack),
+      );
+  });
 });
 
 describe("JSON Schema files", () => {

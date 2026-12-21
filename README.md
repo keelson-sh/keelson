@@ -116,10 +116,10 @@ bundles ([catalog](docs/catalog.md)):
 - `software-engineering`: the git guard, fixing bugs, implementing features,
   TDD, code review and a definition of done. `init` lists it with the other
   bundles for you to tick, or installs it with `--bundles software-engineering`.
-- `web-frontend`: TypeScript, React, frontend design, web app testing, and
-  `web-frontend-setup`, which sets up ESLint, Prettier, strict `tsc` and CI.
-- `backend`: Python and Django, testing, and `backend-setup`, which sets up
-  ruff, pytest and CI.
+- `typescript-react` and `python-django`: stack bundles with their language and
+  framework rules, testing, and a setup pack (ESLint, Prettier, strict `tsc` and
+  CI; or ruff, pytest and CI). `init` does not offer them: kickoff proposes the
+  one for the stack you decide on, and `adopt` finds it from your files.
 - `websites-marketing`: copywriting, SEO audits and site architecture.
 
 A team can add its own git repository as a source

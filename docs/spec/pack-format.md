@@ -426,6 +426,11 @@ A bundle is a `bundle.json` under `bundles/<name>/`:
 
 - A bundle lists packs from its own source only.
 - A bundle does not contain other bundles.
+- **`stack`**, optional: the technologies the bundle is for, a non-empty list of
+  lowercase names, such as `["python", "django"]`. A bundle without it is one
+  any project can use. `init` offers only bundles without a `stack`, because a
+  new project's stack is decided later, in kickoff
+  ([ADR 0098](../adr/0098-stack-bundles.md)).
 
 Both limits keep "what does this bundle install?" answerable from one file.
 

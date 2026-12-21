@@ -20,25 +20,26 @@ The folder already holds keelson's files, the documents and `.kickoff/`.
 
 ## 2. Add the bundles that fit
 
-`init` installed the core bundle, and `software-engineering` unless the user
-chose core only. Run `keelson list` to see which bundles are installed. Propose
-the official bundles that fit the stack and the kind of project and are not
+`init` installed the core bundle and any bundles the user ticked, never a stack
+bundle. Run `keelson list` to see which bundles are installed. Propose the
+official bundles that fit the stack and the kind of project and are not
 installed yet, with one sentence each on why:
 
 | Bundle                 | For                                                                     |
 | ---------------------- | ----------------------------------------------------------------------- |
 | `software-engineering` | Any project with code: guarded git, bug fixing, features, tests, review |
-| `web-frontend`         | A web interface: typed code, components, design, browser tests          |
-| `backend`              | A server-side web application, and its tests                            |
+| `typescript-react`     | When phase 4 chose this stack for the web interface                     |
+| `python-django`        | When phase 4 chose this stack for the server side                       |
 | `websites-marketing`   | A public website: copy, search visibility, page structure               |
 
-Add each after a yes, for example `keelson add official/web-frontend`. Read what
-it reports: packs that need facts not yet set, and anything an agent cannot use.
+Add each after a yes, for example `keelson add official/typescript-react`. Read
+what it reports: packs that need facts not yet set, and anything an agent cannot
+use.
 
 ## 3. Apply the conventions
 
 For each bundle you added, look for its setup skill, named `<bundle>-setup`,
-such as `web-frontend-setup`.
+such as `typescript-react-setup`.
 
 - **Installed:** follow it. It sets up lint, format, tests and CI, and writes
   the `commands` facts it made true.

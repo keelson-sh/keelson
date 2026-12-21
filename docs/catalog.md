@@ -73,7 +73,11 @@ Installed by `init` when the person ticks it in the bundles list, or with
 | `engineering-quality`   | A rule: a definition of done in proportion to the change                                                                                                                           | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                           |
 | `writing-for-agents`    | How to write skills, rules and entry files                                                                                                                                         | mattpocock/skills (MIT)                                                                                        |
 
-### `web-frontend`
+### `typescript-react`
+
+A stack bundle, `"stack": ["typescript", "react"]`: `init` does not list it;
+kickoff proposes it once the stack is decided, and `adopt` suggests its packs
+from the repository ([ADR 0098](adr/0098-stack-bundles.md)).
 
 | Pack                                         | What it is                                                                                                                                                                                                       | Source / license                                                                                                                                                                                |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -83,18 +87,22 @@ Installed by `init` when the person ticks it in the bundles list, or with
 | `webapp-testing`                             | Drive a real browser to test a web app, with a Playwright MCP entry                                                                                                                                              | Anthropic's skill (Apache 2.0, [ADR 0073](adr/0073-licenses-of-the-anthropic-and-vercel-skills.md))                                                                                             |
 | `semantic-html`, `break-ui`, `mobile-native` | Markup, worst-case data, mobile browser quirks                                                                                                                                                                   | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)); Emil Kowalski's skills (MIT) for `break-ui` and `mobile-native`                                                           |
 | `storybook`                                  | Rule and a stories skill                                                                                                                                                                                         | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                                                                                                            |
-| `web-frontend-setup`                         | The bundle's [setup pack](#bundle-setup-packs). Manual. Sets up ESLint, Prettier, `tsc` in strict mode and a CI workflow that runs the project's check and keelson's `verify`, and writes `testing-conventions`. | New                                                                                                                                                                                             |
+| `typescript-react-setup`                     | The bundle's [setup pack](#bundle-setup-packs). Manual. Sets up ESLint, Prettier, `tsc` in strict mode and a CI workflow that runs the project's check and keelson's `verify`, and writes `testing-conventions`. | New                                                                                                                                                                                             |
 
-### `backend`
+### `python-django`
 
-| Pack               | What it is                                                                                                                                                                                              | Source / license                                                                                         |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `python-django`    | Rule                                                                                                                                                                                                    | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                     |
-| `rust`             | Rule                                                                                                                                                                                                    | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                     |
-| `testing`          | Rule: what to test and how coverage is judged. Reads `testing-conventions` when present; the project's file wins where they differ ([ADR 0090](adr/0090-testing-conventions-is-a-shared-long-fact.md)). | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                     |
-| `error-reporting`  | Rule for error reporting and tracing                                                                                                                                                                    | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)), vendor-neutral or as a Sentry pack |
-| `interface-design` | Compare a small and a wide API shape before coding                                                                                                                                                      | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                     |
-| `backend-setup`    | The bundle's [setup pack](#bundle-setup-packs). Manual. Sets up ruff, pytest and the same CI workflow as `web-frontend-setup`, and writes `testing-conventions`.                                        | New                                                                                                      |
+A stack bundle, `"stack": ["python", "django"]`, offered the same way
+([ADR 0098](adr/0098-stack-bundles.md)). `rust`, `error-reporting` and
+`interface-design` are candidates for other bundles.
+
+| Pack                  | What it is                                                                                                                                                                                              | Source / license                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `django`              | Rule                                                                                                                                                                                                    | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                     |
+| `rust`                | Rule                                                                                                                                                                                                    | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                     |
+| `testing`             | Rule: what to test and how coverage is judged. Reads `testing-conventions` when present; the project's file wins where they differ ([ADR 0090](adr/0090-testing-conventions-is-a-shared-long-fact.md)). | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                     |
+| `error-reporting`     | Rule for error reporting and tracing                                                                                                                                                                    | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)), vendor-neutral or as a Sentry pack |
+| `interface-design`    | Compare a small and a wide API shape before coding                                                                                                                                                      | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                     |
+| `python-django-setup` | The bundle's [setup pack](#bundle-setup-packs). Manual. Sets up ruff, pytest and the same CI workflow as `typescript-react-setup`, and writes `testing-conventions`.                                    | New                                                                                                      |
 
 ### `websites-marketing`
 
@@ -107,8 +115,8 @@ Installed by `init` when the person ticks it in the bundles list, or with
 ### `dashboards`
 
 A sub-bundle of the frontend packs. It has no content yet. It starts as the
-`web-frontend` packs plus one new skill on presenting data, which is still to be
-written.
+`typescript-react` packs plus one new skill on presenting data, which is still
+to be written.
 
 ### Bundle setup packs
 
@@ -141,10 +149,10 @@ the same name. The bundle lists the pack
 - The convention is a name only: the bundle and pack formats do not change, and
   the CLI does not treat setup packs differently.
 
-| Bundle         | Setup pack           |
-| -------------- | -------------------- |
-| `web-frontend` | `web-frontend-setup` |
-| `backend`      | `backend-setup`      |
+| Bundle             | Setup pack               |
+| ------------------ | ------------------------ |
+| `typescript-react` | `typescript-react-setup` |
+| `python-django`    | `python-django-setup`    |
 
 `core`, `software-engineering` and `websites-marketing` have no tool
 conventions, so they have no setup pack. Both setup packs are written in the
@@ -163,8 +171,8 @@ exercises.
 | ---------------------- | ------------------------------------------------------------------------------------------------ |
 | `core`                 | all: `kickoff`, `grilling`, `first-backlog`, `discover`, `read-only-guard`, `working-agreements` |
 | `software-engineering` | `git-guard`, `fix-bug`, `implement-feature`, `tdd`, `code-review`, `engineering-quality`         |
-| `web-frontend`         | `typescript`, `react`, `frontend-design`, `webapp-testing`, `web-frontend-setup`                 |
-| `backend`              | `python-django`, `testing`, `backend-setup`                                                      |
+| `typescript-react`     | `typescript`, `react`, `frontend-design`, `webapp-testing`, `typescript-react-setup`             |
+| `python-django`        | `django`, `testing`, `python-django-setup`                                                       |
 | `websites-marketing`   | `copywriting`, `seo-audit`, `site-architecture`                                                  |
 
 The remaining candidate packs follow after launch, one pack at a time.
@@ -172,9 +180,10 @@ The remaining candidate packs follow after launch, one pack at a time.
 The catalog repository is
 [github.com/keelson-sh/keelson-catalog](https://github.com/keelson-sh/keelson-catalog),
 with `master` as its default branch. It holds the launch set's packs and the
-five bundles of the table above; `core` 1.1.0 adds the kickoff packs. The two
-setup packs are there too: `web-frontend-setup` 1.0.0 in `web-frontend` 1.1.0,
-and `backend-setup` 1.0.0 in `backend` 1.1.0. Its protections are in
+five bundles of the table above. The two setup packs are there too:
+`typescript-react-setup` in `typescript-react`, and `python-django-setup` in
+`python-django`, all at 0.1.0 ([ADR 0097](adr/0097-versions-below-1-0-0.md),
+[ADR 0098](adr/0098-stack-bundles.md)). Its protections are in
 [Sources and trust](spec/sources-and-trust.md#recommended-protections-for-the-catalog-repository).
 The CLI repository's tests use byte-for-byte copies of `git-guard` and
 `read-only-guard` in `test/fixtures/catalog/packs/`
@@ -183,7 +192,7 @@ The CLI repository's tests use byte-for-byte copies of `git-guard` and
 `working-agreements`, `kickoff`, `grilling`, `first-backlog` and `discover`, and
 of the `software-engineering` bundle and the packs it lists besides `git-guard`:
 `engineering-quality`, `implement-feature`, `tdd`, `fix-bug` and `code-review`,
-all from the catalog's commit 93de95f, at version 0.1.0
+all from the catalog's commit e8260d3, at version 0.1.0 (kickoff 0.1.1)
 ([ADR 0077](adr/0077-what-init-checks-asks-and-writes.md),
 [ADR 0096](adr/0096-init-lists-the-catalogs-bundles.md),
 [ADR 0097](adr/0097-versions-below-1-0-0.md)). A change to any of them is copied
