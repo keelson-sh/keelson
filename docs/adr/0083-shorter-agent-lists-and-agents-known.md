@@ -1,6 +1,8 @@
 # ADR 0083: Shorter agent lists and `agents known`
 
-- **Status:** Accepted
+- **Status:** Superseded in part by
+  [ADR 0092](0092-list-prompts-through-clack.md): the agents question is a list
+  to tick
 - **Date:** 2026-12-20
 
 ## Context

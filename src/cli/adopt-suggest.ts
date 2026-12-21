@@ -213,38 +213,24 @@ export function unreachableLine(entry: Unreachable): string {
 }
 
 /**
- * The suggestions the person picks, by number (D5): the list is shown,
- * then the numbers are read, separated by spaces; an empty answer picks
- * none, and a number not on the list asks again.
+ * The suggestions the person picks (D5): a list to tick from, each entry
+ * named with why it is suggested; nothing ticked picks none (ADR 0092).
  */
 export async function pickSuggestions(
   suggested: readonly Suggested[],
   io: CommandIo,
-  show: (lines: readonly string[]) => void,
 ): Promise<Suggested[]> {
   if (suggested.length === 0) return [];
-  show([
-    "Suggested for this repository:",
-    ...suggested.map((item, i) => `  ${i + 1}. ${suggestionLine(item)}`),
-  ]);
-  for (;;) {
-    const answer = await io.prompt(
-      "Install which? Give their numbers separated by spaces, or Enter for none.",
-    );
-    const given = [...new Set(answer.split(/[\s,]+/).filter((n) => n !== ""))];
-    const wrong = given.filter((n) => {
-      const number = Number(n);
-      return (
-        !Number.isInteger(number) || number < 1 || number > suggested.length
-      );
-    });
-    if (wrong.length === 0)
-      return given
-        .map(Number)
-        .sort((a, b) => a - b)
-        .map((n) => suggested[n - 1] as Suggested);
-    io.err(`There is no suggestion numbered ${wrong.join(", ")}.\n`);
-  }
+  const picked = new Set(
+    await io.multiselect(
+      "Suggested for this repository. Install which?",
+      suggested.map((item) => ({
+        value: item.name,
+        label: suggestionLine(item),
+      })),
+    ),
+  );
+  return suggested.filter((item) => picked.has(item.name));
 }
 
 /** The skill names `skills-lock.json` lists, or none when it cannot be read. */

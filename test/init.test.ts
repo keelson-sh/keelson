@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { before, describe, it } from "node:test";
+import { CommandError } from "../src/cli/command.ts";
 import { FACTS_PATH } from "../src/formats/facts.ts";
 import { CONFIG_PATH, LOCKFILE_PATH } from "../src/formats/keelson-files.ts";
 import type { VerifyReport } from "../src/runner/verify.ts";
@@ -99,10 +100,10 @@ async function verified(dir: string): Promise<void> {
 }
 
 describe("keelson init: an empty folder", () => {
-  it("asks for the agents, the set and a git repository, then installs the recommended set on Enter and writes the skeleton", async (t) => {
+  it("asks for the agents, the set and a git repository, then installs the recommended set and writes the skeleton", async (t) => {
     const dir = folder();
     const result = await run(dir, ["init"], {
-      typed: ["claude-code", ""],
+      picked: [["claude-code"], "recommended"],
       answers: [true, true],
     });
     assert.equal(result.code, 0, result.err);
@@ -126,7 +127,7 @@ describe("keelson init: an empty folder", () => {
   it("installs core only when the person answers core only", async () => {
     const dir = folder();
     const result = await run(dir, ["init"], {
-      typed: ["claude-code", "2"],
+      picked: [["claude-code"], "core"],
       answers: [false, true],
     });
     assert.equal(result.code, 0, result.err);
@@ -134,57 +135,67 @@ describe("keelson init: an empty folder", () => {
     assert.deepEqual(lockedPacks(dir), CORE_PACKS);
   });
 
-  it("asks for the set again after an answer that is neither choice", async () => {
+  it("writes nothing when the person cancels a question", async () => {
     const dir = folder();
     const result = await run(dir, ["init"], {
-      typed: ["claude-code", "3", "1"],
-      answers: [false, true],
+      picked: [["claude-code"]],
+      io: {
+        select: () =>
+          Promise.reject(new CommandError("Cancelled.", "Run it again.")),
+      },
     });
-    assert.equal(result.code, 0, result.err);
-    assert.equal(
-      result.questions.filter((question) => question.startsWith("Install"))
-        .length,
-      2,
-    );
-    assert.deepEqual(bundles(dir), [
-      "official/core",
-      "official/software-engineering",
-    ]);
+    assert.equal(result.code, 1);
+    assert.deepEqual([...tree(dir)], []);
   });
 
   it("with --core-only, installs core only without asking for the set", async () => {
     const dir = folder();
     const result = await run(dir, ["init", "--core-only"], {
-      typed: ["claude-code"],
+      picked: [["claude-code"]],
       answers: [false, true],
     });
     assert.equal(result.code, 0, result.err);
     assert.ok(
-      !result.questions.some((question) => question.startsWith("Install")),
+      !result.questions.some((question) => question.startsWith("Which packs")),
     );
     assert.deepEqual(lockedPacks(dir), CORE_PACKS);
   });
 
-  it("names the closest known ids of an unknown agent id, then asks again", async (t) => {
+  it("offers the verified and checked agents, then every other known agent when the person ticks another agent", async (t) => {
     const dir = folder();
+    const lists: { question: string; values: string[]; search: boolean }[] = [];
+    const answers = [["claude-code", ""], ["amp"]];
     const result = await run(dir, ["init"], {
-      typed: ["claude-cod example-agent", "claude-code", ""],
-      answers: [false, false],
+      picked: ["recommended"],
+      answers: [false, true],
+      io: {
+        multiselect: (question, choices, options) => {
+          lists.push({
+            question,
+            values: choices.map((choice) => choice.value),
+            search: options?.search === true,
+          });
+          return Promise.resolve(answers.shift() ?? []);
+        },
+      },
     });
-    assert.equal(result.code, 1);
-    assert.deepEqual([...tree(dir)], []);
-    assert.equal(
-      result.questions.filter((question) => question.startsWith("Which agents"))
-        .length,
-      2,
-    );
-    t.assert.snapshot(result.err);
+    assert.equal(result.code, 0, result.err);
+    assert.deepEqual((json(dir, CONFIG_PATH) as { agents: unknown }).agents, [
+      "claude-code",
+      "amp",
+    ]);
+    const [first, second] = lists;
+    assert.ok(first !== undefined && second !== undefined);
+    assert.equal(first.values.at(-1), "");
+    assert.ok(!second.values.some((id) => first.values.includes(id)));
+    assert.ok(second.search && !first.search);
+    t.assert.snapshot(lists.map((list) => list.question));
   });
 
   it("creates no git repository when the person says no", async () => {
     const dir = folder();
     const result = await run(dir, ["init"], {
-      typed: ["codex", ""],
+      picked: [["codex"], "recommended"],
       answers: [false, true],
     });
     assert.equal(result.code, 0, result.err);
@@ -195,7 +206,7 @@ describe("keelson init: an empty folder", () => {
   it("writes nothing, and creates no git repository, when the person declines the plan", async () => {
     const dir = folder();
     const result = await run(dir, ["init"], {
-      typed: ["", ""],
+      picked: [[], "recommended"],
       answers: [true, false],
     });
     assert.equal(result.code, 1);
@@ -229,7 +240,7 @@ describe("keelson init: an empty folder", () => {
     const dir = folder({ "README.md": "# Corner shop\n" });
     git(dir, ["init", "-q"]);
     const result = await run(dir, ["init"], {
-      typed: ["claude-code", ""],
+      picked: [["claude-code"], "recommended"],
       answers: [true],
     });
     assert.equal(result.code, 0, result.err);

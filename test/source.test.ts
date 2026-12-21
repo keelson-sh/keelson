@@ -64,6 +64,9 @@ async function run(
     ask: () => Promise.reject(new Error("a test asked without an answer")),
     prompt: () =>
       Promise.reject(new Error("a test prompted without an answer")),
+    select: () => Promise.reject(new Error("a test listed without an answer")),
+    multiselect: () =>
+      Promise.reject(new Error("a test listed without an answer")),
     ...overrides,
   });
   return { code, ...printed };

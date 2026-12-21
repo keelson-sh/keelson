@@ -165,7 +165,7 @@ describe("stage 6 done criteria: three repositories adopted in order", () => {
     // Use these agents? yes; install which: node-notes; apply? yes.
     const result = await run(repo, ["adopt"], {
       answers: [true, true],
-      typed: ["2"],
+      picked: [["acme/node-notes"]],
       io: { env },
     });
     assert.equal(result.code, 0, result.err);
@@ -213,7 +213,7 @@ describe("stage 6 done criteria: three repositories adopted in order", () => {
     // skills CLI's changelog? no; apply? yes.
     const result = await run(repo, ["adopt"], {
       answers: [true, false, true],
-      typed: ["1"],
+      picked: [["acme/changelog"]],
       io: { env },
     });
     assert.equal(result.code, 0, result.err);

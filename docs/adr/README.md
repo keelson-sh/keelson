@@ -121,7 +121,7 @@ rejected options, not who proposed what.
 | [0080](0080-seeded-rows-where-their-data-comes-from.md)                | Seeded rows: where their data comes from                                      | Accepted                   |
 | [0081](0081-publishing-the-cli.md)                                     | Publishing the CLI                                                            | Superseded in part by 0087 |
 | [0082](0082-quiet-install-for-packs-that-fill-each-other.md)           | A quiet install for packs that fill each other in                             | Accepted                   |
-| [0083](0083-shorter-agent-lists-and-agents-known.md)                   | Shorter agent lists and `agents known`                                        | Accepted                   |
+| [0083](0083-shorter-agent-lists-and-agents-known.md)                   | Shorter agent lists and `agents known`                                        | Superseded in part by 0092 |
 | [0084](0084-agent-row-names.md)                                        | Agent row names                                                               | Accepted                   |
 | [0085](0085-seeded-skills-folders-in-dot-folders-only.md)              | Seeded skills folders in dot folders only                                     | Accepted                   |
 | [0086](0086-product-names-in-their-own-casing.md)                      | Product names in their own casing                                             | Accepted                   |
@@ -129,4 +129,5 @@ rejected options, not who proposed what.
 | [0088](0088-core-is-installed-by-init-only.md)                         | The core bundle is installed by `init` only                                   | Accepted                   |
 | [0089](0089-bundle-setup-packs.md)                                     | Bundle setup packs                                                            | Accepted                   |
 | [0090](0090-testing-conventions-is-a-shared-long-fact.md)              | `testing-conventions` is a shared long fact                                   | Accepted                   |
-| [0091](0091-init-installs-the-recommended-set.md)                      | `init` installs the recommended set, or core only                             | Accepted                   |
+| [0091](0091-init-installs-the-recommended-set.md)                      | `init` installs the recommended set, or core only                             | Superseded in part by 0092 |
+| [0092](0092-list-prompts-through-clack.md)                             | List prompts through @clack/prompts                                           | Accepted                   |

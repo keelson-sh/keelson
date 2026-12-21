@@ -39,6 +39,10 @@ These rules apply to every command.
   it prints the plan, says to run again with `--yes` to apply it, and exits
   non-zero without writing
   ([ADR 0037](../adr/0037-no-terminal-runs-and-command-rule.md)).
+- **Questions in a terminal.** A command asks with lists: the arrow keys move,
+  Space ticks an entry where several can be picked, and Enter goes on. Ctrl-C on
+  any question stops the command; it writes nothing and exits non-zero
+  ([ADR 0092](../adr/0092-list-prompts-through-clack.md)).
 - **Non-interactive runs take no decisions.** With `--yes`, without a terminal,
   or in CI, a command never accepts a major version, never installs a newly
   offered bundle pack, never gives script consent and never replaces
@@ -113,19 +117,17 @@ Sets up keelson in a new folder
 ([ADR 0077](../adr/0077-what-init-checks-asks-and-writes.md)):
 
 1. Asks which agents the project uses, as [`adopt`](#adopt) asks when it found
-   none: agent ids separated by spaces. The question names the ids of the
-   verified rows, then of the checked rows ([Adapters](adapters.md#row-states)),
-   then says "or another known agent id (keelson agents known)". An unknown id
-   is named with its closest known ids, as [`agents add`](#agents) names them,
-   and the question is asked again
-   ([ADR 0083](../adr/0083-shorter-agent-lists-and-agents-known.md)). Without a
-   terminal, or with `--yes`, the keelson file lists no agents and a note points
-   to `keelson agents add <id>`.
-2. Asks which bundles to install: "Install the recommended set (core +
-   software-engineering) or core only? 1 for the recommended set, 2 for core
-   only, Enter for 1." Another answer is named and the question asked again.
-   With `--yes`, and in the plan a run without a terminal shows, it takes the
-   recommended set. `--core-only` takes core only and skips the question
+   none: a list to tick, of the verified rows, then the checked rows
+   ([Adapters](adapters.md#row-states)), each by name, and a last entry,
+   "Another agent…", which opens a list of every other known agent that typing
+   filters. Nothing ticked is no agents
+   ([ADR 0092](../adr/0092-list-prompts-through-clack.md)). Without a terminal,
+   or with `--yes`, the keelson file lists no agents and a note points to
+   `keelson agents add <id>`.
+2. Asks which bundles to install, from a list: the recommended set (core +
+   software-engineering), first, or core only. With `--yes`, and in the plan a
+   run without a terminal shows, it takes the recommended set. `--core-only`
+   takes core only and skips the question
    ([ADR 0091](../adr/0091-init-installs-the-recommended-set.md)).
 3. Offers to create a git repository when the folder is not in one, after the
    bundles question. `git init` runs only after the plan is applied. With
@@ -205,20 +207,17 @@ plan, then prints the CI step for verify.
    - the skills and rules that stay project-owned, and an existing
      `skills-lock.json`, whose skills stay with the skills CLI.
 3. **Agents.** In a terminal it asks "Use these agents?". On a no, or when it
-   found none, it asks which agents the project uses, as `init` does: the answer
-   is agent ids separated by spaces, the question names the verified and checked
-   rows and points to `keelson agents known`, and an unknown id is named with
-   its closest known ids and asks again. Without a terminal it uses the agents
-   it found; with none, the keelson file lists none and a note points to
-   [`agents add`](#agents).
+   found none, it asks which agents the project uses, as `init` does, from a
+   list to tick. Without a terminal it uses the agents it found; with none, the
+   keelson file lists none and a note points to [`agents add`](#agents).
 4. **Facts.** Commands come from package.json scripts named `test`, `lint`,
    `build`, `dev` or `format`, or `<name>:*`, as `<manager> run <script>`, and
    the install command from the manager. For Cargo it offers `cargo build`,
    `cargo test`, `cargo clippy` and `cargo fmt`, and for uv `uv sync`, each
-   asked with yes as the default (`[Y/n]`). In a terminal it asks which value
-   fits where two do, answered by number, with Enter leaving the fact out, then
-   each offered command, then the tracker type for a host other than GitHub or
-   GitLab. Without a terminal it leaves each of those out and names it, such as
+   asked with yes as the default. In a terminal it asks which value fits where
+   two do, from a list of the values and "Leave it out", then each offered
+   command, then the tracker type for a host other than GitHub or GitLab.
+   Without a terminal it leaves each of those out and names it, such as
    "commands.test: test and test:unit both fit", and names each root fact it did
    not find; a workspace's missing fact falls back to the root's and is not
    named. A workspace records its own manifests and each value that differs from
@@ -229,11 +228,11 @@ plan, then prints the CI step for verify.
    pre-release, whose `detect` finds a file at the root or in a workspace, and
    each bundle that lists such a pack; not one the keelson file lists already. A
    pack or bundle that cannot be read is left out without a word. In a terminal
-   it shows one numbered list, bundles first, each line naming what matched and
-   the skill and rule names it shares with the project's own, and reads the
-   numbers to install, separated by spaces; Enter installs none. Without a
-   terminal, or with `--yes`, it lists each with its `add` command and installs
-   none.
+   it shows one list to tick, bundles first, each entry naming what matched and
+   the skill and rule names it shares with the project's own; nothing ticked
+   installs none ([ADR 0092](../adr/0092-list-prompts-through-clack.md)).
+   Without a terminal, or with `--yes`, it lists each with its `add` command and
+   installs none.
 6. **Packs.** The packs and bundles the keelson file lists, and those picked,
    are installed in the same plan as [`add`](#add) installs them: a bundle is
    subscribed to and its packs come through it, with required packs, validation

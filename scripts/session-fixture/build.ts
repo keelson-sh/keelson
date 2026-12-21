@@ -148,6 +148,14 @@ async function keelson(
       printed += `${question}\n`;
       return Promise.resolve("");
     },
+    select: (question, choices) => {
+      printed += `${question}\n`;
+      return Promise.resolve(choices[0]?.value ?? "");
+    },
+    multiselect: (question) => {
+      printed += `${question}\n`;
+      return Promise.resolve([]);
+    },
     clock,
   });
   if (code !== 0) {

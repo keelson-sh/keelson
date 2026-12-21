@@ -50,6 +50,8 @@ function setup(io: {
       return Promise.resolve(answer);
     },
     prompt: () => Promise.reject(new Error("unexpected prompt")),
+    select: () => Promise.reject(new Error("unexpected list")),
+    multiselect: () => Promise.reject(new Error("unexpected list")),
     printed,
     questions,
   };

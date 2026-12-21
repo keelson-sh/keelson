@@ -241,9 +241,10 @@ describe("keelson adopt: detection", () => {
 
     const asked = fixture("cargo-workspace");
     const result = await run(asked, ["adopt"], {
-      // No agent is detected, so it asks which; then each conventional command.
-      answers: [true],
-      typed: ["", "", "", "n", ""],
+      // No agent is detected, so it asks which; then each conventional
+      // command: build, test, lint (no), format; then the plan.
+      picked: [[]],
+      answers: [true, true, false, true, true],
     });
     assert.equal(result.code, 0, result.err);
     assert.deepEqual(
@@ -268,7 +269,7 @@ describe("keelson adopt: detection", () => {
     const asked = fixture("npm-small", { "yarn.lock": "# yarn lockfile v1\n" });
     const result = await run(asked, ["adopt"], {
       answers: [true, true],
-      typed: ["2", "1"],
+      picked: ["yarn", "yarn run test"],
     });
     assert.equal(result.code, 0, result.err);
     assert.deepEqual(
@@ -288,7 +289,7 @@ describe("keelson adopt: detection", () => {
     // Use these agents? yes; which test command: the second; the plan: yes.
     const result = await run(repo, ["adopt"], {
       answers: [true, true],
-      typed: ["2"],
+      picked: ["npm run test:unit"],
     });
     assert.equal(result.code, 0, result.err);
     assert.equal(
@@ -327,7 +328,8 @@ describe("keelson adopt: detection", () => {
     });
     const result = await run(asked, ["adopt"], {
       answers: [true, true],
-      typed: ["", "gitlab"],
+      picked: [""],
+      typed: ["gitlab"],
     });
     assert.equal(result.code, 0, result.err);
     assert.deepEqual(
@@ -385,11 +387,11 @@ describe("keelson adopt: writing", () => {
     t.assert.snapshot(result.out);
   });
 
-  it("asks which agents the project uses when the person does not take the detected ones", async (t) => {
+  it("asks which agents the project uses when the person does not take the detected ones", async () => {
     const repo = fixture("npm-small");
     const result = await run(repo, ["adopt"], {
       answers: [false, true],
-      typed: ["codex nobody codx", "codex", "1"],
+      picked: [["codex"], ""],
     });
     assert.equal(result.code, 0, result.err);
     assert.deepEqual((json(repo, CONFIG_PATH) as { agents: unknown }).agents, [
@@ -397,8 +399,6 @@ describe("keelson adopt: writing", () => {
     ]);
     // Codex reads .agents/skills, so .claude/skills is left alone.
     assert.ok(!existsSync(join(repo, ".agents/skills/review")));
-    // An unknown id is named with its closest known ids, if any.
-    t.assert.snapshot(result.err);
   });
 
   it("writes no agents, with a note, when none is detected and there is no terminal", async () => {
@@ -677,7 +677,8 @@ describe("keelson adopt: suggestions and packs", () => {
     // apply the plan? yes.
     const result = await run(repo, ["adopt"], {
       answers: [true, true, true, true],
-      typed: ["", "2", "npm test"],
+      picked: ["", ["acme/node-notes"]],
+      typed: ["npm test"],
       io: { env },
     });
     assert.equal(result.code, 0, result.err);
@@ -703,7 +704,7 @@ describe("keelson adopt: suggestions and packs", () => {
     });
     const keep = await run(kept, ["adopt"], {
       answers: [true, false, true],
-      typed: ["", "2"],
+      picked: ["", ["acme/node-notes"]],
       io: { env },
     });
     assert.equal(keep.code, 0, keep.err);
@@ -720,7 +721,7 @@ describe("keelson adopt: suggestions and packs", () => {
     // enter the missing facts? no; apply yes.
     const result = await run(repo, ["adopt"], {
       answers: [true, false, true],
-      typed: ["", "1"],
+      picked: ["", ["acme/notes"]],
       io: { env: envFor({ [URL]: acme() }) },
     });
     assert.equal(result.code, 0, result.err);
@@ -796,7 +797,7 @@ describe("keelson adopt: suggestions and packs", () => {
     // Use these agents? yes; commands.test left out; install 1; replace? no.
     const result = await run(repo, ["adopt"], {
       answers: [true, false, true],
-      typed: ["", "1"],
+      picked: ["", ["acme/review"]],
       io: { env },
     });
     assert.equal(result.code, 0, result.err);
@@ -831,7 +832,7 @@ describe("keelson adopt: MCP servers and hook lines keelson did not write", () =
     // commands.test left out; helper-pack's content yes; apply yes.
     const result = await run(repo, ["adopt"], {
       answers: [true, true],
-      typed: [""],
+      picked: [""],
     });
     assert.equal(result.code, 0, result.err);
     return new Map(paths.map((path) => [path, text(repo, path)]));
@@ -845,7 +846,7 @@ describe("keelson adopt: MCP servers and hook lines keelson did not write", () =
     });
     const result = await run(repo, ["adopt"], {
       answers: [true, true],
-      typed: [""],
+      picked: [""],
     });
     assert.equal(result.code, 0, result.err);
     assert.match(result.out, /takes it as its own/);
@@ -861,7 +862,7 @@ describe("keelson adopt: MCP servers and hook lines keelson did not write", () =
     // Replace your server? no; apply yes.
     const result = await run(repo, ["adopt"], {
       answers: [false, true],
-      typed: [""],
+      picked: [""],
     });
     assert.equal(result.code, 0, result.err);
     assert.match(
@@ -881,7 +882,7 @@ describe("keelson adopt: MCP servers and hook lines keelson did not write", () =
     // Replace? yes; helper-pack's content yes; apply yes.
     const yes = await run(replaced, ["adopt"], {
       answers: [true, true, true],
-      typed: [""],
+      picked: [""],
     });
     assert.equal(yes.code, 0, yes.err);
     assert.doesNotMatch(text(replaced, ".mcp.json"), /our-server/);
@@ -900,7 +901,7 @@ describe("keelson adopt: MCP servers and hook lines keelson did not write", () =
       ".claude/settings.json": `${JSON.stringify(settings, null, 2)}\n`,
     });
     const before = tree(repo);
-    const result = await run(repo, ["adopt"], { answers: [], typed: [""] });
+    const result = await run(repo, ["adopt"], { answers: [], picked: [""] });
     assert.equal(result.code, 1);
     assert.match(result.err, /differ from what keelson writes/);
     assert.deepEqual(tree(repo), before);
