@@ -58,6 +58,7 @@ describe("the official packs' fixture copies", () => {
         "code-review",
         "discover",
         "engineering-quality",
+        "find-packs",
         "first-backlog",
         "fix-bug",
         "git-guard",
