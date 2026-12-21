@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "kickoff",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A skill that interviews the user about a new project before any code exists, writes the brief, decisions, glossary and facts, and scaffolds the project with its stack's official generator, one phase at a time.",
   "license": "MIT",
   "skills": [{ "name": "kickoff", "invocation": "manual" }],

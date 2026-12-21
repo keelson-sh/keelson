@@ -192,7 +192,7 @@ The CLI repository's tests use byte-for-byte copies of `git-guard` and
 `working-agreements`, `kickoff`, `grilling`, `first-backlog` and `discover`, and
 of the `software-engineering` bundle and the packs it lists besides `git-guard`:
 `engineering-quality`, `implement-feature`, `tdd`, `fix-bug` and `code-review`,
-all from the catalog's commit 93de95f, at version 0.1.0
+all from the catalog's commit e8260d3, at version 0.1.0 (kickoff 0.1.1)
 ([ADR 0077](adr/0077-what-init-checks-asks-and-writes.md),
 [ADR 0096](adr/0096-init-lists-the-catalogs-bundles.md),
 [ADR 0097](adr/0097-versions-below-1-0-0.md)). A change to any of them is copied
