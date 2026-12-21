@@ -54,6 +54,11 @@ it to an existing repository
 
 ### `software-engineering`
 
+Installed by `init` when the recommended set is chosen, which is the default and
+what `init --yes` takes
+([ADR 0091](adr/0091-init-installs-the-recommended-set.md)). Otherwise
+`keelson add official/software-engineering` adds it.
+
 | Pack                    | What it is                                                                                                                                                                         | Source / license                                                                                               |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `git-guard`             | A hook that blocks the git commands of the [lose-work set](#git-guards-lose-work-set). The first real test of hooks across agents ([ADR 0024](adr/0024-canonical-hook-events.md)). | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)), after mattpocock/skills' git guard (MIT) |
@@ -175,9 +180,12 @@ The CLI repository's tests use byte-for-byte copies of `git-guard` and
 `read-only-guard` in `test/fixtures/catalog/packs/`
 ([ADR 0063](adr/0063-guard-packs-local-catalog-and-lose-work-set.md)), and, for
 `init`'s tests, of the `core` bundle and the other packs it lists:
-`working-agreements`, `kickoff`, `grilling`, `first-backlog` and `discover`,
-from the catalog's commit 8620020
-([ADR 0077](adr/0077-what-init-checks-asks-and-writes.md)). A change to any of
+`working-agreements`, `kickoff`, `grilling`, `first-backlog` and `discover`, and
+of the `software-engineering` bundle and the packs it lists besides `git-guard`:
+`engineering-quality`, `implement-feature`, `tdd`, `fix-bug` and `code-review`,
+all from the catalog's commit a12a10a
+([ADR 0077](adr/0077-what-init-checks-asks-and-writes.md),
+[ADR 0091](adr/0091-init-installs-the-recommended-set.md)). A change to any of
 them is copied to the other place by hand.
 
 ### git-guard's lose-work set

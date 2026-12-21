@@ -106,7 +106,7 @@ dependencies, all pinned, and none with an install script. The runner has none.
 ### init
 
 ```
-keelson init
+keelson init [--core-only]
 ```
 
 Sets up keelson in a new folder
@@ -121,20 +121,29 @@ Sets up keelson in a new folder
    ([ADR 0083](../adr/0083-shorter-agent-lists-and-agents-known.md)). Without a
    terminal, or with `--yes`, the keelson file lists no agents and a note points
    to `keelson agents add <id>`.
-2. Offers to create a git repository when the folder is not in one, after the
-   agents question. `git init` runs only after the plan is applied. With `--yes`
-   or without a terminal it does not run `git init`; a note gives the command.
-3. Installs the core bundle from the official catalog: the keelson file gets the
-   source `official` and subscribes to `official/core`, as [`add`](#add)
-   subscribes to a bundle.
-4. Writes the project layer skeleton, the facts file holding only
+2. Asks which bundles to install: "Install the recommended set (core +
+   software-engineering) or core only? 1 for the recommended set, 2 for core
+   only, Enter for 1." Another answer is named and the question asked again.
+   With `--yes`, and in the plan a run without a terminal shows, it takes the
+   recommended set. `--core-only` takes core only and skips the question
+   ([ADR 0091](../adr/0091-init-installs-the-recommended-set.md)).
+3. Offers to create a git repository when the folder is not in one, after the
+   bundles question. `git init` runs only after the plan is applied. With
+   `--yes` or without a terminal it does not run `git init`; a note gives the
+   command.
+4. Installs the chosen bundles from the official catalog: the keelson file gets
+   the source `official` and subscribes to `official/core`, and to
+   `official/software-engineering` for the recommended set, as [`add`](#add)
+   subscribes to a bundle. The official catalog needs no script consent, so
+   `git-guard`'s hook installs with `--yes` too.
+5. Writes the project layer skeleton, the facts file holding only
    `{ "schema": 1 }`, and everything [`sync`](#sync) writes: `AGENTS.md` with
-   the keelson block and the adapter files. The plan notes the facts the core
-   packs need, as [`add`](#add) does: a long fact a core pack writes, such as
-   kickoff's documents, is not noted, and a link between core packs is not
-   reported as unchecked
+   the keelson block and the adapter files. The plan notes the facts the
+   installed packs need, as [`add`](#add) does: a long fact a core pack writes,
+   such as kickoff's documents, is not noted, and a link between the installed
+   packs is not reported as unchecked
    ([ADR 0082](../adr/0082-quiet-install-for-packs-that-fill-each-other.md)).
-5. Prints how to start kickoff ([Kickoff](../product/kickoff.md)) in one line
+6. Prints how to start kickoff ([Kickoff](../product/kickoff.md)) in one line
    naming the chosen agents: "Open <agent> in this folder and ask it to run the
    kickoff skill." With no agents, it names `keelson agents add` first.
 
@@ -149,6 +158,10 @@ few other paths and points to `adopt`. A folder with
 Non-zero when the folder already has code or is already set up, when the
 official catalog cannot be reached, and when a run without a terminal and
 without `--yes` only showed the plan. `2` when given an argument.
+
+| Option        | Effect                                                      |
+| ------------- | ----------------------------------------------------------- |
+| `--core-only` | Install the core bundle only, without asking which bundles. |
 
 ```
 mkdir corner-shop && cd corner-shop
