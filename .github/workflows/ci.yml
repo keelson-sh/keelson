@@ -9,33 +9,49 @@ permissions:
   contents: read
 
 jobs:
-  check:
-    name: Check (Node 24, ${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+  changes:
+    # Which parts a change touches, so the slow jobs' steps run only when
+    # they can be affected. A push to master runs everything. The jobs still
+    # run, with their steps skipped, so each required check reports under its
+    # own name.
+    name: Changes
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+      runner: ${{ steps.diff.outputs.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      # This repository runs on keelson's own sync (ADR 0052): the step
-      # keelson prints for others, here run by keelson itself.
-      - run: node .agents/keelson/runner.mjs verify
-      - run: npm run format:check
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm run build
-      - run: npm test
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "runner=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "$BASE"...HEAD)
+          echo "$files"
+          # Anything but Markdown outside .agents/ can change what the
+          # code jobs check.
+          if echo "$files" | grep -qvE '^(docs/.*|[^/]+)\.md$'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+          # The runner bundle is built from src/runner and src/hash.
+          if echo "$files" | grep -qE '^(src/runner/|src/hash/|scripts/build-runner|test/runner-|package(-lock)?\.json|\.github/)'; then
+            echo "runner=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "runner=false" >> "$GITHUB_OUTPUT"
+          fi
 
-  runner-floor:
-    # The runner and pack scripts must run on the runner's Node floor
-    # (ADR 0031). Build with the CLI's Node, then test the bundle on Node 22.
-    name: Runner bundle (Node 22)
+  format:
+    # Always runs: Markdown is formatted too, and the agent setup must verify.
+    name: Format and agent setup
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,11 +60,66 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - run: node .agents/keelson/runner.mjs verify
+      - run: npm run format:check
+
+  check:
+    name: Check (Node 24, ${{ matrix.os }})
+    needs: changes
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.changes.outputs.code == 'true'
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: needs.changes.outputs.code == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        if: needs.changes.outputs.code == 'true'
+      # This repository runs on keelson's own sync (ADR 0052): the step
+      # keelson prints for others, here run by keelson itself.
+      - run: node .agents/keelson/runner.mjs verify
+        if: needs.changes.outputs.code == 'true'
+      - run: npm run format:check
+        if: needs.changes.outputs.code == 'true'
+      - run: npm run lint
+        if: needs.changes.outputs.code == 'true'
+      - run: npm run typecheck
+        if: needs.changes.outputs.code == 'true'
+      - run: npm run build
+        if: needs.changes.outputs.code == 'true'
+      - run: npm test
+        if: needs.changes.outputs.code == 'true'
+
+  runner-floor:
+    # The runner and pack scripts must run on the runner's Node floor
+    # (ADR 0031). Build with the CLI's Node, then test the bundle on Node 22.
+    name: Runner bundle (Node 22)
+    needs: changes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.changes.outputs.runner == 'true'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: needs.changes.outputs.runner == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        if: needs.changes.outputs.runner == 'true'
+      - run: npm run build
+        if: needs.changes.outputs.runner == 'true'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: needs.changes.outputs.runner == 'true'
         with:
           node-version: 22
       - run: node --test test/runner-bundle.test.mjs
+        if: needs.changes.outputs.runner == 'true'
         env:
           KEELSON_RUNNER_NODE: "22"
 
@@ -60,6 +131,7 @@ jobs:
     # Node older than 22. The test file runs without node:test where Node
     # has none.
     name: Runner bundle below the floor (Node ${{ matrix.node }})
+    needs: changes
     strategy:
       fail-fast: false
       matrix:
@@ -67,15 +139,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.changes.outputs.runner == 'true'
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: needs.changes.outputs.runner == 'true'
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+        if: needs.changes.outputs.runner == 'true'
       - run: npm run build
+        if: needs.changes.outputs.runner == 'true'
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: needs.changes.outputs.runner == 'true'
         with:
           node-version: ${{ matrix.node }}
       - run: node test/runner-below-floor.test.mjs
+        if: needs.changes.outputs.runner == 'true'
         env:
           KEELSON_RUNNER_NODE: ${{ matrix.node }}
