@@ -1,7 +1,8 @@
 // Git sources (docs/spec/lockfile-and-updates.md#fetch-mechanics, ADR 0018):
-// listing a source's versions from its tags, fetching one version into a
-// temporary bare repository, reading its files from git's object store, and
-// checking that no locked version's tag has moved.
+// listing a source's versions from its tags, fetching one version, or for
+// browse the default branch (ADR 0101), into a temporary bare repository,
+// reading its files from git's object store, and checking that no locked
+// version's tag has moved.
 
 import { chmodSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,7 +11,7 @@ import type { Lockfile } from "../formats/lockfile.ts";
 import { NAME, NAME_MAX_LENGTH, SEMVER } from "../formats/primitives.ts";
 import type { FileTree } from "../validator/load.ts";
 import { CommandError } from "./command.ts";
-import { runGit } from "./git.ts";
+import { runGit, type GitFailure } from "./git.ts";
 import { readCommit } from "./git-tree.ts";
 import { openSource, resolveTarget } from "./read-source.ts";
 import type {
@@ -110,6 +111,51 @@ function removeRepository(dir: string): void {
 }
 
 /**
+ * Fetches `ref` from `source` into a new temporary bare repository under
+ * `tempRoot`, with a plain shallow fetch, and passes `read` the repository
+ * and the commit fetched. The temporary repository is removed when done,
+ * also on failure. Throws `failure` when git fails.
+ */
+async function withFetched<T>(
+  env: Env,
+  source: SourceRef,
+  ref: string,
+  failure: GitFailure,
+  read: (dir: string, fetched: string) => Promise<T>,
+  tempRoot: string,
+): Promise<T> {
+  const dir = mkdtempSync(join(tempRoot, "keelson-fetch-"));
+  try {
+    await runGit(["init", "--bare", "--quiet", dir], { env, failure });
+    await runGit(
+      [
+        "-c",
+        "gc.auto=0",
+        "fetch",
+        "--quiet",
+        "--depth",
+        "1",
+        source.location,
+        ref,
+      ],
+      { env, cwd: dir, failure },
+    );
+    const fetched = (
+      await runGit(["rev-parse", "--verify", "FETCH_HEAD^{commit}"], {
+        env,
+        cwd: dir,
+        failure,
+      })
+    )
+      .toString("utf8")
+      .trim();
+    return await read(dir, fetched);
+  } finally {
+    removeRepository(dir);
+  }
+}
+
+/**
  * Fetches the tag of `name` at `version` from `source` into a new temporary
  * bare repository under the OS temp folder, with a plain shallow fetch, and
  * reads the files at its commit from git's object store, never from a
@@ -130,47 +176,64 @@ export async function fetchVersion<T>(
     message: `keelson cannot fetch ${shown} from ${source.location}.`,
     fix: "Check that your git can read the repository and that the tag still exists, then run the command again.",
   };
-  const dir = mkdtempSync(join(tempRoot, "keelson-fetch-"));
-  try {
-    await runGit(["init", "--bare", "--quiet", dir], { env, failure });
-    await runGit(
-      [
-        "-c",
-        "gc.auto=0",
-        "fetch",
-        "--quiet",
-        "--depth",
-        "1",
-        source.location,
-        tagRef(tag.name, tag.version),
-      ],
-      { env, cwd: dir, failure },
-    );
-    const fetched = (
-      await runGit(["rev-parse", "--verify", "FETCH_HEAD^{commit}"], {
-        env,
-        cwd: dir,
-        failure,
-      })
-    )
-      .toString("utf8")
-      .trim();
-    if (fetched !== tag.commit) {
-      throw new CommandError(
-        `The tag ${shown} moved while keelson read it.`,
-        "Run the command again; if the tag keeps moving, ask the source's maintainers why.",
-        [`  listed at:  ${tag.commit}`, `  fetched at: ${fetched}`],
+  return withFetched(
+    env,
+    source,
+    tagRef(tag.name, tag.version),
+    failure,
+    async (dir, fetched) => {
+      if (fetched !== tag.commit) {
+        throw new CommandError(
+          `The tag ${shown} moved while keelson read it.`,
+          "Run the command again; if the tag keeps moving, ask the source's maintainers why.",
+          [`  listed at:  ${tag.commit}`, `  fetched at: ${fetched}`],
+        );
+      }
+      return read(
+        await readCommit(env, dir, fetched, failure, {
+          subject: `The tag ${shown}`,
+          fix: "Ask the source's maintainers to remove the path from the source's history.",
+        }),
       );
-    }
-    return read(
-      await readCommit(env, dir, fetched, failure, {
-        subject: `The tag ${shown}`,
-        fix: "Ask the source's maintainers to remove the path from the source's history.",
-      }),
-    );
-  } finally {
-    removeRepository(dir);
-  }
+    },
+    tempRoot,
+  );
+}
+
+/**
+ * Fetches `HEAD` of `source`, its default branch, into a new temporary bare
+ * repository under the OS temp folder, with one shallow fetch, and reads
+ * the files at that commit from git's object store, as {@link
+ * fetchVersion} reads a tag (ADR 0101). No branch name is needed. Returns
+ * what `read` makes of the files and the commit. The temporary repository
+ * is removed when done, also on failure. Throws a CommandError when the
+ * source cannot be fetched.
+ */
+export async function fetchHead<T>(
+  env: Env,
+  source: SourceRef,
+  read: (tree: FileTree, commit: string) => T,
+  tempRoot: string = tmpdir(),
+): Promise<T> {
+  const failure = {
+    message: `The source ${source.name} cannot be reached at ${source.location}.`,
+    fix: "Check the URL in the keelson file and that your git can read the repository, then run the command again.",
+  };
+  return withFetched(
+    env,
+    source,
+    "HEAD",
+    failure,
+    async (dir, fetched) =>
+      read(
+        await readCommit(env, dir, fetched, failure, {
+          subject: `The default branch of the source ${source.name}`,
+          fix: "Ask the source's maintainers to remove the path from the source's history.",
+        }),
+        fetched,
+      ),
+    tempRoot,
+  );
 }
 
 /** The version a resolution names: a pack's or a bundle's; none for the others. */
