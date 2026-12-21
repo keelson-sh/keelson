@@ -1,6 +1,8 @@
 # ADR 0091: `init` installs the recommended set, or core only
 
-- **Status:** Accepted
+- **Status:** Superseded in part by
+  [ADR 0092](0092-list-prompts-through-clack.md): the set question is a list to
+  pick from
 - **Date:** 2026-12-20
 
 ## Context

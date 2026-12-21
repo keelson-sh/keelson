@@ -96,6 +96,8 @@ export async function run(
   options: {
     answers?: boolean[];
     typed?: string[];
+    /** Answers to the list questions: a value for one pick, values for many. */
+    picked?: (string | string[])[];
     io?: Partial<CommandIo>;
   } = {},
 ): Promise<Run> {
@@ -103,10 +105,20 @@ export async function run(
   const questions: string[] = [];
   const answers = [...(options.answers ?? [])];
   const typed = [...(options.typed ?? [])];
+  const picked = [...(options.picked ?? [])];
+  const pick = (question: string): string | string[] => {
+    questions.push(question);
+    const answer = picked.shift();
+    if (answer === undefined) throw new Error(`unexpected list: ${question}`);
+    return answer;
+  };
   const code = await main(args, {
     out: (text) => (printed.out += text),
     err: (text) => (printed.err += text),
-    terminal: options.answers !== undefined || options.typed !== undefined,
+    terminal:
+      options.answers !== undefined ||
+      options.typed !== undefined ||
+      options.picked !== undefined,
     env: {},
     cwd: repo,
     ask: (question) => {
@@ -121,6 +133,18 @@ export async function run(
       const answer = typed.shift();
       if (answer === undefined)
         return Promise.reject(new Error(`unexpected prompt: ${question}`));
+      return Promise.resolve(answer);
+    },
+    select: (question) => {
+      const answer = pick(question);
+      if (typeof answer !== "string")
+        return Promise.reject(new Error(`a list answer for: ${question}`));
+      return Promise.resolve(answer);
+    },
+    multiselect: (question) => {
+      const answer = pick(question);
+      if (typeof answer === "string")
+        return Promise.reject(new Error(`a single answer for: ${question}`));
       return Promise.resolve(answer);
     },
     clock: () => new Date(2027, 0, 4, 12),

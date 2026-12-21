@@ -8,7 +8,20 @@ export interface Output {
   err(text: string): void;
 }
 
-/** Everything a command may touch outside its arguments. Tests inject it. */
+/** One entry of a list question: what is shown, and the value it gives. */
+export interface Choice {
+  readonly value: string;
+  /** The text shown; the value when absent. */
+  readonly label?: string;
+  /** A short note shown beside the entry. */
+  readonly hint?: string;
+}
+
+/**
+ * Everything a command may touch outside its arguments. Tests inject it. A
+ * question the person cancels throws a {@link CommandError}, so the command
+ * stops before it writes anything.
+ */
 export interface CommandIo extends Output {
   /** True when both stdin and stdout are terminals. */
   readonly terminal: boolean;
@@ -20,16 +33,34 @@ export interface CommandIo extends Output {
   /** The repository root: the folder keelson runs in. */
   readonly cwd: string;
   /**
-   * Asks a yes/no question and resolves true only for yes. Commands call it
+   * Asks a yes/no question and resolves true only for yes; `initial` is the
+   * answer Enter gives, no when absent. Commands call it
    * only in an interactive run ({@link runMode}).
    */
-  ask(question: string): Promise<boolean>;
+  ask(question: string, initial?: boolean): Promise<boolean>;
   /**
    * Asks for a line of text with a plain prompt and resolves to the answer,
    * or an empty string when none is given. Commands call it only in an
    * interactive run ({@link runMode}).
    */
   prompt(question: string): Promise<string>;
+  /**
+   * Asks the person to pick one of the choices from a list, and resolves to
+   * its value. Commands call it only in an
+   * interactive run ({@link runMode}).
+   */
+  select(question: string, choices: readonly Choice[]): Promise<string>;
+  /**
+   * Asks the person to tick any of the choices in a list, and resolves to
+   * the values ticked, in list order. With `search`,
+   * typing filters the list. Commands call it only in an interactive run
+   * ({@link runMode}).
+   */
+  multiselect(
+    question: string,
+    choices: readonly Choice[],
+    options?: { readonly search?: boolean },
+  ): Promise<string[]>;
   /**
    * The current time, for the dates keelson records, such as script
    * consent. The system clock when absent; tests inject a fixed one.
