@@ -189,11 +189,12 @@ The CLI repository's tests use byte-for-byte copies of `git-guard` and
 `read-only-guard` in `test/fixtures/catalog/packs/`
 ([ADR 0063](adr/0063-guard-packs-local-catalog-and-lose-work-set.md)), and, for
 `init`'s tests, of the `core` bundle and the other packs it lists:
-`working-agreements`, `kickoff`, `grilling`, `first-backlog` and `discover`, and
-of the `software-engineering` bundle and the packs it lists besides `git-guard`:
-`engineering-quality`, `implement-feature`, `tdd`, `fix-bug` and `code-review`,
-all from the catalog's commit fd85259
-([ADR 0077](adr/0077-what-init-checks-asks-and-writes.md),
+`working-agreements`, `kickoff`, `grilling`, `first-backlog`, `discover` and
+`find-packs`, and of the `software-engineering` bundle and the packs it lists
+besides `git-guard`: `engineering-quality`, `implement-feature`, `tdd`,
+`fix-bug` and `code-review`, all from the catalog's commit 1124ac5, with a
+`catalog.json` that holds the entries of the copied packs and one listed outside
+skill ([ADR 0077](adr/0077-what-init-checks-asks-and-writes.md),
 [ADR 0096](adr/0096-init-lists-the-catalogs-bundles.md),
 [ADR 0097](adr/0097-versions-below-1-0-0.md)). A change to any of them is copied
 to the other place by hand.
