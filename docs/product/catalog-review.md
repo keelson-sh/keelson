@@ -196,6 +196,80 @@ catalog README.
 - The refusal for a pack that does not parse says what a catalog user can do:
   update keelson, or report it to the source.
 
+### Review of the first slice (Fable, 2026-12-21)
+
+Changes the draft above needs, checked against the code:
+
+- **Reading the default branch** is a second way of reading a source, which ADR
+  0096 rejected; the `browse` ADR must answer that. It is buildable: a shallow
+  fetch of `HEAD` and the existing commit reader need no branch name. A local
+  folder source is read from disk.
+- **The branch runs ahead of the tags.** Until the release workflow tags a
+  merge, the index can name a pack or version `add` cannot find. `browse` takes
+  each pack's version, and whether it is installable, from the source's tags, as
+  `add` does.
+- **The format needs an owner in the CLI:** a schema, a generated JSON Schema
+  and a check in `keelson validate`. The reader keeps unknown fields as
+  warnings, as the facts file does, so later additions such as bench scores do
+  not break older CLIs.
+- **Untrusted text.** Text from an index is printed, and with `--json` reaches
+  an agent with no plan step in between, a path for prompt injection keelson
+  does not have today. Identifiers, tags, commits, URLs and licences get
+  patterns; control, escape and bidi-override characters are stripped before
+  printing; lengths are capped; each entry says whether its source is official;
+  the skill treats descriptions as data.
+- **`installed` is more than yes or no:** installed (with version and the bundle
+  it came through), forked, or declined, so nothing is proposed twice.
+- **`browse` is read-only,** like `list` and `outdated`: no plan, no question; a
+  "reading" line goes to standard error in a terminal only. Without a keelson
+  file, the printed command adds the source first.
+
+Answered from the docs and code:
+
+- **Q20. Where is `catalog.json` when `keelson-source.json` names a root?**
+  Beside `packs/`, under the content root (pack-format.md, source layout).
+- **Q21. Is the index cached?** No: nothing is stored outside the repository
+  (cli.md, common behavior). Each run fetches.
+- **Q22. The `--json` shape?** As `list --json`: arrays, names with their
+  namespace, a `source` with name, location and kind, `unverified`, and
+  `unreachable` entries as `adopt` reports them.
+- **Q23. Exit codes?** `2` for a positional argument; `1` when no source can be
+  read, with nothing on standard output under `--json`; one unreachable source
+  among several gets a line and does not change the code, as in `adopt`.
+- **Q24. An unknown `--category` or `--role`?** Refused, naming the known ones,
+  as `--bundles` does.
+- **Q25. The discovery skill: manual or auto?** Manual: it writes, and adding an
+  auto skill is a major version (ADR 0018). Its description ends in a "Use when"
+  sentence for the entry block (ADR 0093). It reads only fixed fact keys:
+  `language.ui`, `language.prose`, `project.kind`, `stack.manifests`. An agent
+  has no terminal, so it shows `add`'s plan and runs it with `--yes` after the
+  user's yes.
+
+For the maintainer:
+
+- **Q26. What does a person keep in `catalog.json`?** (a) Everything, with
+  descriptions and bundles derived into it by a script and checked for
+  staleness; (b) only the hand-kept data (categories, roles, each pack's
+  category, roles and language tags, and the listed skills), with `browse`
+  reading descriptions, bundles and stacks from the packs at the same commit.
+  Recommended: (b).
+- **Q27. Which sources have an index in the first slice?** (a) The official
+  catalog and local folders; other sources are named with no index. (b) Every
+  source, with merge rules and the untrusted-text handling. Recommended: (a).
+- **Q28. Languages.** (a) `["any"]` as drafted; (b) "writes in the project's
+  language" derived from a pack's facts, plus hand-kept tags only for packs
+  whose craft is specific to a language; (c) hand-kept tags only. Recommended:
+  (b), shown as "writes in the project's language", not as a match for `fa`,
+  since whether `copywriting` writes good Persian is untested.
+- **Q29. Listed outside skills.** (a) A link, from the official index only; (b)
+  also the skills CLI command that installs it; (c) from any source.
+  Recommended: (a).
+- **Q30. Reach in adopted repositories.** `core` comes only through `init`. (a)
+  The skill in `core` only; (b) in `core`, and `adopt` names it at its end, as
+  it names `discover`. Recommended: (b).
+- **Q31. The skill's name.** `discover` is taken. `find-packs`, `browse-packs`
+  or `catalog`. Recommended: `find-packs`.
+
 ## Order of work
 
 1. Publish keelson 0.1.0 (in progress).
