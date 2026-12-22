@@ -8,7 +8,7 @@
 // place.
 
 import { Buffer } from "node:buffer";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { loadAgentTable, type AgentTable } from "../formats/agent-table.ts";
 import type { KeelsonConfig } from "../formats/config.ts";
@@ -87,6 +87,11 @@ export function builtRunner(location: URL = BUILT_RUNNER): Buffer {
       "Install keelson again, or run npm run build in a checkout of keelson.",
     );
   }
+}
+
+/** Whether a folder is at `path`. */
+function isFolder(path: string): boolean {
+  return statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
 }
 
 /** The file's bytes, or none when it does not exist. */
@@ -453,6 +458,7 @@ export function generatedFiles(input: GeneratedInput): Generated {
   const entry = entryFiles({
     earlier,
     read,
+    isFolder: (path) => isFolder(join(input.root, path)),
     rules,
     unverified: unverifiedWithScripts(input.packs),
     skills: skillIndex(skills),

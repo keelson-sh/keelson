@@ -5,7 +5,8 @@
 // otherwise it sits in a keelson block, hashed as `<path>#keelson`, and the
 // rest of the file is left alone. When an agent goes, keelson deletes a
 // pointer file it created and removes only its block from a file it did
-// not create.
+// not create. Where a folder holds a pointer's path, no pointer is written
+// and the folder is left alone (ADR 0105).
 
 import {
   BLOCK_SUFFIX,
@@ -32,6 +33,8 @@ export interface EntryFilesInput {
   readonly earlier: Readonly<Record<string, string>>;
   /** A file's text as the command's changes leave it; undefined when missing. */
   readonly read: (path: string) => string | undefined;
+  /** Whether a folder holds `path`; `read` is never called on such a path. */
+  readonly isFolder: (path: string) => boolean;
   /** Every rule in `.agents/rules/`, sorted by path. */
   readonly rules: readonly Rule[];
   /** The installed packs with scripts from a source that is not official. */
@@ -80,7 +83,9 @@ function withoutBlock(text: string, start: number, end: number): string {
  * else as a block; and the pointers of agents that are gone taken away: a
  * pointer file keelson created deleted while it still holds only the
  * pointer, and left with a note when it holds more; a pointer block
- * removed from its file, the rest of the file kept.
+ * removed from its file, the rest of the file kept. A pointer whose path a
+ * folder holds is not written, with a note, and an earlier entry whose path
+ * a folder now holds is treated as a file that is gone (ADR 0105).
  */
 export function entryFiles(input: EntryFilesInput): EntryFiles {
   const texts = new Map<string, string>();
@@ -114,8 +119,17 @@ export function entryFiles(input: EntryFilesInput): EntryFiles {
     `${ENTRY_PATH} has no keelson block, so keelson adds the block at the end of the file.`,
   );
 
+  const readFile = (path: string): string | undefined =>
+    input.isFolder(path) ? undefined : input.read(path);
+
   for (const { path, line } of input.pointers) {
     settled.add(path);
+    if (input.isFolder(path)) {
+      notes.push(
+        `${path} is a folder, so keelson writes no pointer to ${ENTRY_PATH} there and leaves the folder alone.`,
+      );
+      continue;
+    }
     const current = input.read(path);
     if (current === undefined || onlyPointer(current, line)) {
       generated.set(path, current ?? `${line}\n`);
@@ -132,7 +146,7 @@ export function entryFiles(input: EntryFilesInput): EntryFiles {
     const line = input.pointerFiles.get(key);
     if (line !== undefined && !settled.has(key)) {
       settled.add(key);
-      const current = input.read(key);
+      const current = readFile(key);
       if (current === undefined) continue;
       if (onlyPointer(current, line)) deletes.push(key);
       else
@@ -149,7 +163,7 @@ export function entryFiles(input: EntryFilesInput): EntryFiles {
       Object.hasOwn(blocks, key)
     )
       continue;
-    const current = input.read(path);
+    const current = readFile(path);
     const span =
       current === undefined ? undefined : findBlock(current, MARKDOWN_MARKERS);
     if (current === undefined || span === undefined) continue;

@@ -143,5 +143,6 @@ rejected options, not who proposed what.
 | [0102](0102-find-packs.md)                                             | `find-packs`, finding packs from the agent                                    | Accepted                         |
 | [0103](0103-minkeelson-is-enforced.md)                                 | `minKeelson` is enforced                                                      | Accepted                         |
 | [0104](0104-a-closing-note-for-a-run-through-npx.md)                   | A closing note for a run through npx                                          | Accepted                         |
+| [0105](0105-a-folder-at-a-pointers-path.md)                            | A folder at a pointer's path                                                  | Accepted                         |
 | [0106](0106-a-project-mcp-entry-stands-in-for-a-packs.md)              | A project MCP entry stands in for a pack's                                    | Accepted                         |
 | [0107](0107-one-question-for-every-shared-name.md)                     | One question for every shared name, then one by one                           | Accepted                         |
