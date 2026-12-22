@@ -19,7 +19,7 @@ Two vendors moved their documentation. `cursor.com/docs` redirects to
 Agents Window and the Terminal UI. Codex's pages under
 `developers.openai.com/codex` redirect to `learn.chatgpt.com`. This page keeps
 the names Cursor and Codex CLI, and the agent table keeps the ids `cursor` and
-`cursor-terminal-ui`; the ids can still change before the first publish
+`cursor-terminal-ui`; the ids were not renamed before the first publish
 ([ADR 0053](../adr/0053-cursor-name-and-agent-table-rows.md)).
 
 ## Kinds of adapter file
@@ -43,23 +43,29 @@ GitHub and GitLab collapse them in review
 
 ## Support matrix
 
-| Agent                 | Tier              | Entry file                                                                       | Project skill folders                                     | `manual` marker                                                                          | MCP config                                             | Hooks                                                     |
-| --------------------- | ----------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------- |
-| Claude Code           | verified          | `CLAUDE.md`; `AGENTS.md` only when there is no `CLAUDE.md`                       | `.claude/skills/`                                         | `disable-model-invocation: true` in frontmatter                                          | `.mcp.json`, key `mcpServers`                          | `.claude/settings.json`                                   |
-| Codex CLI             | verified          | `AGENTS.md`, or `AGENTS.override.md` in its place                                | `.agents/skills/`                                         | `agents/openai.yaml` in the skill folder, `policy: { allow_implicit_invocation: false }` | `.codex/config.toml`, table `mcp_servers`              | `.codex/hooks.json`, or `[hooks]` in `.codex/config.toml` |
-| Cursor, Agents window | documented        | `AGENTS.md`                                                                      | `.agents/skills/`, `.cursor/skills/` ᶜ                    | `disable-model-invocation: true` in frontmatter                                          | `.cursor/mcp.json`, key `mcpServers`                   | `.cursor/hooks.json`                                      |
-| Cursor, terminal UI   | documented        | `AGENTS.md`, also `CLAUDE.md`                                                    | `.grok/skills/`, `.claude/skills/` ᶜ                      | `disable-model-invocation: true` in frontmatter                                          | `.grok/config.toml`, table `mcp_servers`               | `.grok/hooks/*.json`                                      |
-| GitHub Copilot        | documented        | `AGENTS.md`, also `CLAUDE.md`, `GEMINI.md` and `.github/copilot-instructions.md` | `.github/skills/`, `.claude/skills/`, `.agents/skills/`   | `disable-model-invocation: true` in frontmatter ᵛ                                        | `.mcp.json` or `.github/mcp.json`, key `mcpServers`    | `.github/hooks/*.json`                                    |
-| OpenCode              | documented        | `AGENTS.md`; `CLAUDE.md` in a folder without one                                 | `.opencode/skills/`, `.claude/skills/`, `.agents/skills/` | `opencode/autoinvoke: false` under `metadata` in frontmatter                             | `opencode.json` or `opencode.jsonc`, key `mcp.servers` | plugin modules in `.opencode/plugins/`                    |
-| Kimi Code             | verified          | `AGENTS.md`                                                                      | `.kimi-code/skills/`, `.agents/skills/`                   | `disable-model-invocation: true` in frontmatter                                          | `.kimi-code/mcp.json`, key `mcpServers`                | none in the project                                       |
-| Gemini CLI            | written from docs | `GEMINI.md` ᵐ                                                                    | `.gemini/skills/`, `.agents/skills/`                      | to be verified                                                                           | `.gemini/settings.json` ᵐ                              | `.gemini/settings.json`                                   |
-| Aider                 | written from docs | named in `.aider.conf.yml` ᵐ                                                     | none                                                      | none                                                                                     | none                                                   | none                                                      |
+| Agent                 | Row state  | Entry file                                                                       | Project skill folders                                     | `manual` marker                                                                          | MCP config                                             | Hooks                                                     |
+| --------------------- | ---------- | -------------------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------- |
+| Claude Code           | `verified` | `CLAUDE.md`; `AGENTS.md` only when there is no `CLAUDE.md`                       | `.claude/skills/`                                         | `disable-model-invocation: true` in frontmatter                                          | `.mcp.json`, key `mcpServers`                          | `.claude/settings.json`                                   |
+| Codex CLI             | `verified` | `AGENTS.md`, or `AGENTS.override.md` in its place                                | `.agents/skills/`                                         | `agents/openai.yaml` in the skill folder, `policy: { allow_implicit_invocation: false }` | `.codex/config.toml`, table `mcp_servers`              | `.codex/hooks.json`, or `[hooks]` in `.codex/config.toml` |
+| Cursor, Agents window | `checked`  | `AGENTS.md`                                                                      | `.agents/skills/`, `.cursor/skills/` ᶜ                    | `disable-model-invocation: true` in frontmatter                                          | `.cursor/mcp.json`, key `mcpServers`                   | `.cursor/hooks.json`                                      |
+| Cursor, terminal UI   | `checked`  | `AGENTS.md`, also `CLAUDE.md`                                                    | `.grok/skills/`, `.claude/skills/` ᶜ                      | `disable-model-invocation: true` in frontmatter                                          | `.grok/config.toml`, table `mcp_servers`               | `.grok/hooks/*.json`                                      |
+| GitHub Copilot        | `checked`  | `AGENTS.md`, also `CLAUDE.md`, `GEMINI.md` and `.github/copilot-instructions.md` | `.github/skills/`, `.claude/skills/`, `.agents/skills/`   | `disable-model-invocation: true` in frontmatter ᵛ                                        | `.mcp.json` or `.github/mcp.json`, key `mcpServers`    | `.github/hooks/*.json`                                    |
+| OpenCode              | `checked`  | `AGENTS.md`; `CLAUDE.md` in a folder without one                                 | `.opencode/skills/`, `.claude/skills/`, `.agents/skills/` | `opencode/autoinvoke: false` under `metadata` in frontmatter                             | `opencode.json` or `opencode.jsonc`, key `mcp.servers` | plugin modules in `.opencode/plugins/`                    |
+| Kimi Code             | `verified` | `AGENTS.md`                                                                      | `.kimi-code/skills/`, `.agents/skills/`                   | `disable-model-invocation: true` in frontmatter                                          | `.kimi-code/mcp.json`, key `mcpServers`                | none in the project                                       |
+| Gemini CLI            | `seeded`   | `GEMINI.md` ᵐ                                                                    | `.gemini/skills/`, `.agents/skills/`                      | to be verified                                                                           | `.gemini/settings.json` ᵐ                              | `.gemini/settings.json`                                   |
+| Aider                 | no row     | named in `.aider.conf.yml` ᵐ                                                     | none                                                      | none                                                                                     | none                                                   | none                                                      |
 
-The verified tier is Claude Code, Codex CLI and Kimi Code, the agents keelson is
-tested on in real sessions. Cursor, GitHub Copilot and OpenCode are in the
-documented tier: keelson writes everything their rows map, but they are not
-tested in real sessions
-([ADR 0064](../adr/0064-three-agents-tested-in-real-sessions.md)).
+The matrix shows what each agent reads, from its documentation. What keelson
+writes for an agent depends on the state of its row in the agent table
+([Row states](#row-states)). The verified tier is Claude Code, Codex CLI and
+Kimi Code, the agents keelson is tested on in real sessions. Cursor, GitHub
+Copilot and OpenCode have `checked` rows: keelson writes everything their rows
+map, but they are not tested in real sessions
+([ADR 0064](../adr/0064-three-agents-tested-in-real-sessions.md)). Gemini CLI's
+row is `seeded` from the agent lists, not from the cells above, so it gets
+skills and the entry-file pointer only. Aider has no project skills folder, so
+it has no row and keelson writes nothing for it
+([Which agents are listed](#which-agents-are-listed)).
 
 "To be verified" means the relevant documentation has not been read yet. "None"
 means the agent has no such feature. "Not found" means the documentation read

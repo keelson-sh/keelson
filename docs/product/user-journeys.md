@@ -109,11 +109,14 @@ on a schedule in its own CI. keelson itself never updates anything unasked.
 ## Add a git source
 
 1. **Person.** Runs `keelson source add <name> <url>`.
-2. **CLI.** Lists the packs the source offers, labelled unverified.
+2. **CLI.** Writes the source into the keelson file. It does not list the
+   source's packs: their names are the folders in the source's `packs/` folder.
 3. **Person.** Runs `keelson add <name>/<pack>`.
 4. **CLI.** Fetches the pack through the person's own git, runs the validator on
-   it, lists any scripts inside its skills and asks for consent, then installs
-   its skills and rules. See [sources and trust](../spec/sources-and-trust.md).
+   it, labels it unverified in the plan, lists any scripts inside its skills and
+   asks for consent, then installs its skills and rules. A pack with hooks, MCP
+   config or checks is refused: in v1 those install only from the official
+   catalog. See [sources and trust](../spec/sources-and-trust.md).
 
 ## Share a private pack across a team
 

@@ -10,23 +10,23 @@ The npm package is `@keelson-sh/keelson` and the command it installs is
 `keelson`. After `npm install -g @keelson-sh/keelson`, or
 `npm install -D @keelson-sh/keelson` in the repository, `keelson <command>` and
 `npx keelson <command>` run it too. Without one of those installs, `npx keelson`
-fetches a different package
+does not run this CLI: it asks the registry for the unscoped name `keelson`,
+which another account holds
 ([ADR 0087](../adr/0087-the-scoped-package-name.md)), so the examples below use
 the scoped name.
 
 Terms are defined in [Concepts](concepts.md). Command names are part of the v1
-design. Only [`init`](#init), [`adopt`](#adopt), [`validate`](#validate),
-[`source`](#source), [`add`](#add), [`remove`](#remove), [`update`](#update),
-[`outdated`](#outdated), [`list`](#list), [`why`](#why), [`browse`](#browse),
-[`sync`](#sync), [`verify`](#verify), [`repair`](#repair), [`checks`](#checks),
-[`fork`](#fork), [`fork diff`](#fork-diff), [`fork upstream`](#fork-upstream),
+design. Every command on this page is implemented: [`init`](#init),
+[`adopt`](#adopt), [`validate`](#validate), [`source`](#source), [`add`](#add),
+[`remove`](#remove), [`update`](#update), [`outdated`](#outdated),
+[`list`](#list), [`why`](#why), [`browse`](#browse), [`sync`](#sync),
+[`verify`](#verify), [`repair`](#repair), [`checks`](#checks), [`fork`](#fork),
+[`fork diff`](#fork-diff), [`fork upstream`](#fork-upstream),
 [`agents`](#agents), [`facts`](#facts), [`release`](#release) and the runner's
-`verify`, `checks`, `sync` and `hook` ([The runner](#the-runner)) are
-implemented so far. `source add` takes a git URL or a local folder, and `add`
-reads packs from both
+`verify`, `checks`, `sync` and `hook` ([The runner](#the-runner)). `source add`
+takes a git URL or a local folder, and `add` reads packs from both
 ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)). `add`
 installs one pack, with the packs it requires, or subscribes to one bundle.
-`update`, `sync` and `adopt` have the limits their sections list.
 
 ## Common behavior
 
@@ -89,8 +89,9 @@ are `verify` and `checks` in CI, which fail instead
 [ADR 0061](../adr/0061-checks-below-the-node-floor.md)). The runner file starts
 on Node 12.20 or later, so it prints its line on any Node from there up to the
 floor; on an older Node it cannot start
-([ADR 0062](../adr/0062-runner-starts-on-node-12.md)). The floors are to be
-confirmed by test before release ([Roadmap](../roadmap.md)). The CLI has few
+([ADR 0062](../adr/0062-runner-starts-on-node-12.md)). CI tests the floors: the
+CLI on Node 24 on Linux, macOS and Windows, and the runner on Node 22 and on
+older lines down to Node 12 ([Roadmap](../roadmap.md)). The CLI has few
 dependencies, all pinned, and none with an install script. The runner has none.
 
 ## Command summary
@@ -168,9 +169,10 @@ Non-zero when the folder already has code or is already set up, when the
 official catalog cannot be reached, and when a run without a terminal and
 without `--yes` only showed the plan. `2` when given an argument.
 
-| Option        | Effect                                                      |
-| ------------- | ----------------------------------------------------------- |
-| `--core-only` | Install the core bundle only, without asking which bundles. |
+| Option              | Effect                                                                                             |
+| ------------------- | -------------------------------------------------------------------------------------------------- |
+| `--core-only`       | Install the core bundle only, without asking which bundles.                                        |
+| `--bundles <names>` | Install core and these bundles of the official catalog, separated by commas, without asking which. |
 
 ```
 mkdir corner-shop && cd corner-shop
@@ -464,7 +466,7 @@ bundle. On an installed pack, the exit codes of [`update`](#update) apply.
 
 ```
 npx @keelson-sh/keelson add official/software-engineering
-npx @keelson-sh/keelson add official/grilling@1.2.0
+npx @keelson-sh/keelson add official/grilling@0.1.1
 npx @keelson-sh/keelson add myteam/release-notes
 ```
 

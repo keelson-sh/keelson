@@ -50,7 +50,8 @@ it to an existing repository
 | `first-backlog`      | The optional backlog step after kickoff ([ADR 0026](adr/0026-first-backlog-is-optional.md)). Manual. Suggested by `kickoff`.                                                                                                                                           | New                                                                  |
 | `discover`           | Reads a codebase and drafts project-owned rules for its conventions ([adopting an existing repo](product/user-journeys.md)). Manual.                                                                                                                                   | New. The idea comes from Agent OS's discover-standards.              |
 | `read-only-guard`    | An edit hook that tells the agent when it edited a pack-owned file, a file a lockfile pack entry lists, that the edit will fail verify and that changing it means forking its pack ([read-only enforcement](spec/lockfile-and-updates.md#preventing-violations-early)) | New                                                                  |
-| `working-agreements` | Two rules: decisions made with the user are written into the repository, and the agent asks instead of guessing                                                                                                                                                        | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)) |
+| `working-agreements` | Three rules: decisions made with the user are written into the repository, the agent asks instead of guessing, and the project's documents stay small files in indexed folders ([ADR 0099](adr/0099-small-indexed-documents.md))                                       | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)) |
+| `find-packs`         | Finds packs that fit the project in the catalogs it uses, explains them in the user's language and adds the ones the user picks ([ADR 0102](adr/0102-find-packs.md)). Manual.                                                                                          | New                                                                  |
 
 ### `software-engineering`
 
@@ -164,18 +165,22 @@ Game-development packs come after v1.
 
 ## Launch set
 
-v1 ships about twenty packs: the ones the [test plan](roadmap.md#test-plan)
-exercises.
+v1 ships about twenty-five packs: the ones the [test plan](roadmap.md#test-plan)
+exercises, and the first packs that came out of the
+[catalog review](product/catalog-review.md).
 
-| Bundle                 | Packs in the launch set                                                                          |
-| ---------------------- | ------------------------------------------------------------------------------------------------ |
-| `core`                 | all: `kickoff`, `grilling`, `first-backlog`, `discover`, `read-only-guard`, `working-agreements` |
-| `software-engineering` | `git-guard`, `fix-bug`, `implement-feature`, `tdd`, `code-review`, `engineering-quality`         |
-| `typescript-react`     | `typescript`, `react`, `frontend-design`, `webapp-testing`, `typescript-react-setup`             |
-| `python-django`        | `django`, `testing`, `python-django-setup`                                                       |
-| `websites-marketing`   | `copywriting`, `seo-audit`, `site-architecture`                                                  |
+| Bundle                 | Packs in the launch set                                                                                        |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `core`                 | all: `kickoff`, `grilling`, `first-backlog`, `discover`, `read-only-guard`, `working-agreements`, `find-packs` |
+| `software-engineering` | `git-guard`, `fix-bug`, `implement-feature`, `tdd`, `code-review`, `engineering-quality`                       |
+| `typescript-react`     | `typescript`, `react`, `frontend-design`, `webapp-testing`, `typescript-react-setup`                           |
+| `python-django`        | `django`, `testing`, `python-django-setup`                                                                     |
+| `websites-marketing`   | `copywriting`, `seo-audit`, `site-architecture`                                                                |
 
-The remaining candidate packs follow after launch, one pack at a time.
+The remaining candidate packs follow after launch, one pack at a time. One
+launch pack is in no bundle: `persian-writing`, a rule for writing Persian text
+and the first language pack. `keelson browse --language fa` and the `find-packs`
+skill find it.
 
 The catalog repository is
 [github.com/keelson-sh/keelson-catalog](https://github.com/keelson-sh/keelson-catalog),
