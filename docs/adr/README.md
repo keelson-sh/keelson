@@ -101,7 +101,7 @@ rejected options, not who proposed what.
 | [0060](0060-how-the-runner-runs-checks.md)                             | How the runner runs checks: staged files, failures, limit, paths, order       | Accepted                         |
 | [0061](0061-checks-below-the-node-floor.md)                            | Checks below the Node floor                                                   | Accepted                         |
 | [0062](0062-runner-starts-on-node-12.md)                               | The runner starts on Node 12.20                                               | Accepted                         |
-| [0063](0063-guard-packs-local-catalog-and-lose-work-set.md)            | The guard packs' local catalog folder, and git-guard's lose-work set          | Accepted                         |
+| [0063](0063-guard-packs-local-catalog-and-lose-work-set.md)            | The guard packs' local catalog folder, and git-guard's lose-work set          | Superseded in part by 0108       |
 | [0064](0064-three-agents-tested-in-real-sessions.md)                   | Three agents tested in real sessions, and Kimi Code's hooks                   | Accepted                         |
 | [0065](0065-project-owned-hooks-checks-and-mcp-entries.md)             | Project-owned hooks, checks and MCP entries                                   | Superseded in part by 0106       |
 | [0066](0066-the-runners-sync.md)                                       | The runner's `sync`                                                           | Accepted                         |
@@ -146,3 +146,4 @@ rejected options, not who proposed what.
 | [0105](0105-a-folder-at-a-pointers-path.md)                            | A folder at a pointer's path                                                  | Accepted                         |
 | [0106](0106-a-project-mcp-entry-stands-in-for-a-packs.md)              | A project MCP entry stands in for a pack's                                    | Accepted                         |
 | [0107](0107-one-question-for-every-shared-name.md)                     | One question for every shared name, then one by one                           | Accepted                         |
+| [0108](0108-git-guard-blocks-a-push-to-the-default-branch.md)          | git-guard blocks a push to the default branch                                 | Accepted                         |

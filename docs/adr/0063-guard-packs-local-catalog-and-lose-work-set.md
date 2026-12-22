@@ -1,6 +1,8 @@
 # ADR 0063: The guard packs' local catalog folder, and git-guard's lose-work set
 
-- **Status:** Accepted
+- **Status:** Superseded in part by
+  [ADR 0108](0108-git-guard-blocks-a-push-to-the-default-branch.md): a push to
+  the default branch, and `push --mirror`, are blocked too
 - **Date:** 2026-12-16
 
 ## Context

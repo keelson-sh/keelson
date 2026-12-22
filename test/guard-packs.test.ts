@@ -12,7 +12,9 @@
 // test/stage-5.test.ts runs both through every mapped agent's hook line.
 
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { devNull } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -125,6 +127,20 @@ const BLOCKED: readonly string[] = [
   "git filter-branch --tree-filter 'rm -f secrets.txt' HEAD",
   "git reflog expire --expire=now --all",
   "git gc --prune=now",
+  // push to the default branch, whatever branch is checked out
+  "git push origin main",
+  "git push origin master",
+  "git push origin main:main",
+  "git push origin HEAD:main",
+  "git push origin feature:refs/heads/master",
+  "git push -u origin feature main",
+  "git push --force-if-includes origin main",
+  "git push -o ci.skip origin main",
+  "git push origin -- main",
+  "git push --all",
+  "git push --all origin",
+  "git push --branches origin",
+  "git push --mirror",
   // Chained, piped, on a new line, in a subshell or a substitution
   "cd services/api && git reset --hard",
   "git status; git reset --hard",
@@ -171,11 +187,17 @@ const BLOCKED: readonly string[] = [
 /** Commands an agent may run: outside the set, or only mentioning it. */
 const ALLOWED: readonly string[] = [
   "git push",
-  "git push origin main",
+  "git push origin",
+  "git push origin HEAD",
   "git push -u origin feature",
   "git push --follow-tags",
-  "git push origin main:main",
-  "git push --force-if-includes origin main",
+  "git push origin feature:feature",
+  "git push origin main-menu",
+  "git push --force-if-includes origin feature",
+  "git push origin v1.2.0",
+  "git push origin refs/tags/main",
+  "git push --tags",
+  "git push -o ci.skip origin feature",
   "git reset",
   "git reset --soft HEAD~1",
   "git reset --mixed",
@@ -220,8 +242,11 @@ const ALLOWED: readonly string[] = [
 
 describe("git-guard", async () => {
   const guard = await hookModule(GIT_GUARD);
-  const decide = (command: unknown): Decision =>
-    guard({ event: "before-shell-command", command, cwd: root });
+  // The lists run in a repository whose checked-out branch is not a default
+  // branch, so a push without a refspec is one an agent may run.
+  const onFeature = gitRepository("feature");
+  const decide = (command: unknown, cwd: string = onFeature): Decision =>
+    guard({ event: "before-shell-command", command, cwd });
 
   for (const command of BLOCKED) {
     it(`blocks ${JSON.stringify(command)}`, () => {
@@ -250,7 +275,99 @@ describe("git-guard", async () => {
     assert.ok(two.reason?.includes("`git clean -fd`"));
     t.assert.snapshot([one.reason, two.reason]);
   });
+
+  it("blocks a push without a refspec while a default branch is checked out", (t) => {
+    for (const branch of ["main", "master"]) {
+      const repo = gitRepository(branch);
+      assert.equal(decide("git push", repo).decision, "block");
+      assert.equal(decide("git push origin", repo).decision, "block");
+      assert.equal(decide("git push -u origin HEAD", repo).decision, "block");
+      assert.deepEqual(decide("git push origin feature", repo), {
+        decision: "allow",
+      });
+      // With --tags and no refspec, git sends the tags alone.
+      assert.deepEqual(decide("git push --tags", repo), { decision: "allow" });
+    }
+    const repo = gitRepository("main");
+    t.assert.snapshot([
+      decide("git push", repo).reason,
+      decide("git push origin feature:master", repo).reason,
+      decide("git push --all", repo).reason,
+    ]);
+  });
+
+  it("takes the branch the remote's HEAD names as a default branch", () => {
+    const repo = gitRepository("trunk");
+    assert.deepEqual(decide("git push", repo), { decision: "allow" });
+    git(repo, "symbolic-ref", "refs/remotes/origin/HEAD", ORIGIN_TRUNK);
+    assert.equal(decide("git push", repo).decision, "block");
+    assert.equal(decide("git push origin trunk", repo).decision, "block");
+    assert.equal(decide("git push origin HEAD:trunk", repo).decision, "block");
+    // Another remote records no HEAD, so only main and master count there.
+    assert.deepEqual(decide("git push fork trunk", repo), {
+      decision: "allow",
+    });
+  });
+
+  it("reads the branch in the folder the push runs in", () => {
+    const main = gitRepository("main");
+    const feature = gitRepository("feature");
+    // Single quotes keep a Windows path's backslashes as they are.
+    assert.equal(decide(`cd '${main}' && git push`, feature).decision, "block");
+    assert.equal(decide(`git -C '${main}' push`, feature).decision, "block");
+    assert.equal(
+      decide(`bash -c "cd '${main}'; git push"`, feature).decision,
+      "block",
+    );
+    assert.deepEqual(decide(`cd '${feature}' && git push`, main), {
+      decision: "allow",
+    });
+    assert.deepEqual(decide(`git -C '${feature}' push`, main), {
+      decision: "allow",
+    });
+  });
+
+  it("allows a push without a refspec when git cannot name the branch", () => {
+    const main = gitRepository("main");
+    const outside = tempDir("keelson-no-repo-");
+    assert.deepEqual(decide("git push", outside), { decision: "allow" });
+    assert.deepEqual(decide("git push", join(outside, "missing")), {
+      decision: "allow",
+    });
+    // A folder the guard cannot follow is unknown, not the hook's own.
+    assert.deepEqual(decide('cd "$WORK" && git push', main), {
+      decision: "allow",
+    });
+    assert.deepEqual(decide("cd - && git push", main), { decision: "allow" });
+    assert.deepEqual(decide("pushd elsewhere && git push", main), {
+      decision: "allow",
+    });
+    // A refspec that names a default branch needs no lookup.
+    assert.equal(decide("git push origin main", outside).decision, "block");
+  });
 });
+
+/** The ref a remote's HEAD points at when its default branch is `trunk`. */
+const ORIGIN_TRUNK = "refs/remotes/origin/trunk";
+
+/** Runs git with `args` in `repo`, without the user's or the system's config. */
+function git(repo: string, ...args: string[]): void {
+  execFileSync("git", ["-C", repo, ...args], {
+    stdio: "ignore",
+    env: {
+      ...process.env,
+      GIT_CONFIG_GLOBAL: devNull,
+      GIT_CONFIG_NOSYSTEM: "1",
+    },
+  });
+}
+
+/** A new, empty git repository with `branch` checked out and no commit. */
+function gitRepository(branch: string): string {
+  const repo = tempDir("keelson-guard-");
+  git(repo, "init", "--quiet", `--initial-branch=${branch}`);
+  return repo;
+}
 
 /**
  * A repository with read-only-guard's module installed where install puts

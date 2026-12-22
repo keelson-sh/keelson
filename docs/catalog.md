@@ -60,19 +60,19 @@ Installed by `init` when the person ticks it in the bundles list, or with
 ([ADR 0096](adr/0096-init-lists-the-catalogs-bundles.md)). Otherwise
 `keelson add official/software-engineering` adds it.
 
-| Pack                    | What it is                                                                                                                                                                         | Source / license                                                                                               |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `git-guard`             | A hook that blocks the git commands of the [lose-work set](#git-guards-lose-work-set). The first real test of hooks across agents ([ADR 0024](adr/0024-canonical-hook-events.md)). | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)), after mattpocock/skills' git guard (MIT) |
-| `fix-bug`               | Reproduce, find the root cause, fix, prove it                                                                                                                                      | Superpowers' systematic-debugging (MIT) or mattpocock's diagnosing-bugs (MIT)                                  |
-| `implement-feature`     | Build a change from a named data shape                                                                                                                                             | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                           |
-| `tdd`                   | Test-first development                                                                                                                                                             | Superpowers (MIT)                                                                                              |
-| `code-review`           | Asking for and responding to review. Its skill is named `review-loop`, because Claude Code ships a built-in `/code-review` command.                                                | Superpowers (MIT)                                                                                              |
-| `prove-it-works`        | Verify against the real artifact before calling a task done                                                                                                                        | Superpowers' verification-before-completion (MIT); the same idea appears in pstack                             |
-| `to-spec`, `to-tickets` | Turn a conversation into a spec, and a spec into tracker tickets. Manual.                                                                                                          | mattpocock/skills (MIT)                                                                                        |
-| `correct`               | Turn a repeated agent mistake into a check, at the highest level that works                                                                                                        | pstack (MIT)                                                                                                   |
-| `verify-skill`          | Generate a project-owned skill that proves the app behaves                                                                                                                         | pstack's create-verification-skill (MIT)                                                                       |
-| `engineering-quality`   | A rule: a definition of done in proportion to the change                                                                                                                           | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                           |
-| `writing-for-agents`    | How to write skills, rules and entry files                                                                                                                                         | mattpocock/skills (MIT)                                                                                        |
+| Pack                    | What it is                                                                                                                                                                                                          | Source / license                                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `git-guard`             | A hook that blocks the git commands of the [lose-work set](#git-guards-lose-work-set) and a push to the default branch. The first real test of hooks across agents ([ADR 0024](adr/0024-canonical-hook-events.md)). | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md)), after mattpocock/skills' git guard (MIT) |
+| `fix-bug`               | Reproduce, find the root cause, fix, prove it                                                                                                                                                                       | Superpowers' systematic-debugging (MIT) or mattpocock's diagnosing-bugs (MIT)                                  |
+| `implement-feature`     | Build a change from a named data shape                                                                                                                                                                              | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                           |
+| `tdd`                   | Test-first development                                                                                                                                                                                              | Superpowers (MIT)                                                                                              |
+| `code-review`           | Asking for and responding to review. Its skill is named `review-loop`, because Claude Code ships a built-in `/code-review` command.                                                                                 | Superpowers (MIT)                                                                                              |
+| `prove-it-works`        | Verify against the real artifact before calling a task done                                                                                                                                                         | Superpowers' verification-before-completion (MIT); the same idea appears in pstack                             |
+| `to-spec`, `to-tickets` | Turn a conversation into a spec, and a spec into tracker tickets. Manual.                                                                                                                                           | mattpocock/skills (MIT)                                                                                        |
+| `correct`               | Turn a repeated agent mistake into a check, at the highest level that works                                                                                                                                         | pstack (MIT)                                                                                                   |
+| `verify-skill`          | Generate a project-owned skill that proves the app behaves                                                                                                                                                          | pstack's create-verification-skill (MIT)                                                                       |
+| `engineering-quality`   | A rule: a definition of done in proportion to the change                                                                                                                                                            | Written fresh ([ADR 0028](adr/0028-write-rules-and-skills-fresh.md))                                           |
+| `writing-for-agents`    | How to write skills, rules and entry files                                                                                                                                                                          | mattpocock/skills (MIT)                                                                                        |
 
 ### `typescript-react`
 
@@ -201,27 +201,32 @@ besides `git-guard`: `engineering-quality`, `implement-feature`, `tdd`,
 `catalog.json` that holds the entries of the copied packs and one listed outside
 skill ([ADR 0077](adr/0077-what-init-checks-asks-and-writes.md),
 [ADR 0096](adr/0096-init-lists-the-catalogs-bundles.md),
-[ADR 0097](adr/0097-versions-below-1-0-0.md)). A change to any of them is copied
-to the other place by hand.
+[ADR 0097](adr/0097-versions-below-1-0-0.md)). The `git-guard` copy is the pack
+at its version 0.2.0
+([ADR 0108](adr/0108-git-guard-blocks-a-push-to-the-default-branch.md)). A
+change to any of them is copied to the other place by hand.
 
 ### git-guard's lose-work set
 
 `git-guard` blocks, before an agent runs it, a git command that throws away work
 that cannot be recovered or rewrites shared history
-([ADR 0063](adr/0063-guard-packs-local-catalog-and-lose-work-set.md)):
+([ADR 0063](adr/0063-guard-packs-local-catalog-and-lose-work-set.md)), and,
+since its version 0.2.0, a push to the default branch
+([ADR 0108](adr/0108-git-guard-blocks-a-push-to-the-default-branch.md)):
 
-| Blocked                                                      | Not blocked                                     |
-| ------------------------------------------------------------ | ----------------------------------------------- |
-| `push --force`, `-f`, `--force-with-lease`, or a `+` refspec | `push` without them                             |
-| `push --delete`, `-d`, or a `:branch` refspec                |                                                 |
-| `reset --hard`                                               | `reset` in any other mode                       |
-| `clean -f`                                                   | `clean -n` or `--dry-run`, with or without `-f` |
-| `checkout -- <path>`, `checkout .`                           | `checkout <branch>`, `checkout -b <branch>`     |
-| `restore`, unless with `--staged` and without `--worktree`   | `restore --staged`                              |
-| `branch -D`, or `--delete` with `--force`                    | `branch -d`                                     |
-| `stash drop`, `stash clear`                                  | `stash`, `stash pop`, `stash list`              |
-| `filter-branch`                                              |                                                 |
-| `reflog expire`, `gc --prune=now`                            | `reflog`, `gc`                                  |
+| Blocked                                                              | Not blocked                                             |
+| -------------------------------------------------------------------- | ------------------------------------------------------- |
+| `push --force`, `-f`, `--force-with-lease`, or a `+` refspec         | `push` of another branch without them                   |
+| `push --delete`, `-d`, or a `:branch` refspec                        |                                                         |
+| `push` to the default branch; `push --all`, `--branches`, `--mirror` | `push` of any other branch, of a tag, and `push --tags` |
+| `reset --hard`                                                       | `reset` in any other mode                               |
+| `clean -f`                                                           | `clean -n` or `--dry-run`, with or without `-f`         |
+| `checkout -- <path>`, `checkout .`                                   | `checkout <branch>`, `checkout -b <branch>`             |
+| `restore`, unless with `--staged` and without `--worktree`           | `restore --staged`                                      |
+| `branch -D`, or `--delete` with `--force`                            | `branch -d`                                             |
+| `stash drop`, `stash clear`                                          | `stash`, `stash pop`, `stash list`                      |
+| `filter-branch`                                                      |                                                         |
+| `reflog expire`, `gc --prune=now`                                    | `reflog`, `gc`                                          |
 
 It reads the command as a shell splits it: commands joined with `&&`, `||`, `;`,
 `|` or a new line, inside `( )`, `$( )`, backticks, `sh -c` and `eval`; quoted
@@ -231,6 +236,13 @@ git's own options before the subcommand, such as `-C <dir>` and
 only mentions a command, in a commit message, an `echo` or a here-document, is
 not blocked. The block reason names the command and says the person can run it
 themselves.
+
+The default branch is `main`, `master`, and the branch the remote's HEAD names
+in the clone. A push is to it when a refspec's destination is that branch, or
+when it has no refspec while that branch is checked out. The guard asks git for
+the checked-out branch in the folder the push runs in, following a `cd <dir>`
+earlier in the command line and git's `-C <dir>`. When git cannot say, the push
+is allowed, so an agent can always push its own branch and open a pull request.
 
 Packs marked "written fresh" are written from scratch or adapted from a
 third-party source under [ADR 0028](adr/0028-write-rules-and-skills-fresh.md).

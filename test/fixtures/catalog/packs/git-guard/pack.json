@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "name": "git-guard",
-  "version": "0.1.0",
-  "description": "Blocks git commands that throw away work that cannot be recovered, or rewrite shared history, before an agent runs them.",
+  "version": "0.2.0",
+  "description": "Blocks git commands that throw away work that cannot be recovered, rewrite shared history, or push to the default branch, before an agent runs them.",
   "license": "MIT",
   "hooks": [
     {

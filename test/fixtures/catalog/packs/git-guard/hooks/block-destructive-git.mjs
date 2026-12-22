@@ -1,5 +1,6 @@
 // git-guard: blocks git commands that throw away work that cannot be
-// recovered, or rewrite shared history, before an agent runs them.
+// recovered, rewrite shared history, or push to the default branch, before
+// an agent runs them.
 //
 // keelson's runner calls this module on `before-shell-command` with
 // `{ event, command, cwd }`. It reads the command as a shell would split
@@ -13,6 +14,9 @@
 // Blocked:
 //   push --force, -f, --force-with-lease, or a `+` refspec
 //   push --delete, -d, or a `:branch` refspec
+//   push to the default branch: `main`, `master`, or the branch the
+//     remote's HEAD names; by a refspec, or with no refspec while that
+//     branch is checked out; and push --all, --branches or --mirror
 //   reset --hard
 //   clean -f (not with -n or --dry-run)
 //   checkout -- <path>, checkout .
@@ -23,7 +27,18 @@
 //   reflog expire
 //   gc --prune=now
 //
+// A push of any other branch is allowed, so an agent can push its branch
+// and open a pull request. To tell which branch a push without a refspec
+// sends, and what the remote's default branch is, the module asks git in
+// the folder the command runs in: the hook's `cwd`, a `cd <dir>` earlier
+// in the command, and git's `-C <dir>`. When git cannot say, the push is
+// allowed: the guard never blocks on its own failure.
+//
 // The person can still run any of these themselves; the reason says so.
+
+import { execFileSync } from "node:child_process";
+import { homedir } from "node:os";
+import { resolve } from "node:path";
 
 /** Words that start a command without being the command. */
 const KEYWORDS = new Set([
@@ -53,6 +68,18 @@ const GIT_VALUE_OPTIONS = new Set([
   "--namespace",
   "--config-env",
 ]);
+
+/** The options of a push that take the next word as value. */
+const PUSH_VALUE_OPTIONS = new Set([
+  "-o",
+  "--push-option",
+  "--repo",
+  "--receive-pack",
+  "--exec",
+]);
+
+/** The branch names that are a default branch whatever the remote says. */
+const DEFAULT_BRANCHES = ["main", "master"];
 
 /** Redirection operators, longest first. */
 const OPERATORS = [
@@ -349,15 +376,78 @@ function shellScript(args) {
  * options; undefined when there is no subcommand.
  */
 function gitSubcommand(args) {
+  const folders = [];
   let i = 0;
   while (i < args.length && args[i].startsWith("-")) {
     const option = args[i];
     i += 1;
     if (option === "--") break;
-    if (GIT_VALUE_OPTIONS.has(option)) i += 1;
+    if (GIT_VALUE_OPTIONS.has(option)) {
+      if (option === "-C" && i < args.length) folders.push(args[i]);
+      i += 1;
+    }
   }
   if (i >= args.length) return undefined;
-  return { name: args[i], args: args.slice(i + 1) };
+  return { name: args[i], args: args.slice(i + 1), folders };
+}
+
+/**
+ * What git prints for `args` in `folder`, trimmed; undefined when the
+ * folder is not known, git fails or takes longer than two seconds.
+ */
+function askGit(folder, args) {
+  if (folder === undefined) return undefined;
+  try {
+    const out = execFileSync("git", ["-C", folder, ...args], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 2000,
+      windowsHide: true,
+    }).trim();
+    return out === "" ? undefined : out;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The branch checked out in `folder`, or undefined when git cannot say. */
+function currentBranch(folder) {
+  return askGit(folder, ["symbolic-ref", "--short", "-q", "HEAD"]);
+}
+
+/**
+ * The default branches of `remote` as seen from `folder`: `main`,
+ * `master`, and the branch `refs/remotes/<remote>/HEAD` names when the
+ * clone records one.
+ */
+function defaultBranches(folder, remote) {
+  const names = new Set(DEFAULT_BRANCHES);
+  const head = askGit(folder, [
+    "symbolic-ref",
+    "--short",
+    "-q",
+    `refs/remotes/${remote}/HEAD`,
+  ]);
+  if (head !== undefined && head.startsWith(`${remote}/`)) {
+    names.add(head.slice(remote.length + 1));
+  }
+  return names;
+}
+
+/**
+ * The folder a `cd <dir>` leaves a command line in, from `folder`;
+ * undefined when it cannot be told, as for `cd -` or a variable.
+ */
+function afterCd(folder, args) {
+  const targets = args.filter((arg) => !/^-[LPe@]+$/.test(arg));
+  if (targets.length === 0) return homedir();
+  const target = targets[0];
+  if (folder === undefined || targets.length > 1) return undefined;
+  if (target === "-" || /[$`*?[\]{}]/.test(target)) return undefined;
+  if (target === "~") return homedir();
+  if (target.startsWith("~/")) return resolve(homedir(), target.slice(2));
+  if (target.startsWith("~")) return undefined;
+  return resolve(folder, target);
 }
 
 /**
@@ -404,10 +494,41 @@ function hasShort(options, letter, withValue = "") {
   });
 }
 
+/**
+ * The remote and the refspecs of a push: its words that are not options,
+ * without the values of the options that take one.
+ */
+function pushTargets(args) {
+  const dashes = args.indexOf("--");
+  const before = dashes < 0 ? args : args.slice(0, dashes);
+  const words = [];
+  for (let i = 0; i < before.length; i += 1) {
+    const arg = before[i];
+    if (PUSH_VALUE_OPTIONS.has(arg)) i += 1;
+    else if (!arg.startsWith("-")) words.push(arg);
+  }
+  if (dashes >= 0) words.push(...args.slice(dashes + 1));
+  return { remote: words[0], refspecs: words.slice(1) };
+}
+
+/**
+ * The branch a refspec pushes to, or undefined when it names no branch:
+ * the part after `:`, or the whole refspec, with `HEAD` read as
+ * `current` and without `refs/heads/`. A tag or another ref is no branch.
+ */
+function destinationBranch(refspec, current) {
+  const colon = refspec.lastIndexOf(":");
+  let name = colon < 0 ? refspec : refspec.slice(colon + 1);
+  if (name === "HEAD" || name === "@") name = current;
+  if (name === undefined || name === "") return undefined;
+  if (name.startsWith("refs/heads/")) return name.slice("refs/heads/".length);
+  return name.startsWith("refs/") ? undefined : name;
+}
+
 /** Why a push is blocked, or undefined. */
-function push(args) {
-  const { options, positional, afterDashes } = readArguments(args);
-  const refspecs = [...positional.slice(1), ...afterDashes];
+function push(args, folder) {
+  const { options } = readArguments(args);
+  const { remote, refspecs } = pushTargets(args);
   const forced =
     hasLong(options, "force") ||
     options.some((option) => /^--force-with-lease(=|$)/.test(option)) ||
@@ -421,7 +542,29 @@ function push(args) {
     hasShort(options, "d", "o") ||
     refspecs.some((refspec) => refspec.startsWith(":") && refspec.length > 1);
   if (deletes) return "it deletes a branch or tag on the remote";
-  return undefined;
+  const every =
+    options.includes("--all") ||
+    options.includes("--branches") ||
+    options.includes("--mirror");
+  if (every) {
+    return "it pushes every branch, the default branch among them; push your own branch and open a pull request instead";
+  }
+  const defaults = defaultBranches(folder, remote ?? "origin");
+  const current = currentBranch(folder);
+  // Without a refspec git sends the checked-out branch, or with --tags
+  // the tags alone.
+  const destinations =
+    refspecs.length > 0
+      ? refspecs.map((refspec) => destinationBranch(refspec, current))
+      : options.includes("--tags")
+        ? []
+        : [current];
+  const branch = destinations.find(
+    (name) => name !== undefined && defaults.has(name),
+  );
+  return branch === undefined
+    ? undefined
+    : `it pushes to the default branch ${branch}; push another branch and open a pull request instead`;
 }
 
 /** Why a reset is blocked, or undefined. */
@@ -517,9 +660,10 @@ const SUBCOMMANDS = {
  * The blocked git commands in `source`, each as its text and why, looking
  * inside shells started with `-c` and inside `eval`.
  */
-function blockedCommands(source, depth = 0) {
+function blockedCommands(source, cwd, depth = 0) {
   const blocked = [];
   if (depth > 8) return blocked;
+  let folder = cwd;
   for (const { words, text } of readScript(source).commands) {
     const [program, ...args] = withoutPrefixes(words);
     if (program === undefined) continue;
@@ -527,10 +671,14 @@ function blockedCommands(source, depth = 0) {
     if (SHELLS.has(name)) {
       const script = shellScript(args);
       if (script !== undefined) {
-        blocked.push(...blockedCommands(script, depth + 1));
+        blocked.push(...blockedCommands(script, folder, depth + 1));
       }
     } else if (name === "eval") {
-      blocked.push(...blockedCommands(args.join(" "), depth + 1));
+      blocked.push(...blockedCommands(args.join(" "), folder, depth + 1));
+    } else if (name === "cd") {
+      folder = afterCd(folder, args);
+    } else if (name === "pushd" || name === "popd") {
+      folder = undefined;
     } else if (name === "git") {
       const subcommand = gitSubcommand(args);
       const check =
@@ -539,7 +687,11 @@ function blockedCommands(source, depth = 0) {
           : Object.hasOwn(SUBCOMMANDS, subcommand.name)
             ? SUBCOMMANDS[subcommand.name]
             : undefined;
-      const why = check?.(subcommand.args);
+      const inFolder =
+        subcommand === undefined || folder === undefined
+          ? folder
+          : resolve(folder, ...subcommand.folders);
+      const why = check?.(subcommand.args, inFolder);
       if (why !== undefined) blocked.push({ text, why });
     }
   }
@@ -548,13 +700,14 @@ function blockedCommands(source, depth = 0) {
 
 /**
  * keelson hook on `before-shell-command`: blocks a command that holds a
- * git command from the lose-work set, naming it and saying why; allows
- * every other command.
+ * git command from the lose-work set or a push to the default branch,
+ * naming it and saying why; allows every other command.
  */
 export default function blockDestructiveGit(input) {
   const command = input?.command;
   if (typeof command !== "string") return { decision: "allow" };
-  const blocked = blockedCommands(command);
+  const cwd = typeof input.cwd === "string" ? input.cwd : process.cwd();
+  const blocked = blockedCommands(command, cwd);
   if (blocked.length === 0) return { decision: "allow" };
   const reasons = blocked.map(({ text, why }) => `\`${text}\`: ${why}`);
   return {

@@ -1,3 +1,11 @@
+exports[`git-guard > blocks a push without a refspec while a default branch is checked out 1`] = `
+[
+  "git-guard blocked \`git push\`: it pushes to the default branch main; push another branch and open a pull request instead. Do not work around this block: if the person wants it, they can run it themselves.",
+  "git-guard blocked \`git push origin feature:master\`: it pushes to the default branch master; push another branch and open a pull request instead. Do not work around this block: if the person wants it, they can run it themselves.",
+  "git-guard blocked \`git push --all\`: it pushes every branch, the default branch among them; push your own branch and open a pull request instead. Do not work around this block: if the person wants it, they can run it themselves."
+]
+`;
+
 exports[`git-guard > names each blocked command as written, and says the person can run it 1`] = `
 [
   "git-guard blocked \`git reset --hard HEAD~1\`: it throws away uncommitted changes, which cannot be recovered. Do not work around this block: if the person wants it, they can run it themselves.",
