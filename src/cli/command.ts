@@ -66,6 +66,12 @@ export interface CommandIo extends Output {
    * consent. The system clock when absent; tests inject a fixed one.
    */
   readonly clock?: () => Date;
+  /**
+   * True when keelson runs from npm's npx cache and not from an install, so
+   * the person has no `keelson` command to run. Such a run ends with a note
+   * when its output names a keelson command (ADR 0104). False when absent.
+   */
+  readonly fromNpxCache?: boolean;
 }
 
 /** The options every command accepts (docs/spec/cli.md#global-options). */

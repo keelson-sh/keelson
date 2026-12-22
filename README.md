@@ -80,9 +80,9 @@ npm install -D @keelson-sh/keelson   # in an existing repository; then: npx keel
 `package.json` and `node_modules/`, so start a new project with
 `npx @keelson-sh/keelson init` or the global install. keelson's own messages
 name commands as `keelson <command>`; without an install, run them as
-`npx @keelson-sh/keelson <command>`. A bare `npx keelson` does not run this CLI
-without one of these installs: the unscoped name `keelson` on npm belongs to
-another account.
+`npx @keelson-sh/keelson <command>`, as a note at the end of such a run says. A
+bare `npx keelson` does not run this CLI without one of these installs: the
+unscoped name `keelson` on npm belongs to another account.
 
 An unrelated npm package, `keelson-cli`, also installs a `keelson` command, so
 the two cannot be installed globally side by side.

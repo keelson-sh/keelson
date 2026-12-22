@@ -1,0 +1,3 @@
+exports[`a run from the npx cache > ends with the note on standard error when its output names a command 1`] = `
+"Note: keelson is not installed here, so run its commands as npx @keelson-sh/keelson <command>, or install it with npm install -g @keelson-sh/keelson.\\n"
+`;
