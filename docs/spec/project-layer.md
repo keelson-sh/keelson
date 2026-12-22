@@ -267,7 +267,9 @@ content of this kind.
   its folder: `hooks/x.mjs` is `.agents/project/hooks/x.mjs`. Ids and server
   names are unique within one file; a project id may equal a pack's
   ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)). A
-  fork needs neither file, because its lockfile entry keeps its lists.
+  project MCP server with the name of a pack's server is written in place of the
+  pack's ([ADR 0106](../adr/0106-a-project-mcp-entry-stands-in-for-a-packs.md)).
+  A fork needs neither file, because its lockfile entry keeps its lists.
 - **Ownership.** The lockfile lists every pack-owned path. Anything else in
   `.agents/skills/` or `.agents/rules/` is project-owned. That covers skills the
   team wrote and skills another tool installed, such as the skills CLI.

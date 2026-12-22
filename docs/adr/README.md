@@ -103,10 +103,10 @@ rejected options, not who proposed what.
 | [0062](0062-runner-starts-on-node-12.md)                               | The runner starts on Node 12.20                                               | Accepted                   |
 | [0063](0063-guard-packs-local-catalog-and-lose-work-set.md)            | The guard packs' local catalog folder, and git-guard's lose-work set          | Accepted                   |
 | [0064](0064-three-agents-tested-in-real-sessions.md)                   | Three agents tested in real sessions, and Kimi Code's hooks                   | Accepted                   |
-| [0065](0065-project-owned-hooks-checks-and-mcp-entries.md)             | Project-owned hooks, checks and MCP entries                                   | Accepted                   |
+| [0065](0065-project-owned-hooks-checks-and-mcp-entries.md)             | Project-owned hooks, checks and MCP entries                                   | Superseded in part by 0106 |
 | [0066](0066-the-runners-sync.md)                                       | The runner's `sync`                                                           | Accepted                   |
 | [0067](0067-asking-which-to-keep-on-a-name-collision.md)               | Asking which to keep on a name collision with project-owned content           | Accepted                   |
-| [0068](0068-what-adopt-detects-asks-and-writes.md)                     | What `adopt` detects, asks and writes                                         | Accepted                   |
+| [0068](0068-what-adopt-detects-asks-and-writes.md)                     | What `adopt` detects, asks and writes                                         | Superseded in part by 0106 |
 | [0069](0069-what-facts-set-accepts.md)                                 | What `facts set` accepts                                                      | Accepted                   |
 | [0070](0070-facts-in-the-lockfile-and-the-install-time-facts-check.md) | Facts in the lockfile and the install-time facts check                        | Accepted                   |
 | [0071](0071-forks-entry-name-and-commands.md)                          | Forks: the lockfile entry, the name, and the fork commands                    | Accepted                   |
@@ -143,3 +143,4 @@ rejected options, not who proposed what.
 | [0102](0102-find-packs.md)                                             | `find-packs`, finding packs from the agent                                    | Accepted                   |
 | [0103](0103-minkeelson-is-enforced.md)                                 | `minKeelson` is enforced                                                      | Accepted                   |
 | [0104](0104-a-closing-note-for-a-run-through-npx.md)                   | A closing note for a run through npx                                          | Accepted                   |
+| [0106](0106-a-project-mcp-entry-stands-in-for-a-packs.md)              | A project MCP entry stands in for a pack's                                    | Accepted                   |

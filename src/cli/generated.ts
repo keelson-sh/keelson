@@ -562,7 +562,7 @@ export function generatedFiles(input: GeneratedInput): Generated {
     changes,
     adapters,
     report,
-    notes: entry.notes,
+    notes: [...entry.notes, ...mcp.notes],
     warnings,
   };
 }

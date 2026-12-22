@@ -82,5 +82,5 @@ exports[`keeping the rest of a config file > refuses a server of the same name k
 `;
 
 exports[`keeping the rest of a config file > refuses two installed packs with a server of the same name 1`] = `
-"keelson add: Packs, or a pack and the project's MCP file, have MCP servers of the same name, and an agent's config holds one server per name.\\ndocs-server: official/mcp-pack, official/other-pack\\nKeep only one of the packs that use each name installed, or rename the server in .agents/project/mcp.json, then run the command again.\\n"
+"keelson add: Packs have MCP servers of the same name, and an agent's config holds one server per name.\\ndocs-server: official/mcp-pack, official/other-pack\\nKeep only one of the packs that use each name installed, then run the command again.\\n"
 `;

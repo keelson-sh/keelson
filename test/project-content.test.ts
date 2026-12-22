@@ -140,17 +140,42 @@ describe("sync writes the project's own MCP entries (ADR 0065)", () => {
     assert.deepEqual((await verify(repo)).findings, []);
   });
 
-  it("refuses a project server with the name of a pack's server, and writes nothing", async (t) => {
+  it("writes the project's server in place of a pack's of the same name, with a note, and the pack's once the project's goes (ADR 0106)", async (t) => {
+    const own: McpEntry = { name: SERVER.name, command: "own-server" };
     const repo = setup({
-      [CONFIG_PATH]: config(["claude-code"]),
+      [CONFIG_PATH]: config(["claude-code", "codex"]),
       [LOCKFILE_PATH]: lockfile({ "acme/example-pack": { mcp: [SERVER] } }),
-      [PROJECT_MCP_PATH]: json([SERVER]),
+      [PROJECT_MCP_PATH]: json([own]),
     });
-    const before = tree(repo);
+    const servers = (): Record<string, { command: string }> =>
+      (
+        JSON.parse(text(repo, ".mcp.json")) as {
+          mcpServers: Record<string, { command: string }>;
+        }
+      ).mcpServers;
+
     const result = await run(repo, ["sync", "--yes"]);
-    assert.equal(result.code, 1);
-    assert.deepEqual(tree(repo), before);
-    t.assert.snapshot(result.err);
+    assert.equal(result.code, 0, result.err);
+    t.assert.snapshot(
+      result.out.split("\n").filter((line) => line.includes("MCP server")),
+    );
+    assert.deepEqual(servers(), {
+      "example-server": { command: "own-server" },
+    });
+    assert.match(text(repo, ".codex/config.toml"), /^command = "own-server"$/m);
+    assert.deepEqual(lock(repo).packs["acme/example-pack"]?.mcp, [SERVER]);
+    // The fixture's keelson file names no source, which verify also reports.
+    const findings = async (): Promise<string[]> =>
+      (await verify(repo)).findings
+        .map((finding) => finding.rule)
+        .filter((rule) => rule !== "source-not-named");
+    assert.deepEqual(await findings(), []);
+
+    write(repo, PROJECT_MCP_PATH, json([]));
+    await sync(repo);
+    assert.equal(servers()["example-server"]?.command, "node");
+    assert.match(text(repo, ".codex/config.toml"), /^command = "node"$/m);
+    assert.deepEqual(await findings(), []);
   });
 });
 

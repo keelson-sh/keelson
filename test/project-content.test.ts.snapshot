@@ -44,8 +44,10 @@ exports[`a project file that is not valid (ADR 0065) > stops sync, naming the fi
 ]
 `;
 
-exports[`sync writes the project's own MCP entries (ADR 0065) > refuses a project server with the name of a pack's server, and writes nothing 1`] = `
-"keelson sync: Packs, or a pack and the project's MCP file, have MCP servers of the same name, and an agent's config holds one server per name.\\nexample-server: acme/example-pack, .agents/project/mcp.json\\nKeep only one of the packs that use each name installed, or rename the server in .agents/project/mcp.json, then run the command again.\\n"
+exports[`sync writes the project's own MCP entries (ADR 0065) > writes the project's server in place of a pack's of the same name, with a note, and the pack's once the project's goes (ADR 0106) 1`] = `
+[
+  "Note: The MCP server example-server is in .agents/project/mcp.json and in acme/example-pack, so keelson writes the project's entry and not the pack's."
+]
 `;
 
 exports[`the runner's checks run the project's own checks (ADR 0065) > reports their findings after the packs', under project 1`] = `

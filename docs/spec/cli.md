@@ -896,10 +896,9 @@ copies has a path that is not plain, when an agent's MCP file holds a server
 keelson did not write under the name of one it writes, when such a file is not
 plain JSON (for `opencode.jsonc`, it has comments or trailing commas), is not
 TOML as keelson reads it, or writes the servers' key as a value, when two
-installed packs, or a pack and `.agents/project/mcp.json`, have MCP servers of
-the same name ([MCP config](adapters.md#mcp-config)), when
-`.agents/project/hooks.json` or `.agents/project/mcp.json` is not valid, naming
-the file and each problem
+installed packs have MCP servers of the same name
+([MCP config](adapters.md#mcp-config)), when `.agents/project/hooks.json` or
+`.agents/project/mcp.json` is not valid, naming the file and each problem
 ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)), when an
 agent's hook file holds keelson's line in an entry keelson did not write, or is
 not plain JSON, when a file keelson did not write holds the path of keelson's
