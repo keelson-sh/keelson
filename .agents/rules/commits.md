@@ -19,6 +19,12 @@ always: true
   (format check, lint, type check, build, tests with coverage) passes. Report
   every check as passed, failed, blocked or not applicable, with the reason. A
   skipped check is not a pass.
+- A change that touches only Markdown in `docs/` or at the repository root
+  cannot change what lint, the type check, the build or the tests read. For such
+  a change run `npm run format:check` and
+  `node .agents/keelson/runner.mjs verify`, as CI does, and report the other
+  checks as not applicable. Markdown anywhere else, such as `.agents/` or
+  `test/fixtures/`, is not such a change: run `npm run check`.
 - Before committing, read the staged diff: no unrelated edits, no secrets, no
   lockfile churn the change did not need. Never discard changes you did not
   make.
