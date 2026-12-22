@@ -52,9 +52,12 @@ These rules apply to every command.
   left undone ([ADR 0021](../adr/0021-bundles-are-subscriptions.md)). One
   exception: `--yes` lets [`adopt`](#adopt) replace a symlink with real copies
   of its target, which loses no content
-  ([ADR 0068](../adr/0068-what-adopt-detects-asks-and-writes.md)). It also never
-  installs a suggested pack; it lists it, and the exit code does not change for
-  it ([`add`](#add)).
+  ([ADR 0068](../adr/0068-what-adopt-detects-asks-and-writes.md)). Another:
+  `--collisions replace` on [`add`](#add) and [`adopt`](#adopt) is the person's
+  own decision to replace the project's skills and rules that share a pack's
+  name ([ADR 0107](../adr/0107-one-question-for-every-shared-name.md)). It also
+  never installs a suggested pack; it lists it, and the exit code does not
+  change for it ([`add`](#add)).
 - **All or nothing.** A command that fails leaves the repository as it found it.
 - **A run through npx without an install.** When keelson runs from npm's npx
   cache, a folder named `_npx`, and what the command printed names a keelson
@@ -192,7 +195,7 @@ npx @keelson-sh/keelson init
 ### adopt
 
 ```
-keelson adopt
+keelson adopt [--collisions <keep|replace>]
 ```
 
 Brings an existing repository under keelson
@@ -258,15 +261,17 @@ plan, then prints the CI step for verify.
    and consent for a source that is not official, and the install-time facts
    check, which checks the facts adopt writes. A name a pack shares with the
    project's skill or rule, a skill moved from a second skills folder or one
-   `skills-lock.json` lists included, is asked about per name as `add` asks;
-   keep, the default and the only choice without a terminal, leaves the pack out
-   and names it. For a skill `skills-lock.json` lists, a note says the skills
-   CLI could write over the pack's copy; adopt never edits `skills-lock.json`.
-   An MCP server or keelson's hook line already in an agent's file under a name
-   keelson writes, which keelson did not write, is taken as keelson's when it
-   holds what keelson writes. A server that differs is asked about the same way;
-   a hook line that differs stops adopt. The repository's own servers under
-   other names stay where they are.
+   `skills-lock.json` lists included, is asked about as `add` asks: one question
+   first for two or more names, then per name; keep, the default and the only
+   choice without a terminal unless `--collisions` is given, leaves the pack out
+   and names it ([ADR 0107](../adr/0107-one-question-for-every-shared-name.md)).
+   For a skill `skills-lock.json` lists, a note says the skills CLI could write
+   over the pack's copy; adopt never edits `skills-lock.json`. An MCP server or
+   keelson's hook line already in an agent's file under a name keelson writes,
+   which keelson did not write, is taken as keelson's when it holds what keelson
+   writes. A server that differs is asked about the same way; a hook line that
+   differs stops adopt. The repository's own servers under other names stay
+   where they are.
 7. **The plan.** In one plan, all or nothing, it writes:
    - the facts file;
    - the keelson file, with the source `official` when there was none, and the
@@ -311,7 +316,8 @@ symlink question or a differing skill stops it, when the repository already has
 a lockfile, when a pack to install is refused for a reason other than a name,
 when a hook line keelson did not write differs from its own, and in the cases
 `sync` refuses. A source it cannot reach, a suggestion left uninstalled and a
-pack left out for a kept name do not change it. `2` when given an argument.
+pack left out for a kept name do not change it. `2` when given an argument, or a
+`--collisions` value that is neither `keep` nor `replace`.
 
 ```
 cd services-monorepo
@@ -323,7 +329,7 @@ npx @keelson-sh/keelson adopt
 ### add
 
 ```
-keelson add <pack | bundle>
+keelson add <pack | bundle> [--collisions <keep|replace>]
 keelson add <pack>@<version>
 ```
 
@@ -349,6 +355,19 @@ With `--yes`, without a terminal or in CI, nothing is asked: `add` names each
 collision and exits non-zero, writing nothing. A name another installed pack, or
 another pack in the plan, uses is refused with no question
 ([ADR 0067](../adr/0067-asking-which-to-keep-on-a-name-collision.md)).
+
+With two or more such names left to ask about, `add` first lists them and asks
+once, "Your project already uses these names. Which do you want?": "Keep all of
+mine", which Enter gives, "Use all of the packs'", or "Choose one by one", which
+asks per name as above. The answer holds for the rest of the run. A fork is
+always asked about on its own.
+
+`--collisions keep` or `--collisions replace` gives that answer for every skill
+and rule name without a question, in a terminal or not. `keep` leaves the pack
+out, as a keep answered in a terminal does. `replace` plans the replacement,
+which still needs `--yes` or a yes to be applied. It does not settle a fork, and
+it changes nothing when the pack is already installed
+([ADR 0107](../adr/0107-one-question-for-every-shared-name.md)).
 
 Adding a pack that was forked asks once, "dev/tdd was forked as tdd. Replace the
 fork with the pack?", after saying whether the fork is unmodified or has changes
@@ -470,9 +489,10 @@ of a version the lockfile records from a git source it lists has moved
 ([Lockfile and updates](lockfile-and-updates.md#fetch-mechanics)).
 
 **Exit codes:** non-zero on a validation error, a name collision with another
-pack, a name collision with project-owned content in a run without questions,
-missing consent, a refused install, a moved tag, or a version named for a
-bundle. On an installed pack, the exit codes of [`update`](#update) apply.
+pack, a name collision with project-owned content in a run without questions and
+without `--collisions`, missing consent, a refused install, a moved tag, or a
+version named for a bundle. On an installed pack, the exit codes of
+[`update`](#update) apply.
 
 ```
 npx @keelson-sh/keelson add official/software-engineering

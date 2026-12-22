@@ -27,9 +27,14 @@ import {
   choicesData,
   chooseCollisions,
   collisionOf,
+  collisionPolicy,
+  collisionsUsage,
+  COLLISIONS_OPTION,
   forksAfter,
+  settlesAll,
   type Collision,
   type CollisionChoice,
+  type CollisionPolicy,
 } from "./collision-choice.ts";
 import { NAMESPACED, OFFICIAL_SOURCE, SEMVER } from "../formats/primitives.ts";
 import {
@@ -193,7 +198,8 @@ interface Settled {
  * Plans the members until every name collision with project-owned content
  * has a choice (ADR 0067): a refusal of any other kind refuses the add as a
  * whole; in a run that is not interactive, a collision does too, naming
- * it, so nothing is written; otherwise each collision not chosen yet is
+ * it, so nothing is written, unless `--collisions` settles it (ADR 0107);
+ * otherwise each collision not chosen yet is
  * asked (chooseCollisions), a member with a keep is left out with the
  * members that need it (leftOut), and the rest is planned again with the
  * content chosen to be replaced.
@@ -203,7 +209,12 @@ async function settle(
   members: readonly Member[],
   context: { root: string; lockfile: Lockfile | undefined; date: string },
   chosen: Map<string, CollisionChoice>,
-  asking: { interactive: boolean; json: boolean; io: CommandIo },
+  asking: {
+    interactive: boolean;
+    json: boolean;
+    io: CommandIo;
+    policy: CollisionPolicy;
+  },
 ): Promise<Settled> {
   for (;;) {
     const out = leftOut(members, chosen);
@@ -225,7 +236,11 @@ async function settle(
           .map((m) => m.name),
       };
     }
-    if (!asking.interactive || collisions.includes(undefined)) {
+    const settled = collisions.every(
+      (collision) =>
+        collision !== undefined && settlesAll(asking.policy, collision),
+    );
+    if (collisions.includes(undefined) || (!asking.interactive && !settled)) {
       throw refusalError(
         `${added.name} cannot be installed, and nothing was changed.`,
         `Resolve each reason above, then add the ${added.kind} again.`,
@@ -487,6 +502,8 @@ interface AddContext {
   readonly files: { config: KeelsonConfig; lockfile: Lockfile | undefined };
   readonly globals: GlobalOptions;
   readonly io: CommandIo;
+  /** How names the project already uses are settled (ADR 0107). */
+  readonly policy: CollisionPolicy;
 }
 
 /**
@@ -516,6 +533,7 @@ async function installMembers(
     interactive: runMode(globals, io) === "interactive",
     json: globals.json,
     io,
+    policy: context.policy,
   };
   const offered = [...members.values()];
   let settled = await settle(added, offered, planContext, chosen, asking);
@@ -648,6 +666,7 @@ async function addPack(
   version: string | undefined,
   globals: GlobalOptions,
   io: CommandIo,
+  policy: CollisionPolicy = {},
 ): Promise<number> {
   const loaded = loadForWriting(io.cwd);
   const config = requireConfig(loaded.config, name.split("/")[0] as string);
@@ -685,7 +704,7 @@ async function addPack(
   }
   const files = { config, lockfile: loaded.lockfile };
   const reader = packReader(config, loaded.lockfile, io);
-  const context = { reader, files, globals, io };
+  const context = { reader, files, globals, io, policy };
   const item = await reader.resolve(name, version);
   if (item.type === "bundle") {
     if (version !== undefined) throw bundleVersion(name);
@@ -706,7 +725,8 @@ export const addCommand: Command = {
   args: "<source>/<name>[@<version>]",
   summary:
     "Install a pack, at a named version if given, or subscribe to a bundle.",
-  run({ args, globals, usage }, io) {
+  valueOptions: COLLISIONS_OPTION,
+  run({ args, values, globals, usage }, io) {
     const [given] = args;
     if (args.length !== 1 || given === undefined) {
       io.err(
@@ -726,6 +746,13 @@ export const addCommand: Command = {
       );
       return 2;
     }
-    return addPack(name, version, globals, io);
+    const policy = collisionPolicy(values?.collisions);
+    if (policy === undefined) {
+      io.err(
+        `${collisionsUsage("add", values?.collisions as string)}\n\n${usage}`,
+      );
+      return 2;
+    }
+    return addPack(name, version, globals, io, policy);
   },
 };

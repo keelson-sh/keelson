@@ -1,7 +1,9 @@
 // A pack's skill or rule name that project-owned content already uses
 // (ADR 0067): in a terminal, add and update ask per name whether to keep
 // the project's content, the default, or replace it with the pack's; a run
-// without questions keeps it. Two packs sharing a name are still refused,
+// without questions keeps it. For two or more names add first asks one
+// question, and `--collisions` answers every name without one (ADR 0107).
+// Two packs sharing a name are still refused,
 // and installing a forked pack again asks once whether to replace the fork.
 
 import assert from "node:assert/strict";
@@ -131,15 +133,17 @@ describe("a pack name the project already uses", () => {
     const repo = withOurSkill({ [RULE]: OUR_RULE });
     const result = await run(repo, ["add", "dev/example-pack"], {
       answers: [false],
+      picked: ["each"],
     });
     assert.equal(result.code, 0, result.err);
-    assert.equal(result.questions.length, 1);
+    assert.equal(result.questions.length, 2);
   });
 
   it("puts each choice in the --json report", async () => {
     const repo = withOurSkill({ [RULE]: OUR_RULE });
     const result = await run(repo, ["add", "--json", "dev/example-pack"], {
       answers: [true, true, false, false, true],
+      picked: ["each"],
     });
     assert.equal(result.code, 0, result.err);
     const report = JSON.parse(result.out) as { collisions: unknown };
@@ -183,6 +187,104 @@ describe("a pack name the project already uses", () => {
       assert.deepEqual(tree(repo), before);
     });
   }
+
+  it("is asked about once for two or more names: use all of the packs' replaces each without another question (ADR 0107)", async (t) => {
+    const repo = withOurSkill({ [RULE]: OUR_RULE });
+    const result = await run(repo, ["add", "--json", "dev/example-pack"], {
+      answers: [false, false, true],
+      picked: ["replace"],
+    });
+    assert.equal(result.code, 0, result.err);
+    t.assert.snapshot(result.questions[0]);
+    t.assert.snapshot(result.err);
+    const report = JSON.parse(result.out) as {
+      collisions: { name: string; choice: string }[];
+    };
+    assert.deepEqual(
+      report.collisions.map(({ name, choice }) => [name, choice]),
+      [
+        ["example-skill", "replace"],
+        ["example-rule", "replace"],
+      ],
+    );
+    assert.notEqual(text(repo, SKILL), OURS);
+    assert.notEqual(text(repo, RULE), OUR_RULE);
+    await verifies(repo);
+  });
+
+  it("is asked about once for two or more names: keep all of mine installs nothing and asks nothing else", async () => {
+    const repo = withOurSkill({ [RULE]: OUR_RULE });
+    const before = tree(repo);
+    const result = await run(repo, ["add", "dev/example-pack"], {
+      picked: ["keep"],
+    });
+    assert.equal(result.code, 0, result.err);
+    assert.equal(result.questions.length, 1);
+    assert.deepEqual(tree(repo), before);
+  });
+
+  it("is replaced without a terminal by --collisions replace, once --yes accepts the plan", async () => {
+    const repo = withOurSkill({ [RULE]: OUR_RULE });
+    const before = tree(repo);
+    const shown = await run(repo, [
+      "add",
+      "--collisions",
+      "replace",
+      "dev/example-pack",
+    ]);
+    assert.equal(shown.code, 1);
+    assert.match(shown.out, /delete +\.agents\/skills\/example-skill\/notes/);
+    assert.deepEqual(tree(repo), before);
+
+    const result = await run(repo, [
+      "add",
+      "--yes",
+      "--collisions",
+      "replace",
+      "dev/example-pack",
+    ]);
+    assert.equal(result.code, 0, result.err);
+    assert.ok(lock(repo).packs["dev/example-pack"] !== undefined);
+    assert.notEqual(text(repo, SKILL), OURS);
+    assert.notEqual(text(repo, RULE), OUR_RULE);
+    await verifies(repo);
+  });
+
+  it("is kept by --collisions keep with no question, in a terminal too, and the pack is not installed", async () => {
+    for (const terminal of [false, true]) {
+      const repo = withOurSkill({ [RULE]: OUR_RULE });
+      const before = tree(repo);
+      const result = await run(
+        repo,
+        ["add", "--yes", "--collisions", "keep", "dev/example-pack"],
+        terminal ? { answers: [] } : {},
+      );
+      assert.equal(result.code, 0, result.err);
+      assert.deepEqual(result.questions, []);
+      assert.deepEqual(tree(repo), before);
+    }
+  });
+
+  it("refuses a --collisions value that is neither keep nor replace", async (t) => {
+    const repo = withOurSkill();
+    const before = tree(repo);
+    const result = await run(repo, [
+      "add",
+      "--yes",
+      "--collisions",
+      "mine",
+      "dev/example-pack",
+    ]);
+    assert.equal(result.code, 2);
+    t.assert.snapshot(result.err.split("\n")[0]);
+    assert.deepEqual(tree(repo), before);
+    const adopt = await run(repo, ["adopt", "--collisions", "mine"]);
+    assert.equal(adopt.code, 2);
+    assert.match(
+      adopt.err,
+      /^keelson adopt: --collisions takes keep or replace/,
+    );
+  });
 
   it("is still refused, with no question, when another pack uses it", async (t) => {
     const repo = await installed(["dev/example-pack"]);

@@ -2,7 +2,9 @@
 // keep yours, the default, and the pack is not installed; or replace yours
 // with the pack's. Asked per name, in a terminal only; one keep leaves the
 // whole pack out, so its other names are not asked. A run without
-// questions keeps every one. add, update and adopt call it.
+// questions keeps every one. add, update and adopt call it. add and adopt
+// first ask one question for two or more names, and take `--collisions`
+// as the answer to every name (ADR 0107).
 
 import type { LockedFork, Lockfile } from "../formats/lockfile.ts";
 import type { CommandIo } from "./command.ts";
@@ -17,6 +19,58 @@ export interface Collision extends OwnedCollision {
 /** A collision with the person's choice. */
 export interface CollisionChoice extends Collision {
   readonly choice: "keep" | "replace";
+}
+
+/** One answer for every name: keep the project's, or replace it with the pack's. */
+export type CollisionAnswer = "keep" | "replace";
+
+/**
+ * How add and adopt settle names for a whole run (ADR 0107). `all` is the
+ * answer for every skill, rule and MCP server name: `--collisions` sets it
+ * before the run, and the question for two or more names sets it during
+ * the run, to that answer or to `each` for one question per name. A fork
+ * collision is never settled this way. The object is shared by every
+ * round of one run, so {@link chooseCollisions} writes to it.
+ */
+export interface CollisionPolicy {
+  all?: CollisionAnswer | "each";
+}
+
+/** The `--collisions` option of add and adopt, as the command table holds it. */
+export const COLLISIONS_OPTION = {
+  collisions: {
+    value: "<keep|replace>",
+    description:
+      "Settle every skill, rule and MCP server name the project already uses without asking: keep the project's, or replace it with the pack's.",
+  },
+} as const;
+
+/**
+ * The policy a run starts with, from the value given for `--collisions`:
+ * an empty one for none, and undefined for any value but `keep` and
+ * `replace`, which the command reports as a usage error.
+ */
+export function collisionPolicy(
+  value: string | undefined,
+): CollisionPolicy | undefined {
+  if (value === undefined) return {};
+  return value === "keep" || value === "replace" ? { all: value } : undefined;
+}
+
+/** The usage error for a `--collisions` value {@link collisionPolicy} does not take. */
+export function collisionsUsage(command: string, value: string): string {
+  return `keelson ${command}: --collisions takes keep or replace, and "${value}" is neither.`;
+}
+
+/** True when `policy` settles `collision` without a question. */
+export function settlesAll(
+  policy: CollisionPolicy | undefined,
+  collision: Collision,
+): boolean {
+  return (
+    collision.kind !== "fork" &&
+    (policy?.all === "keep" || policy?.all === "replace")
+  );
 }
 
 /** The collision a refusal of `pack` carries, or undefined for any other refusal. */
@@ -71,6 +125,30 @@ function shownLines(collision: Collision): string[] {
   return lines;
 }
 
+/** The question add and adopt ask first when two or more names are shared. */
+export const ALL_QUESTION =
+  "Your project already uses these names. Which do you want?";
+
+/** The answers to {@link ALL_QUESTION}; the first, keep, is the one Enter gives. */
+export const ALL_CHOICES = [
+  {
+    value: "keep",
+    label: "Keep all of mine",
+    hint: "the packs that use these names are not installed",
+  },
+  {
+    value: "replace",
+    label: "Use all of the packs'",
+    hint: "yours are deleted or written over; git keeps them",
+  },
+  { value: "each", label: "Choose one by one" },
+] as const;
+
+/** One line for `collision` in the list shown before {@link ALL_QUESTION}. */
+function listLine(collision: Collision): string {
+  return `  ${what(collision)} of ${collision.pack}, at ${where(collision)}`;
+}
+
 /**
  * The choice for each of `collisions`, in order. A collision `chosen`
  * already has keeps its choice and is not asked again. In an interactive
@@ -79,6 +157,13 @@ function shownLines(collision: Collision): string[] {
  * has a keep, its other collisions are kept without a question, because
  * the pack is left out as a whole. A run that is not interactive keeps
  * every one and asks nothing. Each new choice is recorded in `chosen`.
+ *
+ * With `context.policy` (ADR 0107), an answer for every name settles each
+ * skill, rule and MCP server collision without a question, in any run.
+ * Without one yet, an interactive run with two or more such collisions
+ * left to ask lists them and asks {@link ALL_QUESTION} once: keep and
+ * replace become the policy's answer for the rest of the run, and one by
+ * one leaves each to its own question. A fork is always asked on its own.
  */
 export async function chooseCollisions(
   collisions: readonly Collision[],
@@ -86,6 +171,7 @@ export async function chooseCollisions(
     readonly interactive: boolean;
     readonly json: boolean;
     readonly io: CommandIo;
+    readonly policy?: CollisionPolicy;
   },
   chosen = new Map<string, CollisionChoice>(),
 ): Promise<CollisionChoice[]> {
@@ -94,16 +180,34 @@ export async function chooseCollisions(
       .filter((choice) => choice.choice === "keep")
       .map((choice) => choice.pack),
   );
+  const say = (text: string): void => {
+    if (context.json) context.io.err(text);
+    else context.io.out(text);
+  };
+  const { policy } = context;
+  if (policy !== undefined && policy.all === undefined && context.interactive) {
+    const open = collisions.filter(
+      (collision) =>
+        collision.kind !== "fork" &&
+        !chosen.has(collisionKey(collision)) &&
+        !kept.has(collision.pack),
+    );
+    if (open.length > 1) {
+      say(`${open.map(listLine).join("\n")}\n`);
+      policy.all = (await context.io.select(ALL_QUESTION, ALL_CHOICES)) as
+        CollisionAnswer | "each";
+    }
+  }
   const choices: CollisionChoice[] = [];
   for (const collision of collisions) {
     const key = collisionKey(collision);
     let choice = chosen.get(key);
     if (choice === undefined) {
       let replace = false;
-      if (context.interactive && !kept.has(collision.pack)) {
-        const text = `${shownLines(collision).join("\n")}\n`;
-        if (context.json) context.io.err(text);
-        else context.io.out(text);
+      if (settlesAll(policy, collision)) {
+        replace = policy?.all === "replace" && !kept.has(collision.pack);
+      } else if (context.interactive && !kept.has(collision.pack)) {
+        say(`${shownLines(collision).join("\n")}\n`);
         replace = await context.io.ask(collisionQuestion(collision));
       }
       choice = { ...collision, choice: replace ? "replace" : "keep" };

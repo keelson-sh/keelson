@@ -776,6 +776,30 @@ describe("keelson adopt: suggestions and packs", () => {
     assert.equal(text(kept, ".agents/rules/python-notes.md"), ownRule);
   });
 
+  it("replaces such a name without a terminal with --collisions replace (ADR 0107)", async () => {
+    const env = envFor({ [URL]: acme() });
+    const ownRule =
+      "---\ndescription: Our python notes. Read before any change.\nalways: true\n---\n\nOurs.\n";
+    const repo = fixture("npm-small", {
+      [CONFIG_PATH]: configWith({ packs: ["acme/python-notes"] }),
+      ".agents/rules/python-notes.md": ownRule,
+    });
+    const result = await run(
+      repo,
+      ["adopt", "--yes", "--json", "--collisions", "replace"],
+      { io: { env } },
+    );
+    assert.equal(result.code, 0, result.err);
+    const report = JSON.parse(result.out) as PackReport;
+    assert.deepEqual(report.installed, ["acme/python-notes"]);
+    assert.deepEqual(
+      report.collisions.map(({ pack, choice }) => [pack, choice]),
+      [["acme/python-notes", "replace"]],
+    );
+    assert.notEqual(text(repo, ".agents/rules/python-notes.md"), ownRule);
+    await verified(repo);
+  });
+
   it("asks about a pack's skill of the same name as one it moves from a second skills folder", async () => {
     const source = released(
       rulePack("review", {
