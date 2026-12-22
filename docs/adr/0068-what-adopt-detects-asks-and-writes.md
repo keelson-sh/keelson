@@ -1,6 +1,10 @@
 # ADR 0068: What `adopt` detects, asks and writes
 
-- **Status:** Accepted
+- **Status:** Superseded in part by
+  [ADR 0106](0106-a-project-mcp-entry-stands-in-for-a-packs.md): a project MCP
+  server with a pack's server's name is written in place of the pack's, not
+  refused; and by [ADR 0107](0107-one-question-for-every-shared-name.md): one
+  question for two or more shared names, and `--collisions`
 - **Date:** 2026-12-19
 
 ## Context

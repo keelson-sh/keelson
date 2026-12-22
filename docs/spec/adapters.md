@@ -645,10 +645,14 @@ agent's file and format
   The project's own entries come from `.agents/project/mcp.json`, a list in the
   same shape; a file that is not valid stops the command, naming the file and
   each problem, and nothing is written
-  ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)). Two
-  installed packs, or a pack and the project's file, may not use one server
-  name: the command refuses, naming the name, the packs and the file, and writes
-  nothing ([Open questions](#open-questions)).
+  ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)).
+- **One server per name.** A server the project's file names stands in for a
+  pack's server of the same name: the pack installs, keelson writes the
+  project's entry and not the pack's, and the plan says so in a note. The pack's
+  entry is written again once the project's goes
+  ([ADR 0106](../adr/0106-a-project-mcp-entry-stands-in-for-a-packs.md)). Two
+  installed packs may not use one server name: the command refuses, naming the
+  name and the packs, and writes nothing ([Open questions](#open-questions)).
 - **Which agents.** Only `verified` and `checked` rows with `mcp`
   ([Row states](#row-states)).
 - **Which files.** MCP files are chosen like skills folders. Each agent needs
@@ -1339,13 +1343,11 @@ in real sessions
   `opencode.jsonc` that is the only one and parses as plain JSON, and refuses
   one with comments or trailing commas. Whether keelson should edit JSON with
   comments, keeping them, is not settled.
-- **Two packs, or a pack and the project, with one MCP server name.** An agent's
-  config holds one server per name. Until this is settled, a command that would
-  install the second pack, or sync with both installed, refuses and names both
-  packs; a project server with a pack's server's name is refused the same way,
-  naming the pack and `.agents/project/mcp.json`
-  ([ADR 0065](../adr/0065-project-owned-hooks-checks-and-mcp-entries.md)). The
-  other option is to let one entry win.
+- **Two packs with one MCP server name.** An agent's config holds one server per
+  name. Until this is settled, a command that would install the second pack, or
+  sync with both installed, refuses and names both packs. The other option is to
+  let one entry win, as the project's entry does over a pack's
+  ([ADR 0106](../adr/0106-a-project-mcp-entry-stands-in-for-a-packs.md)).
 - **An MCP file that keelson did not create and that becomes empty.** keelson
   does not record which MCP files it created, nor which hook files. It deletes a
   file in which nothing is left once its entries go, nothing but `version` in a

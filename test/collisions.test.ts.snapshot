@@ -15,6 +15,14 @@ exports[`a bundle pack that requires a pack kept out > is left out of update and
 "Replacing deletes or writes over:\\n  .agents/rules/b.md\\nUpdates:\\n  bundle acme/basics 1.0.0 -> 1.1.0\\nLeft undone:\\n  acme/a: acme/a requires acme/b, which you kept out: you kept your rule b, which acme/b also uses.\\n    .agents/rules/b.md\\n    Fix: Run keelson update acme/basics in a terminal and choose to replace yours to apply it.\\n  acme/b: You kept your rule b, which acme/b also uses.\\n    .agents/rules/b.md\\n    Fix: Run keelson update acme/basics in a terminal and choose to replace yours to apply it.\\nPlan:\\n  change  .agents/keelson/config.json\\n  change  AGENTS.md\\n  change  .agents/keelson/lock.json\\nDone. Review the diff, then commit it.\\n"
 `;
 
+exports[`a pack name the project already uses > is asked about once for two or more names: use all of the packs' replaces each without another question (ADR 0107) 1`] = `
+"Your project already uses these names. Which do you want?"
+`;
+
+exports[`a pack name the project already uses > is asked about once for two or more names: use all of the packs' replaces each without another question (ADR 0107) 2`] = `
+"  skill example-skill of dev/example-pack, at .agents/skills/example-skill/\\n  rule example-rule of dev/example-pack, at .agents/rules/example-rule.md\\nPlan:\\n  delete  .agents/skills/example-skill/notes/extra.md\\n  remove-folder  .agents/skills/example-skill/notes\\n  change  .agents/rules/example-rule.md\\n  change  .agents/skills/example-skill/SKILL.md\\n  create  .agents/skills/example-skill/reference.md\\n  change  .agents/keelson/config.json\\n  create  AGENTS.md\\n  create  .agents/keelson/runner.mjs\\n  create  .gitattributes\\n  create  .agents/keelson/lock.json\\nNote: Your skill example-skill at .agents/skills/example-skill/ is replaced by dev/example-pack's; git keeps yours.\\nNote: Your rule example-rule at .agents/rules/example-rule.md is replaced by dev/example-pack's; git keeps yours.\\nNote: dev/example-pack is unverified: it comes from a source that is not official, which the keelson project has not reviewed.\\nNote: commands.test is not set in the facts file (needed by dev/example-pack); set it with keelson facts set commands.test <value>.\\nNote: docs.glossary has no entry in the facts file (read by dev/example-pack); set its path with keelson facts set docs.glossary <path>.\\nWarning: dev/example-pack: packs/example-pack/skills/example-skill/SKILL.md:15 warning link-unchecked: The link ../helper-skill/SKILL.md points outside this pack, into skills/helper-skill/SKILL.md; it may belong to helper-pack, which cannot be checked from here.\\nWarning: dev/example-pack comes from a local folder, so do not commit the result: verify fails on another machine until the pack is installed from a released source.\\n"
+`;
+
 exports[`a pack name the project already uses > is kept by default, and the pack is not installed, exiting 0 1`] = `
 "Replacing deletes or writes over:\\n  .agents/skills/example-skill/SKILL.md\\n  .agents/skills/example-skill/notes/extra.md\\nNothing to change.\\nNote: Kept your skill example-skill at .agents/skills/example-skill/; dev/example-pack is not installed.\\n"
 `;
@@ -58,6 +66,10 @@ exports[`a pack name the project already uses > kept for a bundle member leaves 
 
 exports[`a pack name the project already uses > kept for a required pack leaves out the pack that requires it 1`] = `
 "Replacing deletes or writes over:\\n  .agents/skills/example-skill/SKILL.md\\n  .agents/skills/example-skill/notes/extra.md\\nNothing to change.\\nNote: Kept your skill example-skill at .agents/skills/example-skill/; dev/example-pack is not installed.\\nNote: dev/needs-example is not installed, because it requires dev/example-pack, which you kept out.\\n"
+`;
+
+exports[`a pack name the project already uses > refuses a --collisions value that is neither keep nor replace 1`] = `
+"keelson add: --collisions takes keep or replace, and \\"mine\\" is neither."
 `;
 
 exports[`an update whose new version uses a name the project uses > keeps the pack at its version after a keep, which is a decision and exits 0 1`] = `

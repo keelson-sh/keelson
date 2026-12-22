@@ -1,6 +1,8 @@
 # ADR 0067: Asking which to keep on a name collision with project-owned content
 
-- **Status:** Accepted
+- **Status:** Superseded in part by
+  [ADR 0107](0107-one-question-for-every-shared-name.md): `add` and `adopt`
+  first ask one question for two or more names, and take `--collisions`
 - **Date:** 2026-12-19
 
 ## Context
