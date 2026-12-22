@@ -1,8 +1,8 @@
 # Roadmap
 
 This page covers how v1 is built, when it is done, and the tests that prove it.
-All nine stages are built, and 0.1.0 is published to npm. Stages 6, 8 and 9 are
-not closed: each waits on a real run by the maintainer.
+All nine stages are built, and keelson is published to npm. Stages 6, 8 and 9
+are not closed: each waits on a real run by the maintainer.
 
 | Stage                               | Where it stands                                                                                                                     |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |

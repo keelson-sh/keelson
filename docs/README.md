@@ -8,7 +8,7 @@ plain code and makes no model calls. Stages 1 to 9 of the [roadmap](roadmap.md)
 are built: the file formats and `validate`; installing packs with a lockfile and
 `verify`; git sources, `update` and `release`; the adapters for every known
 agent; hooks and checks; the project layer, `adopt` and forks; the catalog;
-kickoff and `init`. Version 0.1.0 is published to npm. Stages 6, 8 and 9 are not
+kickoff and `init`. keelson is published to npm. Stages 6, 8 and 9 are not
 closed: each waits on a real run by the maintainer, which the roadmap names.
 
 ## Where to start

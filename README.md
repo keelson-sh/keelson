@@ -8,7 +8,7 @@ them, as one reviewable diff.
 
 ## Status
 
-keelson 0.1.0 is published to npm as `@keelson-sh/keelson`. It is not yet 1.0.0:
+keelson is published to npm as `@keelson-sh/keelson`. It is not yet 1.0.0:
 commands and file formats may change before then. Every stage of the
 [roadmap](docs/roadmap.md) is built, and CI runs the tests on Linux, macOS and
 Windows. Some checks on real use are not done yet: `npx @keelson-sh/keelson` on
