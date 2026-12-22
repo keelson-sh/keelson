@@ -1,15 +1,22 @@
 # Catalog review and keelson-bench
 
-Status: proposal, under discussion. Nothing on this page is decided until it
-becomes an ADR. Open questions are numbered so answers can name them.
+Status: a proposal, partly built. The first slice is decided and built: the
+catalog index, `keelson browse`, `find-packs` and `minKeelson`
+([ADR 0100](../adr/0100-the-catalog-index.md),
+[ADR 0101](../adr/0101-keelson-browse.md),
+[ADR 0102](../adr/0102-find-packs.md),
+[ADR 0103](../adr/0103-minkeelson-is-enforced.md)). The rest is under
+discussion, and nothing else on this page is decided until it becomes an ADR;
+[Order of work](#order-of-work) says where each part stands. Open questions are
+numbered so answers can name them.
 
 ## Why
 
 keelson's point for most people is not the CLI. It is finding the skills worth
 using, among very many, and getting them into a project that every agent reads.
-The catalog today is 23 packs in 5 bundles, 9 of them adapted from four outside
-collections ([catalog](../catalog.md)). Three things came out of the
-maintainer's tests on 2026-12-21:
+Before the first slice was built, the catalog was 23 packs in 5 bundles, 9 of
+them adapted from four outside collections ([catalog](../catalog.md)). Three
+things came out of the maintainer's tests on 2026-12-21:
 
 - People do not know which skills exist, or which are good. A non-English
   project found no writing skills for its language.
