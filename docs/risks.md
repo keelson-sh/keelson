@@ -73,6 +73,11 @@ of these are in the [roadmap](roadmap.md#test-plan).
   project? Kimi Code has no project hook file, so `git-guard` does not protect
   its users ([ADR 0064](adr/0064-three-agents-tested-in-real-sessions.md)).
 - **Which agent and model** the watched kickoff runs on is chosen at test time.
+- **Should a repository name the branches `git-guard` protects?** It protects
+  `main`, `master` and the branch the remote's HEAD names
+  ([ADR 0108](adr/0108-git-guard-blocks-a-push-to-the-default-branch.md)). A
+  list in the project layer needs a fact key, and a way for a hook module to
+  read it.
 
 ## Validation experiments
 
