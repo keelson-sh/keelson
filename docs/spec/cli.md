@@ -13,7 +13,9 @@ The npm package is `@keelson-sh/keelson` and the command it installs is
 does not run this CLI: it asks the registry for the unscoped name `keelson`,
 which another account holds
 ([ADR 0087](../adr/0087-the-scoped-package-name.md)), so the examples below use
-the scoped name.
+the scoped name. keelson's messages name commands as `keelson <command>`; a run
+through npx without an install ends with a note that gives the scoped form
+([Common behavior](#common-behavior)).
 
 Terms are defined in [Concepts](concepts.md). Command names are part of the v1
 design. Every command on this page is implemented: [`init`](#init),
@@ -54,6 +56,14 @@ These rules apply to every command.
   installs a suggested pack; it lists it, and the exit code does not change for
   it ([`add`](#add)).
 - **All or nothing.** A command that fails leaves the repository as it found it.
+- **A run through npx without an install.** When keelson runs from npm's npx
+  cache, a folder named `_npx`, and what the command printed names a keelson
+  command, such as `keelson add`, the run ends with one note on standard error:
+  the commands are run as `npx @keelson-sh/keelson <command>`, or keelson is
+  installed with `npm install -g @keelson-sh/keelson`. Standard output and the
+  exit code are the same as from an install. Nothing is added with `--json`,
+  `--help` or `--version`, and an installed keelson prints no note
+  ([ADR 0104](../adr/0104-a-closing-note-for-a-run-through-npx.md)).
 - **No telemetry, no model calls, nothing stored outside the repository**
   ([PRD](../product/prd.md)).
 

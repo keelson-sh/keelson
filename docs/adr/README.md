@@ -142,3 +142,4 @@ rejected options, not who proposed what.
 | [0101](0101-keelson-browse.md)                                         | `keelson browse`                                                              | Accepted                   |
 | [0102](0102-find-packs.md)                                             | `find-packs`, finding packs from the agent                                    | Accepted                   |
 | [0103](0103-minkeelson-is-enforced.md)                                 | `minKeelson` is enforced                                                      | Accepted                   |
+| [0104](0104-a-closing-note-for-a-run-through-npx.md)                   | A closing note for a run through npx                                          | Accepted                   |

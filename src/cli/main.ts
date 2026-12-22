@@ -4,6 +4,7 @@
 import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 import { CommandError, type Command, type CommandIo } from "./command.ts";
 import { COMMANDS } from "./commands.ts";
+import { NPX_NOTE, watchForCommands } from "./npx-note.ts";
 import { CLI_VERSION } from "./version.ts";
 
 const MIN_NODE_MAJOR = 24;
@@ -151,8 +152,17 @@ export async function main(
     if (typeof value === "string") values[key] = value;
     else options[key] = value === true;
   }
+  // A run through npx without an install ends with a note when its output
+  // named a keelson command, which that person cannot run as it is printed
+  // (ADR 0104). With --json the output is data, and nothing is added.
+  const watched =
+    io.fromNpxCache === true && json !== true
+      ? watchForCommands(io, commands)
+      : undefined;
+  const commandIo = watched?.io ?? io;
+  let code: number;
   try {
-    return await command.run(
+    code = await command.run(
       {
         args: parsed.positionals.slice(command.name.split(" ").length),
         options,
@@ -160,13 +170,15 @@ export async function main(
         globals: { yes: yes === true, json: json === true },
         usage: text,
       },
-      io,
+      commandIo,
     );
   } catch (error) {
     if (!(error instanceof CommandError)) throw error;
     const lines = [`keelson ${command.name}: ${error.message}`];
     lines.push(...error.details, error.fix);
-    io.err(`${lines.join("\n")}\n`);
-    return 1;
+    commandIo.err(`${lines.join("\n")}\n`);
+    code = 1;
   }
+  if (watched?.named() === true) io.err(NPX_NOTE);
+  return code;
 }
