@@ -9,7 +9,9 @@ team uses. This repository holds the CLI and its design.
 - **Code:** `src/` (`cli`, `formats`, `hash`, `runner`, `validator`), tests in
   `test/`, fixtures in `test/fixtures/`.
 - **Checks:** `npm run check` runs format check, lint, type check, build and
-  tests. Run it before every commit.
+  tests. Run it before every commit. A change to Markdown in `docs/` or at the
+  root alone needs only `npm run format:check` and
+  `node .agents/keelson/runner.mjs verify` (`.agents/rules/commits.md`).
 - **This repository's own agent setup** follows keelson's layout: rules in
   `.agents/rules/`, skills in `.agents/skills/`, facts in
   `.agents/project/facts.json`, agents in `.agents/keelson/config.json`. The
