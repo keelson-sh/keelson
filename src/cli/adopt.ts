@@ -51,7 +51,13 @@ import {
 } from "./adopt-suggest.ts";
 import { pointerFiles } from "./adapters.ts";
 import { formatReport, reportData } from "./agent-report.ts";
-import { choicesData } from "./collision-choice.ts";
+import {
+  choicesData,
+  collisionPolicy,
+  collisionsUsage,
+  COLLISIONS_OPTION,
+  type CollisionPolicy,
+} from "./collision-choice.ts";
 import { withBundle, withDeclined, withPacks } from "./config-edits.ts";
 import { withFactsCheck, withOneFactsChange } from "./facts-check.ts";
 import {
@@ -253,7 +259,11 @@ export function own(
  * runPlan. Refuses a repository with a lockfile, which keelson already
  * manages.
  */
-async function adopt(globals: GlobalOptions, io: CommandIo): Promise<number> {
+async function adopt(
+  globals: GlobalOptions,
+  io: CommandIo,
+  policy: CollisionPolicy,
+): Promise<number> {
   const root = io.cwd;
   const { config, lockfile } = loadForWriting(root);
   if (lockfile !== undefined) {
@@ -434,6 +444,7 @@ async function adopt(globals: GlobalOptions, io: CommandIo): Promise<number> {
       interactive,
       json: globals.json,
       io,
+      policy,
       say,
     },
     build,
@@ -539,11 +550,19 @@ export const adoptCommand: Command = {
   args: "",
   summary:
     "Bring an existing repository under keelson: detect its facts and agents, then write keelson's files.",
-  run({ args, globals, usage }, io) {
+  valueOptions: COLLISIONS_OPTION,
+  run({ args, values, globals, usage }, io) {
     if (args.length !== 0) {
       io.err(`keelson adopt: takes no arguments.\n\n${usage}`);
       return 2;
     }
-    return adopt(globals, io);
+    const policy = collisionPolicy(values?.collisions);
+    if (policy === undefined) {
+      io.err(
+        `${collisionsUsage("adopt", values?.collisions as string)}\n\n${usage}`,
+      );
+      return 2;
+    }
+    return adopt(globals, io, policy);
   },
 };

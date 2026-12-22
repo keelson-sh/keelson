@@ -20,6 +20,7 @@ import {
   servedEnv,
   type SourceRepository,
 } from "./git-helpers.ts";
+import { PROJECT_MCP_PATH } from "../src/formats/project-files.ts";
 import {
   copyRepo,
   editJson,
@@ -551,6 +552,33 @@ describe("add, update, remove and sync write the same MCP config", () => {
     assert.equal(text(repo, ".codex/config.toml"), CODEX_CONFIG);
     assert.deepEqual(mcpKeys(repo), []);
     assert.match(await sync(repo), /^Nothing to change\./);
+    await passes(repo);
+  });
+
+  it("add installs a pack whose server the project's MCP file also names, and remove leaves the project's entry (ADR 0106)", async () => {
+    const own: McpEntry = { name: "docs-server", command: "own-docs" };
+    const repo = consumer(["claude-code"], {
+      [PROJECT_MCP_PATH]: `${JSON.stringify([own])}\n`,
+    });
+    const command = (): unknown =>
+      (
+        JSON.parse(text(repo, ".mcp.json")) as {
+          mcpServers: Record<string, { command: string }>;
+        }
+      ).mcpServers["docs-server"]?.command;
+
+    await add(repo);
+    assert.equal(command(), "own-docs");
+    assert.deepEqual(mcpKeys(repo), [
+      ".mcp.json#mcp/mcpServers/docs-server",
+      ".mcp.json#mcp/mcpServers/search-server",
+    ]);
+    await passes(repo);
+
+    const result = await keelson(repo, ["remove", "--yes", PACK]);
+    assert.equal(result.code, 0, result.err);
+    assert.equal(command(), "own-docs");
+    assert.deepEqual(mcpKeys(repo), [".mcp.json#mcp/mcpServers/docs-server"]);
     await passes(repo);
   });
 

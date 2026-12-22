@@ -15,6 +15,7 @@ import {
   collisionOf,
   type Collision,
   type CollisionChoice,
+  type CollisionPolicy,
 } from "./collision-choice.ts";
 import { CommandError, type CommandIo } from "./command.ts";
 import { ForeignEntriesError, type ForeignEntry } from "./foreign-entries.ts";
@@ -198,8 +199,9 @@ function hookStop(entries: readonly ForeignEntry[]): CommandError {
  * has, planning them again until nothing is left to settle:
  * - a skill or rule of the project's, or a skill adopt moves from a second
  *   skills folder, is asked about per name (chooseCollisions): keep, the
- *   default and the only choice without a terminal, leaves the pack out
- *   with the members that need it; replace installs the pack in its place;
+ *   default and the only choice without a terminal unless `--collisions`
+ *   says otherwise (ADR 0107), leaves the pack out with the members that
+ *   need it; replace installs the pack in its place;
  * - an MCP server or keelson's hook line that `build` refuses because
  *   keelson did not write it is taken as keelson's when it holds what
  *   keelson writes; an MCP server that differs is asked about the same
@@ -218,6 +220,8 @@ export async function settleMembers<T>(
     readonly interactive: boolean;
     readonly json: boolean;
     readonly io: CommandIo;
+    /** How names the project already uses are settled (ADR 0107); adopt gives one. */
+    readonly policy?: CollisionPolicy;
     readonly say: (lines: readonly string[]) => void;
   },
   build: (members: Member[], installs: InstallPlan[], taken: Taken) => T,
@@ -231,10 +235,11 @@ export async function settleMembers<T>(
     interactive: context.interactive,
     json: context.json,
     io: context.io,
+    ...(context.policy === undefined ? {} : { policy: context.policy }),
   };
   const ask = async (collisions: readonly Collision[]): Promise<void> => {
     const fresh = collisions.filter((c) => !chosen.has(collisionKey(c)));
-    if (context.interactive) {
+    if (context.interactive || context.policy?.all === "replace") {
       const locked = fresh.filter(
         (c) => c.kind === "skill" && context.skillsLock.includes(c.name),
       );
