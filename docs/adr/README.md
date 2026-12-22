@@ -143,3 +143,4 @@ rejected options, not who proposed what.
 | [0102](0102-find-packs.md)                                             | `find-packs`, finding packs from the agent                                    | Accepted                   |
 | [0103](0103-minkeelson-is-enforced.md)                                 | `minKeelson` is enforced                                                      | Accepted                   |
 | [0104](0104-a-closing-note-for-a-run-through-npx.md)                   | A closing note for a run through npx                                          | Accepted                   |
+| [0105](0105-a-folder-at-a-pointers-path.md)                            | A folder at a pointer's path                                                  | Accepted                   |

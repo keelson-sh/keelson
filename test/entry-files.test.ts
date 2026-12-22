@@ -289,6 +289,42 @@ describe("the entry pointer in CLAUDE.md", () => {
     assert.deepEqual(await findings(other), []);
   });
 
+  it("is not written where a folder holds its path, which is left alone, and the plan says so (ADR 0105)", async (t) => {
+    const repo = copyRepo(prepared);
+    write(repo, ".clinerules/team.md", "Keep handlers small.\n");
+    setAgents(repo, ["cline"]);
+    const result = await run(repo, ["sync", "--yes"]);
+    assert.equal(result.code, 0, result.err);
+    t.assert.snapshot(result.out);
+    assert.deepEqual([...filesIn(repo, ".clinerules").keys()], ["team.md"]);
+    assert.equal(text(repo, ".clinerules/team.md"), "Keep handlers small.\n");
+    assert.deepEqual(
+      Object.keys(adapters(repo)).filter((key) =>
+        key.startsWith(".clinerules"),
+      ),
+      [],
+    );
+    assert.deepEqual(await findings(repo), []);
+    const passing = spawnRunner(repo, ["verify"]);
+    assert.equal(passing.status, 0, passing.stdout);
+  });
+
+  it("is dropped from the lockfile when a folder takes the place of the file keelson created", async () => {
+    const repo = copyRepo(prepared);
+    setAgents(repo, ["cline"]);
+    await sync(repo);
+    assert.ok(Object.hasOwn(adapters(repo), ".clinerules"));
+    rmSync(join(repo, ".clinerules"));
+    write(repo, ".clinerules/team.md", "Keep handlers small.\n");
+    await sync(repo);
+    assert.equal(Object.hasOwn(adapters(repo), ".clinerules"), false);
+    assert.deepEqual([...filesIn(repo, ".clinerules").keys()], ["team.md"]);
+    assert.deepEqual(await findings(repo), []);
+    setAgents(repo, ["codex"]);
+    await sync(repo);
+    assert.deepEqual([...filesIn(repo, ".clinerules").keys()], ["team.md"]);
+  });
+
   it("is not written for an agent that reads AGENTS.md whatever else exists", async () => {
     const repo = copyRepo(prepared);
     setAgents(repo, ["codex", "cursor", "copilot", "opencode"]);

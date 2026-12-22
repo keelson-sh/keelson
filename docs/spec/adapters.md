@@ -576,6 +576,11 @@ generated, hashed and verified as the import line is
   `AGENTS.md` markers, hashed as `<path>#keelson`, and the rest is left alone.
   The plan says when the block is added. A file keelson created that has since
   gained other content is treated the same way at the next writing command.
+- **A folder.** Where a folder holds the path, as `.clinerules` can be a folder
+  of rule files, keelson writes no pointer and leaves the folder alone. The plan
+  says so, and the path gets no entry in `adapters`. A folder that takes the
+  place of a file keelson created is treated as that file being gone
+  ([ADR 0105](../adr/0105-a-folder-at-a-pointers-path.md)).
 - **Agent removed.** keelson deletes a file it created, and removes only its
   block from a file it did not. A file it created that now holds more than the
   pointer is left as it is, and the plan says so
