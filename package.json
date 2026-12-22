@@ -1,7 +1,6 @@
 {
   "name": "@keelson-sh/keelson",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Installs and updates versioned packs of agent skills, rules, hooks, MCP config and checks in a repository.",
   "license": "MIT",
   "repository": "github:keelson-sh/keelson",
